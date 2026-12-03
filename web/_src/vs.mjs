@@ -10,7 +10,7 @@ const num = (s) => parseFloat(String(s).replace(',', '.'));
 // slug, display name, offline mode (null = not stated by us), and what the other app does better.
 export const VS = [
   {
-    key: 'Wispr Flow', plans: [{ n: 'Wispr Flow', y: 130.29 }], slug: 'hlas-vs-wispr-flow',
+    key: 'Wispr Flow', plans: [{ n: 'Wispr Flow', y: 130.29 }], slug: 'hlas-vs-wispr-flow', vsechnoai: 'wispr-flow',
     offline: { cs: 'Ne, cloudová služba', en: 'No, cloud service' },
     better: {
       cs: 'Wispr Flow je hotová cloudová služba s propracovaným přepisováním do čistého textu a s bezplatným tarifem s týdenními limity. Pokud vám nevadí 12 až 15 $ měsíčně a chcete jednu službu na všech zařízeních, dává smysl.',
@@ -177,12 +177,13 @@ ${dlStrip(cs, DMG, EXE)}
 ${faqAccordion(items)}
 <details class="more"><summary>${cs ? 'Podrobná tabulka a zdroje cen' : 'Detailed table and price sources'}</summary>${table}
 <p class="doc-note">${cs ? `Ceny bez DPH z oficiálních ceníků, ověřeno 14. a 15. 11. 2026. Přepočet kurzem ECB z 13. 11. 2026, 1 $ = 0,90481 €. <a href="${c.url}" rel="nofollow noopener">Ceník ${esc(v.key)}</a>.` : `Prices without VAT from the official pricing pages, checked 14-15 November 2026. Converted at the ECB rate of 13 November 2026, $1 = €0.90481. <a href="${c.url}" rel="nofollow noopener">${esc(v.key)} pricing</a>.`}</p></details>
+${v.vsechnoai ? `<p class="doc-note"><a href="https://vsechnoai.cz/nastroj/${v.vsechnoai}">${cs ? `Recenze ${esc(v.key)} na Všechno AI` : `Czech review of ${esc(v.key)} on Všechno AI`}</a></p>` : ''}
 ${ctaBand(cs, DMG, EXE)}
 <h2>${cs ? 'Další srovnání' : 'More comparisons'}</h2>
 <div class="chips">${VS.filter((x) => x !== v).map((x) => `<a class="chip" href="${(cs ? csBase : enBase) + x.slug}/">Hlas vs ${esc(x.key)}</a>`).join('')}<a class="chip" href="${cs ? '/nejlevnejsi-diktovani/' : '/en/cheapest-dictation-app/'}">${cs ? 'Nejlevnější diktování' : 'Cheapest dictation'}</a><a class="chip" href="${cs ? csBase : enBase}">${cs ? 'Všechny aplikace' : 'All apps'}</a></div>
 <script src="/compare.js?v=${CMPV}" defer></script>`;
         })(),
-        jsonld: [faqLd(items)],
+        jsonld: [{ ...faqLd(items), about: { '@id': 'https://hlas.dev/#app' } }],
       });
     }
   }

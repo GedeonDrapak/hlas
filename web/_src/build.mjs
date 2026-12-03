@@ -94,7 +94,18 @@ export function siteLinks(code) {
 }
 
 // Site name "Hlas" above the result in Google comes from this.
-const WEBSITE_LD = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Hlas', alternateName: 'hlas.dev', url: 'https://hlas.dev/' };
+// One identity graph across the Eden Makers sites: the org and person ids are
+// the same on edenmakers.ai and gedeondrapak.com, so every page carries a
+// minimal node for each and the graph resolves on that page alone.
+export const APP_ID = 'https://hlas.dev/#app';
+const ORG_REF = { '@id': 'https://edenmakers.ai/#organization' };
+const PERSON_REF = { '@id': 'https://gedeondrapak.com/#person' };
+const ORG_LD = { '@context': 'https://schema.org', '@type': 'Organization', ...ORG_REF, name: 'Eden Makers', legalName: 'Eden makers s.r.o.', url: 'https://edenmakers.ai' };
+const PERSON_LD = {
+  '@context': 'https://schema.org', '@type': 'Person', ...PERSON_REF, name: 'Gedeon Drapák', url: 'https://gedeondrapak.com',
+  sameAs: ['https://www.linkedin.com/in/gedeondrapak/', 'https://www.youtube.com/@gedy-genai', 'https://www.instagram.com/gedeon.drapak/', 'https://x.com/Gedeon_Drapak', 'https://www.imdb.com/name/nm17958734/'],
+};
+const WEBSITE_LD = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': 'https://hlas.dev/#website', name: 'Hlas', alternateName: 'hlas.dev', url: 'https://hlas.dev/', publisher: ORG_REF };
 
 // Hero headline: "|" starts a new line, words are pre-split for the reveal
 // animation, and the last word gets a hand-drawn voice-wave underline.
@@ -150,7 +161,7 @@ ${alt}
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" as="font" type="font/otf" href="/assets/fonts/Satoshi-Medium.otf" crossorigin>
 <link rel="stylesheet" href="/styles.css?v=${CSSV}">
-${[WEBSITE_LD, ...jsonld].map((o) => `<script type="application/ld+json">${json(o)}</script>`).join('\n')}
+${[WEBSITE_LD, ORG_LD, PERSON_LD, ...jsonld].map((o) => `<script type="application/ld+json">${json(o)}</script>`).join('\n')}
 <script>window.HLAS_TRACK=${json({ ...TRACKING, lang: code, privacy: siteLinks(code).privacy, text: CONSENT_TEXT[code] || CONSENT_TEXT.en })}</script>
 <script src="/track.js?v=${TRV}" defer></script>
 </head>
@@ -168,7 +179,7 @@ export function footer(t, code) {
   const f = t.footer;
   return `<footer class="wrap footer">
   <span class="brand">${logo(18)}<span>HLAS</span></span>
-  <span class="made">${esc(f.made)} <a href="https://gedeondrapak.com">Gedeon Drapák</a> ${esc(f.and)} <a href="https://edenmakers.ai">Edenmakers</a></span>
+  <span class="made">${esc(f.made)} <a href="https://gedeondrapak.com">Gedeon Drapák</a> ${esc(f.and)} <a href="https://edenmakers.ai">Edenmakers</a> · <a href="https://edengen.ai">Eden Gen</a> · <a href="https://vsechnoai.cz">Všechno AI</a></span>
   <nav class="foot-links"><a href="${L.compare}">${esc(f.compare)}</a><a href="${L.faq}">${esc(f.faq)}</a><a href="${L.privacy}">${esc(f.privacy)}</a><a href="${L.about}">${esc(f.about)}</a><a href="${L.press}">${esc(f.press)}</a><a href="${L.changelog}">${esc(f.changelog)}</a><a href="${L.languages}">${esc(f.languages)}</a><a href="${GITHUB}">GitHub</a>${CONSENT_TAGS ? '<a href="#" onclick="hlasConsent();return false">Cookies</a>' : ''}</nav>
   <p class="legal">${esc(f.trust)} Eden Makers s.r.o. · IČO 24518344 · DIČ CZ24518344 · Plzeňská 3352/156, 150 00 Praha</p>
 </footer>`;
@@ -178,6 +189,7 @@ function softwareLd(t, code) {
   return {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
+    '@id': APP_ID,
     name: 'Hlas',
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'macOS 15 or later (Apple Silicon), Windows 10, Windows 11',
@@ -192,8 +204,8 @@ function softwareLd(t, code) {
       { '@type': 'Offer', name: 'Hlas', price: '0', priceCurrency: 'EUR' },
       { '@type': 'Offer', name: 'Hlas Cloud', price: '35', priceCurrency: 'EUR', description: 'Yearly subscription, price without VAT' },
     ],
-    publisher: { '@type': 'Organization', name: 'Eden Makers s.r.o.', url: 'https://edenmakers.ai' },
-    author: { '@type': 'Person', name: 'Gedeon Drapák', url: 'https://gedeondrapak.com' },
+    publisher: ORG_REF,
+    author: PERSON_REF,
   };
 }
 const faqLd = (items) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items.map((i) => ({ '@type': 'Question', name: strip(i.q), acceptedAnswer: { '@type': 'Answer', text: strip(i.a) } })) });
@@ -484,6 +496,13 @@ Key facts (as of ${UPDATED}):
 
 ## Languages
 ${langList}
+
+## Related sites (same operator: Eden makers s.r.o.)
+- [Eden Makers](https://edenmakers.ai): Prague AI film and advertising studio. "Directed. Not generated."
+- [Gedeon Drapák](https://gedeondrapak.com): director and AI video expert, co-founder of Eden Makers.
+- [Ondřej Hubálek](https://www.ondrejhubalek.com): creative director and co-founder of Eden Makers.
+- [Eden Gen](https://edengen.ai): every AI image, video and audio model in one account, price shown before each run.
+- [Všechno AI](https://vsechnoai.cz): Czech directory of AI tools with prices, comparisons and guides.
 `);
   console.log(`built ${built.length} pages:`, built.join(' '));
 }
