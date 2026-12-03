@@ -1,17 +1,20 @@
-// Hlas for Windows - ultra-minimal push-to-talk dictation.
+// Hlas - Windows push-to-talk dictation and experimental Linux CLI.
 //
-// Release builds hide the console: this is a tray app, not a CLI. The
-// `--transcribe` mode attaches to the parent console when it has one.
+// Windows release builds hide the console. The `--transcribe` mode attaches
+// to the parent console when it has one.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 #![cfg_attr(not(windows), allow(dead_code))]
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod app;
 mod core;
+#[cfg(target_os = "linux")]
+mod linux;
 #[cfg(windows)]
 mod win;
 
-/// The OS layer `app` calls into (see `win/platform.rs`).
+#[cfg(target_os = "linux")]
+use linux::platform;
 #[cfg(windows)]
 use win::platform;
 
@@ -20,7 +23,11 @@ fn main() {
     {
         std::process::exit(win::app::main());
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        std::process::exit(linux::main());
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         eprintln!("Hlas for Windows only runs on Windows. `cargo test` checks the platform-independent core.");
         std::process::exit(1);

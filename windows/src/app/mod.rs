@@ -4,7 +4,7 @@
 //!
 //! Whatever it needs from the desktop (hotkey, paste, status pill, windows,
 //! dialogs) it calls through `crate::platform`, which is `crate::win` on
-//! Windows.
+//! Windows and `crate::linux` on Linux.
 
 pub mod cli;
 pub mod coordinator;

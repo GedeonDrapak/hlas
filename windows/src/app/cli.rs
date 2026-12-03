@@ -43,8 +43,11 @@ pub fn run(args: &[String]) -> i32 {
         return 0;
     }
     if args.iter().any(|a| a == "--help") {
-        println!("hlas.exe --transcribe <audio> [--out <file>] [--engine local|hlascloud|groq|openai] [--language <code>|auto] [--smart]");
-        println!("hlas.exe --download-model");
+        let executable = if cfg!(windows) { "hlas.exe" } else { "hlas" };
+        println!("{executable} --transcribe <audio> [--out <file>] [--engine local|hlascloud|groq|openai] [--language <code>|auto] [--smart]");
+        println!("{executable} --download-model");
+        #[cfg(target_os = "linux")]
+        println!("{executable} --version\n{executable} --help");
         return 0;
     }
     if args.iter().any(|a| a == "--download-model") {
