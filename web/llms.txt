@@ -74,5 +74,6 @@ Key facts (as of 2026-11-16):
 ## Related sites (same operator: Eden makers s.r.o.)
 - [Eden Makers](https://edenmakers.ai): Prague AI film and advertising studio. "Directed. Not generated."
 - [Gedeon Drapák](https://gedeondrapak.com): director and AI video expert, co-founder of Eden Makers.
+- [Ondřej Hubálek](https://www.ondrejhubalek.com): creative director and co-founder of Eden Makers.
 - [Eden Gen](https://edengen.ai): every AI image, video and audio model in one account, price shown before each run.
 - [Všechno AI](https://vsechnoai.cz): Czech directory of AI tools with prices, comparisons and guides.
