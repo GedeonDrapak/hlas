@@ -5,9 +5,9 @@
 //!   hlas.exe --download-model
 //!   hlas.exe --version
 //!
-//! The release binary is a GUI-subsystem app, so it attaches to the parent
-//! console for output. `--out` writes the result as UTF-8, which is what CI
-//! reads.
+//! The release binary is a GUI-subsystem app, so the Windows layer attaches
+//! to the parent console before `run`. `--out` writes the result as UTF-8,
+//! which is what CI reads.
 
 use super::engine;
 use crate::core::config::{Config, Engine};
@@ -16,7 +16,6 @@ use crate::core::{audio, decode, text};
 use std::io::Write;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
-use windows::Win32::System::Console::{AttachConsole, ATTACH_PARENT_PROCESS};
 
 pub fn wants_cli(args: &[String]) -> bool {
     args.iter().any(|a| {
@@ -35,11 +34,12 @@ fn value(args: &[String], flag: &str) -> Option<String> {
 }
 
 pub fn run(args: &[String]) -> i32 {
-    unsafe {
-        let _ = AttachConsole(ATTACH_PARENT_PROCESS);
-    }
     if args.iter().any(|a| a == "--version") {
-        println!("Hlas for Windows {}", env!("CARGO_PKG_VERSION"));
+        println!(
+            "Hlas for {} {}",
+            crate::platform::NAME,
+            env!("CARGO_PKG_VERSION")
+        );
         return 0;
     }
     if args.iter().any(|a| a == "--help") {

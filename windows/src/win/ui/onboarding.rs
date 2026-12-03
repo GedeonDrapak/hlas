@@ -5,12 +5,13 @@
 
 use super::controls::{self as c, Theme};
 use super::skin::{self, ds, Dropdown, Kind, Meter, Segmented, Skin, Text};
+use crate::app::engine::model;
+use crate::app::mic::Mic;
+use crate::app::{keystore, mic, state};
 use crate::core::config::Engine;
 use crate::core::{hotkeys, languages};
-use crate::win::engine::model;
-use crate::win::mic::Mic;
 use crate::win::privacy::{self, MicAccess};
-use crate::win::{autostart, keystore, mic, shell, state};
+use crate::win::{autostart, shell};
 use native_windows_gui as nwg;
 use nwg::NwgError;
 use std::cell::{Cell, RefCell};
@@ -611,7 +612,7 @@ impl Onboarding {
             2 => {
                 if self.engine() == Engine::Local {
                     let s = model::status();
-                    let (text, button, pos) = if !crate::win::engine::local::cpu_supported() {
+                    let (text, button, pos) = if !crate::app::engine::local::cpu_supported() {
                         (
                             "This processor cannot run the local engine. Pick Groq above."
                                 .to_string(),
@@ -641,7 +642,7 @@ impl Onboarding {
                         self.model_button.set_text(button);
                     }
                     self.model_button.set_enabled(
-                        !model::present() && crate::win::engine::local::cpu_supported(),
+                        !model::present() && crate::app::engine::local::cpu_supported(),
                     );
                     self.model_meter.set(pos as f32 / 100.0);
                 }

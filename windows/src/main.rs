@@ -5,9 +5,15 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 #![cfg_attr(not(windows), allow(dead_code))]
 
+#[cfg(windows)]
+mod app;
 mod core;
 #[cfg(windows)]
 mod win;
+
+/// The OS layer `app` calls into (see `win/platform.rs`).
+#[cfg(windows)]
+use win::platform;
 
 fn main() {
     #[cfg(windows)]

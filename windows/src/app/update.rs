@@ -1,13 +1,9 @@
 //! Manual "Check for updates". Hlas never phones home on its own: this runs
 //! only when the user clicks it, and reads one small file from hlas.dev.
 
-use super::wide;
 use crate::core::version;
+use crate::platform::{self, message};
 use std::time::Duration;
-use windows::core::PCWSTR;
-use windows::Win32::UI::WindowsAndMessaging::{
-    MessageBoxW, IDYES, MB_ICONINFORMATION, MB_OK, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO,
-};
 
 /// Written by tools/site-downloads.sh next to the installers:
 /// `{"version": "0.6.0", "page": "https://hlas.dev/#download"}`. The version is
@@ -17,7 +13,11 @@ const LATEST: &str = "https://hlas.dev/download/latest.json";
 fn latest() -> anyhow::Result<(String, String)> {
     let client = reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(15))
-        .user_agent(concat!("Hlas-Windows/", env!("CARGO_PKG_VERSION")))
+        .user_agent(format!(
+            "Hlas-{}/{}",
+            platform::NAME,
+            env!("CARGO_PKG_VERSION")
+        ))
         .build()?;
     let latest: serde_json::Value = client.get(LATEST).send()?.error_for_status()?.json()?;
     let version = latest["version"]
@@ -25,19 +25,6 @@ fn latest() -> anyhow::Result<(String, String)> {
         .ok_or_else(|| anyhow::anyhow!("no version in latest.json"))?;
     let page = latest["page"].as_str().unwrap_or("https://hlas.dev/");
     Ok((version.to_string(), page.to_string()))
-}
-
-fn message(text: &str, ask: bool) -> bool {
-    let body = wide(text);
-    let title = wide("Hlas");
-    let style = MB_TOPMOST
-        | MB_SETFOREGROUND
-        | if ask {
-            MB_YESNO | MB_ICONINFORMATION
-        } else {
-            MB_OK | MB_ICONINFORMATION
-        };
-    unsafe { MessageBoxW(None, PCWSTR(body.as_ptr()), PCWSTR(title.as_ptr()), style) == IDYES }
 }
 
 pub fn check_in_background(report_up_to_date: bool) {
@@ -51,7 +38,7 @@ pub fn check_in_background(report_up_to_date: bool) {
                     ),
                     true,
                 ) {
-                    super::shell::open(&url);
+                    platform::open(&url);
                 }
             }
             Ok(_) => {

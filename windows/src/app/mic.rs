@@ -212,7 +212,7 @@ impl Mic {
 
 /// A failure caused by the privacy switch gets the actionable message.
 fn blocked_or(fallback: LocalError) -> anyhow::Error {
-    if super::privacy::mic_access().is_allowed() {
+    if crate::platform::mic_allowed() {
         fallback.into()
     } else {
         LocalError::MicrophoneBlocked.into()
@@ -228,7 +228,10 @@ fn pick_device(host: &cpal::Host, wanted: &str) -> Result<(cpal::Device, bool)> 
                 }
             }
         }
-        log::warn!("chosen microphone not found; using the Windows default");
+        log::warn!(
+            "chosen microphone not found; using the {} default",
+            crate::platform::NAME
+        );
     }
     host.default_input_device()
         .map(|d| (d, true))

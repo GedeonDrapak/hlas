@@ -58,7 +58,7 @@ pub fn update_config(f: impl FnOnce(&mut Config)) {
         }
         cfg.hotkey_vk
     };
-    super::hotkey::set_watch_vk(vk);
+    crate::platform::hotkey::set_watch_vk(vk);
     state().generation.fetch_add(1, Ordering::SeqCst);
 }
 
