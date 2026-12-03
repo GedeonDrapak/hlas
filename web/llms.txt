@@ -70,3 +70,9 @@ Key facts (as of 2026-11-16):
 - [العربية (Arabic)](https://hlas.dev/ar/)
 - [עברית (Hebrew)](https://hlas.dev/he/)
 - [فارسی (Persian)](https://hlas.dev/fa/)
+
+## Related sites (same operator: Eden makers s.r.o.)
+- [Eden Makers](https://edenmakers.ai): Prague AI film and advertising studio. "Directed. Not generated."
+- [Gedeon Drapák](https://gedeondrapak.com): director and AI video expert, co-founder of Eden Makers.
+- [Eden Gen](https://edengen.ai): every AI image, video and audio model in one account, price shown before each run.
+- [Všechno AI](https://vsechnoai.cz): Czech directory of AI tools with prices, comparisons and guides.
