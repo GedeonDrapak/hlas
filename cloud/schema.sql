@@ -34,6 +34,15 @@ CREATE TABLE IF NOT EXISTS usage (
   PRIMARY KEY (stripe_customer_id, day)
 );
 
+-- Smart text fair use: tokens and requests per customer per UTC day.
+CREATE TABLE IF NOT EXISTS smart_usage (
+  stripe_customer_id TEXT NOT NULL,
+  day TEXT NOT NULL,
+  tokens INTEGER NOT NULL DEFAULT 0,
+  requests INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (stripe_customer_id, day)
+);
+
 -- One pending e-mail sign-in code per address.
 CREATE TABLE IF NOT EXISTS login_codes (
   email TEXT PRIMARY KEY,

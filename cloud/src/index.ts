@@ -18,6 +18,7 @@
 //   cron 00:15 UTC                    daily report and health check
 
 import { newLicenseKey, normalizeLicenseKey, open, seal, sha256Hex, sixDigitCode, verifyStripeSignature } from "./crypto";
+import { SMART_TEXT_PROMPT, filterHallucination, isWav } from "./text";
 import { noticePage, recoverPage, welcomePage } from "./pages";
 import { customerEmail, getCheckoutSession, isEntitled, periodEnd, portalSession, StripeError } from "./stripe";
 
@@ -34,6 +35,11 @@ export interface Env {
   TRIAL_DAYS: string;
   TRIAL_DAILY_AUDIO_SECONDS: string;
   TRIAL_HOURLY_LIMIT?: string;
+  SMART_DAILY_TOKENS?: string;
+  TRIAL_SMART_DAILY_TOKENS?: string;
+  // Workers Rate Limiting bindings, keyed per license (wrangler.jsonc "ratelimits").
+  TRANSCRIBE_LIMITER?: RateLimit;
+  SMART_LIMITER?: RateLimit;
   TRIAL_DAILY_LIMIT?: string;
   TRIAL_NETWORK_DAILY_LIMIT?: string;
   MAX_DEVICES: string;
@@ -81,7 +87,7 @@ export default {
         case "GET /account": return noticePage("Hotovo", "Můžeš zavřít tuto stránku a vrátit se do Hlasu.");
         case "POST /stripe/webhook": return await webhook(request, env);
         case "POST /v1/audio/transcriptions": return await transcribe(request, env, ctx);
-        case "POST /v1/chat/completions": return await chat(request, env);
+        case "POST /v1/chat/completions": return await chat(request, env, ctx);
         case "GET /v1/account": return await account(request, env);
         case "POST /v1/portal": return await portalForLicense(request, env);
         case "POST /v1/auth/email/start": return cors(await emailStart(request, env));
@@ -260,31 +266,49 @@ async function webhook(request: Request, env: Env): Promise<Response> {
 
 // ---------------------------------------------------------------- proxy
 
-/** Rough audio length from the upload size: Hlas sends 16 kHz mono 16-bit WAV. */
+/** Audio length from the upload size: Hlas sends 16 kHz mono 16-bit WAV. */
 function audioSeconds(file: File): number {
   return Math.max(1, (file.size - 44) / 32_000);
+}
+
+/** The apps cap a recording at 10 minutes: 19.2 MB of 16 kHz mono WAV. */
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+
+/** Per-license burst limit; a person dictates a few times a minute at most. */
+async function burstLimited(limiter: RateLimit | undefined, who: Licensee): Promise<Response | null> {
+  if (!limiter) return null;
+  const { success } = await limiter.limit({ key: who.key_hash });
+  return success ? null : apiError(429, "rate_limited", "Too many requests, slow down for a moment");
 }
 
 async function transcribe(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const who = await requireActive(request, env);
   if (who instanceof Response) return who;
 
+  const burst = await burstLimited(env.TRANSCRIBE_LIMITER, who);
+  if (burst) return burst;
+
   const form = await request.formData();
   const file = form.get("file");
   if (!(file instanceof File)) return apiError(400, "missing_file", "Multipart field 'file' is required");
+  if (file.size > MAX_UPLOAD_BYTES) return apiError(413, "too_large", "Recording is longer than 10 minutes");
+  // Only WAV, whose size gives the exact length for the fair-use check below.
+  // Compressed audio would pass that check far below its real length.
+  if (!(await isWav(file))) return apiError(415, "unsupported_audio", "Send 16 kHz mono WAV");
 
-  const seconds = audioSeconds(file);
+  const estimate = audioSeconds(file);
   const used = await env.DB.prepare("SELECT audio_seconds FROM usage WHERE stripe_customer_id = ? AND day = ?")
     .bind(who.stripe_customer_id, today()).first<{ audio_seconds: number }>();
   const cap = Number(isTrial(who.stripe_customer_id) ? env.TRIAL_DAILY_AUDIO_SECONDS || 1800 : env.DAILY_AUDIO_SECONDS);
-  if ((used?.audio_seconds ?? 0) + seconds > cap) {
+  if ((used?.audio_seconds ?? 0) + estimate > cap) {
     return apiError(429, "fair_use_limit", "Daily Hlas Cloud fair-use limit reached, resets at midnight UTC");
   }
 
   const upstream = new FormData();
   upstream.set("file", file, "audio.wav");
   upstream.set("model", env.TRANSCRIBE_MODEL);
-  upstream.set("response_format", "json");
+  // verbose_json carries the duration Groq bills, which fair use counts.
+  upstream.set("response_format", "verbose_json");
   upstream.set("temperature", "0");
   for (const name of ["language", "prompt"]) {
     const value = form.get(name);
@@ -299,7 +323,9 @@ async function transcribe(request: Request, env: Env, ctx: ExecutionContext): Pr
     console.error("groq transcription", res.status, (await res.text()).slice(0, 300));
     return apiError(res.status === 429 ? 503 : 502, "upstream_error", "Transcription service unavailable");
   }
-  const { text } = await res.json<{ text: string }>();
+  const result = await res.json<{ text: string; duration?: number }>();
+  const seconds = Number(result.duration) > 0 ? Number(result.duration) : estimate;
+  const text = filterHallucination((result.text ?? "").trim());
   ctx.waitUntil(env.DB.prepare(
     `INSERT INTO usage (stripe_customer_id, day, audio_seconds, requests) VALUES (?1, ?2, ?3, 1)
      ON CONFLICT(stripe_customer_id, day) DO UPDATE SET audio_seconds = audio_seconds + ?3, requests = requests + 1`,
@@ -307,19 +333,40 @@ async function transcribe(request: Request, env: Env, ctx: ExecutionContext): Pr
   return json({ text });
 }
 
-async function chat(request: Request, env: Env): Promise<Response> {
+/** About ten minutes of dictation; Smart text never needs more. */
+const MAX_SMART_TEXT_CHARS = 20_000;
+
+/**
+ * Smart text only: the server sends its own prompt (the one the apps use,
+ * from the shared rules) with the dictated text as the single user message,
+ * so the endpoint can't be used as a general model. Requests and tokens are
+ * capped per license per UTC day, plus a per-minute burst limit.
+ */
+async function chat(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const who = await requireActive(request, env);
   if (who instanceof Response) return who;
-  const body = await request.json<Record<string, unknown>>().catch(() => null);
-  if (!body || !Array.isArray(body.messages)) return apiError(400, "bad_request", "messages required");
+  const burst = await burstLimited(env.SMART_LIMITER, who);
+  if (burst) return burst;
+  const body = await request.json<{ messages?: unknown }>().catch(() => null);
+  const messages = Array.isArray(body?.messages) ? body!.messages as { role?: unknown; content?: unknown }[] : null;
+  const text = messages?.filter((m) => m?.role === "user").at(-1)?.content;
+  if (typeof text !== "string" || !text.trim()) return apiError(400, "bad_request", "A user message with the dictated text is required");
+  if (text.length > MAX_SMART_TEXT_CHARS) return apiError(413, "too_large", "Text is too long for Smart text");
 
-  // Only pass through what Smart text uses; model and limits are ours.
+  const cap = Number(isTrial(who.stripe_customer_id) ? env.TRIAL_SMART_DAILY_TOKENS || 50_000 : env.SMART_DAILY_TOKENS || 400_000);
+  const used = await env.DB.prepare("SELECT tokens FROM smart_usage WHERE stripe_customer_id = ? AND day = ?")
+    .bind(who.stripe_customer_id, today()).first<{ tokens: number }>();
+  if ((used?.tokens ?? 0) >= cap) {
+    return apiError(429, "fair_use_limit", "Daily Hlas Cloud fair-use limit reached, resets at midnight UTC");
+  }
+
   const upstream = {
     model: env.SMART_TEXT_MODEL,
-    messages: body.messages,
+    messages: [{ role: "system", content: SMART_TEXT_PROMPT }, { role: "user", content: text }],
     temperature: 0,
     reasoning_effort: "low",
-    max_completion_tokens: Math.min(16_000, Math.max(1024, Number(body.max_completion_tokens) || 4096)),
+    // Same bound the apps use: the edit is never much longer than the text.
+    max_completion_tokens: Math.min(16_000, Math.max(1024, new TextEncoder().encode(text).length)),
   };
   const res = await fetch(`${env.GROQ_API_BASE || "https://api.groq.com/openai"}/v1/chat/completions`, {
     method: "POST",
@@ -330,7 +377,14 @@ async function chat(request: Request, env: Env): Promise<Response> {
     console.error("groq chat", res.status, (await res.text()).slice(0, 300));
     return apiError(res.status === 429 ? 503 : 502, "upstream_error", "Smart text service unavailable");
   }
-  return new Response(res.body, { headers: { "Content-Type": "application/json" } });
+  const reply = await res.json<{ usage?: { total_tokens?: number } }>();
+  // Without usage, count the prompt and the text as tokens (about 3 characters each).
+  const tokens = Number(reply.usage?.total_tokens) || Math.ceil((SMART_TEXT_PROMPT.length + 2 * text.length) / 3);
+  ctx.waitUntil(env.DB.prepare(
+    `INSERT INTO smart_usage (stripe_customer_id, day, tokens, requests) VALUES (?1, ?2, ?3, 1)
+     ON CONFLICT(stripe_customer_id, day) DO UPDATE SET tokens = tokens + ?3, requests = requests + 1`,
+  ).bind(who.stripe_customer_id, today(), tokens).run());
+  return json(reply);
 }
 
 // ---------------------------------------------------------------- app account
@@ -578,6 +632,8 @@ async function dailyReport(env: Env): Promise<void> {
   const usage = await env.DB.prepare(
     "SELECT COUNT(*) AS users, SUM(audio_seconds) AS s, SUM(requests) AS r FROM usage WHERE day = ?",
   ).bind(day).first<{ users: number; s: number | null; r: number | null }>();
+  const smart = await env.DB.prepare("SELECT SUM(tokens) AS t, SUM(requests) AS r FROM smart_usage WHERE day = ?")
+    .bind(day).first<{ t: number | null; r: number | null }>();
   const subs = await env.DB.prepare(
     "SELECT SUM(entitled) AS paid FROM customers WHERE stripe_customer_id NOT LIKE 'trial_%'",
   ).first<{ paid: number | null }>();
@@ -586,7 +642,8 @@ async function dailyReport(env: Env): Promise<void> {
   const funnel = events.results.map((e) => `${e.name} ${e.count}`).join(", ") || "no events";
   const seconds = usage?.s ?? 0;
   const text = `${day}: ${subs?.paid ?? 0} paying, ${usage?.users ?? 0} dictating, ${usage?.r ?? 0} requests, `
-    + `${(seconds / 3600).toFixed(1)} h audio (~$${usd(seconds).toFixed(2)}). Funnel: ${funnel}.`;
+    + `${(seconds / 3600).toFixed(1)} h audio (~$${usd(seconds).toFixed(2)}), `
+    + `Smart text ${smart?.r ?? 0} requests / ${Math.round((smart?.t ?? 0) / 1000)}k tokens. Funnel: ${funnel}.`;
   console.log("daily report", text);
   if (env.ALERT_WEBHOOK_URL) {
     await fetch(env.ALERT_WEBHOOK_URL, {
