@@ -55,9 +55,12 @@ CREATE TABLE IF NOT EXISTS trials (
   device_hash TEXT PRIMARY KEY,
   customer_id TEXT NOT NULL,
   ip_hash TEXT,
+  asn INTEGER,
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS trials_ip ON trials(ip_hash, created_at);
+CREATE INDEX IF NOT EXISTS trials_created ON trials(created_at);
+-- Existing databases: ALTER TABLE trials ADD COLUMN asn INTEGER;
 
 -- Installs seen per license key (X-Hlas-Device), for the device limit.
 CREATE TABLE IF NOT EXISTS license_devices (
@@ -81,3 +84,11 @@ CREATE TABLE IF NOT EXISTS alerts_sent (
   kind TEXT NOT NULL,
   PRIMARY KEY (day, kind)
 );
+
+-- Download links e-mailed to phone visitors. The address is never stored;
+-- only a salted, daily IP hash to limit sends.
+CREATE TABLE IF NOT EXISTS link_sends (
+  ip_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS link_sends_created ON link_sends(created_at);

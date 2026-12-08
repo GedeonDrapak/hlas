@@ -13,6 +13,7 @@
 //   POST /v1/auth/email/start|verify  e-mail sign-in (needs EMAIL binding)
 //   POST /v1/trial                    free trial key for one install, no card
 //   POST /v1/event                    anonymous funnel counter (web + apps)
+//   POST /v1/send-link                e-mails download links to a phone visitor's own address
 //   GET  /recover                     lost-key page (e-mail code, needs EMAIL)
 //   cron 00:15 UTC                    daily report and health check
 
@@ -32,6 +33,9 @@ export interface Env {
   EMAIL_FROM: string;
   TRIAL_DAYS: string;
   TRIAL_DAILY_AUDIO_SECONDS: string;
+  TRIAL_HOURLY_LIMIT?: string;
+  TRIAL_DAILY_LIMIT?: string;
+  TRIAL_NETWORK_DAILY_LIMIT?: string;
   MAX_DEVICES: string;
   ALERT_DAILY_AUDIO_SECONDS: string;
   ALERT_WEBHOOK_URL?: string;
@@ -71,6 +75,7 @@ export default {
         case "GET /recover": return recoverPage(!!(env.EMAIL && env.EMAIL_FROM));
         case "POST /v1/trial": return await trial(request, env);
         case "POST /v1/event": return cors(await event(request, env));
+        case "POST /v1/send-link": return cors(await sendLink(request, env));
         case "GET /welcome": return await welcome(url, env);
         case "GET /portal": return await portalFromSession(url, env);
         case "GET /account": return noticePage("Hotovo", "Můžeš zavřít tuto stránku a vrátit se do Hlasu.");
@@ -364,13 +369,14 @@ async function emailStart(request: Request, env: Env): Promise<Response> {
       `INSERT INTO login_codes (email, code_hash, expires_at, attempts) VALUES (?1, ?2, ?3, 0)
        ON CONFLICT(email) DO UPDATE SET code_hash = ?2, expires_at = ?3, attempts = 0`,
     ).bind(address, await sha256Hex(`${address}:${code}`), now() + 600).run();
-    await env.EMAIL.send({
+    const delivered = await env.EMAIL.send({
       to: address,
       from: { email: env.EMAIL_FROM, name: "Hlas" },
       subject: `Kód pro přihlášení do Hlasu: ${code}`,
       text: `Tvůj kód pro přihlášení do Hlas Cloud je ${code}. Platí 10 minut.\n\nYour Hlas Cloud sign-in code is ${code}. It expires in 10 minutes.`,
       html: `<p>Tvůj kód pro přihlášení do Hlas Cloud:</p><p style="font-size:28px;font-weight:700;letter-spacing:4px">${code}</p><p>Platí 10 minut. / Expires in 10 minutes.</p>`,
-    });
+    }).then(() => true, (e) => { console.error("sign-in mail", e instanceof Error ? e.message : e); return false; });
+    if (!delivered) return apiError(503, "email_signin_unavailable", "E-mail sign-in is not available right now");
   }
   return json({ sent: true });
 }
@@ -398,7 +404,8 @@ async function emailVerify(request: Request, env: Env): Promise<Response> {
 /**
  * One free trial per install. The app sends a random install id it keeps;
  * asking again from the same install returns the same key (expired or not).
- * At most 3 new trials per IP a day stops scripted farming.
+ * New trials are capped per IP, per network (ASN) and globally against
+ * scripted farming.
  */
 async function trial(request: Request, env: Env): Promise<Response> {
   const body = await request.json<{ device?: string }>().catch(() => ({} as { device?: string }));
@@ -412,10 +419,32 @@ async function trial(request: Request, env: Env): Promise<Response> {
 
   const ip = request.headers.get("CF-Connecting-IP") ?? "";
   const ipHash = ip ? await sha256Hex(`ip:${today()}:${ip}:${env.LICENSE_ENC_KEY.slice(0, 8)}`) : null;
+  const asn = Number((request as { cf?: { asn?: number } }).cf?.asn) || null;
+  const limited = () => apiError(429, "trial_rate_limited", "Too many new trials right now, try again later");
   if (ipHash) {
     const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM trials WHERE ip_hash = ? AND created_at > ?")
       .bind(ipHash, now() - 86400).first<{ n: number }>();
     if ((recent?.n ?? 0) >= 3) return apiError(429, "trial_rate_limited", "Too many trials from this network today");
+  }
+  // Rotating IPs get past the per-IP limit (26 Nov 2026: 38 trials from 29 IPs
+  // in one hour), so new trials are also capped per network and globally.
+  // Real sign-ups are a few a week; hitting a cap sends an alert.
+  const caps = await env.DB.prepare(
+    `SELECT
+       SUM(created_at > ?1) AS hour,
+       COUNT(*) AS day,
+       SUM(asn IS NOT NULL AND asn = ?2) AS net
+     FROM trials WHERE created_at > ?3`,
+  ).bind(now() - 3600, asn, now() - 86400).first<{ hour: number | null; day: number; net: number | null }>();
+  const over =
+    (caps?.hour ?? 0) >= Number(env.TRIAL_HOURLY_LIMIT || 8) ? "hour"
+    : (caps?.day ?? 0) >= Number(env.TRIAL_DAILY_LIMIT || 25) ? "day"
+    : asn && (caps?.net ?? 0) >= Number(env.TRIAL_NETWORK_DAILY_LIMIT || 4) ? "network"
+    : null;
+  if (over) {
+    await count(env, "trial-blocked");
+    await alert(env, "trial-cap", `new trials blocked by the ${over} cap (AS${asn ?? "?"}). Possible scripted sign-ups.`);
+    return limited();
   }
 
   const customer = "trial_" + (await sha256Hex(crypto.randomUUID())).slice(0, 24);
@@ -423,8 +452,8 @@ async function trial(request: Request, env: Env): Promise<Response> {
   await env.DB.batch([
     env.DB.prepare("INSERT INTO customers (stripe_customer_id, email, entitled, period_end, updated_at) VALUES (?, NULL, 1, ?, ?)")
       .bind(customer, end, now()),
-    env.DB.prepare("INSERT INTO trials (device_hash, customer_id, ip_hash, created_at) VALUES (?, ?, ?, ?)")
-      .bind(deviceHash, customer, ipHash, now()),
+    env.DB.prepare("INSERT INTO trials (device_hash, customer_id, ip_hash, asn, created_at) VALUES (?, ?, ?, ?, ?)")
+      .bind(deviceHash, customer, ipHash, asn, now()),
   ]);
   await count(env, "trial");
   return json(await trialAnswer(env, customer));
@@ -437,11 +466,70 @@ async function trialAnswer(env: Env, customer: string) {
   return { key: await licenseFor(env, customer), trial_end: end, active: end > now() };
 }
 
+// ---------------------------------------------------------------- send link
+
+const LINK_MAIL: Record<string, { subject: string; intro: string; mac: string; win: string; outro: string }> = {
+  cs: {
+    subject: "Hlas: odkaz ke stažení na počítač",
+    intro: "Posíláme odkaz na Hlas z hlas.dev. Otevři tento e-mail na počítači a stáhni si ho:",
+    mac: "Mac (Apple Silicon, macOS 15+)", win: "Windows 10 a 11 (beta)",
+    outro: "Podrž Fn, mluv, pusť. Text přistane tam, kde máš kurzor. Tvoji adresu jsme nikam neuložili.",
+  },
+  sk: {
+    subject: "Hlas: odkaz na stiahnutie do počítača",
+    intro: "Posielame odkaz na Hlas z hlas.dev. Otvor tento e-mail v počítači a stiahni si ho:",
+    mac: "Mac (Apple Silicon, macOS 15+)", win: "Windows 10 a 11 (beta)",
+    outro: "Podrž Fn, hovor, pusti. Text pristane tam, kde máš kurzor. Tvoju adresu sme nikam neuložili.",
+  },
+  en: {
+    subject: "Hlas: download link for your computer",
+    intro: "Here is your Hlas download link from hlas.dev. Open this e-mail on your computer to download it:",
+    mac: "Mac (Apple Silicon, macOS 15+)", win: "Windows 10 and 11 (beta)",
+    outro: "Hold Fn, speak, let go. The text lands where your cursor is. We did not store your address.",
+  },
+};
+
+/**
+ * A phone visitor can't install Hlas, so the site offers to e-mail the links
+ * to their own address. The address is used once and never stored; only a
+ * salted IP hash is kept to limit sends (3 per IP and 150 in total a day).
+ */
+async function sendLink(request: Request, env: Env): Promise<Response> {
+  if (!env.EMAIL || !env.EMAIL_FROM) return apiError(503, "email_unavailable", "E-mail is not available");
+  const body = await request.json<{ email?: string; l?: string }>().catch(() => ({} as { email?: string; l?: string }));
+  const address = (body.email ?? "").trim().toLowerCase();
+  if (address.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) return apiError(400, "bad_email", "Invalid e-mail");
+  const ip = request.headers.get("CF-Connecting-IP") ?? "";
+  const ipHash = await sha256Hex(`link:${today()}:${ip}:${env.LICENSE_ENC_KEY.slice(0, 8)}`);
+  const sent = await env.DB.prepare(
+    "SELECT SUM(ip_hash = ?1) AS mine, COUNT(*) AS total FROM link_sends WHERE created_at > ?2",
+  ).bind(ipHash, now() - 86400).first<{ mine: number | null; total: number }>();
+  if ((sent?.mine ?? 0) >= 3 || (sent?.total ?? 0) >= 150) return apiError(429, "rate_limited", "Too many e-mails, try again tomorrow");
+  const m = LINK_MAIL[body.l ?? ""] ?? LINK_MAIL.en;
+  const mac = "https://hlas.dev/download/Hlas-mac-arm64.dmg";
+  const win = "https://hlas.dev/download/Hlas-windows-x64-setup.exe";
+  const delivered = await env.EMAIL.send({
+    to: address,
+    from: { email: env.EMAIL_FROM, name: "Hlas" },
+    subject: m.subject,
+    text: `${m.intro}\n\n${m.mac}: ${mac}\n${m.win}: ${win}\n\n${m.outro}\n\nhttps://hlas.dev`,
+    html: `<div style="font-family:-apple-system,Segoe UI,sans-serif;font-size:16px;line-height:1.5;color:#1d1d1b">`
+      + `<p>${m.intro}</p>`
+      + `<p><a href="${mac}" style="display:inline-block;padding:12px 20px;background:#1d1d1b;color:#f4f3ef;border-radius:999px;text-decoration:none;font-weight:600">${m.mac}</a></p>`
+      + `<p><a href="${win}" style="color:#1d1d1b">${m.win}</a></p>`
+      + `<p style="color:#6b6b66;font-size:14px">${m.outro}</p><p><a href="https://hlas.dev" style="color:#6b6b66">hlas.dev</a></p></div>`,
+  }).then(() => true, (e) => { console.error("send-link mail", e instanceof Error ? e.message : e); return false; });
+  if (!delivered) return apiError(503, "email_unavailable", "E-mail is not available right now");
+  await env.DB.prepare("INSERT INTO link_sends (ip_hash, created_at) VALUES (?, ?)").bind(ipHash, now()).run();
+  await count(env, "send-link-sent");
+  return json({ sent: true });
+}
+
 // ---------------------------------------------------------------- funnel
 
 const EVENTS = new Set([
   "download-mac", "download-win", "checkout", "trial-click", "manage",
-  "app-trial-start", "app-buy-click", "app-activated",
+  "app-trial-start", "app-buy-click", "app-activated", "send-link",
 ]);
 
 async function count(env: Env, name: string): Promise<void> {

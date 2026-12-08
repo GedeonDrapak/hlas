@@ -62,6 +62,7 @@ before(async () => {
     `DAILY_AUDIO_SECONDS=30`,
     `TRIAL_DAILY_AUDIO_SECONDS=20`,
     `MAX_DEVICES=2`,
+    `TRIAL_HOURLY_LIMIT=2`,
   ].join("\n"));
   rmSync(join(root, ".wrangler/state"), { recursive: true, force: true });
   execFileSync("npx", ["wrangler", "d1", "execute", "hlas-cloud", "--local", "--file=schema.sql"], { cwd: root, stdio: "ignore" });
@@ -177,9 +178,21 @@ test("renewed subscription turns access back on", async () => {
   assert.equal((await transcribe(key)).status, 200);
 });
 
-test("e-mail sign-in reports unavailable until a sender domain exists", async () => {
-  const res = await fetch(`${W}/v1/auth/email/start`, { method: "POST", body: JSON.stringify({ email: "buyer@example.com" }) });
-  assert.equal(res.status, 503);
+test("e-mail sign-in answers the same for known and unknown addresses", async () => {
+  for (const email of ["buyer@example.com", "nobody@example.com"]) {
+    const res = await fetch(`${W}/v1/auth/email/start`, { method: "POST", body: JSON.stringify({ email }) });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { sent: true });
+  }
+  const bad = await fetch(`${W}/v1/auth/email/verify`, { method: "POST", body: JSON.stringify({ email: "buyer@example.com", code: "000000" }) });
+  assert.equal(bad.status, 400);
+});
+
+test("send-link: e-mails the download links, 3 per network a day", async () => {
+  const post = (email) => fetch(`${W}/v1/send-link`, { method: "POST", body: JSON.stringify({ email, l: "cs" }) });
+  assert.equal((await post("not-an-address")).status, 400);
+  for (let i = 0; i < 3; i++) assert.equal((await post("phone@example.com")).status, 200);
+  assert.equal((await post("phone@example.com")).status, 429);
 });
 
 test("device limit: two installs fine, a third new one is refused", async () => {
@@ -200,6 +213,13 @@ test("trial: key for an install, same key again, works, has its own cap", async 
   trialKey = first.key;
   const again = await (await post({ device: "trial-install-0123456789" })).json();
   assert.equal(again.key, trialKey);
+  // Global hourly cap (2 in tests): the second new install passes, the third is refused.
+  assert.equal((await post({ device: "trial-install-second-0123" })).status, 200);
+  const capped = await post({ device: "trial-install-third-01234" });
+  assert.equal(capped.status, 429);
+  assert.equal((await capped.json()).error.code, "trial_rate_limited");
+  // A known install still gets its key while the cap holds.
+  assert.equal((await (await post({ device: "trial-install-0123456789" })).json()).key, trialKey);
   assert.equal((await transcribe(trialKey, 3)).status, 200);
   assert.equal((await transcribe(trialKey, 25)).status, 429);
   const acc = await (await fetch(`${W}/v1/account`, { headers: { Authorization: `Bearer ${trialKey}` } })).json();
