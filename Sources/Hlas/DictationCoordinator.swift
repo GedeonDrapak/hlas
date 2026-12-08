@@ -46,16 +46,34 @@ import HlasCore
         recorder.onLimit = { [weak self] in self?.stop() }
     }
 
+    /// With quick-tap off, recording starts only once the key has been held
+    /// this long, so a tap on Globe (keyboard layout, emoji) never starts the
+    /// microphone or shows the pill.
+    static let holdToStart: Duration = .milliseconds(250)
+    private var pendingStart: Task<Void, Never>?
+
     func press() {
         if state == .recording || state == .starting { pressedAt = nil; stop(); return }
         pressedAt = Date()
-        start()
+        guard !Settings.shared.quickTapEnabled else { start(); return }
+        pendingStart?.cancel()
+        pendingStart = Task { [weak self] in
+            try? await Task.sleep(for: Self.holdToStart)
+            guard !Task.isCancelled, let self, self.pressedAt != nil else { return }
+            self.start()
+        }
     }
     func release() {
         guard let pressedAt else { return }
         // A short tap latches hands-free recording, unless quick-tap is off.
         if Settings.shared.quickTapEnabled, Date().timeIntervalSince(pressedAt) < 0.35 { return }
         self.pressedAt = nil
+        if let pending = pendingStart {
+            pendingStart = nil
+            pending.cancel()
+            // Released before the hold threshold: a tap, not a dictation.
+            if state == .idle { return }
+        }
         stop()
     }
 
@@ -208,6 +226,8 @@ import HlasCore
     }
 
     func cancel() {
+        // A shortcut (Fn+arrow) or Esc during the hold threshold is not a dictation.
+        if pendingStart != nil { pendingStart?.cancel(); pendingStart = nil; pressedAt = nil }
         guard state != .idle else { return }
         task?.cancel(); task = nil
         let cancelledID = sessionID
