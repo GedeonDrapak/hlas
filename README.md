@@ -179,6 +179,10 @@ Techniques borrowed from studying Handy, VoiceInk and FluidVoice source:
 hybrid tap/hold hotkey (VoiceInk), tap health-check (FluidVoice), clipboard
 etiquette + sub-second padding + Czech filler handling (Handy).
 
+## License
+
+Source code: [MIT](LICENSE), copyright Gedeon Drapák. Hlas is published by [Eden Makers s.r.o.](https://edenmakers.ai). Fonts, the Hlas name and logo, and third-party components keep their own licenses; see [LICENSE](LICENSE) and [ThirdPartyNotices.txt](Resources/Legal/ThirdPartyNotices.txt).
+
 ## Credits
 
 - Thinking orb in the status pill and on the website: [thinking-orbs](https://github.com/Jakubantalik/Libraries.dev) by Jakub Antalik, MIT licence (`web/vendor/thinking-orbs/LICENSE`).
