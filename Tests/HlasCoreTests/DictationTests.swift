@@ -27,6 +27,9 @@ import Testing
         #expect(padded[4000] == 0.02)
         #expect(padded[11_999] == 0.02)
         #expect(padded[12_000] == 0)
+        // 1 s of speech, then 40 s of silence: the tail is cut to 0.6 s.
+        let tail = AudioPreparation.padded(Array(repeating: Float(0.2), count: 16_000) + Array(repeating: 0, count: 640_000))!
+        #expect(tail.count == 4_000 + 16_000 + 9_600)
     }
     @Test func cancellationIsThreadSafe() async throws {
         let token = CancellationToken()

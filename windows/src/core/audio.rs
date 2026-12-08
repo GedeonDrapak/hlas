@@ -17,17 +17,23 @@ const LEAD_IN: usize = 4_000;
 const MIN_TOTAL: usize = 19_200;
 /// Nothing louder than this means the microphone heard silence.
 const PEAK_GATE: f32 = 0.01;
+/// Silence kept after the last sound: enough for a trailing word to decay.
+const TAIL_KEEP: usize = 9_600;
 
 /// Prepares a 16 kHz mono recording for Whisper, or returns `None` when it is
 /// too short or silent to be worth transcribing. Mirrors
 /// `AudioPreparation.padded` in the macOS app.
 pub fn padded(samples: &[f32]) -> Option<Vec<f32>> {
-    if samples.len() <= MIN_SAMPLES || !samples.iter().any(|s| s.abs() > PEAK_GATE) {
+    if samples.len() <= MIN_SAMPLES {
         return None;
     }
-    let mut out = Vec::with_capacity((samples.len() + LEAD_IN).max(MIN_TOTAL));
+    let last = samples.iter().rposition(|s| s.abs() > PEAK_GATE)?;
+    // A long silent tail (hands-free mode, a pause before release) is where
+    // Whisper invents "Titulky vytvořil..." and it costs cloud time.
+    let end = samples.len().min(last + 1 + TAIL_KEEP);
+    let mut out = Vec::with_capacity((end + LEAD_IN).max(MIN_TOTAL));
     out.resize(LEAD_IN, 0.0);
-    out.extend_from_slice(samples);
+    out.extend_from_slice(&samples[..end]);
     if out.len() < MIN_TOTAL {
         out.resize(MIN_TOTAL, 0.0);
     }
@@ -171,6 +177,10 @@ mod tests {
         assert_eq!(short[4_000], 0.5);
         let long = padded(&vec![0.5; 40_000]).unwrap();
         assert_eq!(long.len(), 44_000);
+        // 1 s of speech, then 40 s of silence: the tail is cut to 0.6 s.
+        let mut tail = vec![0.2; 16_000];
+        tail.extend(vec![0.0; 640_000]);
+        assert_eq!(padded(&tail).unwrap().len(), 4_000 + 16_000 + 9_600);
     }
 
     #[test]
