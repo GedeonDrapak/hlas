@@ -127,13 +127,14 @@ import HlasCore
                 Log.write("session=\(snap.id) phase=stt_done elapsed=\(stoppedAt.duration(to: .now)) chars=\(raw.count) retried_unprimed=\(retried)")
                 guard !raw.isEmpty else { finish(.hidden); return }
                 lastResult = (raw, raw)
-                guard !Hallucinations.filter(raw).isEmpty else {
+                let filtered = Hallucinations.filter(raw)
+                guard !filtered.isEmpty else {
                     if snap.saveHistory { History.shared.add(raw, raw: raw, mode: .transcript, engine: snap.engine, duration: duration) }
                     finish(.hidden)
                     ResultWindow.shared.show(text: raw, original: raw, message: "This may be background audio. Review before copying.")
                     return
                 }
-                let cleaned = TextCleanup.apply(raw, options: snap.cleanup)
+                let cleaned = TextCleanup.apply(filtered, options: snap.cleanup)
                 guard !cleaned.isEmpty else { finish(.hidden); return }
                 var text = TextReplacement.apply(snap.replacements, to: cleaned)
                 var recoveryMessage: String?
