@@ -125,7 +125,7 @@ fn pick_audio_file(host: &nwg::MessageWindow) {
     }
     if dialog.run(Some(&host.handle)) {
         if let Ok(path) = dialog.get_selected_item() {
-            super::coordinator::send(super::coordinator::Event::ImportFile(path.into()));
+            crate::app::coordinator::send(crate::app::coordinator::Event::ImportFile(path.into()));
         }
     }
 }

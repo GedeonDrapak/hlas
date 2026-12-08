@@ -3,9 +3,10 @@
 
 use super::controls::{self as c, Theme};
 use super::skin::{self, ds, Kind, Skin, Text};
+use crate::app::coordinator::{self, Event};
+use crate::app::state;
 use crate::core::config::OutputMode;
-use crate::win::coordinator::{self, Event};
-use crate::win::{clipboard, state};
+use crate::win::clipboard;
 use chrono::TimeZone;
 use native_windows_gui as nwg;
 use nwg::NwgError;

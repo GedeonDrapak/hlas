@@ -153,7 +153,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         return LRESULT(0);
     }
     if msg == *ACTIVATED_MESSAGE {
-        super::state::update_config(|c| c.engine = crate::core::config::Engine::HlasCloud);
+        crate::app::state::update_config(|c| c.engine = crate::core::config::Engine::HlasCloud);
         super::ui::send(super::ui::Command::OpenSettings);
         return LRESULT(0);
     }

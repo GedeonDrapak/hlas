@@ -39,12 +39,28 @@ jobs:
           workspaces: windows
       - name: Format
         run: cargo fmt --check
-      - name: Unit tests (platform-independent core)
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libclang-dev cmake
+      - name: Build Linux CLI (release)
+        run: cargo build --release --locked
+      - name: Unit tests and Linux CLI checks
         run: cargo test --locked
-      - name: Clippy (core)
+      - name: Clippy (core and Linux)
         run: cargo clippy --locked --tests -- -D warnings
       - name: Shared rules match the macOS sources
         run: python3 tools/shared_from_mac.py .. --check
+      - name: Pack Linux CLI
+        # A tarball keeps the executable bit, which upload-artifact drops.
+        run: tar -czf hlas-linux-x64.tar.gz -C target/release hlas
+      - name: Upload Linux CLI
+        uses: actions/upload-artifact@v4
+        with:
+          name: hlas-linux-x64
+          path: windows/hlas-linux-x64.tar.gz
+          if-no-files-found: error
+          retention-days: 7
 
   windows:
     name: Build, test and package

@@ -4,12 +4,13 @@
 
 use super::controls::{self as c, Theme};
 use super::skin::{self, ds, Dropdown, Kind, Meter, Segmented, Skin, Text};
+use crate::app::engine::model;
+use crate::app::{keystore, mic, state};
 use crate::core::cloud;
 use crate::core::config::{Engine, OutputMode};
 use crate::core::text::{format_replacements, parse_replacements};
 use crate::core::{hotkeys, languages};
-use crate::win::engine::model;
-use crate::win::{autostart, keystore, mic, shell, state};
+use crate::win::{autostart, shell};
 use native_windows_gui as nwg;
 use nwg::NwgError;
 use std::cell::{Cell, RefCell};
@@ -256,7 +257,7 @@ impl SettingsWindow {
         }
         let hotkey = s.combo(
             g,
-            hotkeys::KEYS.iter().map(|(_, n)| n.to_string()).collect(),
+            hotkeys::KEYS.iter().map(|k| k.name().to_string()).collect(),
             (CTRL_X, 84 + 9, CTRL_W),
         )?;
         let language = s.combo(g, language_items(), (CTRL_X, 84 + ROW + 9, CTRL_W))?;
@@ -619,7 +620,7 @@ impl SettingsWindow {
                 }
                 E::OnButtonClick if handle == ui.privacy.handle => shell::open(shell::PRIVACY),
                 E::OnButtonClick if handle == ui.updates.handle => {
-                    crate::win::update::check_in_background(true)
+                    crate::app::update::check_in_background(true)
                 }
                 E::OnTimerTick if handle == ui.timer.handle && ui.window.visible() => {
                     ui.refresh_model();
@@ -649,7 +650,7 @@ impl SettingsWindow {
         self.hotkey.set_selection(
             hotkeys::KEYS
                 .iter()
-                .position(|(vk, _)| *vk == cfg.hotkey_vk)
+                .position(|k| k.to_vk() == cfg.hotkey_vk)
                 .or(Some(0)),
         );
         self.language
@@ -756,7 +757,7 @@ impl SettingsWindow {
         self.cloud_status.set_text("Checking...");
         let slot = self.cloud_result.clone();
         std::thread::spawn(move || {
-            let text = match crate::win::engine::cloud::account(&key) {
+            let text = match crate::app::engine::cloud::account(&key) {
                 Ok(status) => cloud::describe(&status),
                 Err(e) => crate::core::errors::user_message(&e),
             };
@@ -770,7 +771,7 @@ impl SettingsWindow {
         self.cloud_status.set_text("Starting your free trial...");
         let slot = self.trial_result.clone();
         std::thread::spawn(move || {
-            let result = crate::win::engine::cloud::start_trial().map(|(key, _)| key);
+            let result = crate::app::engine::cloud::start_trial().map(|(key, _)| key);
             *slot.lock().unwrap() = Some(result);
         });
     }
@@ -811,7 +812,7 @@ impl SettingsWindow {
         let key = cloud::normalize_key(&self.cloud_key.text());
         std::thread::spawn(move || {
             let url = key
-                .and_then(|k| crate::win::engine::cloud::portal_url(&k))
+                .and_then(|k| crate::app::engine::cloud::portal_url(&k))
                 .unwrap_or_else(|| cloud::PORTAL_LOGIN_URL.to_string());
             shell::open(&url);
         });
@@ -819,7 +820,7 @@ impl SettingsWindow {
 
     fn refresh_model(&self) {
         let s = model::status();
-        if !crate::win::engine::local::cpu_supported() {
+        if !crate::app::engine::local::cpu_supported() {
             self.model_status.set_text(
                 "This processor cannot run the local engine. Use Hlas Cloud, Groq or OpenAI.",
             );
@@ -859,7 +860,7 @@ impl SettingsWindow {
             .hotkey
             .selection()
             .and_then(|i| hotkeys::KEYS.get(i))
-            .map(|(vk, _)| *vk)
+            .map(|k| k.to_vk())
             .unwrap_or(hotkeys::DEFAULT_VK);
         let language = language_code(self.language.selection().unwrap_or(0));
         let favorites = languages::parse_list(&self.favorites.text());

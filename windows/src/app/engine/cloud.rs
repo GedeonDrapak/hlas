@@ -166,7 +166,11 @@ pub fn install_id() -> String {
         &path
     );
     let digest = Sha256::digest(seed.as_bytes());
-    let id = format!("win-{}", hex(&digest[..16]));
+    let id = format!(
+        "{}-{}",
+        crate::platform::INSTALL_ID_PREFIX,
+        hex(&digest[..16])
+    );
     if let Ok(p) = &path {
         if let Some(dir) = p.parent() {
             let _ = std::fs::create_dir_all(dir);

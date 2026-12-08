@@ -9,7 +9,8 @@ Windows PC.
 
 ```
 src/core/   platform-independent, unit-tested on any OS (`cargo test`)
-src/win/    everything that touches Windows (cfg(windows) only)
+src/app/    dictation logic without OS calls: coordinator, mic, engines (cfg(windows) for now)
+src/win/    everything that touches Windows (cfg(windows) only); win/platform.rs is what app/ uses
 shared/     text rules generated from the macOS Swift sources - never hand-edit
 assets/     icon, tray icons, onboarding panels (tools/render_assets.py)
 installer/  NSIS script
@@ -25,12 +26,13 @@ tests/fixtures/czech-48k.wav   6 s of Czech speech for end-to-end checks
 | `core/history.rs` | last 50 results, retention, search |
 | `core/decode.rs` | audio file import via symphonia |
 | `core/model.rs` | model presence, SHA-256, legacy move |
-| `win/coordinator.rs` | the dictation brain: sessions, cancel, pipeline, delivery |
+| `core/hotkeys.rs` | push-to-talk keys: names, Windows VK codes (stored in config), Linux evdev codes |
+| `app/coordinator.rs` | the dictation brain: sessions, cancel, pipeline, delivery |
 | `win/hotkey.rs` | WH_KEYBOARD_LL hook: push-to-talk edges, chord cancel, Esc |
-| `win/mic.rs` | cpal/WASAPI capture, warm stream, device choice, test-file mode |
+| `app/mic.rs` | cpal/WASAPI capture, warm stream, device choice, test-file mode |
 | `win/inject.rs` + `clipboard.rs` | target check, full-format clipboard snapshot, Ctrl+V |
 | `win/overlay.rs` | the status pill (layered GDI window, per-monitor DPI) |
-| `win/engine/*` | local whisper (load, prefetch, idle unload), cloud, Smart text, model download |
+| `app/engine/*` | local whisper (load, prefetch, idle unload), cloud, Smart text, model download |
 | `win/ui/*` | native-windows-gui windows on one UI thread: settings, history, result, onboarding |
 | `win/tray.rs` | tray icon and menu, owns the main thread |
 
@@ -99,4 +101,4 @@ text or keys.
    cached builds pick up changes. Run time checks AVX2/FMA/F16C.
 8. The release exe is a GUI-subsystem app: PowerShell does not wait for it
    unless you use `Start-Process -Wait`, and console output needs
-   `AttachConsole` (done in `cli.rs`); prefer `--out`.
+   `AttachConsole` (done in `win/app.rs` before `app/cli.rs` runs); prefer `--out`.

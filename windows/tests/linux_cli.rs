@@ -1,0 +1,81 @@
+#![cfg(target_os = "linux")]
+
+use std::process::{Command, Output};
+
+fn hlas(args: &[&str]) -> Output {
+    let data = std::env::temp_dir().join(format!("hlas-linux-cli-tests-{}", std::process::id()));
+    Command::new(env!("CARGO_BIN_EXE_hlas"))
+        .args(args)
+        .env("XDG_DATA_HOME", &data)
+        .env("XDG_CONFIG_HOME", &data)
+        .output()
+        .expect("run the Linux CLI")
+}
+
+#[test]
+fn desktop_mode_explains_the_cli_and_exits_with_two() {
+    let output = hlas(&[]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert_eq!(
+        String::from_utf8_lossy(&output.stderr).trim(),
+        "desktop mode is not implemented on Linux yet, see --help"
+    );
+}
+
+#[test]
+fn version_identifies_linux() {
+    let output = hlas(&["--version"]);
+    assert!(output.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        format!("Hlas for Linux {}", env!("CARGO_PKG_VERSION"))
+    );
+}
+
+#[test]
+fn help_lists_the_headless_commands() {
+    let output = hlas(&["--help"]);
+    assert!(output.status.success());
+    let help = String::from_utf8_lossy(&output.stdout);
+    for flag in [
+        "--transcribe",
+        "--out",
+        "--engine",
+        "--language",
+        "--smart",
+        "--download-model",
+        "--version",
+        "--help",
+    ] {
+        assert!(help.contains(flag), "missing {flag}: {help}");
+    }
+    assert!(!help.contains("hlas.exe"));
+}
+
+#[test]
+fn missing_input_uses_the_shared_cli_error() {
+    let output = hlas(&["--transcribe"]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("--transcribe needs a file"));
+}
+
+#[test]
+fn unknown_command_points_to_help() {
+    let output = hlas(&["--unknown"]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("see --help"));
+}
+
+#[test]
+fn invalid_audio_fails_in_the_shared_decoder_before_using_an_engine() {
+    let output = hlas(&[
+        "--transcribe",
+        concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"),
+        "--engine",
+        "local",
+    ]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Could not decode this audio file."));
+}

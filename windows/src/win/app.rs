@@ -1,7 +1,9 @@
 //! Startup and shutdown.
 
-use super::{cli, coordinator, engine, overlay, privacy, single_instance, state, tray, ui};
+use super::{overlay, privacy, single_instance, tray, ui};
+use crate::app::{cli, coordinator, engine, keystore, state};
 use crate::core::config::Config;
+use windows::Win32::System::Console::{AttachConsole, ATTACH_PARENT_PROCESS};
 
 /// QA hooks, the Windows twin of macOS `HLAS_STEP`:
 /// - `HLAS_STEP=N` opens the welcome tour at step N;
@@ -69,6 +71,10 @@ pub fn main() -> i32 {
     let args: Vec<String> = std::env::args().collect();
     if cli::wants_cli(&args) {
         super::power::disable_throttling();
+        // A GUI-subsystem exe has no console of its own; print to the caller's.
+        unsafe {
+            let _ = AttachConsole(ATTACH_PARENT_PROCESS);
+        }
         return cli::run(&args);
     }
 
@@ -78,7 +84,7 @@ pub fn main() -> i32 {
         .iter()
         .find_map(|a| crate::core::cloud::key_from_activation_url(a));
     if let Some(key) = &link_key {
-        super::keystore::persist(super::keystore::HLAS_CLOUD, key);
+        keystore::persist(keystore::HLAS_CLOUD, key);
     }
     let activated = link_key.is_some();
 
