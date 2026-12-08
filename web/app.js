@@ -222,15 +222,8 @@
   }
 
   /* ---------- checkout ---------- */
-  const toast = $('#toast'); let toastTimer;
   const buy = $('#buy');
-  if (CHECKOUT_URL) { buy.href = CHECKOUT_URL; buy.rel = 'noopener'; }
-  buy.addEventListener('click', (e) => {
-    if (CHECKOUT_URL) return;
-    e.preventDefault();
-    toast.textContent = t().soon; toast.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 3600);
-  });
+  if (CHECKOUT_URL && buy) { buy.href = CHECKOUT_URL; buy.rel = 'noopener'; }
 
   /* ---------- anonymous funnel counter: button name + page language, no cookie, no id ---------- */
   function initEvents() {

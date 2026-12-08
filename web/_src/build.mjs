@@ -34,8 +34,8 @@ const CONSENT_TEXT = {
   sk: { msg: 'Aby sme vedeli, ktoré reklamy fungujú, radi by sme použili Google Analytics a reklamné pixely. Súhlasíš?', yes: 'Povoliť', no: 'Odmietnuť', more: 'Súkromie' },
   en: { msg: 'To see which ads work, we would like to use Google Analytics and ad pixels. Is that OK?', yes: 'Allow', no: 'Decline', more: 'Privacy' },
 };
-const UPDATED = '2026-11-16';
-const VERSION = '0.6.1';
+const UPDATED = '2026-12-08';
+const VERSION = '0.6.2';
 const DMG = 'https://hlas.dev/download/Hlas-mac-arm64.dmg';
 const EXE = 'https://hlas.dev/download/Hlas-windows-x64-setup.exe';
 const CHECKOUT = 'https://buy.stripe.com/5kQ8wIdAe58W1YB1zI3Je00';
@@ -244,7 +244,7 @@ function home(t, code, hreflang, dir, locales) {
   const checks = (arr) => arr.map((s) => `<li>${esc(s)}</li>`).join('');
   const ld = [softwareLd(t, code), faqLd(t.faq.items)];
   const otherLangs = Object.fromEntries(LANGS.filter(([c]) => locales[c]).map(([c, h]) => [c, { path: homePath(c), name: locales[c].langName, suggest: locales[c].suggest }]));
-  const client = { code, dec: t.dec, idle: t.demo.idle, busy: t.demo.busy, soon: t.toast.soon, scenes: t.demo.scenes, vocab: f.vocab.cycle, morph: p.sym.morph, checkout: CHECKOUT, events: EVENTS, sendLink: SEND_LINK, sl: SENDLINK[code] || SENDLINK.en, langs: otherLangs };
+  const client = { code, dec: t.dec, idle: t.demo.idle, busy: t.demo.busy, scenes: t.demo.scenes, vocab: f.vocab.cycle, morph: p.sym.morph, checkout: CHECKOUT, events: EVENTS, sendLink: SEND_LINK, sl: SENDLINK[code] || SENDLINK.en, langs: otherLangs };
 
   return `${head({ code, hreflang, dir, title: t.meta.title, description: t.meta.description, path: homePath(code), alternates, ogTitle: t.meta.ogTitle, ogDescription: t.meta.ogDescription, jsonld: ld })}
 <link rel="preload" as="image" href="/assets/hero.webp" fetchpriority="high">

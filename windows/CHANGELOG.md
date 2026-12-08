@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2 - 2026-12-08
+
+- Drop subtitle credits ("Titulky vytvořil...") that Whisper appends to real dictation after a long silence, and cut a long silent tail off the recording before transcription. Reported by Daniel Lošák.
+- New shared app layer (`src/app/`) and platform-neutral hotkey type, the base of the Linux port; a headless Linux CLI (`hlas --transcribe`). No change in behaviour on Windows. Thanks to Daniel Lošák.
+- The local model download is shown as 574 MB.
+
 ## 0.6.1 - 2026-11-16
 
 - "Check for updates" reads `https://hlas.dev/download/latest.json` instead of the GitHub releases API, and the privacy link opens hlas.dev.
