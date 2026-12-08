@@ -630,7 +630,7 @@ impl Onboarding {
                     } else {
                         (
                             s.error.unwrap_or_else(|| {
-                                "One-time 547 MB download. You can continue meanwhile.".into()
+                                "One-time 574 MB download. You can continue meanwhile.".into()
                             }),
                             "Download",
                             0,

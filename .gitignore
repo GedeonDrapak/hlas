@@ -19,3 +19,6 @@ docs/LAUNCH.md
 
 # Installers served from hlas.dev, copied in at deploy time (not in git)
 web/download/
+
+# Wrangler cache (Cloudflare account id and e-mail)
+.cloudflare/

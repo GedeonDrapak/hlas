@@ -422,7 +422,7 @@ struct OnboardingView: View {
             stepHeader("Engine & language", "Where transcription runs. Change it anytime in Settings.")
 
             engineCard(.local, "On this Mac - private & free",
-                       "Whisper large-v3-turbo. One-time 547 MB download. Works offline.")
+                       "Whisper large-v3-turbo. One-time 574 MB download. Works offline.")
                 .fixedSize(horizontal: false, vertical: true)
             // Four cloud cards as a 2x2 grid: a fifth full-width row no longer fits 600 pt.
             Grid(horizontalSpacing: 10, verticalSpacing: 10) {
@@ -509,7 +509,7 @@ struct OnboardingView: View {
                         .font(.caption)
                         .foregroundStyle(DS.destructive)
                 }
-                Button("Download model (547 MB)") { downloader.start() }
+                Button("Download model (574 MB)") { downloader.start() }
                     .buttonStyle(.borderedProminent)
                     .tint(DS.brand.opacity(0.9))
             }

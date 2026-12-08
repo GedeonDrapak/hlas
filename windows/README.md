@@ -41,7 +41,7 @@ engine and download the local model, and gives you a box to try it in.
 
 | Engine | What runs | Cost |
 |---|---|---|
-| **Local** (default) | whisper.cpp `large-v3-turbo-q5_0` on this PC. Audio never leaves it. One-time 547 MB download, verified by SHA-256. | free |
+| **Local** (default) | whisper.cpp `large-v3-turbo-q5_0` on this PC. Audio never leaves it. One-time 574 MB download, verified by SHA-256. | free |
 | **Groq** | `whisper-large-v3-turbo`, your own API key | about $1 to 3 a month |
 | **OpenAI** | `gpt-transcribe`, your own API key | about $8 a month at heavy use |
 

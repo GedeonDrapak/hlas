@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Drop a subtitle credit that Whisper appends to real dictation after a long silence ("... Titulky vytvořil JohnyX."). Each sentence that is mostly a stock phrase is removed; a real mention inside a sentence stays. Same rule on Windows and Linux. Reported by Daniel Lošák.
+- The bundled privacy text describes Hlas Cloud and links the full policy at hlas.dev.
+- The local model download is shown as 574 MB, as Finder and Explorer count it.
+
 ## 0.6.1 - 2026-11-16
 
 - Updates come from hlas.dev instead of GitHub (`https://hlas.dev/download/appcast.xml`), so they keep working when GitHub is unreachable.
