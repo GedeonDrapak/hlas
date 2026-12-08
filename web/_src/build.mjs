@@ -40,6 +40,14 @@ const DMG = 'https://hlas.dev/download/Hlas-mac-arm64.dmg';
 const EXE = 'https://hlas.dev/download/Hlas-windows-x64-setup.exe';
 const CHECKOUT = 'https://buy.stripe.com/5kQ8wIdAe58W1YB1zI3Je00';
 const EVENTS = 'https://api.hlas.dev/v1/event';
+const SEND_LINK = 'https://api.hlas.dev/v1/send-link';
+// Phone visitors can't install Hlas: offer to e-mail the links to their computer.
+// Czech, Slovak and English are tuned; every other language gets English.
+const SENDLINK = {
+  cs: { title: 'Jsi na telefonu? Hlas je pro Mac a Windows.', label: 'Tvůj e-mail', ph: 'jmeno@email.cz', btn: 'Poslat odkaz na počítač', ok: 'Hotovo. Otevři e-mail na počítači.', err: 'Nepovedlo se, zkus to znovu.', note: 'Adresu použijeme jen pro tento jeden e-mail a neukládáme ji.' },
+  sk: { title: 'Si na telefóne? Hlas je pre Mac a Windows.', label: 'Tvoj e-mail', ph: 'meno@email.sk', btn: 'Poslať odkaz do počítača', ok: 'Hotovo. Otvor e-mail v počítači.', err: 'Nepodarilo sa, skús to znova.', note: 'Adresu použijeme len na tento jeden e-mail a neukladáme ju.' },
+  en: { title: 'On your phone? Hlas is for Mac and Windows.', label: 'Your e-mail', ph: 'you@example.com', btn: 'Send the link to my computer', ok: 'Done. Open the e-mail on your computer.', err: 'That did not work, please try again.', note: 'We use your address for this one e-mail only and do not store it.' },
+};
 const PORTAL = 'https://billing.stripe.com/p/login/5kQ8wIdAe58W1YB1zI3Je00';
 const GITHUB = 'https://github.com/GedeonDrapak/hlas';
 
@@ -62,6 +70,15 @@ const systemFont = new Set(['uk', 'ru', 'bg', 'el', 'ja', 'ko', 'zh', 'hi', 'bn'
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const strip = (s) => String(s).replace(/<[^>]+>/g, '');
 const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
+const sendLinkForm = (code) => {
+  const l = SENDLINK[code] || SENDLINK.en;
+  return `<form class="sendlink" id="sendlink" hidden novalidate>
+      <p class="sendlink-title">${esc(l.title)}</p>
+      <div class="sendlink-row"><label class="sr" for="sendlink-email">${esc(l.label)}</label><input id="sendlink-email" type="email" inputmode="email" autocomplete="email" required placeholder="${esc(l.ph)}"><button class="btn btn-brand" type="submit">${esc(l.btn)}</button></div>
+      <p class="sendlink-msg" role="status" aria-live="polite"></p>
+      <p class="sendlink-note">${esc(l.note)}</p>
+    </form>`;
+};
 
 export function loadLocales() {
   const out = {};
@@ -227,7 +244,7 @@ function home(t, code, hreflang, dir, locales) {
   const checks = (arr) => arr.map((s) => `<li>${esc(s)}</li>`).join('');
   const ld = [softwareLd(t, code), faqLd(t.faq.items)];
   const otherLangs = Object.fromEntries(LANGS.filter(([c]) => locales[c]).map(([c, h]) => [c, { path: homePath(c), name: locales[c].langName, suggest: locales[c].suggest }]));
-  const client = { code, dec: t.dec, idle: t.demo.idle, busy: t.demo.busy, soon: t.toast.soon, scenes: t.demo.scenes, vocab: f.vocab.cycle, morph: p.sym.morph, checkout: CHECKOUT, events: EVENTS, langs: otherLangs };
+  const client = { code, dec: t.dec, idle: t.demo.idle, busy: t.demo.busy, soon: t.toast.soon, scenes: t.demo.scenes, vocab: f.vocab.cycle, morph: p.sym.morph, checkout: CHECKOUT, events: EVENTS, sendLink: SEND_LINK, sl: SENDLINK[code] || SENDLINK.en, langs: otherLangs };
 
   return `${head({ code, hreflang, dir, title: t.meta.title, description: t.meta.description, path: homePath(code), alternates, ogTitle: t.meta.ogTitle, ogDescription: t.meta.ogDescription, jsonld: ld })}
 <link rel="preload" as="image" href="/assets/hero.webp" fetchpriority="high">
@@ -257,6 +274,7 @@ function home(t, code, hreflang, dir, locales) {
       <a class="btn btn-light" href="${DMG}" data-ev="download-mac">${apple}<span>${esc(t.hero.dlMac)}</span></a>
       <a class="btn btn-glass" href="${EXE}" data-ev="download-win">${win}<span>${esc(t.hero.dlWin)}</span></a>
     </div>
+    ${sendLinkForm(code)}
     <p class="hero-note reveal">${esc(t.hero.note)}</p>
     <p class="hero-privacy reveal"><span class="badge-dot"></span>${esc(t.hero.privacy)}</p>
 

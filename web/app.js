@@ -241,8 +241,33 @@
     });
   }
 
+  /* ---------- phones: e-mail the download links to the visitor's computer ---------- */
+  function initSendLink() {
+    const form = $('#sendlink');
+    const ua = navigator.userAgent;
+    const phone = /iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (!form || !H.sendLink || !phone) return;
+    form.hidden = false;
+    const input = $('#sendlink-email', form), msg = $('.sendlink-msg', form), btn = $('button', form);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = input.value.trim();
+      msg.classList.remove('err');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = H.sl.err; msg.classList.add('err'); input.focus(); return; }
+      btn.disabled = true;
+      try {
+        const res = await fetch(H.sendLink, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, l: H.code }) });
+        if (!res.ok) throw new Error(String(res.status));
+        msg.textContent = H.sl.ok; input.value = '';
+        if (navigator.sendBeacon && H.events) navigator.sendBeacon(H.events, JSON.stringify({ e: 'send-link', l: H.code }));
+      } catch (err) {
+        msg.textContent = H.sl.err; msg.classList.add('err');
+      } finally { btn.disabled = false; }
+    });
+  }
+
   /* ---------- boot ---------- */
   $$('.split').forEach(splitWords);
-  initReveal(); initCards(); drawWave(); runDemo(); suggestLanguage(); initEvents();
+  initReveal(); initCards(); drawWave(); runDemo(); suggestLanguage(); initEvents(); initSendLink();
   document.addEventListener('click', (e) => { const m = $('.langmenu[open]'); if (m && !m.contains(e.target)) m.open = false; });
 })();
