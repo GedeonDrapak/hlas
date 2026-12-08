@@ -311,7 +311,7 @@ struct SettingsView: View {
         if LocalWhisper.modelExists {
             HStack(spacing: 6) {
                 Circle().fill(DS.brand).frame(width: 6, height: 6)
-                Text("large-v3-turbo (quantized, 547 MB) ready")
+                Text("large-v3-turbo (quantized, 574 MB) ready")
                     .font(.system(size: 11)).foregroundStyle(DS.fg2)
             }
         } else if downloader.downloading {
@@ -326,7 +326,7 @@ struct SettingsView: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Needs a one-time 547 MB model download.")
+                Text("Needs a one-time 574 MB model download.")
                     .font(.system(size: 11)).foregroundStyle(DS.fg3)
                 if let error = downloader.error {
                     Text(error).font(.system(size: 11)).foregroundStyle(DS.destructive)

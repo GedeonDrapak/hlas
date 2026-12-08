@@ -73,7 +73,7 @@ const PAGES: [(char, &str, &str); 6] = [
 fn engine_note(engine: Engine) -> &'static str {
     match engine {
         Engine::Local => {
-            "Runs on this PC. Private, free and offline after a one-time 547 MB download."
+            "Runs on this PC. Private, free and offline after a one-time 574 MB download."
         }
         Engine::HlasCloud => {
             "Hlas Cloud. Unlimited dictation for EUR 35 a year, no keys. Add your licence on the Hlas Cloud page."
@@ -828,7 +828,7 @@ impl SettingsWindow {
             self.model_meter.set(0.0);
         } else if model::present() {
             self.model_status
-                .set_text("Ready. large-v3-turbo, 547 MB, works offline.");
+                .set_text("Ready. large-v3-turbo, 574 MB, works offline.");
             self.model_button.set_text("Ready");
             self.model_button.set_enabled(false);
             self.model_meter.set(1.0);
@@ -845,7 +845,7 @@ impl SettingsWindow {
         } else {
             let text = s
                 .error
-                .unwrap_or_else(|| "The local engine needs a one-time 547 MB download.".into());
+                .unwrap_or_else(|| "The local engine needs a one-time 574 MB download.".into());
             self.model_status.set_text(&text);
             self.model_button.set_text("Download");
             self.model_button.set_enabled(true);
