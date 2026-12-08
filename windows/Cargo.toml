@@ -1,9 +1,9 @@
 [package]
 name = "hlas"
-version = "0.6.1"
+version = "0.6.2"
 edition = "2021"
 description = "Ultra-minimal dictation for Windows. Hold a key, speak, release."
-authors = ["Gedeon Drapak"]
+authors = ["Gedeon Drapák"]
 license = "MIT"
 repository = "https://github.com/GedeonDrapak/hlas"
 
@@ -22,7 +22,7 @@ panic = "abort"
 default = []
 # Experimental GPU build: whisper.cpp on Vulkan (NVIDIA, AMD and Intel,
 # including integrated graphics). Needs the Vulkan SDK at build time and
-# vulkan-1.dll at run time, so it ships as a separate executable.
+# a Vulkan loader at run time, so it ships as a separate executable.
 vulkan = ["whisper-rs/vulkan"]
 
 # Platform-independent core: audio preparation, text rules, history, config.
@@ -46,11 +46,22 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 # Audio file import (wav, mp3, m4a/aac, flac, ogg)
 symphonia = { version = "0.5", default-features = false, features = ["wav", "pcm", "mp3", "aac", "isomp4", "flac", "ogg", "vorbis"] }
 
-[target.'cfg(windows)'.dependencies]
-# Audio capture (WASAPI backend)
+[target.'cfg(any(windows, target_os = "linux"))'.dependencies]
+# Audio capture (WASAPI on Windows, ALSA on Linux)
 cpal = "0.15"
 # Local Whisper (bundles whisper.cpp)
 whisper-rs = { version = "0.16", default-features = false }
+# Cloud engines + Smart text
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls", "multipart"] }
+simplelog = "0.12"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Secret Service (GNOME Keyring, KWallet) over pure-Rust zbus, so keys survive
+# a reboot (kernel keyutils alone do not). Without a backend feature keyring
+# silently falls back to an in-memory mock store.
+keyring = { version = "3", features = ["async-secret-service", "async-io", "crypto-rust"] }
+
+[target.'cfg(windows)'.dependencies]
 # Tray icon + menu
 tray-icon = "0.19"
 # Native Win32 GUI for settings, history, onboarding (no webview, tiny RAM)
@@ -58,9 +69,6 @@ native-windows-gui = { version = "1.0", features = ["high-dpi"] }
 # Credential Manager storage for API keys. Without "windows-native" keyring
 # silently falls back to an in-memory mock store and nothing persists.
 keyring = { version = "3", features = ["windows-native"] }
-# Cloud engines + Smart text
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls", "multipart"] }
-simplelog = "0.12"
 # Registry access for launch-at-login and microphone privacy state
 winreg = "0.52"
 

@@ -54,7 +54,9 @@ struct SettingsView: View {
 
                 section("HOTKEY") {
                     HotkeyPicker()
-                    Text("Hold to dictate, quick-tap for hands-free. No Fn key on your keyboard? Pick a right-side modifier.")
+                    toggle("Quick-tap for hands-free", detail: "Tap \(settings.hotkey.shortName) briefly to keep recording without holding it. Tap again to stop.",
+                           isOn: $settings.quickTapEnabled)
+                    Text("Hold to dictate. No Fn key on your keyboard? Pick a right-side modifier.")
                         .font(DS.text(11)).foregroundStyle(DS.fg2)
                     Text("Ctrl+Option+V pastes your last dictation again.")
                         .font(DS.text(10)).foregroundStyle(DS.fg3)
@@ -311,7 +313,7 @@ struct SettingsView: View {
         if LocalWhisper.modelExists {
             HStack(spacing: 6) {
                 Circle().fill(DS.brand).frame(width: 6, height: 6)
-                Text("large-v3-turbo (quantized, 547 MB) ready")
+                Text("large-v3-turbo (quantized, 574 MB) ready")
                     .font(.system(size: 11)).foregroundStyle(DS.fg2)
             }
         } else if downloader.downloading {
@@ -326,7 +328,7 @@ struct SettingsView: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Needs a one-time 547 MB model download.")
+                Text("Needs a one-time 574 MB model download.")
                     .font(.system(size: 11)).foregroundStyle(DS.fg3)
                 if let error = downloader.error {
                     Text(error).font(.system(size: 11)).foregroundStyle(DS.destructive)

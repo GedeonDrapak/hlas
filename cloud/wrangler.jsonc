@@ -28,13 +28,20 @@
     // Upstream models (Groq, OpenAI-compatible API).
     "TRANSCRIBE_MODEL": "whisper-large-v3-turbo",
     "SMART_TEXT_MODEL": "openai/gpt-oss-120b",
-    // Sender for e-mail sign-in codes. Empty disables e-mail sign-in until a
-    // domain is onboarded to Cloudflare Email Sending and the send_email
-    // binding below is uncommented.
-    "EMAIL_FROM": "",
+    // Sender for e-mail sign-in codes and links (hlas.dev is onboarded to
+    // Cloudflare Email Sending). Empty disables e-mail.
+    "EMAIL_FROM": "noreply@hlas.dev",
     // Free trial: days, and audio seconds per UTC day while it runs.
     "TRIAL_DAYS": "7",
     "TRIAL_DAILY_AUDIO_SECONDS": "1800",
+    // New trials allowed per hour and per day in total, and per network (ASN)
+    // per day. Real sign-ups are a few a week; scripts hit these first.
+    "TRIAL_HOURLY_LIMIT": "8",
+    "TRIAL_DAILY_LIMIT": "25",
+    "TRIAL_NETWORK_DAILY_LIMIT": "4",
+    // Smart text fair use: model tokens per customer per UTC day.
+    "SMART_DAILY_TOKENS": "400000",
+    "TRIAL_SMART_DAILY_TOKENS": "50000",
     // Installs one license may use within 30 days.
     "MAX_DEVICES": "5",
     // Alert when all customers together pass this many audio seconds in a day
@@ -42,8 +49,13 @@
     "ALERT_DAILY_AUDIO_SECONDS": "36000"
   },
   // Daily report and health check (00:15 UTC).
-  "triggers": { "crons": ["15 0 * * *"] }
-  // "send_email": [{ "name": "EMAIL" }]
+  // Per-license burst limits (Workers Rate Limiting): requests per 60 s.
+  "ratelimits": [
+    { "name": "TRANSCRIBE_LIMITER", "namespace_id": "1101", "simple": { "limit": 20, "period": 60 } },
+    { "name": "SMART_LIMITER", "namespace_id": "1102", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "triggers": { "crons": ["15 0 * * *"] },
+  "send_email": [{ "name": "EMAIL" }]
   // Secrets (wrangler secret put, see scripts/setup-secrets.sh):
   //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GROQ_API_KEY, LICENSE_ENC_KEY
   // Optional: ALERT_WEBHOOK_URL (Slack incoming webhook) for alerts and the daily report.

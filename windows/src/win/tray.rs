@@ -4,7 +4,8 @@
 //! while a dictation is active.
 
 use super::ui::{self, Command};
-use super::{autostart, hotkey, shell, state, update};
+use super::{autostart, hotkey, shell};
+use crate::app::{state, update};
 use crate::core::config::{Engine, OutputMode};
 use crate::core::{hotkeys, languages};
 use anyhow::Result;
@@ -149,7 +150,7 @@ fn on_click(items: &Items, id: &MenuId) -> bool {
     } else if let Some((_, engine)) = items.engines.iter().find(|(i, _)| i.id() == id) {
         let engine = *engine;
         state::update_config(|c| c.engine = engine);
-        if engine == Engine::Local && !super::engine::model::present() {
+        if engine == Engine::Local && !crate::app::engine::model::present() {
             ui::send(Command::OpenSettings);
         }
     } else if id == items.more_languages.id() || id == items.settings.id() {

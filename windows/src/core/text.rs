@@ -8,18 +8,61 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 /// Whisper invents subtitle credits ("Titulky vytvořil...") on silence or
-/// background audio. Returns an empty string when the transcript looks like one.
+/// background audio. Returns an empty string when the transcript looks like
+/// one. Otherwise drops each sentence that is mostly a credit: after a long
+/// silence Whisper appends "Titulky vytvořil JohnyX." to real dictation, too
+/// short a share of the text to trip the whole-text ratio. Mirrors
+/// `Hallucinations.filter` in Hlas for macOS.
 pub fn filter_hallucination(text: &str) -> String {
-    let lower = text.to_lowercase();
-    let total = lower.chars().count().max(1) as f64;
-    for pattern in &SHARED.hallucination_patterns {
-        if lower.contains(pattern.as_str())
-            && pattern.chars().count() as f64 / total > SHARED.hallucination_ratio
-        {
-            return String::new();
-        }
+    if dominance(text) > SHARED.hallucination_ratio {
+        return String::new();
     }
-    text.to_string()
+    let sentences = split_sentences(text);
+    if sentences.len() < 2 {
+        return text.to_string();
+    }
+    let kept: Vec<&str> = sentences
+        .iter()
+        .copied()
+        .filter(|s| dominance(s) <= SENTENCE_RATIO)
+        .collect();
+    if kept.len() == sentences.len() {
+        return text.to_string();
+    }
+    kept.join(" ")
+}
+
+/// A sentence counts as a credit when the phrases make up more than half of
+/// it; "Petr říkal, že titulky vytvořil Honza a" stays.
+const SENTENCE_RATIO: f64 = 0.5;
+
+/// Share of the text taken by the longest matching stock phrase.
+fn dominance(text: &str) -> f64 {
+    let lower = text.to_lowercase();
+    let total = lower.trim().chars().count().max(1) as f64;
+    SHARED
+        .hallucination_patterns
+        .iter()
+        .filter(|p| lower.contains(p.as_str()))
+        .map(|p| p.chars().count() as f64 / total)
+        .fold(0.0, f64::max)
+}
+
+/// Splits at '.', '!', '?' or '…' followed by whitespace, so
+/// "www.zelenka.cz" stays whole.
+fn split_sentences(text: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    let mut start = 0;
+    let mut prev_end = false;
+    for (i, c) in text.char_indices() {
+        if c.is_whitespace() && prev_end {
+            parts.push(text[start..i].trim());
+            start = i;
+        }
+        prev_end = matches!(c, '.' | '!' | '?' | '…');
+    }
+    parts.push(text[start..].trim());
+    parts.into_iter().filter(|s| !s.is_empty()).collect()
 }
 
 /// A user's exact spelling rule, e.g. "eden makers" -> "Edenmakers".
@@ -266,6 +309,22 @@ mod tests {
             filter_hallucination("Ahoj, jak se máš?"),
             "Ahoj, jak se máš?"
         );
+    }
+
+    #[test]
+    fn hallucination_filter_drops_appended_credit_sentence() {
+        assert_eq!(
+            filter_hallucination("Zítra ráno pošlu nabídku Petrovi. Titulky vytvořil JohnyX."),
+            "Zítra ráno pošlu nabídku Petrovi."
+        );
+        assert_eq!(
+            filter_hallucination(
+                "Zítra ráno pošlu nabídku Petrovi. Titulky vytvořil www.zelenka.cz"
+            ),
+            "Zítra ráno pošlu nabídku Petrovi."
+        );
+        let mention = "Zítra to pošlu. Petr říkal, že titulky vytvořil Honza a že je ještě projde.";
+        assert_eq!(filter_hallucination(mention), mention);
     }
 
     #[test]

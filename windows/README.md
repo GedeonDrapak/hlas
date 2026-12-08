@@ -41,7 +41,7 @@ engine and download the local model, and gives you a box to try it in.
 
 | Engine | What runs | Cost |
 |---|---|---|
-| **Local** (default) | whisper.cpp `large-v3-turbo-q5_0` on this PC. Audio never leaves it. One-time 547 MB download, verified by SHA-256. | free |
+| **Local** (default) | whisper.cpp `large-v3-turbo-q5_0` on this PC. Audio never leaves it. One-time 574 MB download, verified by SHA-256. | free |
 | **Groq** | `whisper-large-v3-turbo`, your own API key | about $1 to 3 a month |
 | **OpenAI** | `gpt-transcribe`, your own API key | about $8 a month at heavy use |
 
@@ -81,6 +81,35 @@ cargo test
 
 More for contributors and coding agents: [AGENTS.md](AGENTS.md). Current state
 and the hardware test plan: [docs/HANDOFF.md](docs/HANDOFF.md).
+
+## Linux (experimental)
+
+Headless file transcription uses the same engines as Windows. On Ubuntu/Debian,
+install the Rust toolchain and these build dependencies, then run from `windows/`:
+
+```bash
+sudo apt-get install build-essential pkg-config libasound2-dev libclang-dev cmake
+cargo build --release --locked
+./target/release/hlas --download-model
+./target/release/hlas --transcribe recording.wav --out transcript.txt --engine local --language cs
+./target/release/hlas --help
+./target/release/hlas --version
+```
+
+Omit `--out` to print the transcript to stdout. `--engine` also accepts `groq`,
+`openai` and `hlascloud`; `--smart` enables cloud text formatting. These require
+credentials already stored under service `com.gedeon.hlas` in the Secret
+Service (GNOME Keyring or KWallet) as `groq-api-key`, `openai-api-key` or
+`hlascloud-license`. There is no credential setup UI or command yet; it comes
+with the desktop mode. Config and models live in
+`${XDG_DATA_HOME:-~/.local/share}/Hlas`. Local inference currently requires
+an x86-64 CPU with AVX2, FMA and F16C. The optional `--features vulkan` build
+also needs the Vulkan SDK and a Vulkan loader/driver at run time.
+
+Tray, hotkeys, microphone dictation, overlay, windows and text injection are
+not implemented on Linux yet. Starting without arguments explains this and
+exits with code 2. CI checks the CLI and core and uploads a `hlas` artifact
+with 7-day retention.
 
 ## License
 

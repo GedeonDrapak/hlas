@@ -52,8 +52,8 @@ targets:
         CFBundleIdentifier: com.gedeon.hlas
         CFBundleName: Hlas
         CFBundleDisplayName: Hlas
-        CFBundleShortVersionString: 0.6.1
-        CFBundleVersion: "12"
+        CFBundleShortVersionString: 0.6.2
+        CFBundleVersion: "13"
         LSMinimumSystemVersion: "15.0"
         LSUIElement: true
         NSMicrophoneUsageDescription: Hlas needs the microphone to transcribe your speech.

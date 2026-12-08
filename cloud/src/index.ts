@@ -13,10 +13,12 @@
 //   POST /v1/auth/email/start|verify  e-mail sign-in (needs EMAIL binding)
 //   POST /v1/trial                    free trial key for one install, no card
 //   POST /v1/event                    anonymous funnel counter (web + apps)
+//   POST /v1/send-link                e-mails download links to a phone visitor's own address
 //   GET  /recover                     lost-key page (e-mail code, needs EMAIL)
 //   cron 00:15 UTC                    daily report and health check
 
 import { newLicenseKey, normalizeLicenseKey, open, seal, sha256Hex, sixDigitCode, verifyStripeSignature } from "./crypto";
+import { SMART_TEXT_PROMPT, filterHallucination, isWav } from "./text";
 import { noticePage, recoverPage, welcomePage } from "./pages";
 import { customerEmail, getCheckoutSession, isEntitled, periodEnd, portalSession, StripeError } from "./stripe";
 
@@ -32,6 +34,14 @@ export interface Env {
   EMAIL_FROM: string;
   TRIAL_DAYS: string;
   TRIAL_DAILY_AUDIO_SECONDS: string;
+  TRIAL_HOURLY_LIMIT?: string;
+  SMART_DAILY_TOKENS?: string;
+  TRIAL_SMART_DAILY_TOKENS?: string;
+  // Workers Rate Limiting bindings, keyed per license (wrangler.jsonc "ratelimits").
+  TRANSCRIBE_LIMITER?: RateLimit;
+  SMART_LIMITER?: RateLimit;
+  TRIAL_DAILY_LIMIT?: string;
+  TRIAL_NETWORK_DAILY_LIMIT?: string;
   MAX_DEVICES: string;
   ALERT_DAILY_AUDIO_SECONDS: string;
   ALERT_WEBHOOK_URL?: string;
@@ -71,12 +81,13 @@ export default {
         case "GET /recover": return recoverPage(!!(env.EMAIL && env.EMAIL_FROM));
         case "POST /v1/trial": return await trial(request, env);
         case "POST /v1/event": return cors(await event(request, env));
+        case "POST /v1/send-link": return cors(await sendLink(request, env));
         case "GET /welcome": return await welcome(url, env);
         case "GET /portal": return await portalFromSession(url, env);
         case "GET /account": return noticePage("Hotovo", "Můžeš zavřít tuto stránku a vrátit se do Hlasu.");
         case "POST /stripe/webhook": return await webhook(request, env);
         case "POST /v1/audio/transcriptions": return await transcribe(request, env, ctx);
-        case "POST /v1/chat/completions": return await chat(request, env);
+        case "POST /v1/chat/completions": return await chat(request, env, ctx);
         case "GET /v1/account": return await account(request, env);
         case "POST /v1/portal": return await portalForLicense(request, env);
         case "POST /v1/auth/email/start": return cors(await emailStart(request, env));
@@ -255,31 +266,49 @@ async function webhook(request: Request, env: Env): Promise<Response> {
 
 // ---------------------------------------------------------------- proxy
 
-/** Rough audio length from the upload size: Hlas sends 16 kHz mono 16-bit WAV. */
+/** Audio length from the upload size: Hlas sends 16 kHz mono 16-bit WAV. */
 function audioSeconds(file: File): number {
   return Math.max(1, (file.size - 44) / 32_000);
+}
+
+/** The apps cap a recording at 10 minutes: 19.2 MB of 16 kHz mono WAV. */
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+
+/** Per-license burst limit; a person dictates a few times a minute at most. */
+async function burstLimited(limiter: RateLimit | undefined, who: Licensee): Promise<Response | null> {
+  if (!limiter) return null;
+  const { success } = await limiter.limit({ key: who.key_hash });
+  return success ? null : apiError(429, "rate_limited", "Too many requests, slow down for a moment");
 }
 
 async function transcribe(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const who = await requireActive(request, env);
   if (who instanceof Response) return who;
 
+  const burst = await burstLimited(env.TRANSCRIBE_LIMITER, who);
+  if (burst) return burst;
+
   const form = await request.formData();
   const file = form.get("file");
   if (!(file instanceof File)) return apiError(400, "missing_file", "Multipart field 'file' is required");
+  if (file.size > MAX_UPLOAD_BYTES) return apiError(413, "too_large", "Recording is longer than 10 minutes");
+  // Only WAV, whose size gives the exact length for the fair-use check below.
+  // Compressed audio would pass that check far below its real length.
+  if (!(await isWav(file))) return apiError(415, "unsupported_audio", "Send 16 kHz mono WAV");
 
-  const seconds = audioSeconds(file);
+  const estimate = audioSeconds(file);
   const used = await env.DB.prepare("SELECT audio_seconds FROM usage WHERE stripe_customer_id = ? AND day = ?")
     .bind(who.stripe_customer_id, today()).first<{ audio_seconds: number }>();
   const cap = Number(isTrial(who.stripe_customer_id) ? env.TRIAL_DAILY_AUDIO_SECONDS || 1800 : env.DAILY_AUDIO_SECONDS);
-  if ((used?.audio_seconds ?? 0) + seconds > cap) {
+  if ((used?.audio_seconds ?? 0) + estimate > cap) {
     return apiError(429, "fair_use_limit", "Daily Hlas Cloud fair-use limit reached, resets at midnight UTC");
   }
 
   const upstream = new FormData();
   upstream.set("file", file, "audio.wav");
   upstream.set("model", env.TRANSCRIBE_MODEL);
-  upstream.set("response_format", "json");
+  // verbose_json carries the duration Groq bills, which fair use counts.
+  upstream.set("response_format", "verbose_json");
   upstream.set("temperature", "0");
   for (const name of ["language", "prompt"]) {
     const value = form.get(name);
@@ -294,7 +323,9 @@ async function transcribe(request: Request, env: Env, ctx: ExecutionContext): Pr
     console.error("groq transcription", res.status, (await res.text()).slice(0, 300));
     return apiError(res.status === 429 ? 503 : 502, "upstream_error", "Transcription service unavailable");
   }
-  const { text } = await res.json<{ text: string }>();
+  const result = await res.json<{ text: string; duration?: number }>();
+  const seconds = Number(result.duration) > 0 ? Number(result.duration) : estimate;
+  const text = filterHallucination((result.text ?? "").trim());
   ctx.waitUntil(env.DB.prepare(
     `INSERT INTO usage (stripe_customer_id, day, audio_seconds, requests) VALUES (?1, ?2, ?3, 1)
      ON CONFLICT(stripe_customer_id, day) DO UPDATE SET audio_seconds = audio_seconds + ?3, requests = requests + 1`,
@@ -302,19 +333,40 @@ async function transcribe(request: Request, env: Env, ctx: ExecutionContext): Pr
   return json({ text });
 }
 
-async function chat(request: Request, env: Env): Promise<Response> {
+/** About ten minutes of dictation; Smart text never needs more. */
+const MAX_SMART_TEXT_CHARS = 20_000;
+
+/**
+ * Smart text only: the server sends its own prompt (the one the apps use,
+ * from the shared rules) with the dictated text as the single user message,
+ * so the endpoint can't be used as a general model. Requests and tokens are
+ * capped per license per UTC day, plus a per-minute burst limit.
+ */
+async function chat(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const who = await requireActive(request, env);
   if (who instanceof Response) return who;
-  const body = await request.json<Record<string, unknown>>().catch(() => null);
-  if (!body || !Array.isArray(body.messages)) return apiError(400, "bad_request", "messages required");
+  const burst = await burstLimited(env.SMART_LIMITER, who);
+  if (burst) return burst;
+  const body = await request.json<{ messages?: unknown }>().catch(() => null);
+  const messages = Array.isArray(body?.messages) ? body!.messages as { role?: unknown; content?: unknown }[] : null;
+  const text = messages?.filter((m) => m?.role === "user").at(-1)?.content;
+  if (typeof text !== "string" || !text.trim()) return apiError(400, "bad_request", "A user message with the dictated text is required");
+  if (text.length > MAX_SMART_TEXT_CHARS) return apiError(413, "too_large", "Text is too long for Smart text");
 
-  // Only pass through what Smart text uses; model and limits are ours.
+  const cap = Number(isTrial(who.stripe_customer_id) ? env.TRIAL_SMART_DAILY_TOKENS || 50_000 : env.SMART_DAILY_TOKENS || 400_000);
+  const used = await env.DB.prepare("SELECT tokens FROM smart_usage WHERE stripe_customer_id = ? AND day = ?")
+    .bind(who.stripe_customer_id, today()).first<{ tokens: number }>();
+  if ((used?.tokens ?? 0) >= cap) {
+    return apiError(429, "fair_use_limit", "Daily Hlas Cloud fair-use limit reached, resets at midnight UTC");
+  }
+
   const upstream = {
     model: env.SMART_TEXT_MODEL,
-    messages: body.messages,
+    messages: [{ role: "system", content: SMART_TEXT_PROMPT }, { role: "user", content: text }],
     temperature: 0,
     reasoning_effort: "low",
-    max_completion_tokens: Math.min(16_000, Math.max(1024, Number(body.max_completion_tokens) || 4096)),
+    // Same bound the apps use: the edit is never much longer than the text.
+    max_completion_tokens: Math.min(16_000, Math.max(1024, new TextEncoder().encode(text).length)),
   };
   const res = await fetch(`${env.GROQ_API_BASE || "https://api.groq.com/openai"}/v1/chat/completions`, {
     method: "POST",
@@ -325,7 +377,14 @@ async function chat(request: Request, env: Env): Promise<Response> {
     console.error("groq chat", res.status, (await res.text()).slice(0, 300));
     return apiError(res.status === 429 ? 503 : 502, "upstream_error", "Smart text service unavailable");
   }
-  return new Response(res.body, { headers: { "Content-Type": "application/json" } });
+  const reply = await res.json<{ usage?: { total_tokens?: number } }>();
+  // Without usage, count the prompt and the text as tokens (about 3 characters each).
+  const tokens = Number(reply.usage?.total_tokens) || Math.ceil((SMART_TEXT_PROMPT.length + 2 * text.length) / 3);
+  ctx.waitUntil(env.DB.prepare(
+    `INSERT INTO smart_usage (stripe_customer_id, day, tokens, requests) VALUES (?1, ?2, ?3, 1)
+     ON CONFLICT(stripe_customer_id, day) DO UPDATE SET tokens = tokens + ?3, requests = requests + 1`,
+  ).bind(who.stripe_customer_id, today(), tokens).run());
+  return json(reply);
 }
 
 // ---------------------------------------------------------------- app account
@@ -364,13 +423,14 @@ async function emailStart(request: Request, env: Env): Promise<Response> {
       `INSERT INTO login_codes (email, code_hash, expires_at, attempts) VALUES (?1, ?2, ?3, 0)
        ON CONFLICT(email) DO UPDATE SET code_hash = ?2, expires_at = ?3, attempts = 0`,
     ).bind(address, await sha256Hex(`${address}:${code}`), now() + 600).run();
-    await env.EMAIL.send({
+    const delivered = await env.EMAIL.send({
       to: address,
       from: { email: env.EMAIL_FROM, name: "Hlas" },
       subject: `Kód pro přihlášení do Hlasu: ${code}`,
       text: `Tvůj kód pro přihlášení do Hlas Cloud je ${code}. Platí 10 minut.\n\nYour Hlas Cloud sign-in code is ${code}. It expires in 10 minutes.`,
       html: `<p>Tvůj kód pro přihlášení do Hlas Cloud:</p><p style="font-size:28px;font-weight:700;letter-spacing:4px">${code}</p><p>Platí 10 minut. / Expires in 10 minutes.</p>`,
-    });
+    }).then(() => true, (e) => { console.error("sign-in mail", e instanceof Error ? e.message : e); return false; });
+    if (!delivered) return apiError(503, "email_signin_unavailable", "E-mail sign-in is not available right now");
   }
   return json({ sent: true });
 }
@@ -398,7 +458,8 @@ async function emailVerify(request: Request, env: Env): Promise<Response> {
 /**
  * One free trial per install. The app sends a random install id it keeps;
  * asking again from the same install returns the same key (expired or not).
- * At most 3 new trials per IP a day stops scripted farming.
+ * New trials are capped per IP, per network (ASN) and globally against
+ * scripted farming.
  */
 async function trial(request: Request, env: Env): Promise<Response> {
   const body = await request.json<{ device?: string }>().catch(() => ({} as { device?: string }));
@@ -412,10 +473,32 @@ async function trial(request: Request, env: Env): Promise<Response> {
 
   const ip = request.headers.get("CF-Connecting-IP") ?? "";
   const ipHash = ip ? await sha256Hex(`ip:${today()}:${ip}:${env.LICENSE_ENC_KEY.slice(0, 8)}`) : null;
+  const asn = Number((request as { cf?: { asn?: number } }).cf?.asn) || null;
+  const limited = () => apiError(429, "trial_rate_limited", "Too many new trials right now, try again later");
   if (ipHash) {
     const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM trials WHERE ip_hash = ? AND created_at > ?")
       .bind(ipHash, now() - 86400).first<{ n: number }>();
     if ((recent?.n ?? 0) >= 3) return apiError(429, "trial_rate_limited", "Too many trials from this network today");
+  }
+  // Rotating IPs get past the per-IP limit (26 Nov 2026: 38 trials from 29 IPs
+  // in one hour), so new trials are also capped per network and globally.
+  // Real sign-ups are a few a week; hitting a cap sends an alert.
+  const caps = await env.DB.prepare(
+    `SELECT
+       SUM(created_at > ?1) AS hour,
+       COUNT(*) AS day,
+       SUM(asn IS NOT NULL AND asn = ?2) AS net
+     FROM trials WHERE created_at > ?3`,
+  ).bind(now() - 3600, asn, now() - 86400).first<{ hour: number | null; day: number; net: number | null }>();
+  const over =
+    (caps?.hour ?? 0) >= Number(env.TRIAL_HOURLY_LIMIT || 8) ? "hour"
+    : (caps?.day ?? 0) >= Number(env.TRIAL_DAILY_LIMIT || 25) ? "day"
+    : asn && (caps?.net ?? 0) >= Number(env.TRIAL_NETWORK_DAILY_LIMIT || 4) ? "network"
+    : null;
+  if (over) {
+    await count(env, "trial-blocked");
+    await alert(env, "trial-cap", `new trials blocked by the ${over} cap (AS${asn ?? "?"}). Possible scripted sign-ups.`);
+    return limited();
   }
 
   const customer = "trial_" + (await sha256Hex(crypto.randomUUID())).slice(0, 24);
@@ -423,8 +506,8 @@ async function trial(request: Request, env: Env): Promise<Response> {
   await env.DB.batch([
     env.DB.prepare("INSERT INTO customers (stripe_customer_id, email, entitled, period_end, updated_at) VALUES (?, NULL, 1, ?, ?)")
       .bind(customer, end, now()),
-    env.DB.prepare("INSERT INTO trials (device_hash, customer_id, ip_hash, created_at) VALUES (?, ?, ?, ?)")
-      .bind(deviceHash, customer, ipHash, now()),
+    env.DB.prepare("INSERT INTO trials (device_hash, customer_id, ip_hash, asn, created_at) VALUES (?, ?, ?, ?, ?)")
+      .bind(deviceHash, customer, ipHash, asn, now()),
   ]);
   await count(env, "trial");
   return json(await trialAnswer(env, customer));
@@ -437,11 +520,70 @@ async function trialAnswer(env: Env, customer: string) {
   return { key: await licenseFor(env, customer), trial_end: end, active: end > now() };
 }
 
+// ---------------------------------------------------------------- send link
+
+const LINK_MAIL: Record<string, { subject: string; intro: string; mac: string; win: string; outro: string }> = {
+  cs: {
+    subject: "Hlas: odkaz ke stažení na počítač",
+    intro: "Posíláme odkaz na Hlas z hlas.dev. Otevři tento e-mail na počítači a stáhni si ho:",
+    mac: "Mac (Apple Silicon, macOS 15+)", win: "Windows 10 a 11 (beta)",
+    outro: "Podrž Fn, mluv, pusť. Text přistane tam, kde máš kurzor. Tvoji adresu jsme nikam neuložili.",
+  },
+  sk: {
+    subject: "Hlas: odkaz na stiahnutie do počítača",
+    intro: "Posielame odkaz na Hlas z hlas.dev. Otvor tento e-mail v počítači a stiahni si ho:",
+    mac: "Mac (Apple Silicon, macOS 15+)", win: "Windows 10 a 11 (beta)",
+    outro: "Podrž Fn, hovor, pusti. Text pristane tam, kde máš kurzor. Tvoju adresu sme nikam neuložili.",
+  },
+  en: {
+    subject: "Hlas: download link for your computer",
+    intro: "Here is your Hlas download link from hlas.dev. Open this e-mail on your computer to download it:",
+    mac: "Mac (Apple Silicon, macOS 15+)", win: "Windows 10 and 11 (beta)",
+    outro: "Hold Fn, speak, let go. The text lands where your cursor is. We did not store your address.",
+  },
+};
+
+/**
+ * A phone visitor can't install Hlas, so the site offers to e-mail the links
+ * to their own address. The address is used once and never stored; only a
+ * salted IP hash is kept to limit sends (3 per IP and 150 in total a day).
+ */
+async function sendLink(request: Request, env: Env): Promise<Response> {
+  if (!env.EMAIL || !env.EMAIL_FROM) return apiError(503, "email_unavailable", "E-mail is not available");
+  const body = await request.json<{ email?: string; l?: string }>().catch(() => ({} as { email?: string; l?: string }));
+  const address = (body.email ?? "").trim().toLowerCase();
+  if (address.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) return apiError(400, "bad_email", "Invalid e-mail");
+  const ip = request.headers.get("CF-Connecting-IP") ?? "";
+  const ipHash = await sha256Hex(`link:${today()}:${ip}:${env.LICENSE_ENC_KEY.slice(0, 8)}`);
+  const sent = await env.DB.prepare(
+    "SELECT SUM(ip_hash = ?1) AS mine, COUNT(*) AS total FROM link_sends WHERE created_at > ?2",
+  ).bind(ipHash, now() - 86400).first<{ mine: number | null; total: number }>();
+  if ((sent?.mine ?? 0) >= 3 || (sent?.total ?? 0) >= 150) return apiError(429, "rate_limited", "Too many e-mails, try again tomorrow");
+  const m = LINK_MAIL[body.l ?? ""] ?? LINK_MAIL.en;
+  const mac = "https://hlas.dev/download/Hlas-mac-arm64.dmg";
+  const win = "https://hlas.dev/download/Hlas-windows-x64-setup.exe";
+  const delivered = await env.EMAIL.send({
+    to: address,
+    from: { email: env.EMAIL_FROM, name: "Hlas" },
+    subject: m.subject,
+    text: `${m.intro}\n\n${m.mac}: ${mac}\n${m.win}: ${win}\n\n${m.outro}\n\nhttps://hlas.dev`,
+    html: `<div style="font-family:-apple-system,Segoe UI,sans-serif;font-size:16px;line-height:1.5;color:#1d1d1b">`
+      + `<p>${m.intro}</p>`
+      + `<p><a href="${mac}" style="display:inline-block;padding:12px 20px;background:#1d1d1b;color:#f4f3ef;border-radius:999px;text-decoration:none;font-weight:600">${m.mac}</a></p>`
+      + `<p><a href="${win}" style="color:#1d1d1b">${m.win}</a></p>`
+      + `<p style="color:#6b6b66;font-size:14px">${m.outro}</p><p><a href="https://hlas.dev" style="color:#6b6b66">hlas.dev</a></p></div>`,
+  }).then(() => true, (e) => { console.error("send-link mail", e instanceof Error ? e.message : e); return false; });
+  if (!delivered) return apiError(503, "email_unavailable", "E-mail is not available right now");
+  await env.DB.prepare("INSERT INTO link_sends (ip_hash, created_at) VALUES (?, ?)").bind(ipHash, now()).run();
+  await count(env, "send-link-sent");
+  return json({ sent: true });
+}
+
 // ---------------------------------------------------------------- funnel
 
 const EVENTS = new Set([
   "download-mac", "download-win", "checkout", "trial-click", "manage",
-  "app-trial-start", "app-buy-click", "app-activated",
+  "app-trial-start", "app-buy-click", "app-activated", "send-link",
 ]);
 
 async function count(env: Env, name: string): Promise<void> {
@@ -490,6 +632,8 @@ async function dailyReport(env: Env): Promise<void> {
   const usage = await env.DB.prepare(
     "SELECT COUNT(*) AS users, SUM(audio_seconds) AS s, SUM(requests) AS r FROM usage WHERE day = ?",
   ).bind(day).first<{ users: number; s: number | null; r: number | null }>();
+  const smart = await env.DB.prepare("SELECT SUM(tokens) AS t, SUM(requests) AS r FROM smart_usage WHERE day = ?")
+    .bind(day).first<{ t: number | null; r: number | null }>();
   const subs = await env.DB.prepare(
     "SELECT SUM(entitled) AS paid FROM customers WHERE stripe_customer_id NOT LIKE 'trial_%'",
   ).first<{ paid: number | null }>();
@@ -498,7 +642,8 @@ async function dailyReport(env: Env): Promise<void> {
   const funnel = events.results.map((e) => `${e.name} ${e.count}`).join(", ") || "no events";
   const seconds = usage?.s ?? 0;
   const text = `${day}: ${subs?.paid ?? 0} paying, ${usage?.users ?? 0} dictating, ${usage?.r ?? 0} requests, `
-    + `${(seconds / 3600).toFixed(1)} h audio (~$${usd(seconds).toFixed(2)}). Funnel: ${funnel}.`;
+    + `${(seconds / 3600).toFixed(1)} h audio (~$${usd(seconds).toFixed(2)}), `
+    + `Smart text ${smart?.r ?? 0} requests / ${Math.round((smart?.t ?? 0) / 1000)}k tokens. Funnel: ${funnel}.`;
   console.log("daily report", text);
   if (env.ALERT_WEBHOOK_URL) {
     await fetch(env.ALERT_WEBHOOK_URL, {

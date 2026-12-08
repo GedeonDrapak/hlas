@@ -123,12 +123,17 @@ public enum SmartTextError: LocalizedError {
 
 public enum AudioPreparation {
     public static let maxSamples = 16_000 * 10 * 60
+    /// Silence kept after the last sound: enough for a trailing word to decay.
+    static let tailKeep = 9_600
     public static func padded(_ samples: [Float]) -> [Float]? {
-        guard samples.count > 4800, samples.contains(where: { abs($0) > 0.01 }) else { return nil }
+        guard samples.count > 4800, let last = samples.lastIndex(where: { abs($0) > 0.01 }) else { return nil }
+        // A long silent tail (hands-free mode, a pause before release) is
+        // where Whisper invents "Titulky vytvořil..." and it costs cloud time.
+        let end = min(samples.count, last + 1 + tailKeep)
         var result = [Float]()
-        result.reserveCapacity(max(19_200, samples.count + 4000))
+        result.reserveCapacity(max(19_200, end + 4000))
         result.append(contentsOf: repeatElement(0, count: 4000))
-        result.append(contentsOf: samples)
+        result.append(contentsOf: samples[..<end])
         if result.count < 19_200 { result.append(contentsOf: repeatElement(0, count: 19_200 - result.count)) }
         return result
     }

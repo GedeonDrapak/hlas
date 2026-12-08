@@ -708,3 +708,17 @@ body { position:relative; }
 .dlstrip-b, .ctaband-b { display:flex; gap:10px; flex-wrap:wrap; }
 .doc .dlstrip .btn, .doc .ctaband .btn { gap:8px; }
 @media (max-width:560px) { .dlstrip-b, .ctaband-b { width:100%; } .dlstrip-b .btn, .ctaband-b .btn { flex:1; justify-content:center; } }
+
+/* Send-link form: only shown on phones and tablets, which can't install Hlas. */
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.sendlink { max-width:520px; margin:22px auto 0; padding:18px; border-radius:var(--r); background:rgba(25,25,25,.78); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); text-align:left; }
+.sendlink[hidden] { display:none; }
+.sendlink-title { font-weight:700; font-size:16px; margin-bottom:12px; }
+.sendlink-row { display:flex; gap:10px; flex-wrap:wrap; }
+.sendlink input { flex:1 1 200px; min-width:0; font:inherit; font-size:16px; color:var(--fg); background:var(--s3); border:0; border-radius:999px; padding:12px 18px; outline:none; }
+.sendlink input:focus-visible { box-shadow:0 0 0 2px var(--brand); }
+.sendlink .btn { flex:1 1 auto; }
+.sendlink-msg { min-height:0; margin-top:10px; font-size:14.5px; color:var(--brand); }
+.sendlink-msg:empty { display:none; }
+.sendlink-msg.err { color:#ff8a7a; }
+.sendlink-note { margin-top:10px; font-size:13px; color:var(--fg2); }

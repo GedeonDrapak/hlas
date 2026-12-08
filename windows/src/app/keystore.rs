@@ -1,5 +1,5 @@
-//! API keys in the Windows Credential Manager (via `keyring` with its
-//! `windows-native` backend). Keys never touch config.json or the log.
+//! API keys via `keyring`: Windows Credential Manager or the Linux Secret
+//! Service (GNOME Keyring, KWallet). Keys never touch config.json or the log.
 
 use anyhow::Result;
 use keyring::Entry;
@@ -20,12 +20,21 @@ pub fn set_key(account: &str, secret: &str) -> Result<()> {
 }
 
 pub fn get_key(account: &str) -> Option<String> {
-    entry(account)
-        .ok()?
-        .get_password()
-        .ok()
-        .map(|k| k.trim().to_string())
-        .filter(|k| !k.is_empty())
+    match entry(account).map(|e| e.get_password()) {
+        Ok(Ok(k)) => Some(k.trim().to_string()).filter(|k| !k.is_empty()),
+        Ok(Err(keyring::Error::NoEntry)) => None,
+        // A store that cannot be reached (e.g. no Secret Service in an SSH
+        // session on Linux) is not the same as a missing key: say so.
+        Ok(Err(e)) => store_unavailable(account, &e),
+        Err(e) => store_unavailable(account, &e),
+    }
+}
+
+fn store_unavailable(account: &str, e: &dyn std::fmt::Display) -> Option<String> {
+    log::warn!("credential store read failed for {account}: {e}");
+    #[cfg(target_os = "linux")]
+    eprintln!("hlas: cannot read {account} from the Secret Service: {e}");
+    None
 }
 
 pub fn has_key(account: &str) -> bool {

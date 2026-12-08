@@ -48,4 +48,22 @@ struct HallucinationRetryTests {
         #expect(!Hallucinations.filter(result.text).isEmpty)
         whisper.unloadAndWait()
     }
+
+    /// Real Czech dictation followed by silence: Whisper may append a subtitle
+    /// credit after the real text (reported by Daniel Lošák, Dec 2026). Reproduces
+    /// with about 40 s of silence after windows/tests/fixtures/czech-48k.wav.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["HLAS_TAIL_WAV"] != nil
+                   && ProcessInfo.processInfo.environment["HLAS_MODEL_PATH"] != nil))
+    func trailingSilenceKeepsNoCredit() async throws {
+        let url = URL(fileURLWithPath: ProcessInfo.processInfo.environment["HLAS_TAIL_WAV"]!)
+        let samples = try #require(AudioPreparation.padded(try AudioFileImporter.read(url, token: CancellationToken())))
+        let whisper = LocalWhisper()
+        let result = try await whisper.transcribeRecovering(samples: samples, language: "cs", prompt: nil, keepAlive: 0)
+        let cleaned = Hallucinations.filter(result.text)
+        print("TAIL_RAW | \(result.text)")
+        print("TAIL_CLEANED | \(cleaned)")
+        #expect(!cleaned.lowercased().contains("titulky"))
+        #expect(!cleaned.isEmpty)
+        whisper.unloadAndWait()
+    }
 }

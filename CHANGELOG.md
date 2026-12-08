@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.2 - 2026-12-08
+
+- Cut a long silent tail off the recording before transcription (0.6 s is kept after the last sound). That silence is where Whisper invents subtitle credits, and Hlas Cloud no longer bills it. Same on Windows and Linux.
+- Drop a subtitle credit that Whisper appends to real dictation after a long silence ("... Titulky vytvořil JohnyX."). Each sentence that is mostly a stock phrase is removed; a real mention inside a sentence stays. Same rule on Windows and Linux. Reported by Daniel Lošák.
+- The bundled privacy text describes Hlas Cloud and links the full policy at hlas.dev.
+- The local model download is shown as 574 MB, as Finder and Explorer count it.
+- New hotkey choice: Fn + Control. Hold both to dictate, release either to stop. Pick it in Settings or the welcome tour.
+- Quick-tap hands-free mode can be turned off in Settings > Hotkey. Off, a short tap does nothing at all (no microphone, no pill), so Globe still switches the keyboard layout. Thanks to Pavel Beníšek.
+
 ## 0.6.1 - 2026-11-16
 
 - Updates come from hlas.dev instead of GitHub (`https://hlas.dev/download/appcast.xml`), so they keep working when GitHub is unreachable.

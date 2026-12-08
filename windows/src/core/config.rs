@@ -110,7 +110,7 @@ impl Default for Config {
 
 impl Config {
     /// %LOCALAPPDATA%\Hlas - config, history, models and log. Local, not
-    /// roaming: a 547 MB model and private transcripts must not sync.
+    /// roaming: a 574 MB model and private transcripts must not sync.
     pub fn dir() -> Result<PathBuf> {
         Ok(dirs::data_local_dir()
             .context("no local app data directory")?

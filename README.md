@@ -43,7 +43,7 @@ tccutil reset Accessibility com.gedeon.hlas
 
 ## Three ways to transcribe
 
-- **Local (default, free):** whisper.cpp `large-v3-turbo` on your computer (Metal on Mac). One-time 547 MB download, works offline, audio never leaves your computer. The model loads when you dictate and unloads after 3 minutes idle.
+- **Local (default, free):** whisper.cpp `large-v3-turbo` on your computer (Metal on Mac). One-time 574 MB download, works offline, audio never leaves your computer. The model loads when you dictate and unloads after 3 minutes idle.
 - **Hlas Cloud (35 € a year):** no keys, no model download, no word limit. 7 days free, no card. [Details on hlas.dev](https://hlas.dev/en/#pricing).
 - **Your own key:** Groq (~$0.04 per hour of audio), OpenAI, Soniox or Fish Audio. Keys stay in the macOS Keychain or Windows Credential Manager.
 
@@ -56,7 +56,7 @@ Prices without VAT, as listed by each vendor. Side-by-side pages for [Wispr Flow
 ## One key. That's the whole UI.
 
 - **Hold Fn** (Right Ctrl on Windows), speak, release: the text pastes into the focused app.
-- **Quick-tap** the key to latch hands-free recording; tap again to stop. **Esc** cancels.
+- **Quick-tap** the key to latch hands-free recording; tap again to stop (can be turned off in Settings). **Esc** cancels.
 - **Ctrl+Option+V** (Mac) pastes your last dictation again.
 - Tray or menu bar icon: **Settings**, **Vocabulary** and a searchable **History**.
 
@@ -178,6 +178,10 @@ Fn press ──► CGEventTap (Hotkey.swift, health-checked)
 Techniques borrowed from studying Handy, VoiceInk and FluidVoice source:
 hybrid tap/hold hotkey (VoiceInk), tap health-check (FluidVoice), clipboard
 etiquette + sub-second padding + Czech filler handling (Handy).
+
+## License
+
+Source code: [MIT](LICENSE), copyright Gedeon Drapák. Hlas is published by [Eden Makers s.r.o.](https://edenmakers.ai). Fonts, the Hlas name and logo, and third-party components keep their own licenses; see [LICENSE](LICENSE) and [ThirdPartyNotices.txt](Resources/Legal/ThirdPartyNotices.txt).
 
 ## Credits
 

@@ -1,18 +1,24 @@
 Hlas Privacy
-Effective date: 9 September 2026
+Effective date: 8 December 2026
 
-Hlas is a menu-bar dictation app. It has no account system, advertising, analytics, or Hlas-operated cloud service.
+Hlas is a menu-bar dictation app. In Local mode it needs no account and sends no audio anywhere. Hlas Cloud is an optional paid service run by Eden Makers s.r.o. The full policy is at https://hlas.dev/en/privacy.
 
 Audio
 When Local is selected, speech audio is processed on your Mac by the downloaded Whisper model. Hlas does not upload it.
 
-When Groq, OpenAI, Soniox or Fish Audio is selected, Hlas sends the recording directly to the provider you selected so it can be transcribed. The provider's terms and privacy policy apply to that processing. Soniox stores the upload until Hlas deletes it right after transcription. Hlas does not relay the recording through its own server.
+When Groq, OpenAI, Soniox or Fish Audio is selected, Hlas sends the recording directly to the provider you selected so it can be transcribed. The provider's terms and privacy policy apply to that processing. Soniox stores the upload until Hlas deletes it right after transcription. With your own API key Hlas does not relay the recording through its own server.
+
+Hlas Cloud
+When Hlas Cloud is selected, the recording, and for Smart text the transcript, go from the app through our server on Cloudflare to Groq, which returns the text. Our server stores neither the audio nor the text. For the subscription we keep the Stripe customer ID, your e-mail, an encrypted licence key and the seconds of audio per day for fair use. For the free trial the app creates a random install ID; we keep only a hash of it, which also enforces the limit of 5 computers per subscription. The controller is Eden Makers s.r.o., company ID 24518344, Plzeňská 3352/156, 150 00 Prague, Czech Republic. Processors are Stripe, Cloudflare and Groq.
 
 Smart text
 Transcript mode does not run an AI editing pass. Smart text sends the transcript directly to OpenAI or Groq for automatic editing. Hlas uses the selected cloud engine's key, or an available OpenAI key followed by Groq when Local, Soniox or Fish Audio is selected. The provider is shown in Settings. Local speech recognition with Smart text still sends text to this editing provider. No screenshots or surrounding application text are collected.
 
 Stored on your Mac
 API keys are stored in your macOS Keychain. When history is enabled, original and edited transcripts are stored locally in Application Support/Hlas. You can disable new history, clear existing entries or choose an expiration period in Settings. History is limited to 50 entries. The last result remains in memory until Hlas quits. Audio recordings are held in memory, limited to 10 minutes, and are not saved by Hlas. Diagnostic logs exclude transcript contents.
+
+Updates
+Hlas checks for updates by downloading a small feed from hlas.dev, after asking you once. It sends no information about you.
 
 Permissions
 Microphone permission is used for dictation and brief microphone warm-up. The configured session may remain running for 8 seconds after an isolated dictation or 30 seconds during a series; audio is not accumulated outside dictation. Accessibility permission is used for the Fn shortcut and to paste the resulting text into the focused application.
