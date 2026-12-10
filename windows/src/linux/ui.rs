@@ -1,7 +1,7 @@
 //! Desktop commands go to GTK, with clipboard and notification fallbacks
 //! when no display is available. Transcript contents are never logged.
 
-use super::overlay::{escape_markup, linux_wording, DESKTOP_ENTRY, NOTIFICATION_ICON};
+use super::overlay::{escape_markup, DESKTOP_ENTRY, NOTIFICATION_ICON};
 use notify_rust::{Notification, Urgency};
 
 pub use crate::app::events::Command;
@@ -46,7 +46,6 @@ pub fn send(command: Command) -> bool {
 }
 
 fn show_result(text: &str, message: &str) {
-    let message = &linux_wording(message);
     let (body, keep) = match super::clipboard::set_text(text) {
         Ok(()) => (copied_body(message), false),
         Err(e) => {
