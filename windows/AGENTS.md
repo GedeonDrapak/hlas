@@ -23,6 +23,7 @@ tests/fixtures/czech-48k.wav   6 s of Czech speech for end-to-end checks
 | `core/text.rs` | hallucination filter, replacements, priming prompts, Smart text request/validation |
 | `core/press.rs` | hold vs quick-tap latch state machine |
 | `core/config.rs` | settings JSON, 0.1.0 migration, data folder |
+| `core/gemini.rs` | Gemini Transcribe 1 request bodies, transcript parsing, inline vs Files API, key errors |
 | `core/history.rs` | last 50 results, retention, search |
 | `core/decode.rs` | audio file import via symphonia |
 | `core/model.rs` | model presence, SHA-256, legacy move |
@@ -32,7 +33,7 @@ tests/fixtures/czech-48k.wav   6 s of Czech speech for end-to-end checks
 | `app/mic.rs` | cpal/WASAPI capture, warm stream, device choice, test-file mode |
 | `win/inject.rs` + `clipboard.rs` | target check, full-format clipboard snapshot, Ctrl+V |
 | `win/overlay.rs` | the status pill (layered GDI window, per-monitor DPI) |
-| `app/engine/*` | local whisper (load, prefetch, idle unload), cloud, Smart text, model download |
+| `app/engine/*` | local whisper (load, prefetch, idle unload), cloud, Gemini, Smart text, model download |
 | `win/ui/*` | native-windows-gui windows on one UI thread: settings, history, result, onboarding |
 | `win/tray.rs` | tray icon and menu, owns the main thread |
 
@@ -62,7 +63,7 @@ hotkey-to-Notepad run. Download the `qa-screenshots` artifact to see the UI.
 | `HLAS_SHOW=settings\|history\|result\|pill-recording\|pill-transcribing\|pill-error` | opens one surface |
 | `HLAS_FAKE_AUDIO=<file>` | the "microphone" returns this file, so the whole pipeline runs without one |
 
-Command line: `hlas.exe --transcribe <file> [--out f] [--engine local|groq|openai] [--language cs] [--smart]`,
+Command line: `hlas.exe --transcribe <file> [--out f] [--engine local|hlascloud|groq|openai|gemini] [--language cs] [--smart]`,
 `hlas.exe --download-model`, `hlas.exe --version`.
 
 Logs: `%LOCALAPPDATA%\Hlas\debug.log` (rotates at 1 MB). Never log transcript

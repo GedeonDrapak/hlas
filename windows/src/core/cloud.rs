@@ -1,6 +1,7 @@
 //! Hlas Cloud: the paid engine. The app sends audio with a licence key as
 //! bearer token to our server, which checks the Stripe subscription and
-//! forwards to Groq. Same protocol and key format as Hlas for macOS.
+//! forwards to Gemini Transcribe (Groq as backup). Same protocol and key format
+//! as Hlas for macOS.
 
 /// Base URL of the Hlas Cloud server.
 pub const BASE_URL: &str = "https://api.hlas.dev";

@@ -35,7 +35,7 @@ const TITLES: [&str; 4] = [
 // row (local) or the key field (cloud) is added.
 const LOCAL: u8 = 6;
 const CLOUD: u8 = 7;
-const ENGINES: [Engine; 3] = [Engine::Local, Engine::Groq, Engine::OpenAI];
+const ENGINES: [Engine; 4] = [Engine::Local, Engine::Groq, Engine::OpenAI, Engine::Gemini];
 const X: i32 = 312;
 const WIDE: i32 = 424;
 
@@ -102,6 +102,20 @@ fn engine_note(engine: Engine) -> &'static str {
         Engine::Groq => "Groq cloud. The fastest, about $3 a month with your own key.",
         Engine::OpenAI => "OpenAI cloud. Best accuracy, about $8 a month with your own key.",
         Engine::HlasCloud => "Hlas Cloud. Unlimited dictation for EUR 35 a year, no keys.",
+        Engine::Gemini => {
+            "Gemini Transcribe 1 by Google. Strong Czech, about $6 a month with your own key."
+        }
+    }
+}
+
+/// The API key a cloud engine in the tour needs: Credential Manager account
+/// and field label. None for Local (Hlas Cloud is set up in Settings).
+fn engine_key(engine: Engine) -> Option<(&'static str, &'static str)> {
+    match engine {
+        Engine::Groq => Some((keystore::GROQ, "Groq API key")),
+        Engine::OpenAI => Some((keystore::OPENAI, "OpenAI API key")),
+        Engine::Gemini => Some((keystore::GEMINI, "Gemini API key")),
+        Engine::Local | Engine::HlasCloud => None,
     }
 }
 
@@ -211,7 +225,12 @@ impl Onboarding {
         );
 
         // Step 2: engine and language.
-        let engine = s.segmented(3, &["On this PC", "Groq", "OpenAI"], (X, 134, WIDE, 36), 0)?;
+        let engine = s.segmented(
+            3,
+            &["On this PC", "Groq", "OpenAI", "Gemini"],
+            (X, 134, WIDE, 36),
+            0,
+        )?;
         let engine_note = s.label(3, "", (X, 178, WIDE, 36), &t.small, ds::FG2, skin::WRAP);
         s.card(3, (X, 222, WIDE, 84));
         let model_status = s.label(
@@ -462,19 +481,10 @@ impl Onboarding {
             self.engine_note.set_text(engine_note(self.engine()));
         }
         self.skin.set_visible(mask);
-        if !local {
-            let account = if self.engine() == Engine::Groq {
-                keystore::GROQ
-            } else {
-                keystore::OPENAI
-            };
+        if let Some((account, label)) = engine_key(self.engine()) {
             self.key
                 .set_text(&keystore::get_key(account).unwrap_or_default());
-            self.key_label.set_text(if self.engine() == Engine::Groq {
-                "Groq API key"
-            } else {
-                "OpenAI API key"
-            });
+            self.key_label.set_text(label);
         }
     }
 
@@ -492,12 +502,7 @@ impl Onboarding {
             }
             2 => {
                 let engine = self.engine();
-                if engine != Engine::Local {
-                    let account = if engine == Engine::Groq {
-                        keystore::GROQ
-                    } else {
-                        keystore::OPENAI
-                    };
+                if let Some((account, _)) = engine_key(engine) {
                     if !self.key.text().trim().is_empty() {
                         keystore::persist(account, &self.key.text());
                     }

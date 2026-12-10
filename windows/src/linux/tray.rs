@@ -163,6 +163,7 @@ fn engine_label(engine: Engine) -> &'static str {
         Engine::HlasCloud => "Hlas Cloud",
         Engine::Groq => "Groq cloud",
         Engine::OpenAI => "OpenAI cloud",
+        Engine::Gemini => "Gemini cloud",
     }
 }
 

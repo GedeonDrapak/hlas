@@ -28,11 +28,12 @@ const RETENTION: [(u32, &str); 4] = [
     (7, "7 days"),
     (30, "30 days"),
 ];
-const ENGINES: [Engine; 4] = [
+const ENGINES: [Engine; 5] = [
     Engine::Local,
     Engine::HlasCloud,
     Engine::Groq,
     Engine::OpenAI,
+    Engine::Gemini,
 ];
 
 // Layout, in logical pixels.
@@ -43,6 +44,9 @@ const X0: i32 = 228;
 const CW: i32 = 524;
 const PAD: i32 = 18;
 const ROW: i32 = 52;
+/// The API key rows on the Engine page are shorter, so three fit above the
+/// footer.
+const KEY_ROW: i32 = 42;
 const CTRL_W: i32 = 250;
 const CTRL_X: i32 = X0 + CW - PAD - CTRL_W;
 
@@ -83,6 +87,9 @@ fn engine_note(engine: Engine) -> &'static str {
         Engine::OpenAI => {
             "OpenAI cloud. Best accuracy and vocabulary, about $8 a month with your own key."
         }
+        Engine::Gemini => {
+            "Gemini Transcribe 1 by Google. Strong Czech, about $6 a month with your own key."
+        }
     }
 }
 
@@ -104,6 +111,7 @@ pub struct SettingsWindow {
     memory: Dropdown,
     groq_key: nwg::TextInput,
     openai_key: nwg::TextInput,
+    gemini_key: nwg::TextInput,
     cloud_key: nwg::TextInput,
     cloud_status: Text,
     cloud_check: nwg::Button,
@@ -159,11 +167,15 @@ fn language_index(code: &str) -> usize {
 
 /// A row label inside a card, vertically centred in the row.
 fn row_label(skin: &Skin, group: u8, text: &str, top: i32) {
+    row_label_in(skin, group, text, top, ROW);
+}
+
+fn row_label_in(skin: &Skin, group: u8, text: &str, top: i32, height: i32) {
     let t = skin.theme.clone();
     skin.label(
         group,
         text,
-        (X0 + PAD, top, CTRL_X - X0 - PAD - 12, ROW),
+        (X0 + PAD, top, CTRL_X - X0 - PAD - 12, height),
         &t.body,
         ds::FG,
         skin::LINE,
@@ -295,7 +307,7 @@ impl SettingsWindow {
         s.card(g, (X0, 84, CW, 100));
         let engine = s.segmented(
             g,
-            &["On this PC", "Hlas Cloud", "Groq", "OpenAI"],
+            &["On this PC", "Hlas Cloud", "Groq", "OpenAI", "Gemini"],
             (X0 + PAD, 84 + PAD, CW - 2 * PAD, 36),
             0,
         )?;
@@ -308,11 +320,13 @@ impl SettingsWindow {
             skin::WRAP,
         );
 
-        s.card(g, (X0, 198, CW, 144));
+        // 10 px between the cards (14 elsewhere) to fit three key rows.
+        let m = 194;
+        s.card(g, (X0, m, CW, 144));
         s.label(
             g,
             "Local model",
-            (X0 + PAD, 198 + 14, 260, 22),
+            (X0 + PAD, m + 14, 260, 22),
             &t.medium,
             ds::FG,
             skin::LINE,
@@ -320,7 +334,7 @@ impl SettingsWindow {
         let model_status = s.label(
             g,
             "",
-            (X0 + PAD, 198 + 38, CW - 2 * PAD - 140, 34),
+            (X0 + PAD, m + 38, CW - 2 * PAD - 140, 34),
             &t.small,
             ds::FG2,
             skin::WRAP,
@@ -328,25 +342,37 @@ impl SettingsWindow {
         let model_button = s.button(
             g,
             "Download",
-            (X0 + CW - PAD - 120, 198 + 18, 120, 34),
+            (X0 + CW - PAD - 120, m + 18, 120, 34),
             Kind::Secondary,
             ds::SURFACE,
         )?;
-        let model_meter = s.meter(g, (X0 + PAD, 198 + 78, CW - 2 * PAD, 4));
-        s.rule(g, X0 + PAD, 198 + 92, CW - 2 * PAD);
-        row_label(s, g, "Model memory", 198 + 92);
+        let model_meter = s.meter(g, (X0 + PAD, m + 78, CW - 2 * PAD, 4));
+        s.rule(g, X0 + PAD, m + 92, CW - 2 * PAD);
+        row_label(s, g, "Model memory", m + 92);
         let memory = s.combo(
             g,
             MEMORY.iter().map(|(_, n)| n.to_string()).collect(),
-            (CTRL_X, 198 + 92 + 9, CTRL_W),
+            (CTRL_X, m + 92 + 9, CTRL_W),
         )?;
 
-        s.card(g, (X0, 356, CW, 2 * ROW));
-        row_label(s, g, "Groq API key", 356);
-        let groq_key = s.input(g, (CTRL_X, 356 + 9, CTRL_W, 34), true)?;
-        s.rule(g, X0 + PAD, 356 + ROW, CW - 2 * PAD);
-        row_label(s, g, "OpenAI API key", 356 + ROW);
-        let openai_key = s.input(g, (CTRL_X, 356 + ROW + 9, CTRL_W, 34), true)?;
+        // 348 + 3 x 42 = 474, clear of the footer at HEIGHT - 50.
+        let k = m + 144 + 10;
+        s.card(g, (X0, k, CW, 3 * KEY_ROW));
+        let mut keys = Vec::new();
+        for (i, name) in ["Groq API key", "OpenAI API key", "Gemini API key"]
+            .iter()
+            .enumerate()
+        {
+            let top = k + i as i32 * KEY_ROW;
+            if i > 0 {
+                s.rule(g, X0 + PAD, top, CW - 2 * PAD);
+            }
+            row_label_in(s, g, name, top, KEY_ROW);
+            keys.push(s.input(g, (CTRL_X, top + 5, CTRL_W, KEY_ROW - 10), true)?);
+        }
+        let gemini_key = keys.pop().expect("three keys");
+        let openai_key = keys.pop().expect("three keys");
+        let groq_key = keys.pop().expect("three keys");
 
         // 3. Hlas Cloud.
         let g = 3;
@@ -371,7 +397,7 @@ impl SettingsWindow {
         )?;
         s.label(
             g,
-            "EUR 35 a year + VAT, unlimited dictation with fair use up to 3 hours a day. After payment the welcome page opens Hlas and fills in your key. Audio goes through our server to Groq and is not stored.",
+            "EUR 35 a year + VAT, unlimited dictation with fair use up to 3 hours a day. After payment the welcome page opens Hlas and fills in your key. Audio goes through our server to Google (Gemini Transcribe) and is not stored.",
             (X0, 84 + 2 * ROW + 14, CW, 54),
             &t.small,
             ds::FG3,
@@ -542,6 +568,7 @@ impl SettingsWindow {
             memory,
             groq_key,
             openai_key,
+            gemini_key,
             cloud_key,
             cloud_status,
             cloud_check,
@@ -705,6 +732,8 @@ impl SettingsWindow {
             .set_text(&keystore::get_key(keystore::GROQ).unwrap_or_default());
         self.openai_key
             .set_text(&keystore::get_key(keystore::OPENAI).unwrap_or_default());
+        self.gemini_key
+            .set_text(&keystore::get_key(keystore::GEMINI).unwrap_or_default());
         let cloud_key = keystore::get_key(keystore::HLAS_CLOUD);
         self.cloud_key
             .set_text(cloud_key.as_deref().unwrap_or_default());
@@ -822,7 +851,7 @@ impl SettingsWindow {
         let s = model::status();
         if !crate::app::engine::local::cpu_supported() {
             self.model_status.set_text(
-                "This processor cannot run the local engine. Use Hlas Cloud, Groq or OpenAI.",
+                "This processor cannot run the local engine. Use Hlas Cloud, Groq, OpenAI or Gemini.",
             );
             self.model_button.set_text("Unavailable");
             self.model_button.set_enabled(false);
@@ -897,6 +926,7 @@ impl SettingsWindow {
 
         keystore::persist(keystore::GROQ, &self.groq_key.text());
         keystore::persist(keystore::OPENAI, &self.openai_key.text());
+        keystore::persist(keystore::GEMINI, &self.gemini_key.text());
         let cloud_text = self.cloud_key.text();
         let cloud_key = cloud::normalize_key(&cloud_text);
         let cloud_typo = cloud_key.is_none() && !cloud_text.trim().is_empty();
@@ -939,6 +969,9 @@ impl SettingsWindow {
             }
             Engine::OpenAI if !keystore::has_key(keystore::OPENAI) => {
                 ("Saved. Add an OpenAI key to use OpenAI.", ds::DANGER)
+            }
+            Engine::Gemini if !keystore::has_key(keystore::GEMINI) => {
+                ("Saved. Add a Gemini key to use Gemini.", ds::DANGER)
             }
             Engine::Local if !model::present() && !model::status().active => (
                 "Saved. Download the model to use the local engine.",

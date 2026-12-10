@@ -1,6 +1,6 @@
 //! Command-line mode, used by CI and for scripting:
 //!
-//!   hlas.exe --transcribe <audio> [--out <file>] [--engine local|hlascloud|groq|openai]
+//!   hlas.exe --transcribe <audio> [--out <file>] [--engine local|hlascloud|groq|openai|gemini]
 //!            [--language cs|auto] [--smart]
 //!   hlas.exe --download-model
 //!   hlas.exe --version
@@ -44,7 +44,7 @@ pub fn run(args: &[String]) -> i32 {
     }
     if args.iter().any(|a| a == "--help") {
         let executable = if cfg!(windows) { "hlas.exe" } else { "hlas" };
-        println!("{executable} --transcribe <audio> [--out <file>] [--engine local|hlascloud|groq|openai] [--language <code>|auto] [--smart]");
+        println!("{executable} --transcribe <audio> [--out <file>] [--engine local|hlascloud|groq|openai|gemini] [--language <code>|auto] [--smart]");
         println!("{executable} --download-model");
         #[cfg(target_os = "linux")]
         println!("{executable} --version\n{executable} --help");
@@ -53,8 +53,8 @@ pub fn run(args: &[String]) -> i32 {
             "{executable}             start the desktop app, or show the running one\n\
              {executable} --toggle    start or stop dictation, starting the app if needed\n\
              {executable} --cancel    cancel recording or processing\n\
-             {executable} --set-key groq|openai|hlascloud    read a key from stdin into the keyring\n\
-             {executable} --clear-key groq|openai|hlascloud  remove a key from the keyring"
+             {executable} --set-key groq|openai|gemini|hlascloud    read a key from stdin into the keyring\n\
+             {executable} --clear-key groq|openai|gemini|hlascloud  remove a key from the keyring"
         );
         return 0;
     }
@@ -84,6 +84,7 @@ pub fn run(args: &[String]) -> i32 {
             "groq" => Engine::Groq,
             "openai" => Engine::OpenAI,
             "hlascloud" => Engine::HlasCloud,
+            "gemini" => Engine::Gemini,
             _ => Engine::Local,
         };
     }

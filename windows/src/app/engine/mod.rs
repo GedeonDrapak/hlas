@@ -1,6 +1,7 @@
 //! Transcription engines and Smart text.
 
 pub mod cloud;
+pub mod gemini;
 pub mod local;
 pub mod model;
 pub mod smart;
@@ -64,10 +65,19 @@ pub fn transcribe(cfg: &Config, samples: &[f32], cancel: &Arc<AtomicBool>) -> Re
                 prompt.as_deref(),
             )
         }
+        Engine::Gemini => {
+            let key = keystore::get_key(keystore::GEMINI).ok_or(NetError::MissingKey {
+                provider: crate::core::gemini::PROVIDER,
+            })?;
+            // A term list instead of a prompt.
+            gemini::transcribe(&key, samples, language, &cfg.vocabulary, cancel)
+        }
     }
 }
 
-/// The Smart text provider and its key, if any key is configured.
+/// The Smart text provider and its key, if any key is configured. Gemini
+/// has no Smart text of its own: with it, as with Local, Smart text uses
+/// the OpenAI key, else the Groq key.
 pub fn smart_provider(cfg: &Config) -> Option<(SmartProvider, String)> {
     let cloud = keystore::get_key(keystore::HLAS_CLOUD);
     let groq = keystore::get_key(keystore::GROQ);

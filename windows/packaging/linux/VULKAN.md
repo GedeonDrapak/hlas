@@ -21,8 +21,8 @@ cd hlas-linux-x64-vulkan
 Set a desktop keyboard shortcut to the absolute path followed by `--toggle`,
 for example `/home/you/Applications/hlas-linux-x64-vulkan/hlas --toggle`. GNOME needs the
 AppIndicator extension for the tray. On the first Wayland portal dialog, enable
-**Remember This Selection**. Run `./hlas --set-key groq` (or `openai` or
-`hlascloud`), paste the key on stdin, then press Enter and Ctrl+D.
+**Remember This Selection**. Run `./hlas --set-key groq` (or `openai`, `gemini`
+or `hlascloud`), paste the key on stdin, then press Enter and Ctrl+D.
 
 The Vulkan build is experimental. Driver support and GPU performance vary;
 use the CPU .deb or AppImage if it cannot start or transcribe reliably.

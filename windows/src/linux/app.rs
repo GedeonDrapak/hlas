@@ -254,12 +254,13 @@ fn value(args: &[String], flag: &str) -> Option<String> {
         .cloned()
 }
 
-const ACCOUNTS: &str = "groq, openai or hlascloud";
+const ACCOUNTS: &str = "groq, openai, gemini or hlascloud";
 
 fn account(name: &str) -> Option<&'static str> {
     match name {
         "groq" => Some(keystore::GROQ),
         "openai" => Some(keystore::OPENAI),
+        "gemini" => Some(keystore::GEMINI),
         "hlascloud" => Some(keystore::HLAS_CLOUD),
         _ => None,
     }
@@ -368,7 +369,7 @@ mod tests {
     #[test]
     fn a_link_never_switches_the_engine() {
         assert_eq!(activated_notice(Engine::HlasCloud), "Hlas Cloud is active.");
-        for engine in [Engine::Local, Engine::Groq, Engine::OpenAI] {
+        for engine in [Engine::Local, Engine::Groq, Engine::OpenAI, Engine::Gemini] {
             assert!(activated_notice(engine).contains("choose Engine"));
         }
     }
@@ -377,6 +378,7 @@ mod tests {
     fn accounts_map_to_keystore_entries() {
         assert_eq!(account("groq"), Some(keystore::GROQ));
         assert_eq!(account("openai"), Some(keystore::OPENAI));
+        assert_eq!(account("gemini"), Some(keystore::GEMINI));
         assert_eq!(account("hlascloud"), Some(keystore::HLAS_CLOUD));
         assert_eq!(account("Groq"), None);
         assert_eq!(account(""), None);

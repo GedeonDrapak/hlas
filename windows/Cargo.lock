@@ -1381,6 +1381,7 @@ dependencies = [
  "anyhow",
  "arboard",
  "ashpd",
+ "base64",
  "chrono",
  "cpal",
  "crossbeam-channel",
