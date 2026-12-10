@@ -100,13 +100,50 @@ enum HlasCloud {
         return url
     }
 
-    /// Handles hlas://activate?key=... from the post-checkout page.
+    /// Last 5 characters of a licence key, enough to tell two keys apart.
+    static func hint(_ key: String) -> String {
+        "..." + String(key.filter { $0.isLetter || $0.isNumber }.suffix(5))
+    }
+
+    /// What to ask before a link stores `key` and switches to Hlas Cloud, or
+    /// nil when it changes nothing. Mirrors `activation_question` in the
+    /// Windows/Linux core.
+    static func activationQuestion(key: String, stored: String, cloudSelected: Bool) -> (title: String, detail: String)? {
+        let current = stored.trimmingCharacters(in: .whitespaces)
+        if !current.isEmpty, normalize(current) == key {
+            return cloudSelected ? nil : ("Switch dictation to Hlas Cloud (licence \(hint(key)))?",
+                "Your audio will be sent to Hlas Cloud for transcription instead of your current engine.")
+        }
+        if !current.isEmpty {
+            return ("Replace your Hlas Cloud licence \(hint(current)) with \(hint(key))?",
+                    "Hlas Cloud will then be used for dictation. Only continue if you just bought or received this licence.")
+        }
+        return ("Activate Hlas Cloud with licence \(hint(key))?",
+                "Dictation will then be sent to Hlas Cloud instead of your current engine. Only continue if you just bought or received this licence.")
+    }
+
+    /// Handles hlas://activate?key=... from the post-checkout page. Any web
+    /// page can open that link and the browser's "Open Hlas?" prompt is easy
+    /// to click through, so nothing changes until the user confirms here.
     @MainActor static func handle(_ url: URL) -> Bool {
         guard url.scheme == "hlas", url.host == "activate",
               let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                 .queryItems?.first(where: { $0.name == "key" })?.value,
               let key = normalize(raw) else { return false }
         let settings = Settings.shared
+        if let question = activationQuestion(key: key, stored: settings.hlasCloudKey,
+                                             cloudSelected: settings.engine == .hlasCloud) {
+            NSApp.activate(ignoringOtherApps: true)
+            let alert = NSAlert()
+            alert.messageText = question.title
+            alert.informativeText = question.detail
+            alert.addButton(withTitle: "Use Hlas Cloud")
+            alert.addButton(withTitle: "Cancel")
+            guard alert.runModal() == .alertFirstButtonReturn else {
+                Log.write("Hlas Cloud activation link declined")
+                return false
+            }
+        }
         settings.hlasCloudKey = key
         settings.engine = .hlasCloud
         Log.write("Hlas Cloud activated from link")

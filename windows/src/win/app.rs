@@ -78,15 +78,27 @@ pub fn main() -> i32 {
         return cli::run(&args);
     }
 
-    // `hlas://activate?key=...` from the page shown after payment. The key goes
-    // straight into Credential Manager, which both instances read.
+    // `hlas://activate?key=...` from the page shown after payment. Any web page
+    // can open that link, so nothing changes until the user confirms here; the
+    // key then goes into Credential Manager, which both instances read.
     let link_key = args
         .iter()
         .find_map(|a| crate::core::cloud::key_from_activation_url(a));
-    if let Some(key) = &link_key {
-        keystore::persist(keystore::HLAS_CLOUD, key);
-    }
-    let activated = link_key.is_some();
+    let activated = link_key.is_some_and(|key| {
+        let stored = keystore::get_key(keystore::HLAS_CLOUD);
+        let cloud = Config::load().engine == crate::core::config::Engine::HlasCloud;
+        match crate::core::cloud::activation_question(&key, stored.as_deref(), cloud) {
+            None => true,
+            Some(question) if super::dialog::message(&question, true) => {
+                keystore::persist(keystore::HLAS_CLOUD, &key);
+                true
+            }
+            Some(_) => {
+                log::info!("Hlas Cloud activation link declined");
+                false
+            }
+        }
+    });
 
     let Some(_instance) = single_instance::acquire() else {
         if activated {

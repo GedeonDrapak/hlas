@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An `hlas://activate` link no longer stores a licence or switches dictation to Hlas Cloud on its own: Hlas asks first and shows which licence would replace which. Reported by Daniel Lošák.
 - Use the cleaned text, not the original, when a subtitle credit is dropped from the end of a dictation: paste, Smart text, history and `hlas --transcribe`. 0.6.2 detected the credit but still used the original.
 
 ## 0.6.2 - 2026-12-08

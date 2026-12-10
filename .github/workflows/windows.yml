@@ -251,6 +251,9 @@ jobs:
 
   clang:
     name: Local engine built with clang (speed comparison)
+    # Experiment, run by hand: the runner's MSVC STL now wants a newer clang
+    # than choco installs, and a red job on every commit hid real failures.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     continue-on-error: true
     env:
