@@ -69,6 +69,10 @@ fn sentence(message: &str) -> String {
 }
 
 fn copied_body(message: &str) -> String {
+    // "...timed out. Your text is ready to copy." would contradict "copied".
+    let message = message
+        .trim()
+        .trim_end_matches("Your text is ready to copy.");
     format!("{} Text copied to clipboard.", sentence(message))
         .trim_start()
         .to_string()
@@ -107,6 +111,10 @@ mod tests {
             "Review before copying. Text copied to clipboard."
         );
         assert_eq!(copied_body(""), "Text copied to clipboard.");
+        assert_eq!(
+            copied_body("Automatic pasting timed out. Your text is ready to copy."),
+            "Automatic pasting timed out. Text copied to clipboard."
+        );
     }
 
     #[test]
