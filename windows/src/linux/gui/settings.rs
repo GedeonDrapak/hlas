@@ -479,7 +479,7 @@ impl SettingsWindow {
         }
         let request = self.requests.begin();
         let revision = self.cloud_key.revision();
-        let requested_engine = state::config().engine;
+        let requested_generation = state::generation();
         self.trial_pending.set(true);
         self.refresh_trial();
         show(&self.cloud_note, "Starting your free trial...", Tone::Plain);
@@ -509,12 +509,12 @@ impl SettingsWindow {
                     return;
                 }
                 if saved {
-                    state::update_config(|cfg| {
-                        if should_switch_trial(active, requested_engine, cfg.engine) {
+                    if should_switch_trial(active, requested_generation, state::generation()) {
+                        state::update_config(|cfg| {
                             cfg.engine = Engine::HlasCloud;
-                            ui.engines.select(Engine::HlasCloud);
-                        }
-                    });
+                        });
+                        ui.engines.select(Engine::HlasCloud);
+                    }
                     ui.check_cloud();
                 } else {
                     show(
@@ -674,8 +674,8 @@ fn trusted_portal_url(text: &str) -> Option<String> {
         && url.port_or_known_default() == Some(443))
     .then(|| url.to_string())
 }
-/// A trial finishing later must not override an engine the user saved meanwhile.
-fn should_switch_trial(active: bool, requested: Engine, current: Engine) -> bool {
+/// Any intervening save cancels the trial's automatic engine switch.
+fn should_switch_trial(active: bool, requested: u64, current: u64) -> bool {
     active && requested == current
 }
 
@@ -684,9 +684,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn trial_respects_activity_and_later_engine_choice() {
-        for requested in Engine::ALL {
-            for current in Engine::ALL {
+    fn trial_respects_activity_and_later_saves() {
+        for requested in [1, 2, u64::MAX] {
+            for current in [1, 2, u64::MAX] {
                 assert!(!should_switch_trial(false, requested, current));
                 assert_eq!(
                     should_switch_trial(true, requested, current),

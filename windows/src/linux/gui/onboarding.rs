@@ -305,6 +305,9 @@ fn connect(ui: &Rc<Onboarding>) {
 impl Onboarding {
     fn go(self: &Rc<Self>, step: usize) {
         self.navigation.begin();
+        self.next.set_sensitive(true);
+        self.back.set_sensitive(true);
+        self.stack.set_sensitive(true);
         self.step.set(step);
         self.title.set_label(STEPS[step].0);
         self.subtitle.set_label(STEPS[step].1);
@@ -376,11 +379,14 @@ impl Onboarding {
         self.back.set_sensitive(false);
         self.stack.set_sensitive(false);
         let ui = self.clone();
-        self.commit_step(move |saved| {
+        self.commit_step(request, move |saved| {
+            if !ui.navigation.current(request) {
+                return;
+            }
             ui.next.set_sensitive(true);
             ui.back.set_sensitive(true);
             ui.stack.set_sensitive(true);
-            if saved && ui.window.is_visible() && ui.navigation.current(request) {
+            if saved && ui.window.is_visible() {
                 if target > LAST_STEP {
                     ui.finish();
                 } else {
@@ -389,7 +395,7 @@ impl Onboarding {
             }
         });
     }
-    fn commit_step(self: &Rc<Self>, done: impl FnOnce(bool) + 'static) {
+    fn commit_step(self: &Rc<Self>, request: u64, done: impl FnOnce(bool) + 'static) {
         match self.step.get() {
             1 => {
                 let device = self.microphones.selected();
@@ -406,7 +412,13 @@ impl Onboarding {
                 };
                 let engine = self.engines.selected();
                 let language = language_at(self.language.selected());
+                let generation = state::generation();
+                let ui = self.clone();
                 common::save_secrets(field.into_iter().collect(), move |saved| {
+                    if !ui.navigation.current(request) {
+                        return;
+                    }
+                    let saved = saved && state::generation() == generation;
                     if saved {
                         state::update_config(|cfg| {
                             cfg.engine = engine;
