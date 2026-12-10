@@ -44,7 +44,7 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libasound2-dev libclang-dev cmake
+          sudo apt-get install -y libasound2-dev libgtk-4-dev libclang-dev cmake
       - name: Build Linux CLI (release)
         run: cargo build --release --locked
       - name: Unit tests and Linux CLI checks
@@ -84,7 +84,7 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libasound2-dev libclang-dev cmake libvulkan-dev
+          sudo apt-get install -y libasound2-dev libgtk-4-dev libclang-dev cmake libvulkan-dev
       # Jammy has libvulkan-dev but no glslc package. Use the SDK's compiler
       # and headers; this SDK's Linux binaries support glibc 2.31 and newer.
       - name: Install Vulkan SDK (glslc)
@@ -135,7 +135,7 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libasound2-dev libclang-dev cmake
+          sudo apt-get install -y libasound2-dev libgtk-4-dev libclang-dev cmake
       - name: Build Linux desktop (release)
         run: cargo build --release --locked
       - name: Download pinned AppImage tools (CI only)
