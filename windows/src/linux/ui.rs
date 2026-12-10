@@ -1,8 +1,5 @@
-//! Results that could not be pasted (block 2C): clipboard + notification.
-//!
-//! Windows opens a result window; Linux has no windows yet, so the text goes
-//! to the clipboard and a notification says so. The text itself is never
-//! logged.
+//! Desktop commands go to GTK, with clipboard and notification fallbacks
+//! when no display is available. Transcript contents are never logged.
 
 use super::overlay::{escape_markup, linux_wording, DESKTOP_ENTRY, NOTIFICATION_ICON};
 use notify_rust::{Notification, Urgency};
@@ -12,11 +9,22 @@ pub use crate::app::events::Command;
 /// How much of the text a notification shows when the clipboard failed.
 const PREVIEW_CHARS: usize = 200;
 
-/// Returns at once; the clipboard and D-Bus work runs on a short-lived thread,
-/// so the coordinator never waits for them.
-pub fn send(command: Command) {
+/// Returns whether GTK accepted the command. Result fallbacks run on a
+/// short-lived worker; only the first call waits for GTK initialization.
+pub fn send(command: Command) -> bool {
     match command {
-        Command::ShowResult { text, message, .. } => {
+        Command::ShowResult {
+            text,
+            original,
+            message,
+        } => {
+            if super::gui::send(Command::ShowResult {
+                text: text.clone(),
+                original,
+                message: message.clone(),
+            }) {
+                return true;
+            }
             let spawned = std::thread::Builder::new()
                 .name("hlas-result".into())
                 .spawn(move || show_result(&text, &message));
@@ -24,12 +32,17 @@ pub fn send(command: Command) {
                 log::error!("result thread failed: {e}");
             }
         }
-        // Only the Windows windows send these; Linux has no such windows yet.
         Command::OpenSettings
         | Command::OpenHistory
         | Command::OpenOnboarding(_)
-        | Command::PickAudioFile => log::warn!("UI command without a Linux window ignored"),
+        | Command::PickAudioFile => {
+            if super::gui::send(command) {
+                return true;
+            }
+            log::warn!("UI command without a Linux window ignored");
+        }
     }
+    false
 }
 
 fn show_result(text: &str, message: &str) {

@@ -1,4 +1,4 @@
-//! Desktop seam for the experimental headless Linux build.
+//! Desktop seam for the Linux build.
 
 pub use super::{hotkey, inject, overlay, ui};
 
@@ -10,9 +10,10 @@ pub fn mic_allowed() -> bool {
     true
 }
 
-/// No interactive desktop dialogs in CLI mode. Never confirm an action.
+/// Informational only: displaying a message never confirms an action.
 pub fn message(text: &str, _confirm: bool) -> bool {
     eprintln!("{text}");
+    super::gui::message("Hlas", text);
     false
 }
 
