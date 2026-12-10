@@ -101,10 +101,9 @@ struct Onboarding {
     next: gtk::Button,
     step: Cell<usize>,
     tester: RefCell<Option<Arc<MicTest>>>,
-    /// The engine shown before a toggle signal changed the selection.
-    key_engine: Cell<Engine>,
     /// Set while the code changes a control, so its handler stays quiet.
     syncing: Cell<bool>,
+    navigation: Requests,
     timer: VisibleTimer,
 }
 thread_local! {
@@ -114,7 +113,7 @@ pub(super) fn present(step: usize) {
     let ui = WINDOW.with(|cell| cell.borrow_mut().get_or_insert_with(build).clone());
     if !ui.window.is_visible() {
         for key in &ui.keys {
-            key.load(|_| {});
+            key.load(&ui.window, |_| {});
         }
     }
     ui.go(step.min(LAST_STEP));
@@ -256,8 +255,8 @@ fn build() -> Rc<Onboarding> {
         next,
         step: Cell::new(0),
         tester: RefCell::new(None),
-        key_engine: Cell::new(Engine::Local),
         syncing: Cell::new(false),
+        navigation: Requests::default(),
         timer: VisibleTimer::default(),
     });
     connect(&ui);
@@ -267,29 +266,18 @@ fn connect(ui: &Rc<Onboarding>) {
     let weak = Rc::downgrade(ui);
     ui.window.connect_close_request(move |_| {
         if let Some(ui) = weak.upgrade() {
-            ui.finish(false);
+            ui.finish();
         }
         glib::Propagation::Proceed
     });
-    common::on_click(ui, &ui.next, |ui| {
-        ui.commit_step();
-        if ui.step.get() >= LAST_STEP {
-            ui.finish(true);
-        } else {
-            ui.go(ui.step.get() + 1);
-        }
-    });
-    common::on_click(ui, &ui.back, |ui| {
-        ui.commit_step();
-        ui.go(ui.step.get().saturating_sub(1));
-    });
+    common::on_click(ui, &ui.next, |ui| ui.navigate(true));
+    common::on_click(ui, &ui.back, |ui| ui.navigate(false));
     common::on_click(ui, &ui.mic_test, |ui| ui.start_mic_test());
     for button in &ui.engines.buttons {
         let weak = Rc::downgrade(ui);
         button.connect_toggled(move |button| {
             let Some(ui) = weak.upgrade() else { return };
             if button.is_active() && !ui.syncing.get() {
-                ui.commit_step();
                 ui.layout_engine();
                 ui.tick();
             }
@@ -316,6 +304,7 @@ fn connect(ui: &Rc<Onboarding>) {
 }
 impl Onboarding {
     fn go(self: &Rc<Self>, step: usize) {
+        self.navigation.begin();
         self.step.set(step);
         self.title.set_label(STEPS[step].0);
         self.subtitle.set_label(STEPS[step].1);
@@ -330,18 +319,19 @@ impl Onboarding {
                 self.stop_mic_test();
                 self.mic_status.set_label("Looking for microphones...");
                 let ui = self.clone();
-                self.microphones.scan(&cfg.input_device, move |result| {
-                    if ui.step.get() == 1
-                        && ui.tester.borrow().is_none()
-                        && ui.mic_status.label() != TEST_FINISHED
-                    {
-                        ui.mic_status.set_label(match result {
-                            Ok(0) => "No microphone found. Connect one, then test it.",
-                            Ok(_) => "Microphone found. Test it to be sure.",
-                            Err(message) => message,
-                        });
-                    }
-                });
+                self.microphones
+                    .scan(&self.window, &cfg.input_device, move |result| {
+                        if ui.step.get() == 1
+                            && ui.tester.borrow().is_none()
+                            && ui.mic_status.label() != TEST_FINISHED
+                        {
+                            ui.mic_status.set_label(match result {
+                                Ok(0) => "No microphone found. Connect one, then test it.",
+                                Ok(_) => "Microphone found. Test it to be sure.",
+                                Err(message) => message,
+                            });
+                        }
+                    });
             }
             2 => {
                 self.syncing.set(true);
@@ -368,40 +358,70 @@ impl Onboarding {
         }
         let engine = self.engines.selected();
         self.model.widget.set_visible(engine == Engine::Local);
-        self.key_card.set_visible(engine != Engine::Local);
+        self.key_card
+            .set_visible(matches!(engine, Engine::Groq | Engine::OpenAI));
         self.keys[0].widget.set_visible(engine == Engine::Groq);
         self.keys[1].widget.set_visible(engine == Engine::OpenAI);
-        self.key_engine.set(engine);
     }
-    fn commit_step(self: &Rc<Self>) {
+    fn navigate(self: &Rc<Self>, forward: bool) {
+        if !self.next.is_sensitive() {
+            return;
+        }
+        let target = self
+            .step
+            .get()
+            .saturating_add_signed(if forward { 1 } else { -1 });
+        let request = self.navigation.begin();
+        self.next.set_sensitive(false);
+        self.back.set_sensitive(false);
+        self.stack.set_sensitive(false);
+        let ui = self.clone();
+        self.commit_step(move |saved| {
+            ui.next.set_sensitive(true);
+            ui.back.set_sensitive(true);
+            ui.stack.set_sensitive(true);
+            if saved && ui.window.is_visible() && ui.navigation.current(request) {
+                if target > LAST_STEP {
+                    ui.finish();
+                } else {
+                    ui.go(target);
+                }
+            }
+        });
+    }
+    fn commit_step(self: &Rc<Self>, done: impl FnOnce(bool) + 'static) {
         match self.step.get() {
             1 => {
                 let device = self.microphones.selected();
                 state::update_config(|cfg| cfg.input_device = device);
                 self.stop_mic_test();
+                done(true);
             }
             2 => {
                 // Each provider keeps its own draft even during a slow keyring write.
-                let field = match self.key_engine.get() {
+                let field = match self.engines.selected() {
                     Engine::Groq => Some(self.keys[0].clone()),
                     Engine::OpenAI => Some(self.keys[1].clone()),
                     _ => None,
                 };
-                if let Some(field) = field {
-                    common::save_secrets(vec![field], |_| {});
-                }
                 let engine = self.engines.selected();
                 let language = language_at(self.language.selected());
-                state::update_config(|cfg| {
-                    cfg.engine = engine;
-                    if language != languages::AUTO.0 && !cfg.favorite_languages.contains(&language)
-                    {
-                        cfg.favorite_languages.insert(0, language.clone());
+                common::save_secrets(field.into_iter().collect(), move |saved| {
+                    if saved {
+                        state::update_config(|cfg| {
+                            cfg.engine = engine;
+                            if language != languages::AUTO.0
+                                && !cfg.favorite_languages.contains(&language)
+                            {
+                                cfg.favorite_languages.insert(0, language.clone());
+                            }
+                            cfg.language = language;
+                        });
                     }
-                    cfg.language = language;
+                    done(saved);
                 });
             }
-            _ => {}
+            _ => done(true),
         }
     }
     fn set_launch(&self, on: bool) -> bool {
@@ -411,10 +431,8 @@ impl Onboarding {
         }
         saved
     }
-    fn finish(self: &Rc<Self>, completed: bool) {
-        if completed {
-            self.commit_step();
-        }
+    fn finish(self: &Rc<Self>) {
+        self.navigation.begin();
         self.stop_mic_test();
         state::update_config(|cfg| cfg.has_onboarded = true);
         self.window.set_visible(false);

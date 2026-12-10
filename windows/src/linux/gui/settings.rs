@@ -371,11 +371,12 @@ impl SettingsWindow {
             self.transcript.set_active(true);
         }
         let ui = self.clone();
-        self.microphone.scan(&cfg.input_device, move |result| {
-            if let Err(message) = result {
-                show(&ui.status, message, Tone::Error);
-            }
-        });
+        self.microphone
+            .scan(&self.window, &cfg.input_device, move |result| {
+                if let Err(message) = result {
+                    show(&ui.status, message, Tone::Error);
+                }
+            });
         self.launch.set_active(autostart::is_enabled());
         self.launch_error.set_visible(false);
         self.forget_paste
@@ -384,10 +385,10 @@ impl SettingsWindow {
         self.memory
             .set_selected(index_of(&MEMORY, cfg.model_keep_alive_secs, 1));
         for key in &self.api_keys {
-            key.load(|_| {});
+            key.load(&self.window, |_| {});
         }
         let ui = self.clone();
-        self.cloud_key.load(move |loaded| {
+        self.cloud_key.load(&self.window, move |loaded| {
             if loaded && ui.cloud_key.has_key() {
                 ui.check_cloud();
             }
@@ -478,50 +479,52 @@ impl SettingsWindow {
         }
         let request = self.requests.begin();
         let revision = self.cloud_key.revision();
+        let requested_engine = state::config().engine;
         self.trial_pending.set(true);
         self.refresh_trial();
         show(&self.cloud_note, "Starting your free trial...", Tone::Plain);
         let ui = self.clone();
-        common::background(
-            move || cloud_engine::start_trial().map(|(key, _)| key),
-            move |result| {
-                if !ui.accepts(request, revision) || !ui.cloud_key.empty_ready() {
+        common::background(cloud_engine::start_trial, move |result| {
+            if !ui.accepts(request, revision) || !ui.cloud_key.empty_ready() {
+                ui.trial_pending.set(false);
+                ui.refresh_trial();
+                return;
+            }
+            let (key, active) = match result.map_err(str::to_string).and_then(|r| r) {
+                Ok(trial) => trial,
+                Err(message) => {
+                    show(&ui.cloud_note, &message, Tone::Error);
                     ui.trial_pending.set(false);
                     ui.refresh_trial();
                     return;
                 }
-                let key = match result.map_err(str::to_string).and_then(|r| r) {
-                    Ok(key) => key,
-                    Err(message) => {
-                        show(&ui.cloud_note, &message, Tone::Error);
-                        ui.trial_pending.set(false);
-                        ui.refresh_trial();
-                        return;
-                    }
-                };
-                ui.cloud_key.edit(&key);
-                let revision = ui.cloud_key.revision();
-                let ui = ui.clone();
-                common::save_secrets(vec![ui.cloud_key.clone()], move |saved| {
-                    ui.trial_pending.set(false);
-                    ui.refresh_trial();
-                    if !ui.accepts(request, revision) {
-                        return;
-                    }
-                    if saved {
-                        state::update_config(|cfg| cfg.engine = Engine::HlasCloud);
-                        ui.engines.select(Engine::HlasCloud);
-                        ui.check_cloud();
-                    } else {
-                        show(
-                            &ui.cloud_note,
-                            "Trial licence was not saved. See the key field.",
-                            Tone::Error,
-                        );
-                    }
-                });
-            },
-        );
+            };
+            ui.cloud_key.edit(&key);
+            let revision = ui.cloud_key.revision();
+            let ui = ui.clone();
+            common::save_secrets(vec![ui.cloud_key.clone()], move |saved| {
+                ui.trial_pending.set(false);
+                ui.refresh_trial();
+                if !ui.accepts(request, revision) {
+                    return;
+                }
+                if saved {
+                    state::update_config(|cfg| {
+                        if should_switch_trial(active, requested_engine, cfg.engine) {
+                            cfg.engine = Engine::HlasCloud;
+                            ui.engines.select(Engine::HlasCloud);
+                        }
+                    });
+                    ui.check_cloud();
+                } else {
+                    show(
+                        &ui.cloud_note,
+                        "Trial licence was not saved. See the key field.",
+                        Tone::Error,
+                    );
+                }
+            });
+        });
     }
     fn manage_cloud(&self) {
         let key = cloud::normalize_key(&self.cloud_key.entry.text());
@@ -671,9 +674,27 @@ fn trusted_portal_url(text: &str) -> Option<String> {
         && url.port_or_known_default() == Some(443))
     .then(|| url.to_string())
 }
+/// A trial finishing later must not override an engine the user saved meanwhile.
+fn should_switch_trial(active: bool, requested: Engine, current: Engine) -> bool {
+    active && requested == current
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn trial_respects_activity_and_later_engine_choice() {
+        for requested in Engine::ALL {
+            for current in Engine::ALL {
+                assert!(!should_switch_trial(false, requested, current));
+                assert_eq!(
+                    should_switch_trial(true, requested, current),
+                    requested == current
+                );
+            }
+        }
+    }
     #[test]
     fn forms_and_validation() {
         for (value, expected) in [(600, 2), (42, 1)] {

@@ -5,10 +5,13 @@ use crate::app::keystore;
 use crate::core::{cloud, config::Engine, languages};
 use gtk::{glib, prelude::*};
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::{mpsc, Mutex};
 use std::time::Duration;
 pub(super) type UiResult<T> = Result<T, &'static str>;
+const WORK_FAILED: &str = "Background work failed. Try again.";
+static KEYRING: Mutex<()> = Mutex::new(());
 pub(super) fn set_if_changed(label: &gtk::Label, text: &str) {
     if label.label() != text {
         label.set_label(text);
@@ -34,30 +37,67 @@ pub(super) fn on_click<T: 'static>(ui: &Rc<T>, button: &gtk::Button, action: fn(
         }
     });
 }
-/// The completion runs on GTK, even when the window was hidden meanwhile.
+type Task<T> = Rc<RefCell<Vec<Observer<T>>>>;
+type Observer<T> = (Box<dyn Fn() -> bool>, Box<dyn FnOnce(UiResult<T>)>);
+fn deliver<T: Clone>(task: &Task<T>, result: UiResult<T>) {
+    let observers = std::mem::take(&mut *task.borrow_mut());
+    for (active, done) in observers {
+        if active() {
+            done(result.clone());
+        }
+    }
+}
+fn complete(id: u64) {
+    let done = COMPLETIONS.with_borrow_mut(|pending| pending.remove(&id));
+    if let Some(done) = done {
+        done();
+    }
+}
+/// One GTK handoff, including worker panic; no polling timer for writes or HTTP.
 pub(super) fn background<T: Send + 'static>(
     work: impl FnOnce() -> T + Send + 'static,
     done: impl FnOnce(UiResult<T>) + 'static,
 ) {
     let (tx, rx) = mpsc::sync_channel(1);
+    let id = NEXT.with(|next| next.replace(next.get() + 1));
+    let completion = move || done(rx.try_recv().unwrap_or(Err(WORK_FAILED)));
+    COMPLETIONS.with_borrow_mut(|pending| pending.insert(id, Box::new(completion)));
     if std::thread::Builder::new()
         .name("hlas-ui-work".into())
-        .spawn(move || tx.send(work()))
+        .spawn(move || {
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work))
+                .map_err(|_| WORK_FAILED);
+            let _ = tx.send(result);
+            super::invoke(move || complete(id));
+        })
         .is_err()
     {
-        done(Err("Could not start background work. Try again."));
-        return;
+        glib::idle_add_local_once(move || complete(id));
     }
-    let mut done = Some(done);
-    glib::timeout_add_local(Duration::from_millis(50), move || {
-        let result = match rx.try_recv() {
-            Ok(value) => Ok(value),
-            Err(mpsc::TryRecvError::Empty) => return glib::ControlFlow::Continue,
-            Err(mpsc::TryRecvError::Disconnected) => Err("Background work failed. Try again."),
-        };
-        done.take().expect("one completion")(result);
-        glib::ControlFlow::Break
-    });
+}
+/// Keep one worker per slot; obsolete or hidden subscribers receive nothing.
+fn shared<T: Clone + Send + 'static>(
+    task: &Task<T>,
+    work: impl FnOnce() -> T + Send + 'static,
+    active: impl Fn() -> bool + 'static,
+    done: impl FnOnce(UiResult<T>) + 'static,
+) {
+    let running = !task.borrow().is_empty();
+    {
+        let mut observers = task.borrow_mut();
+        observers.retain(|(active, _)| active());
+        observers.push((Box::new(active), Box::new(done)));
+    }
+    if !running {
+        let task = task.clone();
+        background(work, move |result| deliver(&task, result));
+    }
+}
+thread_local! {
+    static NEXT: Cell<u64> = const { Cell::new(0) };
+    static COMPLETIONS: RefCell<HashMap<u64, Box<dyn FnOnce()>>> = RefCell::new(HashMap::new());
+    static KEYS: RefCell<HashMap<&'static str, Task<UiResult<Option<String>>>>> = RefCell::new(HashMap::new());
+    static DEVICES: Task<Vec<String>> = Task::default();
 }
 /// One weak timer per visible window; reopening before a tick cannot duplicate it.
 #[derive(Default)]
@@ -92,6 +132,8 @@ pub(super) struct EnginePicker {
     pub widget: gtk::Box,
     pub buttons: Vec<gtk::ToggleButton>,
     engines: &'static [Engine],
+    selection: Rc<Cell<Engine>>,
+    note: gtk::Label,
 }
 impl EnginePicker {
     pub fn new(engines: &'static [Engine]) -> Self {
@@ -107,10 +149,13 @@ impl EnginePicker {
         let (group, buttons) = segmented(&names);
         let note = dim("");
         let widget = column(10, &[&group, &note]);
+        let selection = Rc::new(Cell::new(engines[0]));
         for (button, engine) in buttons.iter().zip(engines.iter().copied()) {
+            let selection = selection.clone();
             let note = note.clone();
             button.connect_toggled(move |button| {
                 if button.is_active() {
+                    selection.set(engine);
                     note.set_label(engine_note(engine));
                 }
             });
@@ -120,14 +165,19 @@ impl EnginePicker {
             widget,
             buttons,
             engines,
+            selection,
+            note,
         }
     }
     pub fn selected(&self) -> Engine {
-        self.engines[self.buttons.iter().position(|b| b.is_active()).unwrap_or(0)]
+        self.selection.get()
     }
     pub fn select(&self, engine: Engine) {
-        let i = self.engines.iter().position(|e| *e == engine).unwrap_or(0);
-        self.buttons[i].set_active(true);
+        for (button, value) in self.buttons.iter().zip(self.engines) {
+            button.set_active(*value == engine);
+        }
+        self.selection.set(engine);
+        self.note.set_label(engine_note(engine));
     }
 }
 pub(super) fn engine_note(engine: Engine) -> &'static str {
@@ -181,17 +231,24 @@ impl Microphones {
         *self.names.borrow_mut() = names;
         count
     }
-    pub fn scan(self: &Rc<Self>, saved: &str, done: impl FnOnce(UiResult<usize>) + 'static) {
+    pub fn scan(
+        self: &Rc<Self>,
+        window: &gtk::Window,
+        saved: &str,
+        done: impl FnOnce(UiResult<usize>) + 'static,
+    ) {
         let revision = self.revision.get() + 1;
         self.revision.set(revision);
         self.set(Vec::new(), saved);
-        let ui = self.clone();
-        background(crate::app::mic::device_names, move |result| {
-            if ui.revision.get() == revision {
-                let wanted = ui.selected();
-                done(result.map(|devices| ui.set(devices, &wanted)));
-            }
-        });
+        let (window, current, ui) = (window.downgrade(), self.clone(), self.clone());
+        let active = move || {
+            window.upgrade().is_some_and(|w| w.is_visible()) && current.revision.get() == revision
+        };
+        let done = move |result: UiResult<Vec<String>>| {
+            let wanted = ui.selected();
+            done(result.map(|devices| ui.set(devices, &wanted)));
+        };
+        DEVICES.with(|task| shared(task, crate::app::mic::device_names, active, done));
     }
 }
 pub(super) fn language_items() -> Vec<String> {
@@ -366,8 +423,7 @@ struct SecretWrite {
 /// Check again on the worker so an activation link or another window wins over
 /// a stale form. Secret Service offers no atomic compare-and-swap operation.
 fn write_secret(write: &SecretWrite) -> UiResult<()> {
-    static WRITES: Mutex<()> = Mutex::new(());
-    let _write = WRITES.lock().unwrap_or_else(|e| e.into_inner());
+    let _write = KEYRING.lock().unwrap_or_else(|e| e.into_inner());
     let current = keystore::read_key(write.account)
         .map_err(|_| "Could not read the system keyring. Key was not saved.")?;
     check_secret(write.expected.as_deref(), current.as_deref(), &write.value)?;
@@ -447,7 +503,7 @@ impl SecretField {
         self.set_text(value);
         self.state.borrow_mut().edited();
     }
-    pub fn load(self: &Rc<Self>, done: impl FnOnce(bool) + 'static) {
+    pub fn load(self: &Rc<Self>, window: &gtk::Window, done: impl FnOnce(bool) + 'static) {
         if self.busy.get() {
             done(false);
             return;
@@ -457,31 +513,29 @@ impl SecretField {
         self.entry.set_sensitive(false);
         self.note.set_label("Reading system keyring...");
         let (account, field) = (self.account, self.clone());
-        background(
-            move || {
-                keystore::read_key(account)
-                    .map_err(|_| "Could not read the system keyring. Reopen this window to retry.")
-            },
-            move |result| {
-                if field.revision() != revision {
-                    done(false);
-                    return;
-                }
-                match result.and_then(|r| r) {
-                    Ok(value) => {
-                        field.state.borrow_mut().baseline = Some(value.clone());
-                        field.set_text(value.as_deref().unwrap_or(""));
-                        field.note.set_label("");
-                        field.entry.set_sensitive(true);
-                        done(true);
-                    }
-                    Err(message) => {
-                        field.note.set_label(message);
-                        done(false);
-                    }
-                }
-            },
-        );
+        let (window, current) = (window.downgrade(), self.clone());
+        let active = move || {
+            window.upgrade().is_some_and(|w| w.is_visible()) && current.revision() == revision
+        };
+        let done = move |result: UiResult<UiResult<Option<String>>>| match result.and_then(|r| r) {
+            Ok(value) => {
+                field.state.borrow_mut().baseline = Some(value.clone());
+                field.set_text(value.as_deref().unwrap_or(""));
+                field.note.set_label("");
+                field.entry.set_sensitive(true);
+                done(true);
+            }
+            Err(message) => {
+                field.note.set_label(message);
+                done(false);
+            }
+        };
+        let unreadable = "Could not read the system keyring. Reopen this window to retry.";
+        let read = move || {
+            let _read = KEYRING.lock().unwrap_or_else(|e| e.into_inner());
+            keystore::read_key(account).map_err(|_| unreadable)
+        };
+        KEYS.with_borrow_mut(|slots| shared(slots.entry(account).or_default(), read, active, done));
     }
 }
 /// Save only explicit edits. Each result belongs to its original account and
@@ -569,8 +623,11 @@ impl Requests {
         self.0.set(self.0.get() + 1);
         self.0.get()
     }
+    pub fn current(&self, request: u64) -> bool {
+        self.0.get() == request
+    }
     pub fn accepts(&self, request: u64, revision: u64, current: u64) -> bool {
-        self.0.get() == request && revision == current
+        self.current(request) && revision == current
     }
 }
 #[cfg(test)]

@@ -10,11 +10,15 @@ pub fn mic_allowed() -> bool {
     true
 }
 
-/// Informational only: displaying a message never confirms an action.
-pub fn message(text: &str, _confirm: bool) -> bool {
+/// Confirmation waits on the worker thread while GTK handles the response.
+pub fn message(text: &str, confirm: bool) -> bool {
     eprintln!("{text}");
-    super::gui::message("Hlas", text);
-    false
+    if confirm {
+        super::gui::confirm(text)
+    } else {
+        super::gui::message("Hlas", text);
+        false
+    }
 }
 
 pub use super::shell::open;
