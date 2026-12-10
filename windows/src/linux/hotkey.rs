@@ -1,14 +1,9 @@
-//! No global hotkeys in headless mode.
+//! No global key hook on Linux: GNOME on Wayland gives apps no key-up.
+//! Dictation is toggled by a desktop shortcut running `hlas --toggle`.
 
 use crossbeam_channel::Sender;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HotkeyEvent {
-    Down,
-    Up,
-    Chord,
-    Escape,
-}
+pub use crate::app::events::HotkeyEvent;
 
 pub fn start(_watch_vk: u32, _tx: Sender<HotkeyEvent>) {}
 

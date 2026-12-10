@@ -21,13 +21,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_SYSKEYDOWN, WM_SYSKEYUP, WM_TIMER,
 };
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HotkeyEvent {
-    Down,
-    Up,
-    Chord,
-    Escape,
-}
+pub use crate::app::events::HotkeyEvent;
 
 /// `dwExtraInfo` marker on input Hlas synthesizes ("HLAS").
 pub const INJECTED_TAG: usize = 0x484C_4153;
