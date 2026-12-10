@@ -12,10 +12,10 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 const PANELS: [&[u8]; 4] = [
-    include_bytes!("../../../assets/onboarding/step-0.jpg"),
-    include_bytes!("../../../assets/onboarding/step-1.jpg"),
-    include_bytes!("../../../assets/onboarding/step-2.jpg"),
-    include_bytes!("../../../assets/onboarding/step-3.jpg"),
+    include_bytes!("../../../assets/onboarding/linux-step-0.jpg"),
+    include_bytes!("../../../assets/onboarding/linux-step-1.jpg"),
+    include_bytes!("../../../assets/onboarding/linux-step-2.jpg"),
+    include_bytes!("../../../assets/onboarding/linux-step-3.jpg"),
 ];
 #[rustfmt::skip]
 const STEPS: [(&str, &str, &str); 4] = [
