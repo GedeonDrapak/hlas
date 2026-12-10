@@ -19,14 +19,19 @@ pub enum Engine {
     OpenAI,
     /// Hlas Cloud: paid subscription, licence key instead of an API key.
     HlasCloud,
+    /// Google Gemini Transcribe 1. Strong Czech, BYOK. Added after 0.1.0,
+    /// so it takes the lowercase id as its config name.
+    #[serde(rename = "gemini")]
+    Gemini,
 }
 
 impl Engine {
-    pub const ALL: [Engine; 4] = [
+    pub const ALL: [Engine; 5] = [
         Engine::Local,
         Engine::HlasCloud,
         Engine::Groq,
         Engine::OpenAI,
+        Engine::Gemini,
     ];
 
     pub fn id(self) -> &'static str {
@@ -35,6 +40,7 @@ impl Engine {
             Engine::Groq => "groq",
             Engine::OpenAI => "openai",
             Engine::HlasCloud => "hlascloud",
+            Engine::Gemini => "gemini",
         }
     }
 }
@@ -215,6 +221,27 @@ mod tests {
             !json.contains("\"languages\""),
             "legacy field is not written back"
         );
+    }
+
+    #[test]
+    fn engine_names_in_config_json() {
+        let names = [
+            ("Local", Engine::Local),
+            ("Groq", Engine::Groq),
+            ("OpenAI", Engine::OpenAI),
+            ("HlasCloud", Engine::HlasCloud),
+            ("gemini", Engine::Gemini),
+        ];
+        for (name, engine) in names {
+            let cfg = Config::from_json(&format!(r#"{{"engine":"{name}","language":"de"}}"#));
+            assert_eq!(cfg.engine, engine, "{name}");
+            assert_eq!(cfg.language, "de", "{name} must not reset the config");
+            let json = serde_json::to_string(&cfg).unwrap();
+            assert!(json.contains(&format!(r#""engine":"{name}""#)), "{json}");
+            assert_eq!(Config::from_json(&json), cfg);
+        }
+        assert_eq!(Engine::Gemini.id(), "gemini");
+        assert_eq!(Engine::ALL.len(), names.len());
     }
 
     #[test]

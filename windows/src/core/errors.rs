@@ -14,6 +14,20 @@ pub enum NetError {
     MissingKey { provider: &'static str },
 }
 
+impl NetError {
+    /// A request that got no HTTP answer, like macOS reports it: a timeout,
+    /// no connection, or anything else on the way.
+    pub fn transport(timed_out: bool, connect: bool, provider: &'static str) -> NetError {
+        if timed_out {
+            NetError::TimedOut { provider }
+        } else if connect {
+            NetError::Offline
+        } else {
+            NetError::Unavailable { provider }
+        }
+    }
+}
+
 impl fmt::Display for NetError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -180,6 +194,26 @@ mod tests {
         assert!(e(429).contains("limit"));
         assert!(e(503).contains("temporarily unavailable"));
         assert!(e(400).contains("could not transcribe"));
+    }
+
+    #[test]
+    fn transport_errors() {
+        assert_eq!(
+            NetError::transport(true, true, "Gemini"),
+            NetError::TimedOut { provider: "Gemini" }
+        );
+        assert_eq!(
+            NetError::transport(false, true, "Gemini"),
+            NetError::Offline
+        );
+        assert_eq!(
+            NetError::transport(false, false, "Gemini").to_string(),
+            "Could not reach Gemini. Check your connection and try again."
+        );
+        assert_eq!(
+            NetError::MissingKey { provider: "Gemini" }.to_string(),
+            "Add your Gemini API key in Settings."
+        );
     }
 
     #[test]

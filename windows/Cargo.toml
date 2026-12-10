@@ -45,6 +45,8 @@ regex = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 # Audio file import (wav, mp3, m4a/aac, flac, ogg)
 symphonia = { version = "0.5", default-features = false, features = ["wav", "pcm", "mp3", "aac", "isomp4", "flac", "ogg", "vorbis"] }
+# Inline audio for Gemini Transcribe 1 (already in the tree through reqwest)
+base64 = "0.22"
 
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
 # Audio capture (WASAPI on Windows, ALSA on Linux)
@@ -106,6 +108,11 @@ features = [
     "Win32_System_Ole",
     "Win32_System_Console",
 ]
+
+# The Gemini engine's HTTP code is compiled into the macOS test build too, so
+# `HLAS_LIVE_GEMINI=1 cargo test` can call the real API from a Mac.
+[dev-dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
 
 [build-dependencies]
 embed-resource = "2.4"

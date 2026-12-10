@@ -40,13 +40,7 @@ impl Provider {
 
 /// Maps a transport error to the user-facing kind, like macOS does.
 pub fn classify(err: &reqwest::Error, provider: &'static str) -> NetError {
-    if err.is_timeout() {
-        NetError::TimedOut { provider }
-    } else if err.is_connect() {
-        NetError::Offline
-    } else {
-        NetError::Unavailable { provider }
-    }
+    NetError::transport(err.is_timeout(), err.is_connect(), provider)
 }
 
 pub fn transcribe(

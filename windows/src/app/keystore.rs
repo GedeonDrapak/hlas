@@ -7,6 +7,7 @@ use keyring::Entry;
 const SERVICE: &str = "com.gedeon.hlas";
 pub const GROQ: &str = "groq-api-key";
 pub const OPENAI: &str = "openai-api-key";
+pub const GEMINI: &str = "gemini-api-key";
 /// Hlas Cloud licence key (not an API key, but just as secret).
 pub const HLAS_CLOUD: &str = "hlascloud-license";
 

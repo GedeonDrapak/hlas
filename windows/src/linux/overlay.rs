@@ -126,6 +126,10 @@ const LINUX_WORDING: &[(&str, &str)] = &[
         "OpenAI API key was rejected. Store it again with hlas --set-key openai.",
     ),
     (
+        "Gemini API key was rejected. Check it in Settings.",
+        "Gemini API key was rejected. Store it again with hlas --set-key gemini.",
+    ),
+    (
         "Choose Local in Settings or reconnect.",
         "Choose Engine, then On this PC (local) in the tray menu, or reconnect.",
     ),
@@ -140,6 +144,10 @@ const LINUX_WORDING: &[(&str, &str)] = &[
     (
         "Add your OpenAI API key in Settings.",
         "Add your OpenAI API key with hlas --set-key openai.",
+    ),
+    (
+        "Add your Gemini API key in Settings.",
+        "Add your Gemini API key with hlas --set-key gemini.",
     ),
     (
         "Smart text needs an OpenAI or Groq key in Settings.",
@@ -309,6 +317,11 @@ mod tests {
                 provider: "OpenAI",
             }
             .to_string(),
+            NetError::Http {
+                status: 401,
+                provider: "Gemini",
+            }
+            .to_string(),
             NetError::Offline.to_string(),
             NetError::MissingKey {
                 provider: "Hlas Cloud",
@@ -316,6 +329,7 @@ mod tests {
             .to_string(),
             NetError::MissingKey { provider: "Groq" }.to_string(),
             NetError::MissingKey { provider: "OpenAI" }.to_string(),
+            NetError::MissingKey { provider: "Gemini" }.to_string(),
             SmartTextError::MissingKey.to_string(),
             LocalError::ModelMissing.to_string(),
             LocalError::ModelLoad.to_string(),

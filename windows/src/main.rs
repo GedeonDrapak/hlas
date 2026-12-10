@@ -8,6 +8,11 @@
 #[cfg(any(windows, target_os = "linux"))]
 mod app;
 mod core;
+// Elsewhere (a Mac) `app` is not built, but the Gemini engine needs only the
+// core and reqwest (a dev-dependency), so its live test runs here too.
+#[cfg(all(test, not(any(windows, target_os = "linux"))))]
+#[path = "app/engine/gemini.rs"]
+mod gemini_live;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(windows)]
