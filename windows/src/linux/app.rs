@@ -7,9 +7,11 @@
 //!   so the first press of the desktop shortcut launches Hlas.
 //! - `hlas --set-key <account>` reads a key from stdin (never argv, which
 //!   lands in shell history and `ps`); `--clear-key <account>` removes it.
-//! - `hlas hlas://activate?key=...` stores a Hlas Cloud licence.
+//! - `hlas hlas://activate?key=...` stores a Hlas Cloud licence. Any web
+//!   page can open such a link, so it never switches the engine and never
+//!   replaces a saved licence (see `activation`).
 
-use super::overlay::{self, Pill};
+use super::overlay::{self, Pill, DESKTOP_ENTRY, NOTIFICATION_ICON};
 use super::single_instance::{self, Command, Instance};
 use super::{autostart, tray};
 use crate::app::coordinator::{self, Event};
@@ -39,17 +41,37 @@ pub fn main() -> i32 {
     }
 
     // `hlas://activate?key=...` from the page shown after payment. The key
-    // goes straight into the keyring, which both instances read.
+    // goes into the keyring, which both instances read.
     let link_key = args
         .iter()
         .find_map(|a| crate::core::cloud::key_from_activation_url(a));
+    let mut activated = false;
+    let mut refused = false;
     if let Some(key) = &link_key {
-        if let Err(e) = keystore::set_key(keystore::HLAS_CLOUD, key) {
-            eprintln!("hlas: {}", store_error("store the Hlas Cloud licence", &e));
-            return 1;
+        // An unreadable keyring must not look like an empty one.
+        let saved = match keystore::read_key(keystore::HLAS_CLOUD) {
+            Ok(saved) => saved,
+            Err(e) => {
+                eprintln!("hlas: {}", store_error("read the Hlas Cloud licence", &e));
+                return 1;
+            }
+        };
+        match activation(saved.as_deref(), key) {
+            Activation::Same => activated = true,
+            Activation::Store => {
+                if let Err(e) = keystore::set_key(keystore::HLAS_CLOUD, key) {
+                    eprintln!("hlas: {}", store_error("store the Hlas Cloud licence", &e));
+                    return 1;
+                }
+                activated = true;
+            }
+            Activation::Refuse => {
+                eprintln!("hlas: {REFUSED}");
+                notify_now(REFUSED);
+                refused = true;
+            }
         }
     }
-    let activated = link_key.is_some();
 
     let request = if has(&args, "--toggle") {
         Some(Command::Toggle)
@@ -65,6 +87,8 @@ pub fn main() -> i32 {
             let command = match request {
                 Some(command) => command,
                 None if activated => Command::Activated,
+                // The refusal was already shown; "already running" would only confuse.
+                None if refused => return 0,
                 None => Command::Show,
             };
             return match single_instance::send(command) {
@@ -97,9 +121,6 @@ fn run_desktop(mut instance: Instance, toggle: bool, activated: bool) -> i32 {
     state::init(config.clone());
     // No `engine::model::migrate_legacy` here: it moves the model out of the
     // Windows roaming profile, where 0.1.0 kept it. Linux never had that.
-    if activated {
-        state::update_config(|c| c.engine = Engine::HlasCloud);
-    }
     // Launch at login must point at this binary, wherever it was installed.
     if autostart::is_enabled() {
         if let Err(e) = autostart::set(true) {
@@ -118,8 +139,8 @@ fn run_desktop(mut instance: Instance, toggle: bool, activated: bool) -> i32 {
         log::error!("{e:#}, --toggle will not reach this instance");
     }
     if activated {
-        log::info!("Hlas Cloud licence activated from link");
-        notify("Hlas Cloud is active.");
+        log::info!("Hlas Cloud licence saved from link");
+        notify(activated_notice(state::config().engine));
     }
 
     match tray::run() {
@@ -147,11 +168,61 @@ fn on_command(command: Command) {
         Command::Toggle => coordinator::send(Event::Toggle),
         Command::Cancel => coordinator::send(Event::Cancel),
         Command::Show => notify("Hlas is already running."),
+        // Says only that a link stored a licence; it changes no setting, so
+        // another local process gains nothing by sending it.
         Command::Activated => {
-            log::info!("Hlas Cloud licence activated from link");
-            state::update_config(|c| c.engine = Engine::HlasCloud);
-            notify("Hlas Cloud is active.");
+            log::info!("Hlas Cloud licence saved from link");
+            notify(activated_notice(state::config().engine));
         }
+    }
+}
+
+/// What an activation link may do with the licence it carries. The answer
+/// depends only on the keyring, not on the engine: a running instance may
+/// hold a newer engine than config.json, and the link must not race it.
+#[derive(Debug, PartialEq, Eq)]
+enum Activation {
+    /// No licence saved yet: store the link's.
+    Store,
+    /// The link carries the licence already saved.
+    Same,
+    /// Another licence is saved: a link must not swap it silently.
+    Refuse,
+}
+
+fn activation(saved: Option<&str>, link: &str) -> Activation {
+    match saved {
+        None => Activation::Store,
+        Some(saved) if saved == link => Activation::Same,
+        Some(_) => Activation::Refuse,
+    }
+}
+
+const REFUSED: &str = "Another Hlas Cloud licence is already saved, so the link changed nothing. \
+                       To replace it, run hlas --set-key hlascloud.";
+
+/// The engine stays as the user chose it: a link from any web page must not
+/// move dictation from this PC to the cloud.
+fn activated_notice(engine: Engine) -> &'static str {
+    if engine == Engine::HlasCloud {
+        "Hlas Cloud is active."
+    } else {
+        "Hlas Cloud licence saved. To use it, choose Engine, then Hlas Cloud in the tray menu."
+    }
+}
+
+/// A notification from this short-lived process, before or without the
+/// desktop app's notification thread.
+fn notify_now(text: &str) {
+    let shown = notify_rust::Notification::new()
+        .appname("Hlas")
+        .summary("Hlas")
+        .body(&overlay::escape_markup(text))
+        .icon(NOTIFICATION_ICON)
+        .hint(notify_rust::Hint::DesktopEntry(DESKTOP_ENTRY.into()))
+        .show();
+    if let Err(e) = shown {
+        log::warn!("notification failed: {e}");
     }
 }
 
@@ -288,6 +359,21 @@ fn store_error(what: &str, e: &anyhow::Error) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_link_never_replaces_a_saved_licence() {
+        assert_eq!(activation(None, "A"), Activation::Store);
+        assert_eq!(activation(Some("A"), "A"), Activation::Same);
+        assert_eq!(activation(Some("B"), "A"), Activation::Refuse);
+    }
+
+    #[test]
+    fn a_link_never_switches_the_engine() {
+        assert_eq!(activated_notice(Engine::HlasCloud), "Hlas Cloud is active.");
+        for engine in [Engine::Local, Engine::Groq, Engine::OpenAI] {
+            assert!(activated_notice(engine).contains("choose Engine"));
+        }
+    }
 
     #[test]
     fn accounts_map_to_keystore_entries() {

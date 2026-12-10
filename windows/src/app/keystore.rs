@@ -20,13 +20,18 @@ pub fn set_key(account: &str, secret: &str) -> Result<()> {
 }
 
 pub fn get_key(account: &str) -> Option<String> {
-    match entry(account).map(|e| e.get_password()) {
-        Ok(Ok(k)) => Some(k.trim().to_string()).filter(|k| !k.is_empty()),
-        Ok(Err(keyring::Error::NoEntry)) => None,
-        // A store that cannot be reached (e.g. no Secret Service in an SSH
-        // session on Linux) is not the same as a missing key: say so.
-        Ok(Err(e)) => store_unavailable(account, &e),
-        Err(e) => store_unavailable(account, &e),
+    // A store that cannot be reached (e.g. no Secret Service in an SSH
+    // session on Linux) is not the same as a missing key: say so.
+    read_key(account).unwrap_or_else(|e| store_unavailable(account, &e))
+}
+
+/// Like `get_key`, but an unreachable store is an error instead of `None`,
+/// for callers that must not mistake it for a missing key.
+pub fn read_key(account: &str) -> Result<Option<String>> {
+    match entry(account)?.get_password() {
+        Ok(k) => Ok(Some(k.trim().to_string()).filter(|k| !k.is_empty())),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => Err(e.into()),
     }
 }
 
