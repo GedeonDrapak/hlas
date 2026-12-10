@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "kw": "Mac sesle yazma programı",
-    "title": "Hlas: Mac ve Windows için sesle yazma, internetsiz de",
+    "title": "Hlas: Mac, Windows ve Linux için sesle yazma, internetsiz de",
     "description": "Fn'e basılı tut, konuş, bırak. Yazı imlecin olduğu yere düşer, her uygulamada. 4 MB uygulama, boşta 60 MB RAM, çevrimdışı Whisper. Ücretsiz ya da yılda 35 €.",
-    "ogTitle": "Hlas: Türkçe bilen, Mac ve Windows için dikte",
+    "ogTitle": "Hlas: Mac, Windows ve Linux için Türkçe bilen dikte",
     "ogDescription": "Fn'e basılı tut, konuş, bırak. 4 MB uygulama, boştayken 60 MB RAM, internetsiz çalışır."
   },
   "nav": {
@@ -19,13 +19,15 @@
     "language": "Dil"
   },
   "hero": {
-    "badge": "Yeni: Hlas Cloud, yılda 35 € ile sınırsız",
-    "h1": "Mac ve Windows için|*Türkçe* konuşan dikte uygulaması.",
+    "badge": "Yeni: Gemini Transcribe 1 ve Linux için Hlas",
+    "h1": "Mac, Windows ve Linux için|*Türkçe* konuşan dikte uygulaması.",
     "sub": "<kbd>Fn</kbd>'e basılı tut, konuş, bırak. Yazı imlecin olduğu yere düşer, hangi uygulamada olursan ol. Uygulama 4 MB ve boştayken sadece 60 MB RAM kullanır.",
     "dlMac": "Mac için ücretsiz indir",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 ve 11 beta aşamasında, yükleyici henüz imzalı değil",
-    "privacy": "Yerel modda hesap gerekmez ve sesin bilgisayarından asla çıkmaz."
+    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10, 11 ve Linux beta aşamasında, yükleyiciler henüz imzalı değil",
+    "privacy": "Yerel modda hesap gerekmez ve sesin bilgisayarından asla çıkmaz.",
+    "dlLinux": "Linux (beta)",
+    "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
   },
   "demo": {
     "tabNotes": "Notlar",
@@ -168,7 +170,7 @@
     },
     "size": {
       "h3": "Uygulama boyutu",
-      "p": "Mac'te yerel Swift, Windows'ta yerel Rust. Electron yok."
+      "p": "Mac'te yerel Swift, Windows ve Linux'ta yerel Rust. Electron yok."
     },
     "speed": {
       "h3": "Sen tekrar okuyamadan yazılır",
@@ -248,9 +250,9 @@
       "sub": "Uygulamanın tamamı. Kendi bilgisayarında ya da kendi API anahtarınla çalışır.",
       "items": [
         "Yerel Whisper modeli, internetsiz çalışır",
-        "Ya da kendi anahtarın: Groq, OpenAI, Soniox, Fish Audio",
+        "Ya da kendi anahtarın: Gemini, Groq, OpenAI, Soniox, Fish Audio",
         "Sözlük, geçmiş, metin temizleme, ses dosyaları",
-        "Mac ve Windows"
+        "Mac, Windows ve Linux"
       ],
       "cta": "Ücretsiz indir"
     },
@@ -296,7 +298,7 @@
       },
       {
         "q": "Intel işlemcili Mac'lerde çalışır mı?",
-        "a": "Hayır. Mac uygulaması Apple Silicon ve macOS 15 ya da üstünü gerektirir. x64 üzerinde Windows 10 ve 11 beta olarak destekleniyor."
+        "a": "Hayır. Mac uygulaması Apple Silicon ve macOS 15 ya da üstünü gerektirir. x64 üzerinde Windows 10 ve 11 ile Linux (Ubuntu 22.04+, Debian 12+) beta olarak destekleniyor."
       },
       {
         "q": "Claude Code, Cursor ya da ChatGPT'ye prompt dikte edebilir miyim?",
@@ -312,7 +314,7 @@
       },
       {
         "q": "Sesim nereye gidiyor?",
-        "a": "Yerel motorla hiçbir yere. Bilgisayarında kalır. Hlas Cloud ile yalnızca yazıya dökülmek için sunucumuz üzerinden Groq'a gider ve sunucumuz onu saklamaz. Kendi anahtarınla doğrudan seçtiğin sağlayıcıya gider."
+        "a": "Yerel motorla hiçbir yere. Bilgisayarında kalır. Hlas Cloud ile yalnızca yazıya dökülmek için sunucumuz üzerinden Google'a (Gemini Transcribe) gider, yedek olarak Groq kullanılır ve sunucumuz onu saklamaz. Kendi anahtarınla doğrudan seçtiğin sağlayıcıya gider."
       }
     ]
   },

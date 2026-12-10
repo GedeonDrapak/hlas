@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "kw": "diktēšanas programma Mac",
-    "title": "Hlas: diktēšanas programma Mac un Windows latviski",
+    "title": "Hlas: diktēšanas programma Mac, Windows un Linux latviski",
     "description": "Turiet Fn, runājiet, atlaidiet. Teksts parādās tur, kur ir kursors, jebkurā lietotnē. 4 MB, 60 MB RAM miera stāvoklī, darbojas bezsaistē. Bez maksas.",
-    "ogTitle": "Hlas: diktēšana Mac un Windows, kas runā latviski",
+    "ogTitle": "Hlas: diktēšana Mac, Windows un Linux, kas runā latviski",
     "ogDescription": "Turiet Fn, runājiet, atlaidiet. 4 MB lietotne, 60 MB RAM miera stāvoklī, darbojas bezsaistē."
   },
   "nav": {
@@ -19,13 +19,15 @@
     "language": "Valoda"
   },
   "hero": {
-    "badge": "Jaunums: Hlas Cloud, neierobežoti par 35 € gadā",
-    "h1": "Diktēšana Mac un Windows,|kas runā *latviski*.",
+    "badge": "Jaunums: Gemini Transcribe 1 un Hlas Linux sistēmai",
+    "h1": "Diktēšana Mac, Windows un Linux,|kas runā *latviski*.",
     "sub": "Turiet <kbd>Fn</kbd>, runājiet, atlaidiet. Teksts parādās tur, kur ir kursors, jebkurā lietotnē. Lietotne aizņem 4 MB un miera stāvoklī izmanto 60 MB RAM.",
     "dlMac": "Lejupielādēt bez maksas Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 un 11 beta versijā, instalētājs vēl nav parakstīts",
-    "privacy": "Lokālajā režīmā konts nav vajadzīgs, un jūsu audio nekad neatstāj datoru."
+    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 un 11, kā arī Linux beta versijā, instalētāji vēl nav parakstīti",
+    "privacy": "Lokālajā režīmā konts nav vajadzīgs, un jūsu audio nekad neatstāj datoru.",
+    "dlLinux": "Linux (beta)",
+    "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
   },
   "demo": {
     "tabNotes": "Piezīmes",
@@ -168,7 +170,7 @@
     },
     "size": {
       "h3": "Lietotnes izmērs",
-      "p": "Nativs Swift uz Mac, nativs Rust uz Windows. Bez Electron."
+      "p": "Nativs Swift uz Mac, nativs Rust uz Windows un Linux. Bez Electron."
     },
     "speed": {
       "h3": "Ātrāk, nekā paspēsiet to pārlasīt",
@@ -248,9 +250,9 @@
       "sub": "Visa lietotne. Darbojas jūsu datorā vai ar jūsu API atslēgu.",
       "items": [
         "Lokāls Whisper modelis, darbojas bezsaistē",
-        "Vai sava atslēga: Groq, OpenAI, Soniox, Fish Audio",
+        "Vai sava atslēga: Gemini, Groq, OpenAI, Soniox, Fish Audio",
         "Vārdnīca, vēsture, teksta sakārtošana, audio faili",
-        "Mac un Windows"
+        "Mac, Windows un Linux"
       ],
       "cta": "Lejupielādēt bez maksas"
     },
@@ -296,7 +298,7 @@
       },
       {
         "q": "Vai tas darbojas uz Mac ar Intel?",
-        "a": "Nē. Mac lietotnei vajadzīgs Apple Silicon un macOS 15 vai jaunāka. Windows 10 un 11 uz x64 tiek atbalstīti beta versijā."
+        "a": "Nē. Mac lietotnei vajadzīgs Apple Silicon un macOS 15 vai jaunāka. Windows 10 un 11 uz x64, kā arī Linux (Ubuntu 22.04+, Debian 12+) tiek atbalstīti beta versijā."
       },
       {
         "q": "Vai varu diktēt uzvednes Claude Code, Cursor vai ChatGPT?",
@@ -312,7 +314,7 @@
       },
       {
         "q": "Kur nonāk mans audio?",
-        "a": "Ar lokālo dzinēju nekur. Tas paliek jūsu datorā. Ar Hlas Cloud tas caur mūsu serveri nonāk pie Groq tikai pārrakstīšanai, un mūsu serveris to neglabā. Ar savu atslēgu tas nonāk tieši pie jūsu izvēlētā pakalpojuma sniedzēja."
+        "a": "Ar lokālo dzinēju nekur. Tas paliek jūsu datorā. Ar Hlas Cloud tas caur mūsu serveri nonāk pie Google (Gemini Transcribe) tikai pārrakstīšanai, rezervē ir Groq, un mūsu serveris to neglabā. Ar savu atslēgu tas nonāk tieši pie jūsu izvēlētā pakalpojuma sniedzēja."
       }
     ]
   },

@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "kw": "kõne tekstiks Mac",
-    "title": "Hlas: kõne tekstiks eesti keeles, Mac ja Windows",
+    "title": "Hlas: kõne tekstiks eesti keeles, Mac, Windows ja Linux",
     "description": "Hoia Fn all, räägi, lase lahti. Tekst ilmub kursori kohale igas rakenduses. 4 MB, puhkeolekus 60 MB RAM-i, töötab ka võrguta. Tasuta või Hlas Cloud 35 € aastas.",
-    "ogTitle": "Hlas: dikteerimine Macile ja Windowsile, mis räägib eesti keelt",
+    "ogTitle": "Hlas: dikteerimine Macile, Windowsile ja Linuxile, mis räägib eesti keelt",
     "ogDescription": "Hoia Fn all, räägi, lase lahti. 4 MB rakendus, puhkeolekus 60 MB RAM-i, töötab ka võrguta."
   },
   "nav": {
@@ -19,13 +19,15 @@
     "language": "Keel"
   },
   "hero": {
-    "badge": "Uus: Hlas Cloud, piiramatult 35 € aastas",
-    "h1": "Dikteerimine Macile ja Windowsile,|mis räägib *eesti keelt*.",
+    "badge": "Uus: Gemini Transcribe 1 ja Hlas Linuxile",
+    "h1": "Dikteerimine Macile, Windowsile ja Linuxile,|mis räägib *eesti keelt*.",
     "sub": "Hoia <kbd>Fn</kbd> all, räägi, lase lahti. Tekst ilmub sinna, kus on kursor, igas rakenduses. Rakendus on 4 MB ja kasutab puhkeolekus 60 MB RAM-i.",
     "dlMac": "Laadi Macile tasuta",
     "dlWin": "Windows (beeta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 ja 11 beetas, paigaldaja pole veel allkirjastatud",
-    "privacy": "Kohalikus režiimis pole kontot vaja ja sinu heli ei lahku kunagi arvutist."
+    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 ja 11 ning Linux beetas, paigaldajad pole veel allkirjastatud",
+    "privacy": "Kohalikus režiimis pole kontot vaja ja sinu heli ei lahku kunagi arvutist.",
+    "dlLinux": "Linux (beeta)",
+    "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
   },
   "demo": {
     "tabNotes": "Märkmed",
@@ -168,7 +170,7 @@
     },
     "size": {
       "h3": "Rakenduse suurus",
-      "p": "Natiivne Swift Macis, natiivne Rust Windowsis. Ei mingit Electroni."
+      "p": "Natiivne Swift Macis, natiivne Rust Windowsis ja Linuxis. Ei mingit Electroni."
     },
     "speed": {
       "h3": "Kiirem, kui jõuad üle lugeda",
@@ -248,9 +250,9 @@
       "sub": "Kogu rakendus. Töötab sinu arvutis või sinu enda API-võtmega.",
       "items": [
         "Kohalik Whisperi mudel, töötab ka võrguta",
-        "Või kasuta oma võtit: Groq, OpenAI, Soniox, Fish Audio",
+        "Või kasuta oma võtit: Gemini, Groq, OpenAI, Soniox, Fish Audio",
         "Sõnastik, ajalugu, teksti korrastamine, helifailid",
-        "Mac ja Windows"
+        "Mac, Windows ja Linux"
       ],
       "cta": "Laadi alla tasuta"
     },
@@ -296,7 +298,7 @@
       },
       {
         "q": "Kas see töötab Inteli protsessoriga Macis?",
-        "a": "Ei. Maci rakendus vajab Apple Siliconi ja macOS 15 või uuemat. Windows 10 ja 11 x64-l on toetatud beetana."
+        "a": "Ei. Maci rakendus vajab Apple Siliconi ja macOS 15 või uuemat. Windows 10 ja 11 x64-l ning Linux (Ubuntu 22.04+, Debian 12+) on toetatud beetana."
       },
       {
         "q": "Kas saan dikteerida prompte Claude Code'i, Cursorisse või ChatGPT-sse?",
@@ -312,7 +314,7 @@
       },
       {
         "q": "Kuhu mu heli läheb?",
-        "a": "Kohaliku mootoriga mitte kuhugi. See jääb sinu arvutisse. Hlas Cloudiga läheb see meie serveri kaudu Groqi ainult üleskirjutamiseks ja meie server seda ei salvesta. Oma võtmega läheb see otse sinu valitud teenusepakkujale."
+        "a": "Kohaliku mootoriga mitte kuhugi. See jääb sinu arvutisse. Hlas Cloudiga läheb see meie serveri kaudu ainult üleskirjutamiseks Google'isse (Gemini Transcribe), varuvariandina Groqi, ja meie server seda ei salvesta. Oma võtmega läheb see otse sinu valitud teenusepakkujale."
       }
     ]
   },

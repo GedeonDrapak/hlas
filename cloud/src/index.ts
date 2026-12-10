@@ -612,7 +612,7 @@ async function sendLink(request: Request, env: Env): Promise<Response> {
 // ---------------------------------------------------------------- funnel
 
 const EVENTS = new Set([
-  "download-mac", "download-win", "checkout", "trial-click", "manage",
+  "download-mac", "download-win", "download-linux", "checkout", "trial-click", "manage",
   "app-trial-start", "app-buy-click", "app-activated", "send-link",
 ]);
 

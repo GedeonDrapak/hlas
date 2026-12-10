@@ -4,9 +4,9 @@
   "langNameEn": "English",
   "dec": ".",
   "meta": {
-    "title": "Hlas: offline dictation for Mac and Windows, 4 MB",
+    "title": "Hlas: offline dictation for Mac, Windows and Linux, 4 MB",
     "description": "Hold Fn, speak, release. Your words land where the cursor is, in any app. A 4 MB native app, 60 MB of RAM when idle, offline Whisper. Free, or unlimited with Hlas Cloud for €35 a year.",
-    "ogTitle": "Hlas: dictation for Mac and Windows",
+    "ogTitle": "Hlas: dictation for Mac, Windows and Linux",
     "ogDescription": "Hold Fn, speak, release. 4 MB app, 60 MB RAM when idle, works offline."
   },
   "nav": {
@@ -18,13 +18,15 @@
     "language": "Language"
   },
   "hero": {
-    "badge": "New: Hlas Cloud, unlimited for €35 a year",
-    "h1": "Dictation for Mac and Windows|that just *works*.",
+    "badge": "New: Gemini Transcribe 1 and Hlas for Linux",
+    "h1": "Dictation for Mac, Windows and Linux|that just *works*.",
     "sub": "Hold <kbd>Fn</kbd>, speak, release. The text lands where your cursor is, in any app. A 4 MB app that idles at 60 MB of RAM.",
     "dlMac": "Download free for Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 and 11 in beta, installer not signed yet",
-    "privacy": "In local mode there is no account and your audio never leaves your computer."
+    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 and 11 and Linux in beta, installers not signed yet",
+    "privacy": "In local mode there is no account and your audio never leaves your computer.",
+    "dlLinux": "Linux (beta)",
+    "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
   },
   "demo": {
     "tabNotes": "Notes",
@@ -167,7 +169,7 @@
     },
     "size": {
       "h3": "App size",
-      "p": "Native Swift on Mac, native Rust on Windows. No Electron."
+      "p": "Native Swift on Mac, native Rust on Windows and Linux. No Electron."
     },
     "speed": {
       "h3": "Faster than you can reread it",
@@ -247,9 +249,9 @@
       "sub": "The full app. Runs on your machine, or on your own API key.",
       "items": [
         "Local Whisper model, works offline",
-        "Or bring your own key: Groq, OpenAI, Soniox, Fish Audio",
+        "Or bring your own key: Gemini, Groq, OpenAI, Soniox, Fish Audio",
         "Vocabulary, history, clean-up, audio files",
-        "Mac and Windows"
+        "Mac, Windows and Linux"
       ],
       "cta": "Download free"
     },
@@ -296,7 +298,7 @@
       },
       {
         "q": "Does it run on Intel Macs?",
-        "a": "No. The Mac app needs Apple Silicon and macOS 15 or later. Windows 10 and 11 on x64 are supported in beta."
+        "a": "No. The Mac app needs Apple Silicon and macOS 15 or later. Windows 10 and 11 on x64 and Linux (Ubuntu 22.04+, Debian 12+) are supported in beta."
       },
       {
         "q": "Can I dictate prompts into Claude Code, Cursor or ChatGPT?",
@@ -312,7 +314,7 @@
       },
       {
         "q": "Where does my audio go?",
-        "a": "With the local engine, nowhere. It stays on your machine. With Hlas Cloud it goes through our server to Groq only for transcription and our server does not store it. With your own key it goes straight to the provider you picked."
+        "a": "With the local engine, nowhere. It stays on your machine. With Hlas Cloud it goes through our server to Google (Gemini Transcribe) only for transcription, with Groq as a backup, and our server does not store it. With your own key it goes straight to the provider you picked."
       }
     ]
   },

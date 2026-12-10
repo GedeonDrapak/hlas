@@ -5,9 +5,9 @@
   "dec": ".",
   "meta": {
     "kw": "맥 음성 입력",
-    "title": "Hlas: 맥과 윈도우용 음성 입력 앱, 오프라인도 4 MB로",
+    "title": "Hlas: 맥, 윈도우, Linux용 음성 입력 앱, 오프라인도 4 MB로",
     "description": "Fn을 누른 채 말하고 떼면 끝. 어떤 앱이든 커서가 있는 곳에 글자가 입력돼요. 앱 용량 4 MB, 대기 중 메모리 60 MB, Whisper로 오프라인에서도 쓰는 맥 음성 입력. 무료로 쓰거나, Hlas Cloud로 연 €35에 무제한.",
-    "ogTitle": "Hlas: 맥과 윈도우를 위한 음성 입력",
+    "ogTitle": "Hlas: 맥, 윈도우, Linux를 위한 음성 입력",
     "ogDescription": "Fn을 누른 채 말하고 떼면 끝. 앱 4 MB, 대기 중 메모리 60 MB, 오프라인 지원."
   },
   "nav": {
@@ -19,13 +19,15 @@
     "language": "언어"
   },
   "hero": {
-    "badge": "신규: Hlas Cloud, 연 €35에 무제한",
-    "h1": "*한국어*로 말하는|맥·윈도우 음성 입력.",
+    "badge": "신규: Gemini Transcribe 1과 Linux용 Hlas",
+    "h1": "*한국어*로 말하는|맥·윈도우·Linux 음성 입력.",
     "sub": "<kbd>Fn</kbd>을 누른 채 말하고 떼면 끝. 어떤 앱이든 커서가 있는 곳에 글자가 입력돼요. 앱 용량은 4 MB, 대기 중에는 메모리 60 MB만 써요.",
     "dlMac": "Mac용 무료 다운로드",
     "dlWin": "Windows (베타)",
-    "note": "Apple Silicon, macOS 15 이상 · 4 MB · Windows 10, 11은 베타, 설치 파일은 아직 서명 전이에요",
-    "privacy": "로컬 모드에서는 계정이 필요 없고, 음성은 컴퓨터 밖으로 나가지 않아요."
+    "note": "Apple Silicon, macOS 15 이상 · 4 MB · Windows 10, 11과 Linux는 베타, 설치 파일은 아직 서명 전이에요",
+    "privacy": "로컬 모드에서는 계정이 필요 없고, 음성은 컴퓨터 밖으로 나가지 않아요.",
+    "dlLinux": "Linux (베타)",
+    "linuxNote": "Linux (Ubuntu 22.04 이상, Debian 12 이상):"
   },
   "demo": {
     "tabNotes": "메모",
@@ -168,7 +170,7 @@
     },
     "size": {
       "h3": "앱 용량",
-      "p": "맥은 네이티브 Swift, 윈도우는 네이티브 Rust. Electron은 쓰지 않아요."
+      "p": "맥은 네이티브 Swift, 윈도우와 Linux는 네이티브 Rust. Electron은 쓰지 않아요."
     },
     "speed": {
       "h3": "다시 읽는 것보다 빨라요",
@@ -248,9 +250,9 @@
       "sub": "모든 기능을 그대로. 내 컴퓨터에서 돌리거나 내 API 키로 쓰세요.",
       "items": [
         "로컬 Whisper 모델, 오프라인 작동",
-        "또는 내 키 연결: Groq, OpenAI, Soniox, Fish Audio",
+        "또는 내 키 연결: Gemini, Groq, OpenAI, Soniox, Fish Audio",
         "단어장, 기록, 텍스트 정리, 오디오 파일",
-        "맥과 윈도우"
+        "맥, 윈도우, Linux"
       ],
       "cta": "무료 다운로드"
     },
@@ -296,7 +298,7 @@
       },
       {
         "q": "인텔 맥에서도 되나요?",
-        "a": "아니요. 맥 앱은 Apple Silicon과 macOS 15 이상이 필요해요. x64 Windows 10, 11은 베타로 지원해요."
+        "a": "아니요. 맥 앱은 Apple Silicon과 macOS 15 이상이 필요해요. x64 Windows 10, 11과 Linux(Ubuntu 22.04 이상, Debian 12 이상)는 베타로 지원해요."
       },
       {
         "q": "Claude Code, Cursor, ChatGPT에 프롬프트를 말로 입력할 수 있나요?",
@@ -312,7 +314,7 @@
       },
       {
         "q": "내 음성은 어디로 가나요?",
-        "a": "로컬 엔진이라면 아무 데도 가지 않고 내 컴퓨터에 남아요. Hlas Cloud에서는 받아쓰기를 위해서만 저희 서버를 거쳐 Groq로 가고, 저희 서버에는 저장되지 않아요. 내 키를 쓰면 고른 제공업체로 바로 가요."
+        "a": "로컬 엔진이라면 아무 데도 가지 않고 내 컴퓨터에 남아요. Hlas Cloud에서는 받아쓰기를 위해서만 저희 서버를 거쳐 Google(Gemini Transcribe)로 가고, 백업으로 Groq를 써요. 저희 서버에는 저장되지 않아요. 내 키를 쓰면 고른 제공업체로 바로 가요."
       }
     ]
   },

@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "kw": "gõ bằng giọng nói trên Mac",
-    "title": "Hlas: gõ bằng giọng nói trên Mac và Windows, chạy cả offline",
+    "title": "Hlas: gõ bằng giọng nói trên Mac, Windows và Linux, chạy cả offline",
     "description": "Giữ Fn, nói, thả ra. Chữ hiện ngay tại con trỏ, trong mọi ứng dụng. Ứng dụng gốc chỉ 4 MB, dùng 60 MB RAM khi rảnh, gõ bằng giọng nói offline với Whisper. Miễn phí, hoặc không giới hạn với Hlas Cloud giá 35 € mỗi năm.",
-    "ogTitle": "Hlas: gõ bằng giọng nói cho Mac và Windows",
+    "ogTitle": "Hlas: gõ bằng giọng nói cho Mac, Windows và Linux",
     "ogDescription": "Giữ Fn, nói, thả ra. Ứng dụng 4 MB, 60 MB RAM khi rảnh, chạy được offline."
   },
   "nav": {
@@ -19,13 +19,15 @@
     "language": "Ngôn ngữ"
   },
   "hero": {
-    "badge": "Mới: Hlas Cloud, không giới hạn với 35 € mỗi năm",
-    "h1": "Gõ bằng giọng nói cho Mac và Windows,|nói được *tiếng Việt*.",
+    "badge": "Mới: Gemini Transcribe 1 và Hlas cho Linux",
+    "h1": "Gõ bằng giọng nói cho Mac, Windows và Linux,|nói được *tiếng Việt*.",
     "sub": "Giữ <kbd>Fn</kbd>, nói, thả ra. Chữ hiện ngay tại con trỏ, trong mọi ứng dụng. Ứng dụng chỉ 4 MB và dùng 60 MB RAM khi rảnh.",
     "dlMac": "Tải miễn phí cho Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 và 11 đang beta, bộ cài chưa được ký",
-    "privacy": "Ở chế độ cục bộ, bạn không cần tài khoản và giọng nói không bao giờ rời khỏi máy."
+    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10, 11 và Linux đang beta, các bộ cài chưa được ký",
+    "privacy": "Ở chế độ cục bộ, bạn không cần tài khoản và giọng nói không bao giờ rời khỏi máy.",
+    "dlLinux": "Linux (beta)",
+    "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
   },
   "demo": {
     "tabNotes": "Ghi chú",
@@ -168,7 +170,7 @@
     },
     "size": {
       "h3": "Dung lượng ứng dụng",
-      "p": "Swift gốc trên Mac, Rust gốc trên Windows. Không dùng Electron."
+      "p": "Swift gốc trên Mac, Rust gốc trên Windows và Linux. Không dùng Electron."
     },
     "speed": {
       "h3": "Nhanh hơn cả lúc bạn đọc lại",
@@ -248,9 +250,9 @@
       "sub": "Đầy đủ ứng dụng. Chạy trên máy bạn, hoặc bằng API key của riêng bạn.",
       "items": [
         "Mô hình Whisper cục bộ, chạy offline",
-        "Hoặc dùng key riêng: Groq, OpenAI, Soniox, Fish Audio",
+        "Hoặc dùng key riêng: Gemini, Groq, OpenAI, Soniox, Fish Audio",
         "Từ điển, lịch sử, làm sạch văn bản, tệp âm thanh",
-        "Mac và Windows"
+        "Mac, Windows và Linux"
       ],
       "cta": "Tải miễn phí"
     },
@@ -296,7 +298,7 @@
       },
       {
         "q": "Có chạy trên Mac chip Intel không?",
-        "a": "Không. Ứng dụng Mac cần Apple Silicon và macOS 15 trở lên. Windows 10 và 11 trên x64 được hỗ trợ ở bản beta."
+        "a": "Không. Ứng dụng Mac cần Apple Silicon và macOS 15 trở lên. Windows 10 và 11 trên x64 cùng Linux (Ubuntu 22.04+, Debian 12+) được hỗ trợ ở bản beta."
       },
       {
         "q": "Tôi có thể đọc prompt vào Claude Code, Cursor hay ChatGPT không?",
@@ -312,7 +314,7 @@
       },
       {
         "q": "Giọng nói của tôi đi đâu?",
-        "a": "Với bộ máy cục bộ, không đi đâu cả, nó ở lại trên máy bạn. Với Hlas Cloud, nó đi qua máy chủ của chúng tôi tới Groq chỉ để chép lời và máy chủ của chúng tôi không lưu lại. Với key riêng, nó đi thẳng tới nhà cung cấp bạn chọn."
+        "a": "Với bộ máy cục bộ, không đi đâu cả, nó ở lại trên máy bạn. Với Hlas Cloud, nó đi qua máy chủ của chúng tôi tới Google (Gemini Transcribe) chỉ để chép lời, có Groq làm dự phòng, và máy chủ của chúng tôi không lưu lại. Với key riêng, nó đi thẳng tới nhà cung cấp bạn chọn."
       }
     ]
   },

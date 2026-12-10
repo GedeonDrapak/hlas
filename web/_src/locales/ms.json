@@ -5,9 +5,9 @@
   "dec": ".",
   "meta": {
     "kw": "aplikasi taip suara Mac",
-    "title": "Hlas: aplikasi taip suara untuk Mac dan Windows",
+    "title": "Hlas: aplikasi taip suara untuk Mac, Windows dan Linux",
     "description": "Tahan Fn, bercakap, lepaskan. Teks muncul di tempat kursor, dalam apa jua aplikasi. 4 MB, 60 MB RAM ketika rehat, Whisper luar talian. Percuma atau €35 setahun.",
-    "ogTitle": "Hlas: dikte untuk Mac dan Windows yang faham bahasa Melayu",
+    "ogTitle": "Hlas: dikte untuk Mac, Windows dan Linux yang faham bahasa Melayu",
     "ogDescription": "Tahan Fn, bercakap, lepaskan. Aplikasi 4 MB, 60 MB RAM ketika rehat, berfungsi luar talian."
   },
   "nav": {
@@ -19,13 +19,15 @@
     "language": "Bahasa"
   },
   "hero": {
-    "badge": "Baharu: Hlas Cloud, tanpa had untuk €35 setahun",
-    "h1": "Dikte untuk Mac dan Windows|yang faham *bahasa Melayu*.",
+    "badge": "Baharu: Gemini Transcribe 1 dan Hlas untuk Linux",
+    "h1": "Dikte untuk Mac, Windows dan Linux|yang faham *bahasa Melayu*.",
     "sub": "Tahan <kbd>Fn</kbd>, bercakap, lepaskan. Teks terus muncul di tempat kursor anda, dalam apa jua aplikasi. Aplikasinya hanya 4 MB dan menggunakan 60 MB RAM ketika rehat.",
     "dlMac": "Muat turun percuma untuk Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 dan 11 dalam beta, pemasang belum ditandatangani",
-    "privacy": "Dalam mod tempatan, tiada akaun diperlukan dan audio anda tidak pernah keluar dari komputer."
+    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 dan 11 serta Linux dalam beta, pemasang belum ditandatangani",
+    "privacy": "Dalam mod tempatan, tiada akaun diperlukan dan audio anda tidak pernah keluar dari komputer.",
+    "dlLinux": "Linux (beta)",
+    "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
   },
   "demo": {
     "tabNotes": "Nota",
@@ -168,7 +170,7 @@
     },
     "size": {
       "h3": "Saiz aplikasi",
-      "p": "Swift asli pada Mac, Rust asli pada Windows. Tanpa Electron."
+      "p": "Swift asli pada Mac, Rust asli pada Windows dan Linux. Tanpa Electron."
     },
     "speed": {
       "h3": "Lebih pantas daripada anda membacanya semula",
@@ -248,9 +250,9 @@
       "sub": "Aplikasi penuh. Berjalan pada komputer anda, atau dengan kunci API anda sendiri.",
       "items": [
         "Model Whisper tempatan, berfungsi luar talian",
-        "Atau guna kunci sendiri: Groq, OpenAI, Soniox, Fish Audio",
+        "Atau guna kunci sendiri: Gemini, Groq, OpenAI, Soniox, Fish Audio",
         "Perbendaharaan kata, sejarah, kemas teks, fail audio",
-        "Mac dan Windows"
+        "Mac, Windows dan Linux"
       ],
       "cta": "Muat turun percuma"
     },
@@ -296,7 +298,7 @@
       },
       {
         "q": "Adakah ia berjalan pada Mac Intel?",
-        "a": "Tidak. Aplikasi Mac memerlukan Apple Silicon dan macOS 15 atau lebih baharu. Windows 10 dan 11 pada x64 disokong dalam beta."
+        "a": "Tidak. Aplikasi Mac memerlukan Apple Silicon dan macOS 15 atau lebih baharu. Windows 10 dan 11 pada x64 serta Linux (Ubuntu 22.04+, Debian 12+) disokong dalam beta."
       },
       {
         "q": "Bolehkah saya mendikte prompt ke Claude Code, Cursor atau ChatGPT?",
@@ -312,7 +314,7 @@
       },
       {
         "q": "Ke mana audio saya pergi?",
-        "a": "Dengan enjin tempatan, tidak ke mana-mana. Ia kekal pada komputer anda. Dengan Hlas Cloud, ia melalui pelayan kami ke Groq hanya untuk transkripsi dan pelayan kami tidak menyimpannya. Dengan kunci sendiri, ia terus ke penyedia yang anda pilih."
+        "a": "Dengan enjin tempatan, tidak ke mana-mana. Ia kekal pada komputer anda. Dengan Hlas Cloud, ia melalui pelayan kami ke Google (Gemini Transcribe) hanya untuk transkripsi, dengan Groq sebagai sandaran, dan pelayan kami tidak menyimpannya. Dengan kunci sendiri, ia terus ke penyedia yang anda pilih."
       }
     ]
   },

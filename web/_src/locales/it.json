@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "kw": "programma di dettatura vocale per Mac in italiano",
-    "title": "Hlas: dettatura vocale in italiano per Mac e Windows",
+    "title": "Hlas: dettatura vocale in italiano per Mac, Windows e Linux",
     "description": "Tieni premuto Fn, parla, rilascia. Il testo compare al cursore, in ogni app. 4 MB, 60 MB di RAM a riposo, Whisper offline. Gratis o illimitato a 35 € l'anno.",
-    "ogTitle": "Hlas: la dettatura per Mac e Windows che parla italiano",
+    "ogTitle": "Hlas: la dettatura per Mac, Windows e Linux che parla italiano",
     "ogDescription": "Tieni premuto Fn, parla, rilascia. App da 4 MB, 60 MB di RAM a riposo, funziona offline."
   },
   "nav": {
@@ -19,13 +19,15 @@
     "language": "Lingua"
   },
   "hero": {
-    "badge": "Novità: Hlas Cloud, illimitato a 35 € l'anno",
-    "h1": "La dettatura per Mac e Windows|che parla *italiano*.",
+    "badge": "Novità: Gemini Transcribe 1 e Hlas per Linux",
+    "h1": "La dettatura per Mac, Windows e Linux|che parla *italiano*.",
     "sub": "Tieni premuto <kbd>Fn</kbd>, parla, rilascia. Il testo compare dove si trova il cursore, in qualsiasi app. Pesa 4 MB e a riposo usa solo 60 MB di RAM.",
     "dlMac": "Scarica gratis per Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 e 11 in beta, installer non ancora firmato",
-    "privacy": "In modalità locale non serve un account e la tua voce non lascia mai il computer."
+    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10, 11 e Linux in beta, installer non ancora firmati",
+    "privacy": "In modalità locale non serve un account e la tua voce non lascia mai il computer.",
+    "dlLinux": "Linux (beta)",
+    "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
   },
   "demo": {
     "tabNotes": "Note",
@@ -168,7 +170,7 @@
     },
     "size": {
       "h3": "Dimensione dell'app",
-      "p": "Swift nativo su Mac, Rust nativo su Windows. Niente Electron."
+      "p": "Swift nativo su Mac, Rust nativo su Windows e Linux. Niente Electron."
     },
     "speed": {
       "h3": "Più veloce di quanto tu riesca a rileggere",
@@ -248,9 +250,9 @@
       "sub": "L'app completa. Gira sul tuo computer o con la tua chiave API.",
       "items": [
         "Modello Whisper locale, funziona offline",
-        "Oppure la tua chiave: Groq, OpenAI, Soniox, Fish Audio",
+        "Oppure la tua chiave: Gemini, Groq, OpenAI, Soniox, Fish Audio",
         "Vocabolario, cronologia, pulizia del testo, file audio",
-        "Mac e Windows"
+        "Mac, Windows e Linux"
       ],
       "cta": "Scarica gratis"
     },
@@ -296,7 +298,7 @@
       },
       {
         "q": "Funziona sui Mac Intel?",
-        "a": "No. L'app per Mac richiede Apple Silicon e macOS 15 o successivo. Windows 10 e 11 su x64 sono supportati in beta."
+        "a": "No. L'app per Mac richiede Apple Silicon e macOS 15 o successivo. Windows 10 e 11 su x64 e Linux (Ubuntu 22.04+, Debian 12+) sono supportati in beta."
       },
       {
         "q": "Posso dettare prompt in Claude Code, Cursor o ChatGPT?",
@@ -312,7 +314,7 @@
       },
       {
         "q": "Dove finisce la mia voce?",
-        "a": "Con il motore locale, da nessuna parte: resta sul tuo computer. Con Hlas Cloud passa dal nostro server a Groq solo per la trascrizione, e il nostro server non la conserva. Con la tua chiave va direttamente al fornitore che hai scelto."
+        "a": "Con il motore locale, da nessuna parte: resta sul tuo computer. Con Hlas Cloud passa dal nostro server a Google (Gemini Transcribe) solo per la trascrizione, con Groq come riserva, e il nostro server non la conserva. Con la tua chiave va direttamente al fornitore che hai scelto."
       }
     ]
   },

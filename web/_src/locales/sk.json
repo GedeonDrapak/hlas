@@ -4,9 +4,9 @@
   "langNameEn": "Slovak",
   "dec": ",",
   "meta": {
-    "title": "Hlas: diktovanie po slovensky pre Mac a Windows, aj offline",
+    "title": "Hlas: diktovanie po slovensky pre Mac, Windows a Linux, aj offline",
     "description": "Podrž Fn, hovor, pusť. Text pristane tam, kde máš kurzor, v akejkoľvek aplikácii. Má 4 MB, v pokoji berie 60 MB RAM a je vyladená na slovenčinu.",
-    "ogTitle": "Hlas: diktovanie pre Mac a Windows, ktoré vie po slovensky",
+    "ogTitle": "Hlas: diktovanie pre Mac, Windows a Linux, ktoré vie po slovensky",
     "ogDescription": "Podrž Fn, hovor, pusť. 4 MB aplikácia, 60 MB RAM v pokoji, vyladená na slovenčinu.",
     "kw": "diktovanie po slovensky na Macu"
   },
@@ -19,13 +19,15 @@
     "language": "Jazyk"
   },
   "hero": {
-    "badge": "Novinka: Hlas Cloud, neobmedzene za 35 € ročne",
-    "h1": "Diktovanie pre Mac a Windows,|ktoré vie *po slovensky*.",
+    "badge": "Novinka: Gemini Transcribe 1 a Hlas pre Linux",
+    "h1": "Diktovanie pre Mac, Windows a Linux,|ktoré vie *po slovensky*.",
     "sub": "Podrž <kbd>Fn</kbd>, hovor, pusť. Text pristane tam, kde máš kurzor, v akejkoľvek aplikácii. Appka má 4 MB a v pokoji berie 60 MB RAM.",
     "dlMac": "Stiahnuť zadarmo pre Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 a 11 v bete, inštalátor zatiaľ bez podpisu",
-    "privacy": "V lokálnom režime nepotrebuješ účet a tvoj zvuk nikdy neopustí počítač."
+    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 a 11 a Linux v bete, inštalátory zatiaľ bez podpisu",
+    "privacy": "V lokálnom režime nepotrebuješ účet a tvoj zvuk nikdy neopustí počítač.",
+    "dlLinux": "Linux (beta)",
+    "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
   },
   "demo": {
     "tabNotes": "Poznámky",
@@ -168,7 +170,7 @@
     },
     "size": {
       "h3": "Veľkosť aplikácie",
-      "p": "Natívny Swift na Macu, natívny Rust na Windows. Žiadny Electron."
+      "p": "Natívny Swift na Macu, natívny Rust na Windows a Linuxe. Žiadny Electron."
     },
     "speed": {
       "h3": "Rýchlejší, než to po sebe prečítaš",
@@ -248,9 +250,9 @@
       "sub": "Celá aplikácia. Beží na tvojom stroji, alebo na tvojom vlastnom API kľúči.",
       "items": [
         "Lokálny model Whisper, funguje offline",
-        "Alebo vlastný kľúč: Groq, OpenAI, Soniox, Fish Audio",
+        "Alebo vlastný kľúč: Gemini, Groq, OpenAI, Soniox, Fish Audio",
         "Slovník, história, čistenie textu, zvukové súbory",
-        "Mac aj Windows"
+        "Mac, Windows aj Linux"
       ],
       "cta": "Stiahnuť zadarmo"
     },
@@ -296,7 +298,7 @@
       },
       {
         "q": "Beží na Macu s procesorom Intel?",
-        "a": "Nie. Aplikácia pre Mac potrebuje Apple Silicon a macOS 15 alebo novší. Windows 10 a 11 pre x64 sú v bete."
+        "a": "Nie. Aplikácia pre Mac potrebuje Apple Silicon a macOS 15 alebo novší. Windows 10 a 11 pre x64 a Linux (Ubuntu 22.04+, Debian 12+) sú v bete."
       },
       {
         "q": "Môžem diktovať prompty do Claude Code, Cursoru alebo ChatGPT?",
@@ -312,7 +314,7 @@
       },
       {
         "q": "Kam ide môj zvuk?",
-        "a": "S lokálnym enginom nikam, zostáva v tvojom počítači. S Hlas Cloud ide cez náš server do Groq len kvôli prepisu a náš server ho neukladá. S vlastným kľúčom ide priamo k poskytovateľovi, ktorého si si vybral."
+        "a": "S lokálnym enginom nikam, zostáva v tvojom počítači. S Hlas Cloud ide cez náš server do Googlu (Gemini Transcribe) len kvôli prepisu, záložne do Groq, a náš server ho neukladá. S vlastným kľúčom ide priamo k poskytovateľovi, ktorého si si vybral."
       }
     ]
   },

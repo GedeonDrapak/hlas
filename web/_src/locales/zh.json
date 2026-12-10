@@ -5,9 +5,9 @@
   "dec": ".",
   "meta": {
     "kw": "Mac 语音输入",
-    "title": "Hlas: Mac 和 Windows 语音输入软件，离线可用，仅 4 MB",
+    "title": "Hlas: Mac、Windows 和 Linux 语音输入软件，离线可用，仅 4 MB",
     "description": "按住 Fn 说话，松开即可。文字直接出现在光标所在位置，任何应用都能用。安装包 4 MB，空闲时只占 60 MB 内存，Whisper 离线语音输入。免费使用，或通过 Hlas Cloud 每年 €35 无限畅用。",
-    "ogTitle": "Hlas: Mac 和 Windows 语音输入",
+    "ogTitle": "Hlas: Mac、Windows 和 Linux 语音输入",
     "ogDescription": "按住 Fn 说话，松开即可。4 MB 安装包，空闲内存 60 MB，支持离线。"
   },
   "nav": {
@@ -19,13 +19,15 @@
     "language": "语言"
   },
   "hero": {
-    "badge": "新上线: Hlas Cloud，每年 €35 无限使用",
-    "h1": "会说*中文*的|Mac 和 Windows 语音输入。",
+    "badge": "新上线: Gemini Transcribe 1 和 Linux 版 Hlas",
+    "h1": "会说*中文*的|Mac、Windows 和 Linux 语音输入。",
     "sub": "按住 <kbd>Fn</kbd> 说话，松开即可。文字直接出现在光标所在位置，任何应用都能用。软件仅 4 MB，空闲时只占 60 MB 内存。",
     "dlMac": "免费下载 Mac 版",
     "dlWin": "Windows (测试版)",
-    "note": "Apple Silicon，macOS 15 及以上 · 4 MB · Windows 10 和 11 为测试版，安装程序暂未签名",
-    "privacy": "本地模式无需注册账号，你的语音永远不会离开电脑。"
+    "note": "Apple Silicon，macOS 15 及以上 · 4 MB · Windows 10、11 和 Linux 为测试版，安装程序暂未签名",
+    "privacy": "本地模式无需注册账号，你的语音永远不会离开电脑。",
+    "dlLinux": "Linux (测试版)",
+    "linuxNote": "Linux (Ubuntu 22.04+、Debian 12+):"
   },
   "demo": {
     "tabNotes": "备忘录",
@@ -168,7 +170,7 @@
     },
     "size": {
       "h3": "软件体积",
-      "p": "Mac 上是原生 Swift，Windows 上是原生 Rust。不用 Electron。"
+      "p": "Mac 上是原生 Swift，Windows 和 Linux 上是原生 Rust。不用 Electron。"
     },
     "speed": {
       "h3": "比你回头检查还快",
@@ -248,9 +250,9 @@
       "sub": "完整功能。在你的电脑上运行，或使用你自己的 API 密钥。",
       "items": [
         "本地 Whisper 模型，离线可用",
-        "或接入自己的密钥: Groq、OpenAI、Soniox、Fish Audio",
+        "或接入自己的密钥: Gemini、Groq、OpenAI、Soniox、Fish Audio",
         "词库、历史记录、文本整理、音频文件",
-        "支持 Mac 和 Windows"
+        "支持 Mac、Windows 和 Linux"
       ],
       "cta": "免费下载"
     },
@@ -296,7 +298,7 @@
       },
       {
         "q": "支持 Intel 芯片的 Mac 吗？",
-        "a": "不支持。Mac 版需要 Apple Silicon 和 macOS 15 或更高版本。x64 的 Windows 10 和 11 以测试版形式支持。"
+        "a": "不支持。Mac 版需要 Apple Silicon 和 macOS 15 或更高版本。x64 的 Windows 10 和 11 以及 Linux (Ubuntu 22.04+、Debian 12+) 以测试版形式支持。"
       },
       {
         "q": "能用语音给 Claude Code、Cursor 或 ChatGPT 输入提示词吗？",
@@ -312,7 +314,7 @@
       },
       {
         "q": "我的语音会发到哪里？",
-        "a": "使用本地引擎时，哪里也不去，始终留在你的电脑上。使用 Hlas Cloud 时，语音经由我们的服务器发送给 Groq，仅用于转写，我们的服务器不会保存。使用自己的密钥时，语音直接发送给你选择的服务商。"
+        "a": "使用本地引擎时，哪里也不去，始终留在你的电脑上。使用 Hlas Cloud 时，语音经由我们的服务器发送给 Google (Gemini Transcribe)，仅用于转写，Groq 作为备用，我们的服务器不会保存。使用自己的密钥时，语音直接发送给你选择的服务商。"
       }
     ]
   },
