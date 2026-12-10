@@ -130,3 +130,42 @@ pub(super) fn flash(button: &gtk::Button, text: &str, rest: &str) {
         }
     });
 }
+
+/// The command a keyboard shortcut should run: the AppImage file when we
+/// run from one, else this binary (`/usr/bin/hlas` from the .deb).
+pub(super) fn toggle_command() -> String {
+    let exe = std::env::var_os("APPIMAGE")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::current_exe().ok())
+        .unwrap_or_else(|| "hlas".into());
+    let exe = exe.to_string_lossy();
+    if exe.contains([' ', '\'', '"', '\\']) {
+        format!("'{}' --toggle", exe.replace('\'', r"'\''"))
+    } else {
+        format!("{exe} --toggle")
+    }
+}
+
+/// The desktop's keyboard shortcut settings, when we know how to open them.
+pub(super) fn keyboard_settings() -> Option<(&'static str, &'static [&'static str])> {
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+    let found = |program: &str| {
+        std::env::var_os("PATH")
+            .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(program).is_file()))
+    };
+    if desktop.contains("GNOME") && found("gnome-control-center") {
+        Some(("gnome-control-center", &["keyboard"]))
+    } else if desktop.contains("KDE") && found("systemsettings") {
+        Some(("systemsettings", &["kcm_keys"]))
+    } else {
+        None
+    }
+}
+
+pub(super) fn open_keyboard_settings() {
+    if let Some((program, args)) = keyboard_settings() {
+        if let Err(e) = std::process::Command::new(program).args(args).spawn() {
+            log::warn!("could not open keyboard settings: {e}");
+        }
+    }
+}
