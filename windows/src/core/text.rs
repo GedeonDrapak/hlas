@@ -32,6 +32,14 @@ pub fn filter_hallucination(text: &str) -> String {
     kept.join(" ")
 }
 
+/// The transcript to paste, with appended credits dropped, or None when it
+/// is all hallucination. Mirrors the `Hallucinations.filter` guard in
+/// `DictationCoordinator` of Hlas for macOS.
+pub fn prepare_transcript(text: &str) -> Option<String> {
+    let filtered = filter_hallucination(text);
+    (!filtered.is_empty()).then_some(filtered)
+}
+
 /// A sentence counts as a credit when the phrases make up more than half of
 /// it; "Petr říkal, že titulky vytvořil Honza a" stays.
 const SENTENCE_RATIO: f64 = 0.5;
@@ -325,6 +333,30 @@ mod tests {
         );
         let mention = "Zítra to pošlu. Petr říkal, že titulky vytvořil Honza a že je ještě projde.";
         assert_eq!(filter_hallucination(mention), mention);
+    }
+
+    #[test]
+    fn prepare_transcript_passes_cleaned_text_to_replacements() {
+        let raw = "Zítra ráno pošlu nabídku Petrovi. Titulky vytvořil JohnyX.";
+        let filtered = prepare_transcript(raw).unwrap();
+        assert_eq!(filtered, "Zítra ráno pošlu nabídku Petrovi.");
+        assert_eq!(
+            apply_replacements(&[rule("Petrovi", "Pavlovi")], &filtered),
+            "Zítra ráno pošlu nabídku Pavlovi."
+        );
+    }
+
+    #[test]
+    fn prepare_transcript_rejects_hallucinations_and_empty_text() {
+        assert_eq!(prepare_transcript("Titulky vytvořil JohnyX"), None);
+        assert_eq!(prepare_transcript("Thanks for watching!"), None);
+        assert_eq!(prepare_transcript(""), None);
+    }
+
+    #[test]
+    fn prepare_transcript_preserves_real_dictation() {
+        let raw = "Ahoj, jak se máš?";
+        assert_eq!(prepare_transcript(raw).as_deref(), Some(raw));
     }
 
     #[test]

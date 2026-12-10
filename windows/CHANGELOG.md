@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Use the cleaned text, not the original, when a subtitle credit is dropped from the end of a dictation: paste, Smart text, history and `hlas --transcribe`. 0.6.2 detected the credit but still used the original.
+
 ## 0.6.2 - 2026-12-08
 
 - Drop subtitle credits ("Titulky vytvořil...") that Whisper appends to real dictation after a long silence, and cut a long silent tail off the recording before transcription. Reported by Daniel Lošák.

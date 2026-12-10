@@ -481,7 +481,7 @@ fn process(
     }
     state::set_last(&raw, &raw);
 
-    if text::filter_hallucination(&raw).is_empty() {
+    let Some(filtered) = text::prepare_transcript(&raw) else {
         state::add_history(
             &raw,
             &raw,
@@ -494,9 +494,9 @@ fn process(
             original: raw,
             message: "This may be background audio. Review before copying.".into(),
         };
-    }
+    };
 
-    let mut text_out = text::apply_replacements(&cfg.replacements, &raw);
+    let mut text_out = text::apply_replacements(&cfg.replacements, &filtered);
     let mut recovery: Option<String> = None;
     if mode == OutputMode::Smart {
         overlay::show(Pill::Formatting);
