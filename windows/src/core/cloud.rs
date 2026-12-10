@@ -51,6 +51,44 @@ pub fn normalize_key(input: &str) -> Option<String> {
 
 /// The key inside an activation link `hlas://activate?key=...`, as opened by
 /// the welcome page after payment.
+/// Last 5 characters of a licence key, enough to tell two keys apart.
+pub fn key_hint(key: &str) -> String {
+    let chars: Vec<char> = key.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+    let tail: String = chars[chars.len().saturating_sub(5)..].iter().collect();
+    format!("...{tail}")
+}
+
+/// Any web page can open `hlas://activate?key=...`, and the browser's "Open
+/// Hlas?" prompt is easy to click through. So a link never changes anything
+/// silently: this returns the question to ask before storing `new_key` and
+/// switching to Hlas Cloud, or None when the link changes nothing (the same
+/// key is stored and Hlas Cloud is already the engine).
+pub fn activation_question(
+    new_key: &str,
+    stored: Option<&str>,
+    cloud_selected: bool,
+) -> Option<String> {
+    let new_hint = key_hint(new_key);
+    match stored.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(old) if normalize_key(old).as_deref() == Some(new_key) => (!cloud_selected).then(|| {
+            format!(
+                "Switch dictation to Hlas Cloud (licence {new_hint})?\n\n\
+                 Your audio will be sent to Hlas Cloud for transcription instead of your current engine."
+            )
+        }),
+        Some(old) => Some(format!(
+            "Replace your Hlas Cloud licence {} with {new_hint} and use Hlas Cloud for dictation?\n\n\
+             Only continue if you just bought or received this licence.",
+            key_hint(old)
+        )),
+        None => Some(format!(
+            "Activate Hlas Cloud with licence {new_hint}?\n\n\
+             Dictation will then be sent to Hlas Cloud instead of your current engine. \
+             Only continue if you just bought or received this licence."
+        )),
+    }
+}
+
 pub fn key_from_activation_url(url: &str) -> Option<String> {
     let rest = url.trim().strip_prefix("hlas://")?;
     let (path, query) = rest.split_once('?')?;
@@ -158,6 +196,24 @@ pub fn describe(status: &Status) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn activation_always_asks_unless_nothing_changes() {
+        let key = "hlas_ABCDE-FGHIJ-KLMNO-PQRST-UVWXY";
+        let other = "hlas_00000-11111-22222-33333-44444";
+        let fresh = super::activation_question(key, None, false).unwrap();
+        assert!(fresh.contains("...UVWXY"), "{fresh}");
+        let replace = super::activation_question(key, Some(other), true).unwrap();
+        assert!(
+            replace.contains("...44444") && replace.contains("...UVWXY"),
+            "{replace}"
+        );
+        assert!(super::activation_question(key, Some(key), false)
+            .unwrap()
+            .starts_with("Switch dictation"));
+        assert_eq!(super::activation_question(key, Some(key), true), None);
+        assert_eq!(super::key_hint(key), "...UVWXY");
+    }
+
     use super::*;
 
     #[test]

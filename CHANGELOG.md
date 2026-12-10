@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- An hlas://activate link no longer stores a licence or switches dictation to Hlas Cloud on its own. Any web page can open such a link, so Hlas now asks first and shows which licence would replace which. Reported by Daniel Lošák.
+
 ## 0.6.2 - 2026-12-08
 
 - Cut a long silent tail off the recording before transcription (0.6 s is kept after the last sound). That silence is where Whisper invents subtitle credits, and Hlas Cloud no longer bills it. Same on Windows and Linux.
