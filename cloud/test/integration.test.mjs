@@ -150,6 +150,7 @@ test("transcription goes to Gemini with the vocabulary as terms", async () => {
   assert.equal(state.groqCalls.length, groqBefore, "Groq not called");
   const sent = JSON.parse(state.geminiCalls.at(-1).body);
   assert.equal(sent.model, "gemini-transcribe-1");
+  assert.equal(sent.store, false);
   assert.equal(sent.input[0].mime_type, "audio/wav");
   assert.ok(sent.input[0].data.length > 1000, "audio inline");
   assert.deepEqual(sent.generation_config.transcription_config, { language_codes: ["cs"], custom_vocabulary: ["Seedance", "Kling", "Tomáš Hubálek"] });

@@ -70,7 +70,9 @@ export async function geminiTranscribe(o: GeminiOptions, wav: Uint8Array, cleanu
     const res = await fetch(`${base}/v1beta/interactions`, {
       method: "POST",
       headers: { "x-goog-api-key": o.apiKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: o.model, input: [audio], generation_config: { transcription_config: config } }),
+      // store: false keeps Google from storing the interaction (55 days by
+      // default on paid keys) and answers about 3.5 times faster.
+      body: JSON.stringify({ model: o.model, input: [audio], store: false, generation_config: { transcription_config: config } }),
     });
     if (!res.ok) throw new GeminiError(res.status, `interactions ${res.status}: ${(await res.text()).slice(0, 200)}`);
     const out = await res.json<{ steps?: { content?: { type?: string; text?: string }[] }[] }>();
