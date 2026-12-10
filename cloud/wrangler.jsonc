@@ -27,6 +27,11 @@
     "DAILY_AUDIO_SECONDS": "10800",
     // Upstream models (Groq, OpenAI-compatible API).
     "TRANSCRIBE_MODEL": "whisper-large-v3-turbo",
+    // Transcription backend: "gemini" (Gemini Transcribe 1, Groq as fallback
+    // when it fails) or "groq". Gemini needs the GEMINI_API_KEY secret from a
+    // Google Cloud project with billing, so Google does not train on the audio.
+    "TRANSCRIBE_PROVIDER": "gemini",
+    "GEMINI_MODEL": "gemini-transcribe-1",
     "SMART_TEXT_MODEL": "openai/gpt-oss-120b",
     // Sender for e-mail sign-in codes and links (hlas.dev is onboarded to
     // Cloudflare Email Sending). Empty disables e-mail.

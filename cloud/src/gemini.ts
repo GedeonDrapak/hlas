@@ -1,0 +1,89 @@
+// Gemini Transcribe 1 (Google) as the Hlas Cloud transcription backend.
+// Interactions API with an API key; audio inline up to INLINE_MAX bytes,
+// larger recordings through the Files API (uploaded, used once, deleted).
+
+const BASE = "https://generativelanguage.googleapis.com";
+/** Requests are capped at 20 MB and base64 grows the audio by a third. */
+const INLINE_MAX = 14_000_000;
+
+export interface GeminiOptions {
+  apiKey: string;
+  model: string;
+  base?: string;
+  language?: string;
+  vocabulary: string[];
+  /** Override of INLINE_MAX, for tests. */
+  inlineMax?: number;
+}
+
+export class GeminiError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function base64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+async function upload(o: GeminiOptions, bytes: Uint8Array): Promise<{ name: string; uri: string }> {
+  const base = o.base || BASE;
+  const res = await fetch(`${base}/upload/v1beta/files`, {
+    method: "POST",
+    headers: { "x-goog-api-key": o.apiKey, "Content-Type": "audio/wav", "X-Goog-Upload-Protocol": "raw" },
+    body: bytes,
+  });
+  if (!res.ok) throw new GeminiError(res.status, `upload ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  let file = (await res.json<{ file: { name: string; uri: string; state?: string } }>()).file;
+  for (let i = 0; file.state === "PROCESSING" && i < 60; i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    const poll = await fetch(`${base}/v1beta/${file.name}`, { headers: { "x-goog-api-key": o.apiKey } });
+    if (!poll.ok) throw new GeminiError(poll.status, `file state ${poll.status}`);
+    file = await poll.json();
+  }
+  if (file.state && file.state !== "ACTIVE") throw new GeminiError(502, `file state ${file.state}`);
+  return file;
+}
+
+/** Transcribes 16 kHz mono WAV. Returns the text ("" for silence). */
+export async function geminiTranscribe(o: GeminiOptions, wav: Uint8Array, cleanup: (p: Promise<unknown>) => void): Promise<string> {
+  const base = o.base || BASE;
+  let audio: Record<string, string>;
+  let uploaded: { name: string } | null = null;
+  if (wav.length <= (o.inlineMax || INLINE_MAX)) {
+    audio = { type: "audio", data: base64(wav), mime_type: "audio/wav" };
+  } else {
+    const file = await upload(o, wav);
+    uploaded = file;
+    audio = { type: "audio", uri: file.uri, mime_type: "audio/wav" };
+  }
+  const config: Record<string, unknown> = {};
+  if (o.language) config.language_codes = [o.language];
+  if (o.vocabulary.length) config.custom_vocabulary = o.vocabulary;
+  try {
+    const res = await fetch(`${base}/v1beta/interactions`, {
+      method: "POST",
+      headers: { "x-goog-api-key": o.apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: o.model, input: [audio], generation_config: { transcription_config: config } }),
+    });
+    if (!res.ok) throw new GeminiError(res.status, `interactions ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    const out = await res.json<{ steps?: { content?: { type?: string; text?: string }[] }[] }>();
+    return (out.steps ?? [])
+      .flatMap((s) => s.content ?? [])
+      .filter((c) => c.type === "text" && typeof c.text === "string")
+      .map((c) => c.text!.trim())
+      .filter(Boolean)
+      .join(" ");
+  } finally {
+    if (uploaded) {
+      cleanup(fetch(`${base}/v1beta/${uploaded.name}`, { method: "DELETE", headers: { "x-goog-api-key": o.apiKey } })
+        .catch((e) => console.error("gemini file delete", e)));
+    }
+  }
+}

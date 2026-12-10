@@ -31,6 +31,24 @@ export function filterHallucination(text: string): string {
   return kept.length === sentences.length ? text : kept.join(" ");
 }
 
+const PRIMING: string[] = Object.values(shared.priming_prompts as Record<string, string>);
+
+/**
+ * Vocabulary terms from the Whisper prompt the apps send: the user's words
+ * joined by ", ", on Windows/Linux after a priming sentence. Gemini takes a
+ * term list instead of a prompt, so the priming sentence is dropped.
+ */
+export function vocabularyFromPrompt(prompt: string | null | undefined): string[] {
+  let rest = prompt ?? "";
+  for (const sentence of PRIMING) rest = rest.split(sentence).join(",");
+  const seen = new Set<string>();
+  return rest.split(",")
+    .map((t) => t.trim())
+    .filter((t) => t.length > 0 && t.length <= 60 && t.split(/\s+/).length <= 6)
+    .filter((t) => !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()))
+    .slice(0, 1000);
+}
+
 /** The 16 kHz mono WAV the apps send starts with "RIFF....WAVE". */
 export async function isWav(file: File): Promise<boolean> {
   const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
