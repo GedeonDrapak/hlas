@@ -190,16 +190,73 @@ impl Config {
     }
 
     pub fn save_to(&self, dir: &Path) -> Result<()> {
-        std::fs::create_dir_all(dir)?;
-        let tmp = dir.join("config.json.tmp");
-        std::fs::write(&tmp, serde_json::to_string_pretty(self)?)?;
-        std::fs::rename(&tmp, dir.join("config.json"))?;
+        ensure_private_dir(dir)?;
+        write_private_atomic(
+            &dir.join("config.json.tmp"),
+            &dir.join("config.json"),
+            serde_json::to_string_pretty(self)?.as_bytes(),
+        )?;
         Ok(())
     }
 
     pub fn save(&self) -> Result<()> {
         self.save_to(&Self::dir()?)
     }
+}
+
+/// Creates `dir` and, on unix, makes it readable only by this user (0700):
+/// the data folder holds transcripts, settings and the log. The chmod also
+/// tightens a folder an earlier version left at 0755. Windows keeps the
+/// per-user ACL of %LOCALAPPDATA%.
+pub fn ensure_private_dir(dir: &Path) -> std::io::Result<()> {
+    if dir.as_os_str().is_empty() {
+        return Ok(());
+    }
+    std::fs::create_dir_all(dir)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
+    }
+    Ok(())
+}
+
+/// Opens `path` with `options`; on unix a new file is created 0600 and an
+/// existing one is tightened to 0600, so a file left by an earlier version
+/// does not stay readable by other users.
+pub fn open_private(
+    options: &mut std::fs::OpenOptions,
+    path: &Path,
+) -> std::io::Result<std::fs::File> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let file = options.open(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    }
+    Ok(file)
+}
+
+/// Writes `bytes` to `tmp`, then renames it over `path`, so a crash never
+/// leaves half a file. The rename keeps the temporary file's mode, so on unix
+/// `path` ends up 0600.
+pub fn write_private_atomic(tmp: &Path, path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut file = open_private(
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true),
+        tmp,
+    )?;
+    file.write_all(bytes)?;
+    drop(file);
+    std::fs::rename(tmp, path)
 }
 
 #[cfg(test)]
@@ -284,5 +341,57 @@ mod tests {
         cfg.save_to(&dir).unwrap();
         assert_eq!(Config::load_from(&dir, Some(&legacy)), cfg);
         std::fs::remove_dir_all(&base).ok();
+    }
+
+    #[cfg(unix)]
+    fn mode(path: &Path) -> u32 {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::metadata(path).unwrap().permissions().mode() & 0o777
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn data_folder_and_config_are_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let base = std::env::temp_dir().join(format!("hlas-cfg-private-{}", std::process::id()));
+        let dir = base.join("Hlas");
+        // An earlier version left an open folder and a stale temporary file.
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let tmp = dir.join("config.json.tmp");
+        std::fs::write(&tmp, "stale").unwrap();
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o644)).unwrap();
+
+        Config::default().save_to(&dir).unwrap();
+        assert_eq!(mode(&dir), 0o700);
+        assert_eq!(mode(&dir.join("config.json")), 0o600);
+        assert!(!tmp.exists());
+        assert_eq!(Config::load_from(&dir, None), Config::default());
+
+        // A fresh nested folder is private too.
+        let fresh = base.join("new").join("Hlas");
+        ensure_private_dir(&fresh).unwrap();
+        assert_eq!(mode(&fresh), 0o700);
+        std::fs::remove_dir_all(&base).ok();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn open_private_tightens_an_existing_file() {
+        use std::os::unix::fs::PermissionsExt;
+        let base = std::env::temp_dir().join(format!("hlas-open-private-{}", std::process::id()));
+        ensure_private_dir(&base).unwrap();
+        let log = base.join("debug.log");
+        std::fs::write(&log, "old line\n").unwrap();
+        std::fs::set_permissions(&log, std::fs::Permissions::from_mode(0o644)).unwrap();
+        open_private(std::fs::OpenOptions::new().create(true).append(true), &log).unwrap();
+        assert_eq!(mode(&log), 0o600);
+        assert_eq!(std::fs::read_to_string(&log).unwrap(), "old line\n");
+        std::fs::remove_dir_all(&base).ok();
+    }
+
+    #[test]
+    fn empty_dir_is_a_no_op() {
+        ensure_private_dir(Path::new("")).unwrap();
     }
 }

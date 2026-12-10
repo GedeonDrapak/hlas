@@ -5,6 +5,9 @@
 #   tools/site-downloads.sh                    Mac files from dist/, Windows installer
 #                                              and Linux files from this version's release
 #   tools/site-downloads.sh path/to/setup.exe  Windows installer from a local file
+#                                              (Linux files still come from the release;
+#                                              if it cannot be listed, the Linux files
+#                                              already in web/download/ stay as they are)
 #
 # Writes web/download/:
 #   Hlas-mac-arm64.dmg, Hlas-<version>-arm64.dmg   Mac installer (the stable name
@@ -30,10 +33,13 @@ done
 grep -q "<sparkle:shortVersionString>$VERSION<" dist/appcast.xml || { print -u2 'dist/appcast.xml is for another version.'; exit 1; }
 grep -q 'url="https://hlas.dev/download/' dist/appcast.xml || { print -u2 'dist/appcast.xml points outside hlas.dev. Rebuild it with tools/appcast.py.'; exit 1; }
 LINUX_STATUS=0
+LISTED=1
 RELEASE_ASSETS="$(gh release view "v$VERSION" --json assets --jq '.assets[].name')" || {
-  echo "Could not list assets on release v$VERSION. Linux files are not published to hlas.dev." >&2
+  echo "Could not list assets on release v$VERSION. Leaving the Linux files in $OUT unchanged." >&2
   RELEASE_ASSETS=""
-  LINUX_STATUS=1
+  LISTED=0
+  # Only a failure when the release is also the source of the Windows installer.
+  if [[ -z "${1:-}" ]]; then LINUX_STATUS=1; fi
 }
 DOWNLOAD_TMP="$(mktemp -d)"
 trap 'rm -rf "$DOWNLOAD_TMP"' EXIT
@@ -49,6 +55,7 @@ fi
 SUMS=Hlas-linux-SHA256SUMS.txt
 LINUX_FILES=(Hlas-linux-x64.deb Hlas-linux-x64.AppImage Hlas-linux-x64-vulkan.tar.gz "$SUMS")
 for f in "${LINUX_FILES[@]}"; do
+  (( LISTED )) || break
   if grep -Fxq -- "$f" <<< "$RELEASE_ASSETS"; then
     if gh release download "v$VERSION" -p "$f" -O "$DOWNLOAD_TMP/$f.part"; then
       mv "$DOWNLOAD_TMP/$f.part" "$DOWNLOAD_TMP/$f"
@@ -68,12 +75,17 @@ cp dist/appcast.xml "$OUT/appcast.xml"
 cp "$WIN" "$OUT/Hlas-windows-x64-setup.exe"
 
 MAX_ASSET_BYTES=$((25 * 1024 * 1024))
-check=(sha256sum --check)
-if ! command -v sha256sum >/dev/null; then
-  check=(shasum -a 256 --check) # macOS
-fi
+# Perl shasum ships with macOS and reads the check list from stdin. The macOS
+# /sbin/sha256sum rejects --check, so it is not used here.
+check=(shasum -a 256 --check)
 published=(Hlas-mac-arm64.dmg appcast.xml Hlas-windows-x64-setup.exe latest.json)
+linux_packages=0
 for f in "${LINUX_FILES[@]}"; do
+  if (( ! LISTED )); then
+    # The release could not be read: keep what the last run published.
+    if [[ -f "$OUT/$f" ]]; then published+=("$f"); fi
+    continue
+  fi
   # Clear the stable name even if the current release has no usable replacement.
   rm -f "$OUT/$f"
   [[ -f "$DOWNLOAD_TMP/$f" ]] || continue
@@ -93,6 +105,11 @@ for f in "${LINUX_FILES[@]}"; do
     echo "$f ($size bytes) exceeds the 25 MiB static asset limit. Keeping it on GitHub only." >&2
     continue
   fi
+  if [[ "$f" == "$SUMS" ]] && (( linux_packages == 0 )); then
+    echo "No Linux package is on hlas.dev, so $SUMS stays on GitHub only." >&2
+    continue
+  fi
+  if [[ "$f" != "$SUMS" ]]; then linux_packages=$((linux_packages + 1)); fi
   cp "$DOWNLOAD_TMP/$f" "$OUT/$f"
   published+=("$f")
 done

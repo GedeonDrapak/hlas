@@ -49,20 +49,35 @@ fn trusted(path: &Path) -> bool {
         return false;
     };
     // Intermediate symlinks are not checked individually. TOCTOU until login is
-    // acceptable: only the owner or root can change directories others cannot write to.
+    // acceptable: the file and every folder above it belong to us or root and
+    // no other user can write to them, so only we or root can change them.
+    let (uid, gid) = (process.uid(), process.gid());
+    let ours = |m: &std::fs::Metadata| only_user_can_write(m.mode(), m.uid(), m.gid(), uid, gid);
     file.is_file()
-        && file.mode() & 0o002 == 0
-        && (file.uid() == 0 || file.uid() == process.uid())
+        && ours(&file)
         && [path, real.as_path()].into_iter().all(|route| {
             route.is_absolute()
                 && !route.as_os_str().as_bytes().ends_with(b" (deleted)")
                 && !route
                     .components()
                     .any(|c| c.as_os_str().as_bytes().starts_with(b".mount_"))
-                && route.ancestors().skip(1).all(|dir| {
-                    std::fs::metadata(dir).is_ok_and(|m| m.is_dir() && m.mode() & 0o002 == 0)
-                })
+                && route
+                    .ancestors()
+                    .skip(1)
+                    .all(|dir| std::fs::metadata(dir).is_ok_and(|m| m.is_dir() && ours(&m)))
         })
+}
+
+/// Whether only user `uid` (primary group `gid`) or root can change a file or
+/// folder with this owner, group and mode. The owner of a folder can always
+/// swap what is in it, so the owner must be us or root. Group write is safe
+/// only for our own private group (the user-private-group convention behind
+/// umask 002, where the group id equals the user id); a shared group such as
+/// `users` or `staff` lets its other members replace the file.
+fn only_user_can_write(mode: u32, owner: u32, group: u32, uid: u32, gid: u32) -> bool {
+    (owner == 0 || owner == uid)
+        && mode & 0o002 == 0
+        && (mode & 0o020 == 0 || (group == gid && gid == uid))
 }
 
 fn select_executable(image: Option<&Path>, appdir: Option<&Path>, exe: PathBuf) -> Result<PathBuf> {
@@ -80,7 +95,7 @@ fn select_executable(image: Option<&Path>, appdir: Option<&Path>, exe: PathBuf) 
         return Ok(exe);
     }
     anyhow::bail!(
-        "Launch at login needs Hlas installed from the .deb, or the AppImage file kept in a folder other users cannot write to"
+        "Launch at login needs Hlas installed from the .deb, or the AppImage file kept in a folder of yours that no other user or shared group can write to"
     )
 }
 
@@ -242,6 +257,9 @@ mod tests {
                 NEXT.fetch_add(1, Ordering::Relaxed)
             ));
             fs::create_dir(&path).unwrap();
+            // Not group-writable whatever the umask, so a shared primary
+            // group does not make every fixture untrusted.
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
             Self(path)
         }
     }
@@ -255,32 +273,50 @@ mod tests {
     #[test]
     fn trust_and_selection_use_real_files() {
         let tmp = TempDir::new();
+        let process = fs::metadata("/proc/self").unwrap();
+        let (uid, gid) = (process.uid(), process.gid());
         // A shared temp ancestor makes even the safe fixtures untrusted. Use a
         // private TMPDIR to exercise acceptance as well as rejection.
-        let safe_base = tmp
-            .0
-            .ancestors()
-            .all(|p| fs::metadata(p).unwrap().mode() & 0o002 == 0);
-        for (dir, mode, name, file_mode, allowed) in [
-            ("home", 0o755, "hlas", 0o755, true),
-            ("usr/bin", 0o755, "hlas", 0o755, true),
-            ("home/Applications", 0o775, "Hlas.AppImage", 0o775, true),
-            ("shared", 0o1777, "hlas", 0o755, false),
-            (".mount_X", 0o755, "hlas", 0o755, false),
-            ("deleted", 0o755, "hlas (deleted)", 0o755, false),
-            ("writable", 0o755, "hlas", 0o757, false),
+        let safe_base = tmp.0.ancestors().all(|p| {
+            let m = fs::metadata(p).unwrap();
+            only_user_can_write(m.mode(), m.uid(), m.gid(), uid, gid)
+        });
+        // Group write passes only for our private group (uid == gid). CI
+        // runners often have another primary group; then it is refused.
+        let private_group = uid == gid;
+        for (dir, mode, name, file_mode, group_write, allowed) in [
+            ("home", 0o755, "hlas", 0o755, false, true),
+            ("usr/bin", 0o755, "hlas", 0o755, false, true),
+            (
+                "home/Applications",
+                0o775,
+                "Hlas.AppImage",
+                0o775,
+                true,
+                true,
+            ),
+            ("group-file", 0o755, "hlas", 0o775, true, true),
+            ("shared", 0o1777, "hlas", 0o755, false, false),
+            (".mount_X", 0o755, "hlas", 0o755, false, false),
+            ("deleted", 0o755, "hlas (deleted)", 0o755, false, false),
+            ("writable", 0o755, "hlas", 0o757, false, false),
         ] {
             let parent = tmp.0.join(dir);
             fs::create_dir_all(&parent).unwrap();
+            // Folders create_dir_all made on the way follow the umask.
+            for between in parent.ancestors().skip(1) {
+                if between == tmp.0 {
+                    break;
+                }
+                fs::set_permissions(between, fs::Permissions::from_mode(0o755)).unwrap();
+            }
             fs::set_permissions(&parent, fs::Permissions::from_mode(mode)).unwrap();
             let exe = parent.join(name);
             fs::write(&exe, b"hlas").unwrap();
             fs::set_permissions(&exe, fs::Permissions::from_mode(file_mode)).unwrap();
-            assert_eq!(trusted(&exe), allowed && safe_base, "{dir}/{name}");
-            assert_eq!(
-                select_executable(None, None, exe.clone()).is_ok(),
-                allowed && safe_base
-            );
+            let expected = allowed && safe_base && (!group_write || private_group);
+            assert_eq!(trusted(&exe), expected, "{dir}/{name}");
+            assert_eq!(select_executable(None, None, exe.clone()).is_ok(), expected);
         }
         let installed = tmp.0.join("usr/bin/hlas");
         let image = tmp.0.join("home/Applications/Hlas.AppImage");
@@ -296,7 +332,7 @@ mod tests {
             }
         }
         let result = select_executable(Some(&image), Some(&alias), mount.join("hlas"));
-        if safe_base {
+        if safe_base && private_group {
             assert_eq!(result.unwrap(), image); // APPDIR must be canonicalized first.
         } else {
             assert!(result.is_err());
@@ -312,6 +348,37 @@ mod tests {
         assert!(!trusted(&tmp.0));
         assert!(!trusted(Path::new("relative/hlas")));
         assert!(select_executable(None, None, "relative/hlas".into()).is_err());
+    }
+
+    #[test]
+    fn only_we_or_root_may_be_able_to_write() {
+        const ME: u32 = 1000;
+        const OTHER: u32 = 1001;
+        // (mode, owner, group, my primary group, trusted)
+        for (mode, owner, group, gid, trusted) in [
+            (0o755, ME, ME, ME, true),
+            (0o755, 0, 0, ME, true),
+            (0o700, ME, OTHER, ME, true),
+            // Another user's folder: they can swap the file in it.
+            (0o755, OTHER, OTHER, ME, false),
+            (0o700, OTHER, ME, ME, false),
+            // World-writable, sticky or not.
+            (0o757, ME, ME, ME, false),
+            (0o1777, 0, 0, ME, false),
+            // Group write: only our own private group.
+            (0o775, ME, ME, ME, true),
+            (0o2775, ME, ME, ME, true),
+            (0o775, ME, OTHER, ME, false),
+            (0o2775, 0, 50, ME, false),   // /usr/local as root:staff
+            (0o775, ME, 100, 100, false), // primary group `users`, shared
+            (0o755, ME, 100, 100, true),
+        ] {
+            assert_eq!(
+                only_user_can_write(mode, owner, group, ME, gid),
+                trusted,
+                "mode {mode:o} owner {owner} group {group} gid {gid}"
+            );
+        }
     }
 
     #[test]

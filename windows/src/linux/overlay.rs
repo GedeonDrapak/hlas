@@ -3,6 +3,8 @@
 //! The tray icon is the primary indicator, because GNOME shows no notification
 //! banners in Do Not Disturb or fullscreen. Notifications are a complement:
 //! one handle per dictation, shown, updated in place (same id) and closed.
+//! Without a tray host (GNOME without AppIndicator) a notice also marks the
+//! start of a recording, since nothing else would.
 //!
 //! Callers only push states into a channel; one `hlas-overlay` thread talks to
 //! D-Bus. That keeps the coordinator free of D-Bus latency, and the blocking
@@ -87,20 +89,33 @@ pub(super) fn activity(pill: &Pill) -> Option<TrayStatus> {
     }
 }
 
-pub(super) fn notice(pill: &Pill) -> Notice {
-    const CANCEL_HINT: &str = "Cancel from the Hlas tray menu or with hlas --cancel.";
+/// `no_tray` is `tray::no_tray_host()`: without a host there is no icon to
+/// say "recording" and no menu to cancel from.
+pub(super) fn notice(pill: &Pill, no_tray: bool) -> Notice {
+    let cancel_hint = if no_tray {
+        "Cancel with hlas --cancel."
+    } else {
+        "Cancel from the Hlas tray menu or with hlas --cancel."
+    };
     let show = |summary: &str, body: &str, critical: bool| Notice::Show {
         summary: summary.into(),
         body: body.into(),
         critical,
     };
     match pill {
+        // Transient, and GNOME drops the banner after about 4 s, so this
+        // marks the start only. Transcribing then replaces it in place.
+        Pill::Recording { .. } if no_tray => show(
+            "Listening",
+            "Run hlas --toggle again to stop, or hlas --cancel to cancel.",
+            false,
+        ),
         // A new dictation starts with a fresh notification; the tray icon
         // already says "recording".
         Pill::Recording { .. } | Pill::Hidden | Pill::Cancelled => Notice::Close,
-        Pill::Transcribing => show("Transcribing", CANCEL_HINT, false),
-        Pill::Formatting => show("Making smart text", CANCEL_HINT, false),
-        Pill::Downloading(p) => show(&format!("Downloading model {p}%"), CANCEL_HINT, false),
+        Pill::Transcribing => show("Transcribing", cancel_hint, false),
+        Pill::Formatting => show("Making smart text", cancel_hint, false),
+        Pill::Downloading(p) => show(&format!("Downloading model {p}%"), cancel_hint, false),
         Pill::Message { text, error } => show("Hlas", &linux_wording(text), *error),
     }
 }
@@ -239,7 +254,7 @@ impl Overlay {
         }
         // The coordinator sets its phase before it sends the pill.
         tray::refresh();
-        let notice = notice(&pill);
+        let notice = notice(&pill, tray::no_tray_host());
         self.current = Some(pill);
         match notice {
             Notice::Close => self.close(),
@@ -379,11 +394,14 @@ mod tests {
 
     #[test]
     fn pill_maps_to_notice() {
-        assert_eq!(notice(&Pill::Recording { smart: false }), Notice::Close);
-        assert_eq!(notice(&Pill::Hidden), Notice::Close);
-        assert_eq!(notice(&Pill::Cancelled), Notice::Close);
+        assert_eq!(
+            notice(&Pill::Recording { smart: false }, false),
+            Notice::Close
+        );
+        assert_eq!(notice(&Pill::Hidden, false), Notice::Close);
+        assert_eq!(notice(&Pill::Cancelled, false), Notice::Close);
         assert!(matches!(
-            notice(&Pill::Formatting),
+            notice(&Pill::Formatting, false),
             Notice::Show {
                 critical: false,
                 ..
@@ -394,7 +412,7 @@ mod tests {
             error: true,
         };
         assert_eq!(
-            notice(&error),
+            notice(&error, false),
             Notice::Show {
                 summary: "Hlas".into(),
                 body: "Microphone failed".into(),
@@ -406,12 +424,34 @@ mod tests {
             error: false,
         };
         assert!(matches!(
-            notice(&info),
+            notice(&info, false),
             Notice::Show {
                 critical: false,
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn without_a_tray_host_recording_gets_a_notice_and_no_menu_hint() {
+        let Notice::Show { summary, body, .. } = notice(&Pill::Recording { smart: true }, true)
+        else {
+            panic!("a recording without a tray host must be announced");
+        };
+        assert_eq!(summary, "Listening");
+        assert!(body.contains("hlas --toggle") && body.contains("hlas --cancel"));
+        for pill in [Pill::Transcribing, Pill::Formatting, Pill::Downloading(5)] {
+            let Notice::Show { body, .. } = notice(&pill, true) else {
+                panic!("{pill:?} shows a notice");
+            };
+            assert!(!body.contains("tray"), "{body}");
+            let Notice::Show { body, .. } = notice(&pill, false) else {
+                panic!("{pill:?} shows a notice");
+            };
+            assert!(body.contains("tray menu"), "{body}");
+        }
+        assert_eq!(notice(&Pill::Hidden, true), Notice::Close);
+        assert_eq!(notice(&Pill::Cancelled, true), Notice::Close);
     }
 
     #[test]

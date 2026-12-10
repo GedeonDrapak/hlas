@@ -37,6 +37,13 @@ struct GrantStore {
     used: bool,
     confirmed: AtomicBool,
     invalidated: AtomicBool,
+    /// Set just before Start. Only Start can tell that a saved grant is bad:
+    /// it shows the consent dialog again when the portal does not accept the
+    /// grant. This assumes that a bad restore token does not fail
+    /// SelectDevices (not verified against every backend). Earlier errors
+    /// and timeouts (no session bus, a slow backend) say nothing about the
+    /// grant.
+    start_reached: AtomicBool,
     writing: Mutex<()>,
     /// `token::epoch()` when the session started.
     epoch: u64,
@@ -64,6 +71,7 @@ impl GrantStore {
     fn invalidate(self: &Arc<Self>, reason: Blocked) -> Option<tokio::task::JoinHandle<()>> {
         if !self.used
             || self.confirmed.load(Ordering::SeqCst)
+            || !self.start_reached.load(Ordering::SeqCst)
             || !matches!(reason, Blocked::TimedOut | Blocked::PortalDenied)
             || self.invalidated.swap(true, Ordering::SeqCst)
         {
@@ -128,6 +136,7 @@ impl Preparation {
             used: saved_grant.is_some(),
             confirmed: AtomicBool::new(false),
             invalidated: AtomicBool::new(false),
+            start_reached: AtomicBool::new(false),
             writing: Mutex::new(()),
             epoch: token::epoch(),
         });
@@ -304,6 +313,7 @@ async fn serve(
                 .await
                 .map_err(|_| Blocked::TimedOut)?
                 .map_err(portal_error)?;
+                grants.start_reached.store(true, Ordering::SeqCst);
                 let response = tokio::time::timeout(
                     CONSENT_TIMEOUT,
                     proxy.start(session, None, Default::default()),
@@ -462,6 +472,7 @@ mod tests {
                     used,
                     confirmed: AtomicBool::new(false),
                     invalidated: AtomicBool::new(false),
+                    start_reached: AtomicBool::new(false),
                     writing: Mutex::new(()),
                     epoch: token::epoch(),
                 }),
@@ -703,7 +714,7 @@ mod tests {
     }
 
     #[test]
-    fn only_timeout_or_denial_invalidates_a_used_grant() {
+    fn only_timeout_or_denial_at_start_invalidates_a_used_grant() {
         let dir = std::env::temp_dir().join(format!("hlas-grant-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("portal-token");
@@ -713,16 +724,24 @@ mod tests {
             Blocked::PortalUnavailable,
             Blocked::Cancelled,
         ] {
-            for used in [false, true] {
+            for (used, start_reached) in
+                [(false, false), (false, true), (true, false), (true, true)]
+            {
                 token::save(&path, Some("test grant")).unwrap();
                 let (mut preparation, _tx, _command, _cancelled) =
                     preparation(Instant::now(), used);
                 Arc::get_mut(&mut preparation.grants).unwrap().path = Some(path.clone());
+                // Before Start, a setup timeout or a backend error keeps the grant.
+                preparation
+                    .grants
+                    .start_reached
+                    .store(start_reached, Ordering::SeqCst);
                 if let Some(job) = preparation.grants.invalidate(reason) {
                     runtime().unwrap().block_on(job).unwrap();
                 }
-                let invalidated =
-                    used && matches!(reason, Blocked::TimedOut | Blocked::PortalDenied);
+                let invalidated = used
+                    && start_reached
+                    && matches!(reason, Blocked::TimedOut | Blocked::PortalDenied);
                 assert_eq!(
                     preparation.grants.invalidated.load(Ordering::SeqCst),
                     invalidated
@@ -743,6 +762,7 @@ mod tests {
             used: false,
             confirmed: AtomicBool::new(false),
             invalidated: AtomicBool::new(false),
+            start_reached: AtomicBool::new(false),
             writing: Mutex::new(()),
             epoch: token::epoch(),
         };

@@ -20,6 +20,14 @@ done
 grep -q "<sparkle:shortVersionString>$VERSION<" dist/appcast.xml || { print -u2 'dist/appcast.xml is for another version.'; exit 1; }
 
 section() { awk -v v="$2" '$0 ~ "^## "v"( |$)" {on=1; next} /^## / {on=0} on' "$1"; }
+# Both changelogs need a section for this version, or the notes ship without
+# the macOS or the Windows and Linux changes.
+for log in CHANGELOG.md windows/CHANGELOG.md; do
+  if [[ -z "$(section "$log" "$VERSION" | tr -d '[:space:]')" ]]; then
+    print -u2 "$log has no '## $VERSION' section. Rename '## Unreleased' to '## $VERSION - <date>' first."
+    exit 1
+  fi
+done
 NOTES="$(mktemp)"
 trap 'rm -f "$NOTES"' EXIT
 # Linux CI attaches assets after these notes are published. Tag-specific links
@@ -39,8 +47,9 @@ fi
   print "| **Linux** (x64, Ubuntu 22.04+ and Debian 12+) | $LINUX_PACKAGES. GNOME needs the AppIndicator extension for the tray. Packages follow from CI. |\n"
   print "## macOS\n"
   section CHANGELOG.md "$VERSION"
+  # windows/CHANGELOG.md is the changelog of the Rust app, which ships for both.
   WIN="$(section windows/CHANGELOG.md "$VERSION")"
-  if [[ -n "$WIN" ]]; then print "\n## Windows\n"; print -r -- "$WIN"; fi
+  if [[ -n "$WIN" ]]; then print "\n## Windows and Linux\n"; print -r -- "$WIN"; fi
 } > "$NOTES"
 
 gh release create "v$VERSION" --target "$(git rev-parse HEAD)" --title "Hlas $VERSION" --notes-file "$NOTES" \

@@ -9,7 +9,10 @@
 //!   lands in shell history and `ps`); `--clear-key <account>` removes it.
 //! - `hlas hlas://activate?key=...` stores a Hlas Cloud licence. Any web
 //!   page can open such a link, so it never switches the engine and never
-//!   replaces a saved licence (see `activation`).
+//!   replaces a saved licence (see `activation`). A running instance only
+//!   hears that a licence was saved. A process that becomes the instance
+//!   re-executes itself without the link first, so the key does not stay in
+//!   `/proc/<pid>/cmdline` (readable by every local user) for the session.
 
 use super::overlay::{self, Pill, DESKTOP_ENTRY, NOTIFICATION_ICON};
 use super::single_instance::{self, Command, Instance};
@@ -110,10 +113,57 @@ pub fn main() -> i32 {
         eprintln!("hlas: Hlas is not running, nothing to cancel");
         return 0;
     }
-    run_desktop(instance, request == Some(Command::Toggle), activated)
+    if args.iter().skip(1).any(|a| is_link(a)) {
+        // The licence is in the keyring now (or was refused, already shown).
+        // Linux cannot rewrite /proc/<pid>/cmdline, so start over without
+        // the link. exec keeps the PID: a spawned child that outlived us
+        // would lose an AppImage's files, which unmount when we exit.
+        if activated {
+            notify_now(activated_notice(Config::load().engine));
+        }
+        // Releases the lock and removes the socket, so the new image takes
+        // them over. Another `hlas` that wins the lock meanwhile gets our
+        // --toggle over its socket, as with any second start.
+        drop(instance);
+        return restart_without_link(&args);
+    }
+    run_desktop(instance, request == Some(Command::Toggle))
 }
 
-fn run_desktop(mut instance: Instance, toggle: bool, activated: bool) -> i32 {
+/// An activation link on the command line. Broader than
+/// `cloud::key_from_activation_url` (any `hlas://` argument, any case), so
+/// everything that may carry a key is dropped and the restarted process
+/// never restarts again.
+fn is_link(arg: &str) -> bool {
+    arg.trim()
+        .get(..7)
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("hlas://"))
+}
+
+/// The arguments after the program name, without activation links.
+fn without_link(args: &[String]) -> Vec<&String> {
+    args.iter().skip(1).filter(|a| !is_link(a)).collect()
+}
+
+/// Replaces this process with itself, minus the activation link. Returns
+/// only on failure.
+fn restart_without_link(args: &[String]) -> i32 {
+    use std::os::unix::process::CommandExt;
+    let error = match std::env::current_exe() {
+        Ok(exe) => {
+            let mut command = std::process::Command::new(exe);
+            if let Some(name) = args.first() {
+                command.arg0(name);
+            }
+            command.args(without_link(args)).exec()
+        }
+        Err(e) => e,
+    };
+    eprintln!("hlas: cannot restart without the activation link: {error}");
+    1
+}
+
+fn run_desktop(mut instance: Instance, toggle: bool) -> i32 {
     logging::init();
     log::info!("Hlas for Linux {} starting", env!("CARGO_PKG_VERSION"));
 
@@ -136,18 +186,15 @@ fn run_desktop(mut instance: Instance, toggle: bool, activated: bool) -> i32 {
     if let Err(e) = instance.serve(on_command) {
         log::error!("{e:#}, --toggle will not reach this instance");
     }
-    if activated {
-        log::info!("Hlas Cloud licence saved from link");
-        notify(activated_notice(state::config().engine));
-    }
 
     match tray::run() {
         Ok(()) => {}
         Err(e) => {
-            // GNOME without the AppIndicator extension has no tray. Dictation
-            // still works from the shortcut, so keep running until SIGTERM or
+            // No D-Bus session or no tray service at all. Dictation still
+            // works from the shortcut, so keep running until SIGTERM or
             // SIGINT, whose default action ends the process. The lock goes
             // with it; the next start replaces the socket file.
+            tray::mark_offline();
             log::warn!("no tray ({e:#}), running without one until SIGTERM or SIGINT");
             loop {
                 std::thread::park();
@@ -164,7 +211,12 @@ fn run_desktop(mut instance: Instance, toggle: bool, activated: bool) -> i32 {
 fn on_command(command: Command) {
     match command {
         Command::Toggle => coordinator::send(Event::Toggle),
-        Command::Cancel => coordinator::send(Event::Cancel),
+        Command::Cancel => {
+            coordinator::send(Event::Cancel);
+            // The download notice offers hlas --cancel too, also when no
+            // tray host shows the menu.
+            tray::cancel_download();
+        }
         Command::Show => notify("Hlas is already running."),
         // Says only that a link stored a licence; it changes no setting, so
         // another local process gains nothing by sending it.
@@ -417,6 +469,38 @@ mod tests {
         assert_eq!(unknown_option(&args(&["hlas://activate?key=x"])), None);
         assert_eq!(unknown_option(&args(&["--togle"])), Some("--togle"));
         assert_eq!(unknown_option(&args(&["-t"])), Some("-t"));
+    }
+
+    #[test]
+    fn a_restart_drops_every_activation_link() {
+        let link = "hlas://activate?key=hlas_ABCDE-FGH12-34567-89ABC-DEFGH";
+        assert!(crate::core::cloud::key_from_activation_url(link).is_some());
+        for arg in [
+            link,
+            " hlas://activate?key=x",
+            "HLAS://activate?key=hlas_ABCDE-FGH12-34567-89ABC-DEFGH",
+            "hlas://other",
+        ] {
+            assert!(is_link(arg), "{arg}");
+        }
+        for arg in [
+            "hlas",
+            "--toggle",
+            "hlas:",
+            "",
+            "https://hlas.dev/?x=hlas://",
+        ] {
+            assert!(!is_link(arg), "{arg}");
+        }
+        let args: Vec<String> = ["/usr/bin/hlas", link, "--toggle", "HLAS://activate?key=y"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let rest = without_link(&args);
+        assert_eq!(rest, ["--toggle"]);
+        // The restarted process sees no link, so it does not restart again.
+        assert!(!rest.iter().any(|a| is_link(a)));
+        assert_eq!(unknown_option(&args), None);
     }
 
     #[test]

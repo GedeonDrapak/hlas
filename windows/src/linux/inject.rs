@@ -191,23 +191,27 @@ pub fn insert(text: &str, target: Option<&Target>) -> Result<(), Blocked> {
             .map_err(|_| Blocked::Clipboard)?;
         // Even a refused/unavailable portal leaves the result ready for manual paste.
         ready?;
-        cancellation.check()?;
         let paste_deadline = deadline.min(Instant::now() + NORMAL_TIMEOUT);
         paste_and_restore(
             snapshot,
             paste_deadline,
-            || match backend {
-                Some(Backend::Wayland(p)) => p.paste(paste_deadline),
-                Some(Backend::X11(started_in)) => {
-                    // Like the Windows target check: never paste into a window the
-                    // user switched to while Hlas was transcribing. Wayland gives
-                    // apps no way to tell, so this guard is X11 only.
-                    if !same_window(*started_in, x11::active_window()) {
-                        return Err(Blocked::WindowChanged);
+            || {
+                // A cancel from here on goes through paste_and_restore, which
+                // puts the user's clipboard back.
+                cancellation.check()?;
+                match backend {
+                    Some(Backend::Wayland(p)) => p.paste(paste_deadline),
+                    Some(Backend::X11(started_in)) => {
+                        // Like the Windows target check: never paste into a window the
+                        // user switched to while Hlas was transcribing. Wayland gives
+                        // apps no way to tell, so this guard is X11 only.
+                        if !same_window(*started_in, x11::active_window()) {
+                            return Err(Blocked::WindowChanged);
+                        }
+                        x11::paste(paste_deadline, cancellation.clone())
                     }
-                    x11::paste(paste_deadline, cancellation.clone())
+                    _ => Err(Blocked::Unsupported),
                 }
-                _ => Err(Blocked::Unsupported),
             },
             |snapshot, deadline| {
                 if clipboard::restore(snapshot, deadline).is_err() {
@@ -228,9 +232,21 @@ fn paste_and_restore<S: Send + 'static>(
     paste: impl FnOnce() -> Result<(), Blocked>,
     restore: impl FnOnce(S, Instant) + Send + 'static,
 ) -> Result<(), Blocked> {
-    if let Err(reason) = paste() {
-        log::debug!("clipboard restore skipped: automatic paste failed");
-        return Err(reason);
+    match paste() {
+        Ok(()) => {}
+        // Cancelled is reported only before V was sent (x11 send, portal
+        // paste_when_ready and send_sequence), so nothing can paste the old
+        // clipboard: put it back now. The user discarded the transcript, and it
+        // is already in history.
+        Err(Blocked::Cancelled) => {
+            restore(snapshot, Instant::now() + clipboard::TIMEOUT);
+            return Err(Blocked::Cancelled);
+        }
+        // Other failures keep the text on the clipboard: "ready to copy".
+        Err(reason) => {
+            log::debug!("clipboard restore skipped: automatic paste failed");
+            return Err(reason);
+        }
     }
     restore_later(deadline, move || restore(snapshot, deadline));
     Ok(())
@@ -423,6 +439,23 @@ mod tests {
             ),
             Err(Blocked::TimedOut)
         );
+    }
+
+    #[test]
+    fn cancelled_paste_restores_the_clipboard_right_away() {
+        let restored = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let flag = restored.clone();
+        assert_eq!(
+            paste_and_restore(
+                (),
+                Instant::now() + NORMAL_TIMEOUT,
+                || Err(Blocked::Cancelled),
+                move |(), _| flag.store(true, std::sync::atomic::Ordering::SeqCst),
+            ),
+            Err(Blocked::Cancelled)
+        );
+        // Synchronous: no restore delay, so the clipboard is back before insert returns.
+        assert!(restored.load(std::sync::atomic::Ordering::SeqCst));
     }
 
     #[test]

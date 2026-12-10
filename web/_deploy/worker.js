@@ -17,6 +17,8 @@ export default {
       headers.set('Cache-Control', 'public, max-age=300');
       if (name.endsWith('.dmg')) headers.set('Content-Type', 'application/x-apple-diskimage');
       if (name.endsWith('.exe')) headers.set('Content-Type', 'application/vnd.microsoft.portable-executable');
+      if (name.endsWith('.deb')) headers.set('Content-Type', 'application/vnd.debian.binary-package');
+      if (name.endsWith('.AppImage')) headers.set('Content-Type', 'application/octet-stream');
       return new Response(res.body, { status: res.status, headers });
     }
     return res;

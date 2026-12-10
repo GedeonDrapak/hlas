@@ -59,7 +59,9 @@ pub fn vocabulary_terms(vocabulary: &[String]) -> Vec<String> {
 }
 
 /// The /v1beta/interactions body. `language` None lets Gemini detect it;
-/// empty `terms` are left out.
+/// empty `terms` are left out. `"store": false` keeps Google from storing
+/// the interaction (otherwise kept for 55 days) and makes the request about
+/// 3.5 times faster (0.5 s instead of 1.9 s for a 10 s clip).
 pub fn request_body(audio: Audio, language: Option<&str>, terms: &[String]) -> Value {
     let part = match audio {
         Audio::Inline(wav) => json!({
@@ -78,6 +80,7 @@ pub fn request_body(audio: Audio, language: Option<&str>, terms: &[String]) -> V
     }
     json!({
         "model": MODEL,
+        "store": false,
         "input": [part],
         "generation_config": { "transcription_config": config },
     })
@@ -203,6 +206,11 @@ mod tests {
     fn inline_body_matches_the_tested_shape() {
         let body = request_body(Audio::Inline(b"RIFF"), Some("cs"), &terms(&["Hlas"]));
         assert_eq!(body["model"], "gemini-transcribe-1");
+        assert_eq!(
+            body["store"],
+            json!(false),
+            "Google must not keep the audio"
+        );
         let part = &body["input"][0];
         assert_eq!(part["type"], "audio");
         assert_eq!(part["data"], "UklGRg==");
@@ -216,6 +224,7 @@ mod tests {
     #[test]
     fn auto_language_and_empty_vocabulary_are_left_out() {
         let body = request_body(Audio::Uri("https://x/files/a"), None, &[]);
+        assert_eq!(body["store"], json!(false));
         let part = &body["input"][0];
         assert_eq!(part["uri"], "https://x/files/a");
         assert!(part.get("data").is_none());

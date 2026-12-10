@@ -38,9 +38,15 @@ const UPDATED = '2026-12-08';
 const VERSION = '0.6.2';
 const DMG = 'https://hlas.dev/download/Hlas-mac-arm64.dmg';
 const EXE = 'https://hlas.dev/download/Hlas-windows-x64-setup.exe';
-// Linux packages (built by CI, copied to hlas.dev by tools/site-downloads.sh).
-const DEB = 'https://hlas.dev/download/Hlas-linux-x64.deb';
-const APPIMAGE = 'https://hlas.dev/download/Hlas-linux-x64.AppImage';
+// Linux packages (built by CI). tools/site-downloads.sh copies them into
+// web/download/ and then runs this build, so a package that is there is served
+// by hlas.dev. One that is not (over the static asset limit, not on the release
+// yet, or a build without the downloads) links to the latest GitHub release.
+const linuxDownload = (file) => existsSync(join(OUT, 'download', file))
+  ? `${SITE}/download/${file}`
+  : `https://github.com/GedeonDrapak/hlas/releases/latest/download/${file}`;
+const DEB = linuxDownload('Hlas-linux-x64.deb');
+const APPIMAGE = linuxDownload('Hlas-linux-x64.AppImage');
 const CHECKOUT = 'https://buy.stripe.com/5kQ8wIdAe58W1YB1zI3Je00';
 const EVENTS = 'https://api.hlas.dev/v1/event';
 const SEND_LINK = 'https://api.hlas.dev/v1/send-link';

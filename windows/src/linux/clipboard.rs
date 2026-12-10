@@ -2,6 +2,7 @@
 //! arboard instance on Wayland would stop serving its selection.
 
 use anyhow::{anyhow, bail, Result};
+use arboard::SetExtLinux;
 use crossbeam_channel::{bounded, Sender};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
@@ -125,8 +126,12 @@ pub(super) fn replace(text: &str, deadline: Instant) -> Result<Snapshot> {
         };
         // Reading another application's selection may have exhausted the deadline.
         check_deadline(deadline)?;
+        // Like macOS and Windows, keep the transcript out of clipboard history:
+        // it is on the clipboard only long enough to paste it.
         clipboard
-            .set_text(inserted.clone())
+            .set()
+            .exclude_from_history()
+            .text(inserted.clone())
             .map_err(|_| anyhow!("Could not write to the clipboard"))?;
         Ok(owner.snapshot(previous, inserted))
     })
@@ -156,9 +161,14 @@ pub(super) fn restore(snapshot: Snapshot, deadline: Instant) -> Result<()> {
         };
         if should_restore(&snapshot, owner.generation, &current) {
             check_deadline(deadline)?;
+            // Only text was read back, so a password manager's "do not record"
+            // hint on the old value is unknown. Always mark the restore so a
+            // secret never lands in clipboard history through Hlas.
             owner
                 .clipboard()?
-                .set_text(snapshot.previous.expect("previous text checked"))
+                .set()
+                .exclude_from_history()
+                .text(snapshot.previous.expect("previous text checked"))
                 .map_err(|_| anyhow!("Could not restore the clipboard"))?;
             owner.generation = owner.generation.wrapping_add(1);
             owner.pending = None;

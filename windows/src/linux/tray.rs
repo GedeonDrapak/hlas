@@ -25,7 +25,7 @@ use crossbeam_channel::{RecvTimeoutError, Sender};
 use ksni::blocking::{Handle, TrayMethods};
 use ksni::menu::{CheckmarkItem, MenuItem, RadioGroup, RadioItem, StandardItem, SubMenu};
 use once_cell::sync::{Lazy, OnceCell};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -79,6 +79,25 @@ static ACTIONS: OnceCell<Sender<Action>> = OnceCell::new();
 static DOWNLOADING: AtomicBool = AtomicBool::new(false);
 static DOWNLOAD_CANCEL: AtomicBool = AtomicBool::new(false);
 static WARNED_OFFLINE: AtomicBool = AtomicBool::new(false);
+/// Whether a tray host shows the icon: `HOST_UNKNOWN` until ksni has tried to
+/// register, then `HOST_ONLINE` or `HOST_OFFLINE`. Separate from
+/// `WARNED_OFFLINE`, which is one-shot, because a host can come and go.
+static HOST: AtomicU8 = AtomicU8::new(HOST_UNKNOWN);
+const HOST_UNKNOWN: u8 = 0;
+const HOST_ONLINE: u8 = 1;
+const HOST_OFFLINE: u8 = 2;
+
+/// True unless a tray host is known to show the icon. A dictation started
+/// before the tray (the launching `hlas --toggle`) counts as without one, so
+/// it still gets a sign that recording started.
+pub(super) fn no_tray_host() -> bool {
+    HOST.load(Ordering::SeqCst) != HOST_ONLINE
+}
+
+/// The tray could not start at all (no D-Bus session, for example).
+pub(super) fn mark_offline() {
+    HOST.store(HOST_OFFLINE, Ordering::SeqCst);
+}
 
 /// Called from the overlay thread with the wording of a dictation pill
 /// (Recording, Transcribing, Formatting, Downloading).
@@ -269,7 +288,13 @@ impl ksni::Tray for HlasTray {
         }
     }
 
+    fn watcher_online(&self) {
+        log::info!("tray host is back");
+        HOST.store(HOST_ONLINE, Ordering::SeqCst);
+    }
+
     fn watcher_offline(&self, reason: ksni::OfflineReason) -> bool {
+        HOST.store(HOST_OFFLINE, Ordering::SeqCst);
         log::warn!("no tray host: {reason:?}");
         if !WARNED_OFFLINE.swap(true, Ordering::SeqCst) {
             overlay::show_for(
@@ -384,6 +409,14 @@ pub fn run() -> Result<()> {
     // Wait for a tray host instead of failing: GNOME may start the
     // AppIndicator extension after us, or the user turns it on later.
     let handle = tray.assume_sni_available(true).spawn()?;
+    // spawn() returns after the first registration; a failed one already
+    // called watcher_offline, so only an untouched state means a host took it.
+    let _ = HOST.compare_exchange(
+        HOST_UNKNOWN,
+        HOST_ONLINE,
+        Ordering::SeqCst,
+        Ordering::SeqCst,
+    );
     let _ = HANDLE.set(handle.clone());
     // SHOWN and the tray both start at Idle; catch up with a dictation that
     // began before the tray.
@@ -409,6 +442,10 @@ pub fn run() -> Result<()> {
             handle.update(|_| {});
         }
     }
+    // Quit ends a dictation too: its cancel flag stops whisper, so unloading
+    // the model does not wait for the whole inference, and the cancelled
+    // target refuses a paste after the tray is gone.
+    coordinator::send(Event::Cancel);
     cancel_download();
     handle.shutdown().wait();
     Ok(())
@@ -493,8 +530,9 @@ fn download_snapshot() -> (bool, bool, u8) {
 
 /// Stops the shared model download, whoever started it: the tray's Download
 /// item or a dictation that needs the local model. Cancelling only the
-/// coordinator's wait would leave the transfer running.
-fn cancel_download() {
+/// coordinator's wait would leave the transfer running. Only touches atomics,
+/// so `hlas --cancel` calls it from the socket thread too.
+pub(super) fn cancel_download() {
     if DOWNLOADING.load(Ordering::SeqCst) {
         DOWNLOAD_CANCEL.store(true, Ordering::SeqCst);
     }
@@ -576,6 +614,32 @@ mod tests {
             status_for(Phase::Processing, &listening),
             TrayStatus::Busy("Transcribing".into())
         );
+    }
+
+    #[test]
+    fn only_a_known_host_hides_the_start_notice() {
+        // The order a real start goes through; this test owns HOST.
+        HOST.store(HOST_UNKNOWN, Ordering::SeqCst);
+        assert!(no_tray_host());
+        // A host took the first registration.
+        let _ = HOST.compare_exchange(
+            HOST_UNKNOWN,
+            HOST_ONLINE,
+            Ordering::SeqCst,
+            Ordering::SeqCst,
+        );
+        assert!(!no_tray_host());
+        mark_offline();
+        assert!(no_tray_host());
+        // An offline report before spawn() returned is not overwritten.
+        let _ = HOST.compare_exchange(
+            HOST_UNKNOWN,
+            HOST_ONLINE,
+            Ordering::SeqCst,
+            Ordering::SeqCst,
+        );
+        assert!(no_tray_host());
+        HOST.store(HOST_UNKNOWN, Ordering::SeqCst);
     }
 
     #[test]
