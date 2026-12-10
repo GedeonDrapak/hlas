@@ -109,10 +109,11 @@ pub fn run(args: &[String]) -> i32 {
         if cfg.engine == Engine::Local {
             engine::local::print_timings();
         }
-        let mut out = text::apply_replacements(&cfg.replacements, &raw);
-        if text::filter_hallucination(&raw).is_empty() {
+        let filtered = text::prepare_transcript(&raw).unwrap_or_else(|| {
             eprintln!("warning: transcript looks like background audio");
-        }
+            raw
+        });
+        let mut out = text::apply_replacements(&cfg.replacements, &filtered);
         if smart {
             let (provider, key) = engine::smart_provider(&cfg)
                 .ok_or(crate::core::errors::SmartTextError::MissingKey)?;
