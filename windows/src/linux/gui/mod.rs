@@ -1,40 +1,29 @@
 //! GTK is confined to `hlas-ui`; callers only pass owned commands.
-//!
 //! No other code may acquire or run the default GLib context. `invoke` can
 //! execute inline when a context is unowned, so this thread keeps ownership
 //! from before GTK initialization until the main loop ends, including the
 //! startup handshake. Other workers must use their own GLib contexts.
-//!
-//! Each window module keeps a `RefCell<Option<gtk::Window>>` in `thread_local!`.
-//! Create it lazily, set `hide_on_close`, and reuse it on every `present`.
-//! Refresh dynamic content on presentation; never move GTK objects to workers.
-
 mod common;
 mod history;
 mod onboarding;
 mod result;
 mod settings;
 mod style;
-
-use crate::app::coordinator::{self, Work};
+use crate::app::coordinator::Event;
 use crate::app::events::Command;
 use gtk::{glib, prelude::*};
 use std::cell::RefCell;
 use std::sync::{mpsc, OnceLock};
-
 // None remembers a failed startup: a headless process must not retry or spam logs.
 static CONTEXT: OnceLock<Option<glib::MainContext>> = OnceLock::new();
-
 thread_local! {
     static AUDIO_PICKER: RefCell<Option<gtk::FileChooserNative>> = const { RefCell::new(None) };
 }
-
 /// Safe from any thread. The first call waits for GTK initialization so a
 /// missing display can be reported to the caller before accepting its command.
 pub fn send(command: Command) -> bool {
     invoke(move || dispatch(command))
 }
-
 fn invoke(action: impl FnOnce() + Send + 'static) -> bool {
     let Some(context) = CONTEXT.get_or_init(start) else {
         return false;
@@ -42,7 +31,6 @@ fn invoke(action: impl FnOnce() + Send + 'static) -> bool {
     context.invoke(action);
     true
 }
-
 fn start() -> Option<glib::MainContext> {
     let (ready, receive) = mpsc::sync_channel(1);
     let spawned = std::thread::Builder::new()
@@ -82,7 +70,6 @@ fn start() -> Option<glib::MainContext> {
         }
     }
 }
-
 fn dispatch(command: Command) {
     match command {
         Command::OpenSettings => settings::present(),
@@ -96,7 +83,6 @@ fn dispatch(command: Command) {
         Command::PickAudioFile => pick_audio_file(),
     }
 }
-
 fn pick_audio_file() {
     AUDIO_PICKER.with_borrow_mut(|slot| {
         let picker = slot.get_or_insert_with(|| {
@@ -117,18 +103,9 @@ fn pick_audio_file() {
             picker.connect_response(|picker, response| {
                 if response == gtk::ResponseType::Accept {
                     if let Some(path) = picker.file().and_then(|file| file.path()) {
-                        common::background(
-                            move || coordinator::request(Work::Import(path)),
-                            |result| {
-                                let message = match result {
-                                    Ok(admission) => admission.message(),
-                                    Err(message) => Some(message),
-                                };
-                                if let Some(message) = message {
-                                    self::message("Transcribe audio file", message);
-                                }
-                            },
-                        );
+                        if let Err(message) = common::submit(Event::ImportFile(path)) {
+                            self::message("Transcribe audio file", message);
+                        }
                     }
                 }
                 picker.hide();
@@ -138,8 +115,6 @@ fn pick_audio_file() {
         picker.show();
     });
 }
-
-/// An informational dialog only; this never confirms an action.
 pub fn message(title: &str, body: &str) {
     let (dialog_title, dialog_body) = (title.to_owned(), body.to_owned());
     if !invoke(move || {

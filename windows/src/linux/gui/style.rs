@@ -1,10 +1,4 @@
-//! Look of the Linux windows: the desktop's own GTK theme (light or dark,
-//! its font) with the Hlas green as the accent, plus small builders the
-//! windows share so they line up with each other.
-
 use gtk::prelude::*;
-
-/// Hlas green from the Windows skin (`ds::BRAND`), with dark text on it.
 const CSS: &str = "
 button.hlas-primary { background: #00E67E; color: #0F0F0F; font-weight: bold; }
 button.hlas-primary:hover { background: #2BF295; }
@@ -20,7 +14,6 @@ progressbar > trough > progress { background: #00E67E; }
 .hlas-sidebar { background: alpha(currentColor, 0.04); }
 .hlas-ok { color: #1F9D5A; }
 ";
-
 pub(super) fn load() {
     let Some(display) = gtk::gdk::Display::default() else {
         return;
@@ -33,8 +26,6 @@ pub(super) fn load() {
         gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
     );
 }
-
-/// A window that hides on close, so it keeps its state and opens fast.
 pub(super) fn window(title: &str, width: i32, height: i32) -> gtk::Window {
     gtk::Window::builder()
         .title(title)
@@ -43,7 +34,6 @@ pub(super) fn window(title: &str, width: i32, height: i32) -> gtk::Window {
         .hide_on_close(true)
         .build()
 }
-
 pub(super) fn label(text: &str, class: &str) -> gtk::Label {
     let label = gtk::Label::builder()
         .label(text)
@@ -55,12 +45,9 @@ pub(super) fn label(text: &str, class: &str) -> gtk::Label {
     }
     label
 }
-
-/// Secondary text under a title, in the theme's dim colour.
 pub(super) fn dim(text: &str) -> gtk::Label {
     label(text, "dim-label")
 }
-
 pub(super) fn button(text: &str, class: &str) -> gtk::Button {
     let button = gtk::Button::with_label(text);
     if !class.is_empty() {
@@ -68,58 +55,56 @@ pub(super) fn button(text: &str, class: &str) -> gtk::Button {
     }
     button
 }
-
 pub(super) fn vbox(spacing: i32) -> gtk::Box {
     gtk::Box::new(gtk::Orientation::Vertical, spacing)
 }
-
 pub(super) fn hbox(spacing: i32) -> gtk::Box {
     gtk::Box::new(gtk::Orientation::Horizontal, spacing)
 }
-
-/// A rounded card holding related rows.
 pub(super) fn card() -> gtk::Box {
     let card = vbox(10);
     card.add_css_class("hlas-card");
     card
 }
-
-/// A settings row: title and optional hint on the left, the control on the right.
+pub(super) fn column(spacing: i32, children: &[&dyn AsRef<gtk::Widget>]) -> gtk::Box {
+    pack(vbox(spacing), children)
+}
+pub(super) fn line(spacing: i32, children: &[&dyn AsRef<gtk::Widget>]) -> gtk::Box {
+    pack(hbox(spacing), children)
+}
+pub(super) fn section(children: &[&dyn AsRef<gtk::Widget>]) -> gtk::Box {
+    pack(card(), children)
+}
+fn pack(parent: gtk::Box, children: &[&dyn AsRef<gtk::Widget>]) -> gtk::Box {
+    for child in children {
+        parent.append(child.as_ref());
+    }
+    parent
+}
 pub(super) fn row(title: &str, hint: &str, control: &impl IsA<gtk::Widget>) -> gtk::Box {
-    let text = vbox(2);
+    let text = column(2, &[&label(title, "")]);
     text.set_hexpand(true);
-    text.append(&label(title, ""));
     if !hint.is_empty() {
         text.append(&dim(hint));
     }
-    let row = hbox(18);
-    row.append(&text);
     control.set_valign(gtk::Align::Center);
-    row.append(control);
-    row
+    line(18, &[&text, control])
 }
-
-/// Margins on all sides, for a window's top-level box.
 pub(super) fn pad(widget: &impl IsA<gtk::Widget>, margin: i32) {
     widget.set_margin_top(margin);
     widget.set_margin_bottom(margin);
     widget.set_margin_start(margin);
     widget.set_margin_end(margin);
 }
-
-/// The whole text of a buffer.
 pub(super) fn buffer_text(buffer: &gtk::TextBuffer) -> String {
     let (start, end) = buffer.bounds();
     buffer.text(&start, &end, false).to_string()
 }
-
 /// Put text on the clipboard through GTK, which works on Wayland while one
 /// of our windows has focus (a click on a button gives it that).
 pub(super) fn copy(widget: &impl IsA<gtk::Widget>, text: &str) {
     widget.clipboard().set_text(text);
 }
-
-/// Show `text` on the button for two seconds, then `rest` again.
 pub(super) fn flash(button: &gtk::Button, text: &str, rest: &str) {
     button.set_label(text);
     let button = button.downgrade();
@@ -130,7 +115,6 @@ pub(super) fn flash(button: &gtk::Button, text: &str, rest: &str) {
         }
     });
 }
-
 /// The command a keyboard shortcut should run: the AppImage file when we
 /// run from one, else this binary (`/usr/bin/hlas` from the .deb).
 pub(super) fn toggle_command() -> String {
@@ -140,12 +124,9 @@ pub(super) fn toggle_command() -> String {
         .unwrap_or_else(|| "hlas".into());
     toggle_command_for(&exe)
 }
-
 fn toggle_command_for(exe: &std::path::Path) -> String {
     format!("{} --toggle", gtk::glib::shell_quote(exe).to_string_lossy())
 }
-
-/// The desktop's keyboard shortcut settings, when we know how to open them.
 pub(super) fn keyboard_settings() -> Option<(&'static str, &'static [&'static str])> {
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
     if desktop.contains("GNOME") && std::path::Path::new("/usr/bin/gnome-control-center").is_file()
@@ -157,7 +138,6 @@ pub(super) fn keyboard_settings() -> Option<(&'static str, &'static [&'static st
         None
     }
 }
-
 pub(super) fn open_keyboard_settings() {
     if let Some((program, args)) = keyboard_settings() {
         if let Err(e) = std::process::Command::new(program).args(args).spawn() {
@@ -165,11 +145,95 @@ pub(super) fn open_keyboard_settings() {
         }
     }
 }
+pub(super) fn bold(text: &str) -> gtk::Label {
+    let label = label("", "");
+    label.set_markup(&format!("<b>{}</b>", gtk::glib::markup_escape_text(text)));
+    label
+}
+pub(super) fn separator() -> gtk::Separator {
+    gtk::Separator::new(gtk::Orientation::Horizontal)
+}
+pub(super) fn segmented(names: &[&str]) -> (gtk::Box, Vec<gtk::ToggleButton>) {
+    let group = hbox(0);
+    group.add_css_class("linked");
+    group.set_homogeneous(true);
+    let mut buttons: Vec<gtk::ToggleButton> = Vec::new();
+    for name in names {
+        let button = gtk::ToggleButton::with_label(name);
+        if let Some(first) = buttons.first() {
+            button.set_group(Some(first));
+        }
+        group.append(&button);
+        buttons.push(button);
+    }
+    (group, buttons)
+}
+pub(super) fn text_area(height: i32, edit: bool) -> (gtk::ScrolledWindow, gtk::TextView) {
+    let view = gtk::TextView::builder()
+        .editable(edit)
+        .cursor_visible(edit)
+        .wrap_mode(gtk::WrapMode::WordChar)
+        .top_margin(8)
+        .bottom_margin(8)
+        .left_margin(8)
+        .right_margin(8)
+        .build();
+    let scroll = gtk::ScrolledWindow::builder()
+        .child(&view)
+        .hscrollbar_policy(gtk::PolicyType::Never)
+        .has_frame(true)
+        .min_content_height(height)
+        .build();
+    (scroll, view)
+}
+pub(super) struct Shortcut {
+    pub widget: gtk::Box,
+    command: gtk::Label,
+    keyboard: gtk::Button,
+}
+impl Shortcut {
+    pub fn new(title: &str, hint: &str) -> Self {
+        let command = label("", "monospace");
+        command.set_selectable(true);
+        command.set_wrap_mode(gtk::pango::WrapMode::Char);
+        let copy_command = button("Copy command", "");
+        let keyboard = button("Open keyboard settings", "");
+        let buttons = line(10, &[&copy_command, &keyboard]);
+        let widget = section(&[&bold(title), &dim(hint), &command, &buttons]);
+        copy_command.connect_clicked(|button| {
+            copy(button, &toggle_command());
+            flash(button, "Copied", "Copy command");
+        });
+        keyboard.connect_clicked(|_| open_keyboard_settings());
+        Self {
+            widget,
+            command,
+            keyboard,
+        }
+    }
+    pub fn refresh(&self) {
+        self.command.set_label(&toggle_command());
+        self.keyboard.set_visible(keyboard_settings().is_some());
+    }
+}
+pub(super) fn launch_control() -> (gtk::Box, gtk::Switch, gtk::Label) {
+    let switch = gtk::Switch::new();
+    let error = label("", "error");
+    error.set_visible(false);
+    let card = section(&[
+        &row(
+            "Start Hlas when I sign in",
+            "Keep dictation ready in the tray.",
+            &switch,
+        ),
+        &error,
+    ]);
+    (card, switch, error)
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
     #[test]
     fn shortcut_quotes_the_entire_path() {
         for path in [
@@ -181,10 +245,8 @@ mod tests {
         ] {
             let command = toggle_command_for(std::path::Path::new(path));
             let quoted = command.strip_suffix(" --toggle").unwrap();
-            assert_eq!(
-                gtk::glib::shell_unquote(quoted).unwrap().as_os_str(),
-                std::ffi::OsStr::new(path)
-            );
+            let unquoted = gtk::glib::shell_unquote(quoted).unwrap();
+            assert_eq!(unquoted.as_os_str(), std::ffi::OsStr::new(path));
         }
     }
 }

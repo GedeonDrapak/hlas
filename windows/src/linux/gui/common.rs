@@ -1,26 +1,48 @@
 //! Shared GTK controls and worker handoff. No keyring or ALSA calls on GTK.
-
-use super::style;
+use super::style::*;
 use crate::app::engine::{local, model};
 use crate::app::keystore;
-use crate::core::{cloud, languages};
+use crate::core::{cloud, config::Engine, languages};
 use gtk::{glib, prelude::*};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{mpsc, Mutex};
 use std::time::Duration;
-
+pub(super) type UiResult<T> = Result<T, &'static str>;
+pub(super) fn set_if_changed(label: &gtk::Label, text: &str) {
+    if label.label() != text {
+        label.set_label(text);
+    }
+}
+pub(super) fn submit(event: crate::app::coordinator::Event) -> UiResult<()> {
+    use crate::app::coordinator::{self, Phase};
+    if coordinator::phase() != Phase::Idle {
+        return Err(
+            "Hlas is busy. Stop dictation or wait for processing to finish, then try again.",
+        );
+    }
+    // The phase can change before send; this small check/send race is acceptable for GUI actions.
+    coordinator::send(event);
+    Ok(())
+}
+/// Signals hold their window weakly to avoid reference cycles.
+pub(super) fn on_click<T: 'static>(ui: &Rc<T>, button: &gtk::Button, action: fn(&Rc<T>)) {
+    let weak = Rc::downgrade(ui);
+    button.connect_clicked(move |_| {
+        if let Some(ui) = weak.upgrade() {
+            action(&ui);
+        }
+    });
+}
 /// The completion runs on GTK, even when the window was hidden meanwhile.
 pub(super) fn background<T: Send + 'static>(
     work: impl FnOnce() -> T + Send + 'static,
-    done: impl FnOnce(Result<T, &'static str>) + 'static,
+    done: impl FnOnce(UiResult<T>) + 'static,
 ) {
     let (tx, rx) = mpsc::sync_channel(1);
     if std::thread::Builder::new()
         .name("hlas-ui-work".into())
-        .spawn(move || {
-            let _ = tx.send(work());
-        })
+        .spawn(move || tx.send(work()))
         .is_err()
     {
         done(Err("Could not start background work. Try again."));
@@ -37,11 +59,9 @@ pub(super) fn background<T: Send + 'static>(
         glib::ControlFlow::Break
     });
 }
-
 /// One weak timer per visible window; reopening before a tick cannot duplicate it.
 #[derive(Default)]
 pub(super) struct VisibleTimer(Cell<bool>);
-
 impl VisibleTimer {
     pub fn start<T: 'static>(
         ui: &Rc<T>,
@@ -68,21 +88,124 @@ impl VisibleTimer {
         });
     }
 }
-
+pub(super) struct EnginePicker {
+    pub widget: gtk::Box,
+    pub buttons: Vec<gtk::ToggleButton>,
+    engines: &'static [Engine],
+}
+impl EnginePicker {
+    pub fn new(engines: &'static [Engine]) -> Self {
+        let names: Vec<_> = engines
+            .iter()
+            .map(|engine| match engine {
+                Engine::Local => "On this PC",
+                Engine::HlasCloud => "Hlas Cloud",
+                Engine::Groq => "Groq",
+                Engine::OpenAI => "OpenAI",
+            })
+            .collect();
+        let (group, buttons) = segmented(&names);
+        let note = dim("");
+        let widget = column(10, &[&group, &note]);
+        for (button, engine) in buttons.iter().zip(engines.iter().copied()) {
+            let note = note.clone();
+            button.connect_toggled(move |button| {
+                if button.is_active() {
+                    note.set_label(engine_note(engine));
+                }
+            });
+        }
+        buttons[0].set_active(true);
+        Self {
+            widget,
+            buttons,
+            engines,
+        }
+    }
+    pub fn selected(&self) -> Engine {
+        self.engines[self.buttons.iter().position(|b| b.is_active()).unwrap_or(0)]
+    }
+    pub fn select(&self, engine: Engine) {
+        let i = self.engines.iter().position(|e| *e == engine).unwrap_or(0);
+        self.buttons[i].set_active(true);
+    }
+}
+pub(super) fn engine_note(engine: Engine) -> &'static str {
+    match engine {
+        Engine::Local => "Runs on this PC. Private, free and offline after a one-time 574 MB download.",
+        Engine::HlasCloud => "Hlas Cloud. Unlimited dictation for EUR 35 a year, no keys. Add your licence on the Hlas Cloud page.",
+        Engine::Groq => "Groq cloud. The fastest, about $3 a month with your own key.",
+        Engine::OpenAI => "OpenAI cloud. Best accuracy and vocabulary, about $8 a month with your own key.",
+    }
+}
+pub(super) fn language_choice() -> gtk::DropDown {
+    let items = language_items();
+    gtk::DropDown::from_strings(&items.iter().map(String::as_str).collect::<Vec<_>>())
+}
+/// Selection survives enumeration, including disconnected saved microphones.
+pub(super) struct Microphones {
+    pub choice: gtk::DropDown,
+    names: RefCell<Vec<String>>,
+    revision: Cell<u64>,
+}
+impl Microphones {
+    pub fn new() -> Rc<Self> {
+        Rc::new(Self {
+            choice: gtk::DropDown::from_strings(&["System default"]),
+            names: RefCell::new(vec![String::new()]),
+            revision: Cell::new(0),
+        })
+    }
+    pub fn selected(&self) -> String {
+        self.names
+            .borrow()
+            .get(self.choice.selected() as usize)
+            .cloned()
+            .unwrap_or_default()
+    }
+    pub fn set(&self, devices: Vec<String>, wanted: &str) -> usize {
+        let count = devices.len();
+        let names = mic_choices(devices, wanted);
+        let labels: Vec<_> = names
+            .iter()
+            .map(|name| {
+                if name.is_empty() {
+                    "System default"
+                } else {
+                    name.as_str()
+                }
+            })
+            .collect();
+        self.choice.set_model(Some(&gtk::StringList::new(&labels)));
+        self.choice.set_selected(mic_index(&names, wanted));
+        *self.names.borrow_mut() = names;
+        count
+    }
+    pub fn scan(self: &Rc<Self>, saved: &str, done: impl FnOnce(UiResult<usize>) + 'static) {
+        let revision = self.revision.get() + 1;
+        self.revision.set(revision);
+        self.set(Vec::new(), saved);
+        let ui = self.clone();
+        background(crate::app::mic::device_names, move |result| {
+            if ui.revision.get() == revision {
+                let wanted = ui.selected();
+                done(result.map(|devices| ui.set(devices, &wanted)));
+            }
+        });
+    }
+}
 pub(super) fn language_items() -> Vec<String> {
     std::iter::once(languages::AUTO)
         .chain(languages::ALL.iter().copied())
         .map(|(code, name)| format!("{name} ({code})"))
         .collect()
 }
-
 pub(super) fn language_index(code: &str) -> u32 {
     languages::ALL
         .iter()
         .position(|(c, _)| *c == code)
         .map_or(0, |i| (i + 1) as u32)
 }
-
 pub(super) fn language_at(index: u32) -> String {
     (index as usize)
         .checked_sub(1)
@@ -90,8 +213,6 @@ pub(super) fn language_at(index: u32) -> String {
         .map_or(languages::AUTO.0, |(code, _)| *code)
         .to_string()
 }
-
-/// Keep a disconnected saved device selectable while a scan is pending too.
 pub(super) fn mic_choices(devices: Vec<String>, saved: &str) -> Vec<String> {
     let mut names = vec![String::new()];
     names.extend(devices.into_iter().filter(|name| !name.is_empty()));
@@ -100,51 +221,51 @@ pub(super) fn mic_choices(devices: Vec<String>, saved: &str) -> Vec<String> {
     }
     names
 }
-
-pub(super) fn mic_label(name: &str) -> &str {
-    if name.is_empty() {
-        "System default"
-    } else {
-        name
-    }
-}
-
 pub(super) fn mic_index(names: &[String], wanted: &str) -> u32 {
     names
         .iter()
         .position(|name| name == wanted)
         .map_or(0, |i| i as u32)
 }
-
-pub(super) fn set_microphones(choice: &gtk::DropDown, names: &[String], wanted: &str) {
-    let labels: Vec<&str> = names.iter().map(|name| mic_label(name)).collect();
-    choice.set_model(Some(&gtk::StringList::new(&labels)));
-    choice.set_selected(mic_index(names, wanted));
+pub(super) fn set_launch(wanted: bool, error: &gtk::Label) -> bool {
+    use crate::linux::autostart;
+    error.set_visible(false);
+    if wanted == autostart::is_enabled() {
+        return true;
+    }
+    match autostart::set(wanted) {
+        Ok(()) => true,
+        Err(e) => {
+            log::error!("autostart change failed: {e:#}");
+            error.set_label(&launch_error_text(&format!("{e:#}")));
+            error.set_visible(true);
+            false
+        }
+    }
 }
-
+pub(super) fn launch_error_text(error: &str) -> String {
+    if error.starts_with("Launch at login") {
+        format!("{error}.")
+    } else {
+        format!("Could not change launch at login: {error}")
+    }
+}
 pub(super) struct ModelCard {
     pub widget: gtk::Box,
     status: gtk::Label,
     button: gtk::Button,
     bar: gtk::ProgressBar,
 }
-
 impl ModelCard {
     pub fn new() -> Self {
-        let widget = style::card();
-        let title = style::label("", "");
-        title.set_markup("<b>Local model</b>");
-        widget.append(&title);
-        let status = style::dim("");
+        let title = bold("Local model");
+        let status = dim("");
         status.set_hexpand(true);
-        let button = style::button("Download", "");
+        let button = button("Download", "");
         button.set_valign(gtk::Align::Center);
-        let row = style::hbox(18);
-        row.append(&status);
-        row.append(&button);
-        widget.append(&row);
+        let row = line(18, &[&status, &button]);
         let bar = gtk::ProgressBar::new();
-        widget.append(&bar);
+        let widget = section(&[&title, &row, &bar]);
         button.connect_clicked(|_| {
             if model::status().active {
                 model::cancel();
@@ -159,72 +280,42 @@ impl ModelCard {
             bar,
         }
     }
-
     pub fn refresh(&self) {
-        let view = model_view(local::cpu_supported(), model::present(), &model::status());
-        if self.status.label() != view.text {
-            self.status.set_label(&view.text);
-        }
-        self.button.set_label(view.button);
-        self.button.set_sensitive(view.enabled);
-        self.bar.set_fraction(view.fraction);
+        let (text, button, enabled, fraction) =
+            model_view(local::cpu_supported(), model::present(), &model::status());
+        set_if_changed(&self.status, &text);
+        self.button.set_label(button);
+        self.button.set_sensitive(enabled);
+        self.bar.set_fraction(fraction);
     }
 }
-
-#[derive(Debug, PartialEq)]
-struct ModelView {
-    text: String,
-    button: &'static str,
-    enabled: bool,
-    fraction: f64,
-}
-
-fn model_view(cpu_supported: bool, present: bool, status: &model::Status) -> ModelView {
-    let view = |text: String, button, enabled, fraction| ModelView {
-        text,
-        button,
-        enabled,
-        fraction,
-    };
-    if !cpu_supported {
-        view(
-            "This processor cannot run the local engine. Use Hlas Cloud, Groq or OpenAI.".into(),
-            "Unavailable",
-            false,
-            0.0,
-        )
+fn model_view(
+    cpu: bool,
+    present: bool,
+    status: &model::Status,
+) -> (String, &'static str, bool, f64) {
+    let text = if !cpu {
+        "This processor cannot run the local engine. Use Hlas Cloud, Groq or OpenAI.".into()
     } else if present {
-        view(
-            "Ready. large-v3-turbo, 574 MB, works offline.".into(),
-            "Ready",
-            false,
-            1.0,
-        )
+        "Ready. large-v3-turbo, 574 MB, works offline.".into()
+    } else if status.active && status.verifying {
+        "Verifying download...".into()
     } else if status.active {
-        let text = if status.verifying {
-            "Verifying download...".into()
-        } else {
-            format!("Downloading model... {}%", status.percent)
-        };
-        view(
-            text,
-            "Cancel",
-            true,
-            f64::from(status.percent.min(100)) / 100.0,
-        )
+        format!("Downloading model... {}%", status.percent)
     } else {
-        view(
-            status
-                .error
-                .clone()
-                .unwrap_or_else(|| "The local engine needs a one-time 574 MB download.".into()),
-            "Download",
-            true,
-            0.0,
-        )
-    }
+        status
+            .error
+            .clone()
+            .unwrap_or_else(|| "The local engine needs a one-time 574 MB download.".into())
+    };
+    let (button, enabled, fraction) = match (cpu, present, status.active) {
+        (false, _, _) => ("Unavailable", false, 0.0),
+        (_, true, _) => ("Ready", false, 1.0),
+        (_, _, true) => ("Cancel", true, f64::from(status.percent.min(100)) / 100.0),
+        _ => ("Download", true, 0.0),
+    };
+    (text, button, enabled, fraction)
 }
-
 /// None means unreadable/loading; Some(None) means successfully read and absent.
 #[derive(Default)]
 struct SecretState {
@@ -232,7 +323,6 @@ struct SecretState {
     dirty: bool,
     revision: u64,
 }
-
 impl SecretState {
     fn reset(&mut self) -> u64 {
         self.baseline = None;
@@ -240,17 +330,11 @@ impl SecretState {
         self.revision += 1;
         self.revision
     }
-
     fn edited(&mut self) {
         self.dirty = true;
         self.revision += 1;
     }
-
-    fn pending(
-        &self,
-        account: &'static str,
-        text: &str,
-    ) -> Result<Option<SecretWrite>, &'static str> {
+    fn pending(&self, account: &'static str, text: &str) -> UiResult<Option<SecretWrite>> {
         if !self.dirty {
             return Ok(None);
         }
@@ -274,21 +358,19 @@ impl SecretState {
         }))
     }
 }
-
 struct SecretWrite {
     account: &'static str,
     expected: Option<String>,
     value: String,
 }
-
 /// Check again on the worker so an activation link or another window wins over
 /// a stale form. Secret Service offers no atomic compare-and-swap operation.
-fn write_secret(write: &SecretWrite) -> Result<(), &'static str> {
+fn write_secret(write: &SecretWrite) -> UiResult<()> {
     static WRITES: Mutex<()> = Mutex::new(());
     let _write = WRITES.lock().unwrap_or_else(|e| e.into_inner());
     let current = keystore::read_key(write.account)
         .map_err(|_| "Could not read the system keyring. Key was not saved.")?;
-    check_secret_change(write.expected.as_deref(), current.as_deref(), &write.value)?;
+    check_secret(write.expected.as_deref(), current.as_deref(), &write.value)?;
     if current.as_deref().unwrap_or("") == write.value {
         return Ok(());
     }
@@ -299,19 +381,13 @@ fn write_secret(write: &SecretWrite) -> Result<(), &'static str> {
     };
     result.map_err(|_| "Could not save this key to the system keyring. Try again.")
 }
-
-fn check_secret_change(
-    expected: Option<&str>,
-    current: Option<&str>,
-    wanted: &str,
-) -> Result<(), &'static str> {
+fn check_secret(expected: Option<&str>, current: Option<&str>, wanted: &str) -> UiResult<()> {
     if current != expected && current.unwrap_or("") != wanted {
         Err("This key changed elsewhere. Reopen this window before saving it.")
     } else {
         Ok(())
     }
 }
-
 pub(super) struct SecretField {
     pub widget: gtk::Box,
     pub entry: gtk::PasswordEntry,
@@ -321,16 +397,13 @@ pub(super) struct SecretField {
     syncing: Cell<bool>,
     busy: Cell<bool>,
 }
-
 impl SecretField {
     pub fn new(account: &'static str, width: i32) -> Rc<Self> {
         let entry = gtk::PasswordEntry::new();
         entry.set_show_peek_icon(true);
         entry.set_size_request(width, -1);
-        let note = style::dim("");
-        let widget = style::vbox(4);
-        widget.append(&entry);
-        widget.append(&note);
+        let note = dim("");
+        let widget = column(4, &[&entry, &note]);
         let field = Rc::new(Self {
             widget,
             entry,
@@ -350,16 +423,11 @@ impl SecretField {
         });
         field
     }
-
     pub fn revision(&self) -> u64 {
         self.state.borrow().revision
     }
     pub fn has_key(&self) -> bool {
-        self.state
-            .borrow()
-            .baseline
-            .as_ref()
-            .is_some_and(Option::is_some)
+        matches!(self.state.borrow().baseline, Some(Some(_)))
     }
     pub fn empty_ready(&self) -> bool {
         !self.busy.get()
@@ -369,19 +437,16 @@ impl SecretField {
     pub fn available(&self) -> bool {
         self.state.borrow().baseline.is_some()
     }
-
     fn set_text(&self, value: &str) {
         self.syncing.set(true);
         self.entry.set_text(value);
         self.syncing.set(false);
     }
-
     /// For an explicitly accepted trial result, never for a keyring load.
     pub fn edit(&self, value: &str) {
         self.set_text(value);
         self.state.borrow_mut().edited();
     }
-
     pub fn load(self: &Rc<Self>, done: impl FnOnce(bool) + 'static) {
         if self.busy.get() {
             done(false);
@@ -391,16 +456,13 @@ impl SecretField {
         self.set_text("");
         self.entry.set_sensitive(false);
         self.note.set_label("Reading system keyring...");
-        let (account, weak) = (self.account, Rc::downgrade(self));
+        let (account, field) = (self.account, self.clone());
         background(
             move || {
                 keystore::read_key(account)
                     .map_err(|_| "Could not read the system keyring. Reopen this window to retry.")
             },
             move |result| {
-                let Some(field) = weak.upgrade() else {
-                    return;
-                };
                 if field.revision() != revision {
                     done(false);
                     return;
@@ -422,7 +484,6 @@ impl SecretField {
         );
     }
 }
-
 /// Save only explicit edits. Each result belongs to its original account and
 /// field; failed writes keep the draft and remain retryable.
 pub(super) fn save_secrets(fields: Vec<Rc<SecretField>>, done: impl FnOnce(bool) + 'static) {
@@ -468,20 +529,13 @@ pub(super) fn save_secrets(fields: Vec<Rc<SecretField>>, done: impl FnOnce(bool)
         move || {
             writes
                 .into_iter()
-                .map(|w| {
-                    let result = write_secret(&w);
-                    (w.value, result)
-                })
+                .map(|w| write_secret(&w).map(|()| w.value))
                 .collect::<Vec<_>>()
         },
         move |result| {
-            let results = result.unwrap_or_else(|message| {
-                pending
-                    .iter()
-                    .map(|_| (String::new(), Err(message)))
-                    .collect()
-            });
-            for ((field, revision), (value, result)) in pending.into_iter().zip(results) {
+            let results =
+                result.unwrap_or_else(|message| pending.iter().map(|_| Err(message)).collect());
+            for ((field, revision), result) in pending.into_iter().zip(results) {
                 field.busy.set(false);
                 if field.revision() != revision {
                     valid = false;
@@ -489,13 +543,9 @@ pub(super) fn save_secrets(fields: Vec<Rc<SecretField>>, done: impl FnOnce(bool)
                 }
                 field.entry.set_sensitive(true);
                 match result {
-                    Ok(()) => {
+                    Ok(value) => {
                         let mut state = field.state.borrow_mut();
-                        state.baseline = Some(if value.is_empty() {
-                            None
-                        } else {
-                            Some(value.clone())
-                        });
+                        state.baseline = Some((!value.is_empty()).then(|| value.clone()));
                         state.dirty = false;
                         drop(state);
                         field.set_text(&value);
@@ -511,26 +561,41 @@ pub(super) fn save_secrets(fields: Vec<Rc<SecretField>>, done: impl FnOnce(bool)
         },
     );
 }
-
 /// A new request or field edit invalidates all older HTTP completions.
 #[derive(Default)]
-pub(super) struct Requests(u64);
+pub(super) struct Requests(Cell<u64>);
 impl Requests {
-    pub fn begin(&mut self) -> u64 {
-        self.0 += 1;
-        self.0
+    pub fn begin(&self) -> u64 {
+        self.0.set(self.0.get() + 1);
+        self.0.get()
     }
     pub fn accepts(&self, request: u64, revision: u64, current: u64) -> bool {
-        self.0 == request && revision == current
+        self.0.get() == request && revision == current
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
     #[test]
-    fn unreadable_and_untouched_keys_never_produce_a_write() {
+    fn linux_copy_uses_short_dashes() {
+        for source in [
+            include_str!("settings.rs"),
+            include_str!("onboarding.rs"),
+            include_str!("history.rs"),
+            include_str!("common.rs"),
+            include_str!("style.rs"),
+            include_str!("result.rs"),
+            include_str!("mod.rs"),
+        ] {
+            assert!(!source.contains(['\u{2013}', '\u{2014}']));
+        }
+        let tour = include_str!("onboarding.rs");
+        for unsupported in ["Windows", "Hold"] {
+            assert!(!tour.contains(unsupported));
+        }
+    }
+    #[test]
+    fn secret_edits_external_changes_and_stale_requests() {
         let mut state = SecretState::default();
         state.reset();
         assert!(state.pending(keystore::GROQ, "").unwrap().is_none());
@@ -543,21 +608,13 @@ mod tests {
         );
         state.baseline = None;
         assert!(state.pending(keystore::GROQ, "new").is_err());
-    }
-
-    #[test]
-    fn stale_forms_cannot_replace_or_delete_external_keys() {
         for wanted in ["", "trial"] {
-            assert!(check_secret_change(None, Some("paid"), wanted).is_err());
-            assert!(check_secret_change(Some("old"), Some("paid"), wanted).is_err());
+            assert!(check_secret(None, Some("paid"), wanted).is_err());
+            assert!(check_secret(Some("old"), Some("paid"), wanted).is_err());
         }
-        assert!(check_secret_change(Some("old"), Some("old"), "new").is_ok());
-        assert!(check_secret_change(None, Some("new"), "new").is_ok());
-    }
-
-    #[test]
-    fn requests_reject_old_checks_trials_and_edited_fields() {
-        let mut requests = Requests::default();
+        assert!(check_secret(Some("old"), Some("old"), "new").is_ok());
+        assert!(check_secret(None, Some("new"), "new").is_ok());
+        let requests = Requests::default();
         let trial = requests.begin();
         assert!(requests.accepts(trial, 1, 1));
         assert!(!requests.accepts(trial, 1, 2));
@@ -565,45 +622,32 @@ mod tests {
         assert!(!requests.accepts(trial, 1, 1));
         assert!(requests.accepts(check, 3, 3));
     }
-
     #[test]
-    fn languages_round_trip() {
+    fn language_microphone_and_model_views() {
         assert_eq!(language_items()[0], "Auto-detect (auto)");
         for (code, _) in languages::ALL {
             assert_eq!(language_at(language_index(code)), *code);
         }
         assert_eq!(language_at(u32::MAX), "auto");
         assert_eq!(language_index("unknown"), 0);
-    }
-
-    #[test]
-    fn microphones_preserve_disconnected_selection() {
         let names = mic_choices(vec!["USB".into(), String::new()], "Headset");
         assert_eq!(names, ["", "USB", "Headset"]);
         assert_eq!(mic_index(&names, "Headset"), 2);
         assert_eq!(mic_index(&names, "unknown"), 0);
-        assert_eq!(mic_label(""), "System default");
-    }
-
-    #[test]
-    fn model_card_handles_unavailable_progress_and_errors() {
         let idle = model::Status::default();
-        assert!(!model_view(false, false, &idle).enabled);
-        assert_eq!(model_view(true, true, &idle).fraction, 1.0);
+        assert!(!model_view(false, false, &idle).2);
+        assert_eq!(model_view(true, true, &idle).3, 1.0);
         let downloading = model::Status {
             active: true,
             percent: 240,
             ..Default::default()
         };
         let view = model_view(true, false, &downloading);
-        assert_eq!(
-            (view.button, view.enabled, view.fraction),
-            ("Cancel", true, 1.0)
-        );
+        assert_eq!((view.1, view.2, view.3), ("Cancel", true, 1.0));
         let failed = model::Status {
             error: Some("No connection.".into()),
             ..Default::default()
         };
-        assert_eq!(model_view(true, false, &failed).text, "No connection.");
+        assert_eq!(model_view(true, false, &failed).0, "No connection.");
     }
 }
