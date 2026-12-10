@@ -7,13 +7,7 @@
 use super::overlay::{escape_markup, DESKTOP_ENTRY, NOTIFICATION_ICON};
 use notify_rust::{Notification, Urgency};
 
-pub enum Command {
-    ShowResult {
-        text: String,
-        original: String,
-        message: String,
-    },
-}
+pub use crate::app::events::Command;
 
 /// How much of the text a notification shows when the clipboard failed.
 const PREVIEW_CHARS: usize = 200;
@@ -21,12 +15,20 @@ const PREVIEW_CHARS: usize = 200;
 /// Returns at once; the clipboard and D-Bus work runs on a short-lived thread,
 /// so the coordinator never waits for them.
 pub fn send(command: Command) {
-    let Command::ShowResult { text, message, .. } = command;
-    let spawned = std::thread::Builder::new()
-        .name("hlas-result".into())
-        .spawn(move || show_result(&text, &message));
-    if let Err(e) = spawned {
-        log::error!("result thread failed: {e}");
+    match command {
+        Command::ShowResult { text, message, .. } => {
+            let spawned = std::thread::Builder::new()
+                .name("hlas-result".into())
+                .spawn(move || show_result(&text, &message));
+            if let Err(e) = spawned {
+                log::error!("result thread failed: {e}");
+            }
+        }
+        // Only the Windows windows send these; Linux has no such windows yet.
+        Command::OpenSettings
+        | Command::OpenHistory
+        | Command::OpenOnboarding(_)
+        | Command::PickAudioFile => log::warn!("UI command without a Linux window ignored"),
     }
 }
 

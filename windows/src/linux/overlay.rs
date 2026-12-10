@@ -15,16 +15,7 @@ use notify_rust::{Hint, Notification, NotificationHandle, Urgency};
 use once_cell::sync::OnceCell;
 use std::time::{Duration, Instant};
 
-#[derive(Debug, Clone, PartialEq)]
-pub enum Pill {
-    Hidden,
-    Recording { smart: bool },
-    Transcribing,
-    Formatting,
-    Downloading(u8),
-    Cancelled,
-    Message { text: String, error: bool },
-}
+pub use crate::app::events::Pill;
 
 /// Matches `packaging/linux/hlas.desktop`, so GNOME groups the notifications
 /// under the app once it is installed.

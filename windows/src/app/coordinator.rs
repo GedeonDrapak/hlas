@@ -6,6 +6,7 @@
 //! irrelevant (session id + cancel flag), so nothing stale is ever pasted.
 
 use super::engine;
+use super::events::{Command, HotkeyEvent, Pill};
 use super::mic::Mic;
 use super::state;
 use crate::core::audio;
@@ -13,10 +14,10 @@ use crate::core::config::{Config, Engine, OutputMode};
 use crate::core::errors::{user_message, LocalError, SmartTextError};
 use crate::core::press::{PressAction, PressTracker};
 use crate::core::text;
-use crate::platform::hotkey::{self, HotkeyEvent};
+use crate::platform::hotkey;
 use crate::platform::inject::{self, Target};
-use crate::platform::overlay::{self, Pill};
-use crate::platform::ui::{self, Command};
+use crate::platform::overlay;
+use crate::platform::ui;
 use crossbeam_channel::{Receiver, Sender};
 use once_cell::sync::OnceCell;
 use std::path::PathBuf;
