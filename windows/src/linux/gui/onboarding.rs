@@ -8,13 +8,15 @@
 //! and the level test run on worker threads (ALSA enumeration can take a
 //! second); a 100 ms timer picks their results up while the window is visible.
 
-use super::style;
-use crate::app::engine::{local, model};
+use super::{common, style};
 use crate::app::mic::{self, Mic};
 use crate::app::{keystore, state};
 use crate::core::config::Engine;
 use crate::core::languages;
 use crate::linux::autostart;
+use common::{
+    language_at, language_index, language_items, mic_choices, ModelCard, SecretField, VisibleTimer,
+};
 use gtk::{gdk, glib, pango, prelude::*};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -102,81 +104,11 @@ fn key_label(engine: Engine) -> &'static str {
     }
 }
 
-fn mic_label(name: &str) -> &str {
-    if name.is_empty() {
-        "System default"
-    } else {
-        name
-    }
-}
-
-/// Position of `wanted` among the devices, the system default (0) otherwise.
-fn mic_index(names: &[String], wanted: &str) -> u32 {
-    names
-        .iter()
-        .position(|n| n == wanted)
-        .and_then(|i| u32::try_from(i).ok())
-        .unwrap_or(0)
-}
-
 fn mic_hint(devices: usize) -> &'static str {
     if devices == 0 {
         "No microphone found. Connect one, then test it."
     } else {
         "Microphone found. Test it to be sure."
-    }
-}
-
-/// "Auto-detect (auto)" followed by every language as "Name (code)".
-fn language_items() -> Vec<String> {
-    std::iter::once(languages::AUTO)
-        .chain(languages::ALL.iter().copied())
-        .map(|(code, name)| format!("{name} ({code})"))
-        .collect()
-}
-
-fn language_index(code: &str) -> u32 {
-    languages::ALL
-        .iter()
-        .position(|(c, _)| *c == code)
-        .and_then(|i| u32::try_from(i + 1).ok())
-        .unwrap_or(0)
-}
-
-fn language_at(index: u32) -> String {
-    let index = usize::try_from(index).unwrap_or(0);
-    match index.checked_sub(1).and_then(|i| languages::ALL.get(i)) {
-        Some((code, _)) => code.to_string(),
-        None => languages::AUTO.0.to_string(),
-    }
-}
-
-/// Model card on the engine step: status text, button label and progress.
-fn model_view(cpu_ok: bool, present: bool, status: &model::Status) -> (String, &'static str, f64) {
-    if !cpu_ok {
-        (
-            "This processor cannot run the local engine. Pick Groq above.".into(),
-            "Unavailable",
-            0.0,
-        )
-    } else if present {
-        ("Model ready. Works offline.".into(), "Ready", 1.0)
-    } else if status.active {
-        let text = if status.verifying {
-            "Verifying...".to_string()
-        } else {
-            format!("Downloading... {}%", status.percent)
-        };
-        (text, "Cancel", f64::from(status.percent) / 100.0)
-    } else {
-        (
-            status
-                .error
-                .clone()
-                .unwrap_or_else(|| "One-time 574 MB download. You can continue meanwhile.".into()),
-            "Download",
-            0.0,
-        )
     }
 }
 
@@ -244,13 +176,10 @@ struct Onboarding {
     // Step 2
     engines: [gtk::ToggleButton; 3],
     engine_note: gtk::Label,
-    model_card: gtk::Box,
-    model_status: gtk::Label,
-    model_button: gtk::Button,
-    model_meter: gtk::ProgressBar,
+    model: ModelCard,
     key_card: gtk::Box,
     key_label: gtk::Label,
-    key: gtk::PasswordEntry,
+    keys: [Rc<SecretField>; 2],
     language: gtk::DropDown,
     // Step 3
     command: gtk::Label,
@@ -268,11 +197,11 @@ struct Onboarding {
     mic_names: RefCell<Vec<String>>,
     scan: RefCell<Option<Scan>>,
     tester: RefCell<Option<Arc<MicTest>>>,
-    /// The engine whose key the key field holds.
+    /// The engine shown before a toggle signal changed the selection.
     key_engine: Cell<Engine>,
     /// Set while the code changes a control, so its handler stays quiet.
     syncing: Cell<bool>,
-    timer_running: Cell<bool>,
+    timer: VisibleTimer,
 }
 
 thread_local! {
@@ -281,9 +210,19 @@ thread_local! {
 
 pub(super) fn present(step: usize) {
     let ui = WINDOW.with(|cell| cell.borrow_mut().get_or_insert_with(build).clone());
+    if !ui.window.is_visible() {
+        for key in &ui.keys {
+            key.load(|_| {});
+        }
+    }
     ui.go(step.min(LAST_STEP));
     ui.window.present();
-    start_timer(&ui);
+    VisibleTimer::start(
+        &ui,
+        Duration::from_millis(100),
+        |ui| (&ui.window, &ui.timer),
+        Onboarding::tick,
+    );
 }
 
 fn panels() -> Vec<Option<gdk::Texture>> {
@@ -398,25 +337,19 @@ fn build() -> Rc<Onboarding> {
     let engine_note = style::dim("");
     page2.append(&engine_note);
 
-    let model_card = style::card();
-    let model_line = style::hbox(12);
-    let model_status = style::dim("");
-    model_status.set_hexpand(true);
-    let model_button = style::button("Download", "");
-    model_button.set_valign(gtk::Align::Center);
-    model_line.append(&model_status);
-    model_line.append(&model_button);
-    model_card.append(&model_line);
-    let model_meter = gtk::ProgressBar::new();
-    model_card.append(&model_meter);
-    page2.append(&model_card);
+    let model = ModelCard::new();
+    page2.append(&model.widget);
 
     let key_card = style::card();
     let key_label = style::dim("API key");
-    let key = gtk::PasswordEntry::new();
-    key.set_show_peek_icon(true);
+    let keys = [
+        SecretField::new(keystore::GROQ, -1),
+        SecretField::new(keystore::OPENAI, -1),
+    ];
     key_card.append(&key_label);
-    key_card.append(&key);
+    for key in &keys {
+        key_card.append(&key.widget);
+    }
     page2.append(&key_card);
 
     let items = language_items();
@@ -514,13 +447,10 @@ fn build() -> Rc<Onboarding> {
         mic_meter,
         engines,
         engine_note,
-        model_card,
-        model_status,
-        model_button,
-        model_meter,
+        model,
         key_card,
         key_label,
-        key,
+        keys,
         language,
         command,
         copy_command,
@@ -537,7 +467,7 @@ fn build() -> Rc<Onboarding> {
         tester: RefCell::new(None),
         key_engine: Cell::new(Engine::Local),
         syncing: Cell::new(false),
-        timer_running: Cell::new(false),
+        timer: VisibleTimer::default(),
     });
     connect(&ui);
     ui
@@ -571,13 +501,6 @@ fn connect(ui: &Rc<Onboarding>) {
     ui.mic_test.connect_clicked(move |_| {
         if let Some(ui) = weak.upgrade() {
             ui.start_mic_test();
-        }
-    });
-    ui.model_button.connect_clicked(|_| {
-        if model::status().active {
-            model::cancel();
-        } else {
-            model::start();
         }
     });
     for button in &ui.engines {
@@ -620,25 +543,6 @@ fn connect(ui: &Rc<Onboarding>) {
     });
 }
 
-/// Runs `tick` every 100 ms while the window is visible.
-fn start_timer(ui: &Rc<Onboarding>) {
-    if ui.timer_running.replace(true) {
-        return;
-    }
-    let weak = Rc::downgrade(ui);
-    glib::timeout_add_local(Duration::from_millis(100), move || {
-        let Some(ui) = weak.upgrade() else {
-            return glib::ControlFlow::Break;
-        };
-        if !ui.window.is_visible() {
-            ui.timer_running.set(false);
-            return glib::ControlFlow::Break;
-        }
-        ui.tick();
-        glib::ControlFlow::Continue
-    });
-}
-
 impl Onboarding {
     fn engine(&self) -> Engine {
         self.engines
@@ -647,7 +551,7 @@ impl Onboarding {
             .map_or(Engine::Local, |i| ENGINES[i])
     }
 
-    fn go(&self, step: usize) {
+    fn go(self: &Rc<Self>, step: usize) {
         self.step.set(step);
         self.title.set_label(TITLES[step]);
         self.subtitle.set_label(subtitle(step));
@@ -663,10 +567,7 @@ impl Onboarding {
                 self.stop_mic_test();
                 // Keep the saved device selectable until the scan finishes,
                 // so Continue meanwhile does not reset it.
-                let mut names = vec![String::new()];
-                if !cfg.input_device.is_empty() {
-                    names.push(cfg.input_device.clone());
-                }
+                let names = mic_choices(Vec::new(), &cfg.input_device);
                 self.set_mic_names(names, &cfg.input_device);
                 self.mic_status.set_label("Looking for microphones...");
                 self.scan_microphones();
@@ -696,10 +597,7 @@ impl Onboarding {
     }
 
     fn set_mic_names(&self, names: Vec<String>, wanted: &str) {
-        let labels: Vec<&str> = names.iter().map(|n| mic_label(n)).collect();
-        self.mic_choice
-            .set_model(Some(&gtk::StringList::new(&labels)));
-        self.mic_choice.set_selected(mic_index(&names, wanted));
+        common::set_microphones(&self.mic_choice, &names, wanted);
         *self.mic_names.borrow_mut() = names;
     }
 
@@ -743,21 +641,16 @@ impl Onboarding {
         let engine = self.engine();
         self.engine_note.set_label(engine_note(engine));
         let account = key_account(engine);
-        self.model_card.set_visible(account.is_none());
+        self.model.widget.set_visible(account.is_none());
         self.key_card.set_visible(account.is_some());
-        match account {
-            Some(account) => {
-                self.key
-                    .set_text(&keystore::get_key(account).unwrap_or_default());
-                self.key_label.set_label(key_label(engine));
-            }
-            None => self.key.set_text(""),
-        }
+        self.keys[0].widget.set_visible(engine == Engine::Groq);
+        self.keys[1].widget.set_visible(engine == Engine::OpenAI);
+        self.key_label.set_label(key_label(engine));
         self.key_engine.set(engine);
     }
 
     /// Saves what the current step edits.
-    fn commit_step(&self) {
+    fn commit_step(self: &Rc<Self>) {
         match self.step.get() {
             1 => {
                 let device = self.selected_mic();
@@ -765,12 +658,14 @@ impl Onboarding {
                 self.stop_mic_test();
             }
             2 => {
-                // The field holds the key of the engine shown before a switch.
-                if let Some(account) = key_account(self.key_engine.get()) {
-                    let key = self.key.text();
-                    if !key.trim().is_empty() {
-                        keystore::persist(account, &key);
-                    }
+                // Each provider keeps its own draft even during a slow keyring write.
+                let field = match self.key_engine.get() {
+                    Engine::Groq => Some(self.keys[0].clone()),
+                    Engine::OpenAI => Some(self.keys[1].clone()),
+                    _ => None,
+                };
+                if let Some(field) = field {
+                    common::save_secrets(vec![field], |_| {});
                 }
                 let engine = self.engine();
                 let language = language_at(self.language.selected());
@@ -808,7 +703,7 @@ impl Onboarding {
         }
     }
 
-    fn finish(&self, completed: bool) {
+    fn finish(self: &Rc<Self>, completed: bool) {
         if completed {
             self.commit_step();
         }
@@ -857,17 +752,7 @@ impl Onboarding {
         }
         match self.step.get() {
             1 => self.tick_microphone(),
-            2 if self.engine() == Engine::Local => {
-                let cpu_ok = local::cpu_supported();
-                let present = model::present();
-                let (text, button, fraction) = model_view(cpu_ok, present, &model::status());
-                set_if_changed(&self.model_status, &text);
-                if self.model_button.label().as_deref() != Some(button) {
-                    self.model_button.set_label(button);
-                }
-                self.model_button.set_sensitive(cpu_ok && !present);
-                self.model_meter.set_fraction(fraction);
-            }
+            2 if self.engine() == Engine::Local => self.model.refresh(),
             3 => {
                 let last = state::last();
                 set_if_changed(
@@ -884,8 +769,7 @@ impl Onboarding {
         if let Some(devices) = scanned {
             *self.scan.borrow_mut() = None;
             let wanted = self.selected_mic();
-            let mut names = vec![String::new()];
-            names.extend(devices);
+            let names = mic_choices(devices, &wanted);
             self.set_mic_names(names, &wanted);
             if self.tester.borrow().is_none() && self.mic_status.label() != TEST_FINISHED {
                 self.mic_status
@@ -962,65 +846,6 @@ mod tests {
         assert_eq!(key_label(Engine::Groq), "Groq API key");
         assert_eq!(key_label(Engine::OpenAI), "OpenAI API key");
         assert_eq!(ENGINES.len(), ENGINE_LABELS.len());
-    }
-
-    #[test]
-    fn microphone_list_starts_with_the_system_default() {
-        let names = vec![String::new(), "USB mic".to_string()];
-        assert_eq!(mic_label(""), "System default");
-        assert_eq!(mic_label("USB mic"), "USB mic");
-        assert_eq!(mic_index(&names, "USB mic"), 1);
-        assert_eq!(mic_index(&names, ""), 0);
-        assert_eq!(mic_index(&names, "unplugged"), 0);
-        assert!(mic_hint(0).starts_with("No microphone"));
-    }
-
-    #[test]
-    fn language_dropdown_round_trips() {
-        let items = language_items();
-        assert_eq!(items.len(), languages::ALL.len() + 1);
-        assert_eq!(items[0], "Auto-detect (auto)");
-        assert_eq!(language_at(0), "auto");
-        assert_eq!(language_index("auto"), 0);
-        assert_eq!(language_index("xx"), 0);
-        for (code, _) in languages::ALL {
-            assert_eq!(language_at(language_index(code)), *code);
-        }
-        assert_eq!(language_at(10_000), "auto");
-    }
-
-    #[test]
-    fn model_card_follows_the_download() {
-        let idle = model::Status::default();
-        assert_eq!(model_view(false, false, &idle).1, "Unavailable");
-        assert_eq!(
-            model_view(true, true, &idle),
-            ("Model ready. Works offline.".into(), "Ready", 1.0)
-        );
-        let (text, button, _) = model_view(true, false, &idle);
-        assert!(text.starts_with("One-time 574 MB download"));
-        assert_eq!(button, "Download");
-        let running = model::Status {
-            active: true,
-            percent: 40,
-            ..Default::default()
-        };
-        assert_eq!(
-            model_view(true, false, &running),
-            ("Downloading... 40%".into(), "Cancel", 0.4)
-        );
-        let verifying = model::Status {
-            active: true,
-            percent: 100,
-            verifying: true,
-            ..Default::default()
-        };
-        assert_eq!(model_view(true, false, &verifying).0, "Verifying...");
-        let failed = model::Status {
-            error: Some("No connection.".into()),
-            ..Default::default()
-        };
-        assert_eq!(model_view(true, false, &failed).0, "No connection.");
     }
 
     #[test]

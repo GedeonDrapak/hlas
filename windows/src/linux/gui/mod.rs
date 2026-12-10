@@ -9,13 +9,14 @@
 //! Create it lazily, set `hide_on_close`, and reuse it on every `present`.
 //! Refresh dynamic content on presentation; never move GTK objects to workers.
 
+mod common;
 mod history;
 mod onboarding;
 mod result;
 mod settings;
 mod style;
 
-use crate::app::coordinator::{self, Event};
+use crate::app::coordinator::{self, Work};
 use crate::app::events::Command;
 use gtk::{glib, prelude::*};
 use std::cell::RefCell;
@@ -116,7 +117,18 @@ fn pick_audio_file() {
             picker.connect_response(|picker, response| {
                 if response == gtk::ResponseType::Accept {
                     if let Some(path) = picker.file().and_then(|file| file.path()) {
-                        coordinator::send(Event::ImportFile(path));
+                        common::background(
+                            move || coordinator::request(Work::Import(path)),
+                            |result| {
+                                let message = match result {
+                                    Ok(admission) => admission.message(),
+                                    Err(message) => Some(message),
+                                };
+                                if let Some(message) = message {
+                                    self::message("Transcribe audio file", message);
+                                }
+                            },
+                        );
                     }
                 }
                 picker.hide();

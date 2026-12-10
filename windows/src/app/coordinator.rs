@@ -40,10 +40,68 @@ pub enum Event {
         raw: String,
         history_id: Option<u64>,
     },
+    #[cfg(target_os = "linux")]
+    Request {
+        work: Work,
+        reply: Sender<Admission>,
+    },
     Done {
         session: u64,
         outcome: Outcome,
     },
+}
+
+#[cfg(target_os = "linux")]
+pub enum Work {
+    Import(PathBuf),
+    Smart {
+        raw: String,
+        history_id: Option<u64>,
+    },
+}
+
+#[cfg(target_os = "linux")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Admission {
+    Accepted,
+    Busy,
+    Unavailable,
+}
+
+#[cfg(target_os = "linux")]
+impl Admission {
+    pub fn message(self) -> Option<&'static str> {
+        match self {
+            Self::Accepted => None,
+            Self::Busy => Some(
+                "Hlas is busy. Stop dictation or wait for processing to finish, then try again.",
+            ),
+            Self::Unavailable => Some("Hlas could not accept this request. Try again."),
+        }
+    }
+}
+
+/// Called on a UI worker, never on GTK or the coordinator itself. Admission
+/// is decided in channel order, not from a racy snapshot of the public phase.
+#[cfg(target_os = "linux")]
+pub fn request(work: Work) -> Admission {
+    let (reply, receive) = crossbeam_channel::bounded(1);
+    let Some(tx) = TX.get() else {
+        return Admission::Unavailable;
+    };
+    if tx.send(Event::Request { work, reply }).is_err() {
+        return Admission::Unavailable;
+    }
+    receive.recv().unwrap_or(Admission::Unavailable)
+}
+
+#[cfg(target_os = "linux")]
+fn admission(phase: Phase) -> Admission {
+    if phase == Phase::Idle {
+        Admission::Accepted
+    } else {
+        Admission::Busy
+    }
 }
 
 pub enum Outcome {
@@ -221,6 +279,17 @@ impl Coordinator {
             }
             Event::ImportFile(path) => self.import(path),
             Event::MakeSmart { raw, history_id } => self.make_smart(raw, history_id),
+            #[cfg(target_os = "linux")]
+            Event::Request { work, reply } => {
+                let accepted = admission(self.phase);
+                if accepted == Admission::Accepted {
+                    match work {
+                        Work::Import(path) => self.import(path),
+                        Work::Smart { raw, history_id } => self.make_smart(raw, history_id),
+                    }
+                }
+                let _ = reply.send(accepted);
+            }
             Event::Done { session, outcome } => {
                 if self.session.as_ref().map(|s| s.id) != Some(session) {
                     return; // a newer session or a cancel superseded this one
@@ -601,5 +670,21 @@ fn process(
                 message: blocked.message().into(),
             }
         }
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn background_work_requires_idle_and_reports_busy() {
+        assert_eq!(admission(Phase::Idle), Admission::Accepted);
+        assert_eq!(Admission::Accepted.message(), None);
+        for phase in [Phase::Recording, Phase::Processing] {
+            assert_eq!(admission(phase), Admission::Busy);
+            assert!(admission(phase).message().unwrap().contains("busy"));
+        }
+        assert!(Admission::Unavailable.message().is_some());
     }
 }

@@ -7,18 +7,20 @@
 //! Linux differences: a keyboard shortcut card (`hlas --toggle`) replaces the
 //! push-to-talk key, and `hotkey_vk` is left as it is.
 
-use super::style;
-use crate::app::engine::{local, model};
+use super::{common, style};
+use crate::app::engine::model;
 use crate::app::{keystore, mic, state};
 use crate::core::cloud;
 use crate::core::config::{Config, Engine, OutputMode};
 use crate::core::languages;
 use crate::core::text::{format_replacements, parse_replacements};
 use crate::linux::{autostart, inject, shell};
+use common::{
+    language_at, language_index, language_items, mic_choices, ModelCard, SecretField, VisibleTimer,
+};
 use gtk::{glib, prelude::*};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 const MEMORY: [(u64, &str); 3] = [
@@ -119,19 +121,19 @@ struct SettingsWindow {
     forget_paste: gtk::Button,
     engines: Vec<gtk::ToggleButton>,
     engine_note: gtk::Label,
-    model_status: gtk::Label,
-    model_button: gtk::Button,
-    model_bar: gtk::ProgressBar,
+    model: ModelCard,
     memory: gtk::DropDown,
-    groq_key: gtk::PasswordEntry,
-    openai_key: gtk::PasswordEntry,
-    cloud_key: gtk::PasswordEntry,
+    groq_key: Rc<SecretField>,
+    openai_key: Rc<SecretField>,
+    cloud_key: Rc<SecretField>,
     cloud_status: gtk::Label,
     cloud_trial: gtk::Button,
-    /// Result of the last background licence check, picked up by the timer.
-    cloud_result: Arc<Mutex<Option<String>>>,
-    /// Result of "Try free for 7 days": the trial key, or a message.
-    trial_result: Arc<Mutex<Option<Result<String, String>>>>,
+    cloud_check: gtk::Button,
+    requests: RefCell<common::Requests>,
+    trial_pending: Cell<bool>,
+    saving: Cell<bool>,
+    save_button: gtk::Button,
+    load_revision: Cell<u64>,
     vocabulary: gtk::TextBuffer,
     replacements: gtk::TextBuffer,
     history_on: gtk::Switch,
@@ -142,7 +144,7 @@ struct SettingsWindow {
     mic_names: RefCell<Vec<String>>,
     clear_armed: Cell<bool>,
     /// Whether the 400 ms timer runs. It stops while the window is hidden.
-    ticking: Cell<bool>,
+    timer: VisibleTimer,
 }
 
 thread_local! {
@@ -151,30 +153,19 @@ thread_local! {
 
 pub(super) fn present() {
     let ui = WINDOW.with(|cell| cell.borrow_mut().get_or_insert_with(build).clone());
-    ui.load();
-    start_timer(&ui);
-    ui.window.present();
-}
-
-/// Polls the model download and the background Hlas Cloud work while the
-/// window is visible, like the Windows timer.
-fn start_timer(ui: &Rc<SettingsWindow>) {
-    if ui.ticking.replace(true) {
-        return;
+    if !ui.window.is_visible() && !ui.saving.get() {
+        ui.load();
     }
-    let weak = Rc::downgrade(ui);
-    glib::timeout_add_local(Duration::from_millis(400), move || {
-        let Some(ui) = weak.upgrade() else {
-            return glib::ControlFlow::Break;
-        };
-        if !ui.window.is_visible() {
-            ui.ticking.set(false);
-            return glib::ControlFlow::Break;
-        }
-        ui.refresh_model();
-        ui.refresh_cloud();
-        glib::ControlFlow::Continue
-    });
+    ui.window.present();
+    VisibleTimer::start(
+        &ui,
+        Duration::from_millis(400),
+        |ui| (&ui.window, &ui.timer),
+        |ui| {
+            ui.model.refresh();
+            ui.refresh_trial();
+        },
+    );
 }
 
 // ---------------------------------------------------------------- building
@@ -193,13 +184,6 @@ fn dropdown(items: &[&str]) -> gtk::DropDown {
     let dropdown = gtk::DropDown::from_strings(items);
     dropdown.set_size_request(CONTROL_WIDTH, -1);
     dropdown
-}
-
-fn secret() -> gtk::PasswordEntry {
-    let entry = gtk::PasswordEntry::new();
-    entry.set_show_peek_icon(true);
-    entry.set_size_request(CONTROL_WIDTH, -1);
-    entry
 }
 
 /// Buttons that act as one choice, like the Windows segmented control.
@@ -341,46 +325,34 @@ fn build() -> Rc<SettingsWindow> {
     let engine_note = style::dim("");
     engine_card.append(&engine_note);
 
-    let model_card = style::card();
-    let model_text = style::vbox(2);
-    model_text.set_hexpand(true);
-    model_text.append(&bold("Local model"));
-    let model_status = style::dim("");
-    model_text.append(&model_status);
-    let model_button = style::button("Download", "");
-    model_button.set_size_request(120, -1);
-    model_button.set_valign(gtk::Align::Center);
-    let model_head = style::hbox(18);
-    model_head.append(&model_text);
-    model_head.append(&model_button);
-    model_card.append(&model_head);
-    let model_bar = gtk::ProgressBar::new();
-    model_card.append(&model_bar);
-    model_card.append(&separator());
+    let model = ModelCard::new();
+    model.widget.append(&separator());
     let memory_names: Vec<&str> = MEMORY.iter().map(|(_, name)| *name).collect();
     let memory = dropdown(&memory_names);
-    model_card.append(&style::row("Model memory", "", &memory));
+    model
+        .widget
+        .append(&style::row("Model memory", "", &memory));
 
     let keys_card = style::card();
-    let groq_key = secret();
-    let openai_key = secret();
-    keys_card.append(&style::row("Groq API key", "", &groq_key));
+    let groq_key = SecretField::new(keystore::GROQ, CONTROL_WIDTH);
+    let openai_key = SecretField::new(keystore::OPENAI, CONTROL_WIDTH);
+    keys_card.append(&style::row("Groq API key", "", &groq_key.widget));
     keys_card.append(&separator());
-    keys_card.append(&style::row("OpenAI API key", "", &openai_key));
+    keys_card.append(&style::row("OpenAI API key", "", &openai_key.widget));
     page(
         &stack,
         1,
         &[
             engine_card.upcast_ref(),
-            model_card.upcast_ref(),
+            model.widget.upcast_ref(),
             keys_card.upcast_ref(),
         ],
     );
 
     // 3. Hlas Cloud.
     let licence_card = style::card();
-    let cloud_key = secret();
-    licence_card.append(&style::row("Licence key", "", &cloud_key));
+    let cloud_key = SecretField::new(keystore::HLAS_CLOUD, CONTROL_WIDTH);
+    licence_card.append(&style::row("Licence key", "", &cloud_key.widget));
     licence_card.append(&separator());
     let cloud_status = style::dim("");
     cloud_status.set_hexpand(true);
@@ -551,17 +523,19 @@ fn build() -> Rc<SettingsWindow> {
         forget_paste,
         engines,
         engine_note,
-        model_status,
-        model_button,
-        model_bar,
+        model,
         memory,
         groq_key,
         openai_key,
         cloud_key,
         cloud_status,
         cloud_trial,
-        cloud_result: Arc::new(Mutex::new(None)),
-        trial_result: Arc::new(Mutex::new(None)),
+        cloud_check: cloud_check.clone(),
+        requests: RefCell::new(common::Requests::default()),
+        trial_pending: Cell::new(false),
+        saving: Cell::new(false),
+        save_button: save.clone(),
+        load_revision: Cell::new(0),
         vocabulary,
         replacements,
         history_on,
@@ -570,11 +544,11 @@ fn build() -> Rc<SettingsWindow> {
         status,
         mic_names: RefCell::new(Vec::new()),
         clear_armed: Cell::new(false),
-        ticking: Cell::new(false),
+        timer: VisibleTimer::default(),
     });
 
     // Signals. Each holds the window weakly, so nothing keeps it alive in a cycle.
-    let on = |button: &gtk::Button, action: fn(&SettingsWindow)| {
+    let on = |button: &gtk::Button, action: fn(&Rc<SettingsWindow>)| {
         let weak = Rc::downgrade(&ui);
         button.connect_clicked(move |_| {
             if let Some(ui) = weak.upgrade() {
@@ -582,13 +556,12 @@ fn build() -> Rc<SettingsWindow> {
             }
         });
     };
-    on(&save, SettingsWindow::save);
-    on(&ui.forget_paste, SettingsWindow::forget_paste);
-    on(&cloud_check, SettingsWindow::check_cloud);
-    on(&ui.cloud_trial, SettingsWindow::start_trial);
-    on(&cloud_manage, SettingsWindow::manage_cloud);
-    on(&ui.model_button, SettingsWindow::toggle_model);
-    on(&ui.clear_history, SettingsWindow::clear_history);
+    on(&save, |ui| ui.save());
+    on(&ui.forget_paste, |ui| ui.forget_paste());
+    on(&cloud_check, |ui| ui.check_cloud());
+    on(&ui.cloud_trial, |ui| ui.start_trial());
+    on(&cloud_manage, |ui| ui.manage_cloud());
+    on(&ui.clear_history, |ui| ui.clear_history());
     on(&ui.keyboard, |_| style::open_keyboard_settings());
     on(&cloud_buy, |_| shell::open(cloud::BUY_URL));
     on(&open_history, |_| super::history::present());
@@ -602,6 +575,17 @@ fn build() -> Rc<SettingsWindow> {
     copy_command.connect_clicked(|button| {
         style::copy(button, &style::toggle_command());
         style::flash(button, "Copied", "Copy command");
+    });
+    let weak = Rc::downgrade(&ui);
+    ui.cloud_key.entry.connect_changed(move |_| {
+        if let Some(ui) = weak.upgrade() {
+            ui.refresh_trial();
+            show(
+                &ui.cloud_status,
+                "Licence changed. Use Check to verify it.",
+                Tone::Plain,
+            );
+        }
     });
     for button in &ui.engines {
         let weak = Rc::downgrade(&ui);
@@ -618,7 +602,10 @@ fn build() -> Rc<SettingsWindow> {
 
 impl SettingsWindow {
     /// Fills every control from the current config, on each opening.
-    fn load(&self) {
+    fn load(self: &Rc<Self>) {
+        let revision = self.load_revision.get() + 1;
+        self.load_revision.set(revision);
+        self.requests.borrow_mut().begin();
         let cfg = state::config();
         self.command.set_markup(&format!(
             "<tt>{}</tt>",
@@ -626,8 +613,7 @@ impl SettingsWindow {
         ));
         self.keyboard
             .set_visible(style::keyboard_settings().is_some());
-        self.language
-            .set_selected(language_index(&cfg.language) as u32);
+        self.language.set_selected(language_index(&cfg.language));
         self.favorites.set_text(&cfg.favorite_languages.join(", "));
         if cfg.output_mode == OutputMode::Smart {
             self.smart.set_active(true);
@@ -635,17 +621,27 @@ impl SettingsWindow {
             self.transcript.set_active(true);
         }
 
-        let names = mic_choices(mic::device_names(), &cfg.input_device);
-        let labels: Vec<&str> = names.iter().map(|name| mic_label(name)).collect();
-        self.microphone
-            .set_model(Some(&gtk::StringList::new(&labels)));
-        self.microphone.set_selected(
-            names
-                .iter()
-                .position(|name| *name == cfg.input_device)
-                .unwrap_or(0) as u32,
-        );
+        let names = mic_choices(Vec::new(), &cfg.input_device);
+        common::set_microphones(&self.microphone, &names, &cfg.input_device);
         *self.mic_names.borrow_mut() = names;
+        let weak = Rc::downgrade(self);
+        common::background(mic::device_names, move |result| {
+            let Some(ui) = weak.upgrade() else {
+                return;
+            };
+            if ui.load_revision.get() != revision {
+                return;
+            }
+            match result {
+                Ok(devices) => {
+                    let wanted = ui.selected_mic();
+                    let names = mic_choices(devices, &wanted);
+                    common::set_microphones(&ui.microphone, &names, &wanted);
+                    *ui.mic_names.borrow_mut() = names;
+                }
+                Err(message) => show(&ui.status, message, Tone::Error),
+            }
+        });
 
         self.launch.set_active(autostart::is_enabled());
         self.launch_error.set_visible(false);
@@ -654,19 +650,22 @@ impl SettingsWindow {
         self.engines[engine_index(cfg.engine)].set_active(true);
         self.memory
             .set_selected(index_of(&MEMORY, cfg.model_keep_alive_secs, 1));
-        self.groq_key
-            .set_text(&keystore::get_key(keystore::GROQ).unwrap_or_default());
-        self.openai_key
-            .set_text(&keystore::get_key(keystore::OPENAI).unwrap_or_default());
-        let cloud_key = keystore::get_key(keystore::HLAS_CLOUD);
-        self.cloud_key
-            .set_text(cloud_key.as_deref().unwrap_or_default());
-        self.cloud_trial.set_sensitive(cloud_key.is_none());
-        if cloud_key.is_some() {
-            self.check_cloud();
-        } else {
-            show(&self.cloud_status, "No licence yet.", Tone::Plain);
-        }
+        self.groq_key.load(|_| {});
+        self.openai_key.load(|_| {});
+        let weak = Rc::downgrade(self);
+        self.cloud_key.load(move |loaded| {
+            if let Some(ui) = weak.upgrade() {
+                if loaded && ui.cloud_key.has_key() {
+                    ui.check_cloud();
+                }
+            }
+        });
+        self.refresh_trial();
+        show(
+            &self.cloud_status,
+            "Use Check to verify your licence.",
+            Tone::Plain,
+        );
         self.vocabulary.set_text(&cfg.vocabulary.join("\n"));
         self.replacements
             .set_text(&format_replacements(&cfg.replacements));
@@ -677,7 +676,7 @@ impl SettingsWindow {
         self.clear_history.set_label("Clear history");
         show(&self.status, "", Tone::Plain);
         self.refresh_engine();
-        self.refresh_model();
+        self.model.refresh();
     }
 
     fn engine(&self) -> Engine {
@@ -691,23 +690,6 @@ impl SettingsWindow {
 
     fn refresh_engine(&self) {
         self.engine_note.set_label(engine_note(self.engine()));
-    }
-
-    fn toggle_model(&self) {
-        if model::status().active {
-            model::cancel();
-        } else {
-            model::start();
-        }
-        self.refresh_model();
-    }
-
-    fn refresh_model(&self) {
-        let view = model_view(local::cpu_supported(), model::present(), &model::status());
-        self.model_status.set_label(&view.text);
-        self.model_button.set_label(view.button);
-        self.model_button.set_sensitive(view.enabled);
-        self.model_bar.set_fraction(view.fraction);
     }
 
     fn forget_paste(&self) {
@@ -738,83 +720,143 @@ impl SettingsWindow {
         }
     }
 
-    /// Checks the licence in the background; the timer shows the answer.
-    fn check_cloud(&self) {
-        let key = match licence_key(&self.cloud_key.text()) {
+    fn refresh_trial(&self) {
+        self.cloud_trial.set_sensitive(
+            self.cloud_key.empty_ready() && !self.trial_pending.get() && !self.saving.get(),
+        );
+        self.cloud_check.set_sensitive(!self.trial_pending.get());
+    }
+
+    fn check_cloud(self: &Rc<Self>) {
+        if self.trial_pending.get() {
+            return;
+        }
+        let key = match licence_key(&self.cloud_key.entry.text()) {
             Ok(key) => key,
             Err(message) => {
                 show(&self.cloud_status, message, Tone::Error);
                 return;
             }
         };
+        let request = self.requests.borrow_mut().begin();
+        let revision = self.cloud_key.revision();
         show(&self.cloud_status, "Checking...", Tone::Plain);
-        let slot = self.cloud_result.clone();
-        std::thread::spawn(move || {
-            let text = match crate::app::engine::cloud::account(&key) {
+        let weak = Rc::downgrade(self);
+        common::background(
+            move || match crate::app::engine::cloud::account(&key) {
                 Ok(status) => cloud::describe(&status),
                 Err(e) => crate::core::errors::user_message(&e),
-            };
-            *slot.lock().unwrap_or_else(|e| e.into_inner()) = Some(text);
-        });
+            },
+            move |result| {
+                let Some(ui) = weak.upgrade() else {
+                    return;
+                };
+                if !ui
+                    .requests
+                    .borrow()
+                    .accepts(request, revision, ui.cloud_key.revision())
+                {
+                    return;
+                }
+                let text = result.unwrap_or_else(str::to_string);
+                show(&ui.cloud_status, &text, licence_tone(&text));
+            },
+        );
     }
 
-    /// Starts the free trial in the background; the timer stores the key.
-    fn start_trial(&self) {
+    fn start_trial(self: &Rc<Self>) {
+        if !self.cloud_key.empty_ready() || self.trial_pending.get() || self.saving.get() {
+            return;
+        }
+        let request = self.requests.borrow_mut().begin();
+        let revision = self.cloud_key.revision();
+        self.trial_pending.set(true);
+        self.refresh_trial();
         show(
             &self.cloud_status,
             "Starting your free trial...",
             Tone::Plain,
         );
-        // One request at a time; the answer enables it again if needed.
-        self.cloud_trial.set_sensitive(false);
-        let slot = self.trial_result.clone();
-        std::thread::spawn(move || {
-            let result = crate::app::engine::cloud::start_trial().map(|(key, _)| key);
-            *slot.lock().unwrap_or_else(|e| e.into_inner()) = Some(result);
-        });
+        let weak = Rc::downgrade(self);
+        common::background(
+            move || crate::app::engine::cloud::start_trial().map(|(key, _)| key),
+            move |result| {
+                let Some(ui) = weak.upgrade() else {
+                    return;
+                };
+                if !ui
+                    .requests
+                    .borrow()
+                    .accepts(request, revision, ui.cloud_key.revision())
+                    || !ui.cloud_key.empty_ready()
+                {
+                    ui.trial_pending.set(false);
+                    ui.refresh_trial();
+                    return;
+                }
+                match result {
+                    Ok(Ok(key)) => {
+                        ui.cloud_key.edit(&key);
+                        let revision = ui.cloud_key.revision();
+                        let weak = Rc::downgrade(&ui);
+                        common::save_secrets(vec![ui.cloud_key.clone()], move |saved| {
+                            let Some(ui) = weak.upgrade() else {
+                                return;
+                            };
+                            ui.trial_pending.set(false);
+                            ui.refresh_trial();
+                            if !ui.requests.borrow().accepts(
+                                request,
+                                revision,
+                                ui.cloud_key.revision(),
+                            ) {
+                                return;
+                            }
+                            if saved {
+                                state::update_config(|cfg| cfg.engine = Engine::HlasCloud);
+                                ui.engines[engine_index(Engine::HlasCloud)].set_active(true);
+                                ui.check_cloud();
+                            } else {
+                                show(
+                                    &ui.cloud_status,
+                                    "Trial licence was not saved. See the key field.",
+                                    Tone::Error,
+                                );
+                            }
+                        });
+                    }
+                    result => {
+                        let message = match result {
+                            Err(message) => message.to_string(),
+                            Ok(Err(message)) => message,
+                            Ok(Ok(_)) => unreachable!(),
+                        };
+                        show(&ui.cloud_status, &message, Tone::Error);
+                        ui.trial_pending.set(false);
+                        ui.refresh_trial();
+                    }
+                }
+            },
+        );
     }
 
-    fn refresh_cloud(&self) {
-        let trial = self
-            .trial_result
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .take();
-        match trial {
-            Some(Ok(key)) => {
-                self.cloud_key.set_text(&key);
-                self.engines[engine_index(Engine::HlasCloud)].set_active(true);
-                self.save();
-                self.check_cloud();
-            }
-            Some(Err(message)) => {
-                show(&self.cloud_status, &message, Tone::Error);
-                self.cloud_trial
-                    .set_sensitive(self.cloud_key.text().trim().is_empty());
-            }
-            None => {}
-        }
-        let checked = self
-            .cloud_result
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .take();
-        if let Some(text) = checked {
-            self.cloud_trial
-                .set_sensitive(self.cloud_key.text().trim().is_empty());
-            show(&self.cloud_status, &text, licence_tone(&text));
-        }
-    }
-
-    /// Opens the Stripe portal for this licence, or the portal sign-in page.
     fn manage_cloud(&self) {
-        let key = cloud::normalize_key(&self.cloud_key.text());
+        let key = cloud::normalize_key(&self.cloud_key.entry.text());
         std::thread::spawn(move || {
             let url = key
                 .and_then(|k| crate::app::engine::cloud::portal_url(&k))
+                .and_then(|url| trusted_portal_url(&url))
                 .unwrap_or_else(|| cloud::PORTAL_LOGIN_URL.to_string());
             shell::open(&url);
         });
+    }
+
+    fn selected_mic(&self) -> String {
+        self.mic_names
+            .borrow()
+            .get(self.microphone.selected() as usize)
+            .cloned()
+            .unwrap_or_default()
     }
 
     /// Changes launch at login only when the switch differs from the entry
@@ -839,9 +881,14 @@ impl SettingsWindow {
         }
     }
 
-    fn save(&self) {
+    fn save(self: &Rc<Self>) {
+        if self.saving.replace(true) {
+            return;
+        }
+        self.save_button.set_sensitive(false);
+        self.refresh_trial();
         let engine = self.engine();
-        let language = language_code(self.language.selected() as usize);
+        let language = language_at(self.language.selected());
         let favorites = languages::parse_list(&self.favorites.text());
         let output = if self.smart.is_active() {
             OutputMode::Smart
@@ -860,17 +907,9 @@ impl SettingsWindow {
         let retention = value_at(&RETENTION, self.retention.selected(), 0);
         let history_on = self.history_on.is_active();
 
-        keystore::persist(keystore::GROQ, &self.groq_key.text());
-        keystore::persist(keystore::OPENAI, &self.openai_key.text());
-        let cloud_text = self.cloud_key.text();
-        let cloud_key = cloud::normalize_key(&cloud_text);
-        let cloud_typo = cloud_key.is_none() && !cloud_text.trim().is_empty();
-        if !cloud_typo {
-            keystore::persist(keystore::HLAS_CLOUD, cloud_key.as_deref().unwrap_or(""));
-            if let Some(key) = &cloud_key {
-                self.cloud_key.set_text(key);
-            }
-        }
+        let cloud_text = self.cloud_key.entry.text();
+        let cloud_typo =
+            cloud::normalize_key(&cloud_text).is_none() && !cloud_text.trim().is_empty();
         let (launch, launch_failed) = self.apply_launch(self.launch.is_active());
         state::update_config(|cfg| {
             cfg.engine = engine;
@@ -887,40 +926,49 @@ impl SettingsWindow {
             cfg.history_enabled = history_on;
             cfg.launch_at_login = launch;
         });
-        let (text, tone) =
-            save_status(engine, cloud_typo, launch_failed, keystore::has_key, || {
-                model::present() || model::status().active
-            });
-        show(&self.status, text, tone);
         self.favorites
             .set_text(&state::config().favorite_languages.join(", "));
+        show(&self.status, "Saving...", Tone::Plain);
+        let weak = Rc::downgrade(self);
+        common::save_secrets(
+            vec![
+                self.groq_key.clone(),
+                self.openai_key.clone(),
+                self.cloud_key.clone(),
+            ],
+            move |saved| {
+                let Some(ui) = weak.upgrade() else {
+                    return;
+                };
+                ui.saving.set(false);
+                ui.save_button.set_sensitive(true);
+                ui.refresh_trial();
+                let (text, tone) = if saved {
+                    save_status(
+                        engine,
+                        cloud_typo,
+                        launch_failed,
+                        |account| {
+                            if account == keystore::GROQ {
+                                ui.groq_key.has_key()
+                            } else if account == keystore::OPENAI {
+                                ui.openai_key.has_key()
+                            } else {
+                                ui.cloud_key.has_key()
+                            }
+                        },
+                        || model::present() || model::status().active,
+                    )
+                } else {
+                    ("Settings saved, but some keys could not be read or saved. See the key fields.", Tone::Error)
+                };
+                show(&ui.status, text, tone);
+            },
+        );
     }
 }
 
 // ----------------------------------------------------------- pure helpers
-
-fn language_items() -> Vec<String> {
-    std::iter::once(languages::AUTO)
-        .chain(languages::ALL.iter().copied())
-        .map(|(code, name)| format!("{name} ({code})"))
-        .collect()
-}
-
-fn language_code(index: usize) -> String {
-    index
-        .checked_sub(1)
-        .and_then(|i| languages::ALL.get(i))
-        .map(|(code, _)| code.to_string())
-        .unwrap_or_else(|| "auto".into())
-}
-
-fn language_index(code: &str) -> usize {
-    languages::ALL
-        .iter()
-        .position(|(c, _)| *c == code)
-        .map(|i| i + 1)
-        .unwrap_or(0)
-}
 
 fn engine_index(engine: Engine) -> usize {
     ENGINES.iter().position(|e| *e == engine).unwrap_or(0)
@@ -939,25 +987,6 @@ fn value_at<T: Copy>(items: &[(T, &str)], index: u32, fallback: T) -> T {
     items
         .get(index as usize)
         .map_or(fallback, |(value, _)| *value)
-}
-
-/// "" (the system default) first, then the devices, then the saved device
-/// when it is not connected now, so Save does not drop it.
-fn mic_choices(devices: Vec<String>, saved: &str) -> Vec<String> {
-    let mut names = vec![String::new()];
-    names.extend(devices.into_iter().filter(|name| !name.is_empty()));
-    if !saved.is_empty() && !names.iter().any(|name| name == saved) {
-        names.push(saved.to_string());
-    }
-    names
-}
-
-fn mic_label(name: &str) -> &str {
-    if name.is_empty() {
-        "System default"
-    } else {
-        name
-    }
 }
 
 fn parse_vocabulary(text: &str) -> Vec<String> {
@@ -982,57 +1011,6 @@ fn licence_tone(text: &str) -> Tone {
         Tone::Ok
     } else {
         Tone::Error
-    }
-}
-
-/// What the model card shows.
-#[derive(Debug, PartialEq)]
-struct ModelView {
-    text: String,
-    button: &'static str,
-    enabled: bool,
-    fraction: f64,
-}
-
-fn model_view(cpu_supported: bool, present: bool, status: &model::Status) -> ModelView {
-    let view = |text: String, button, enabled, fraction| ModelView {
-        text,
-        button,
-        enabled,
-        fraction,
-    };
-    if !cpu_supported {
-        view(
-            "This processor cannot run the local engine. Use Hlas Cloud, Groq or OpenAI.".into(),
-            "Unavailable",
-            false,
-            0.0,
-        )
-    } else if present {
-        view(
-            "Ready. large-v3-turbo, 574 MB, works offline.".into(),
-            "Ready",
-            false,
-            1.0,
-        )
-    } else if status.active {
-        let text = if status.verifying {
-            "Verifying download...".to_string()
-        } else {
-            format!("Downloading model... {}%", status.percent)
-        };
-        view(
-            text,
-            "Cancel",
-            true,
-            f64::from(status.percent.min(100)) / 100.0,
-        )
-    } else {
-        let text = status
-            .error
-            .clone()
-            .unwrap_or_else(|| "The local engine needs a one-time 574 MB download.".into());
-        view(text, "Download", true, 0.0)
     }
 }
 
@@ -1072,6 +1050,16 @@ fn save_status(
     }
 }
 
+fn trusted_portal_url(text: &str) -> Option<String> {
+    let url = reqwest::Url::parse(text).ok()?;
+    (url.scheme() == "https"
+        && url.host_str() == Some("billing.stripe.com")
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.port_or_known_default() == Some(443))
+    .then(|| url.to_string())
+}
+
 /// The line under the launch switch. `autostart` already explains where the
 /// AppImage must live; other failures get a generic lead.
 fn launch_error_text(error: &str) -> String {
@@ -1085,21 +1073,6 @@ fn launch_error_text(error: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn languages_round_trip_through_the_dropdown() {
-        let items = language_items();
-        assert_eq!(items.len(), languages::ALL.len() + 1);
-        assert_eq!(items[0], "Auto-detect (auto)");
-        assert_eq!(language_code(0), "auto");
-        assert_eq!(language_index("auto"), 0);
-        assert_eq!(language_index("xx-unknown"), 0);
-        for (code, _) in languages::ALL {
-            assert_eq!(language_code(language_index(code)), *code);
-        }
-        assert_eq!(language_code(items.len() + 5), "auto");
-        assert_eq!(language_code(u32::MAX as usize), "auto");
-    }
 
     #[test]
     fn engines_match_the_button_order() {
@@ -1123,26 +1096,29 @@ mod tests {
     }
 
     #[test]
-    fn microphones_keep_the_default_and_a_missing_saved_device() {
-        let devices = || vec!["USB".to_string(), "Built-in".to_string()];
-        assert_eq!(mic_choices(devices(), ""), ["", "USB", "Built-in"]);
-        assert_eq!(mic_choices(devices(), "USB"), ["", "USB", "Built-in"]);
-        assert_eq!(
-            mic_choices(devices(), "Headset"),
-            ["", "USB", "Built-in", "Headset"]
-        );
-        assert_eq!(mic_choices(vec![String::new()], ""), [""]);
-        assert_eq!(mic_label(""), "System default");
-        assert_eq!(mic_label("USB"), "USB");
-    }
-
-    #[test]
     fn vocabulary_drops_blank_lines() {
         assert_eq!(
             parse_vocabulary("  Edenmakers \n\n\tHlas\n  \n"),
             ["Edenmakers", "Hlas"]
         );
         assert!(parse_vocabulary("").is_empty());
+    }
+
+    #[test]
+    fn portal_accepts_only_the_expected_https_origin() {
+        assert!(trusted_portal_url(cloud::PORTAL_LOGIN_URL).is_some());
+        assert!(trusted_portal_url("https://billing.stripe.com/p/session/test").is_some());
+        for url in [
+            "http://billing.stripe.com/p",
+            "https://billing.stripe.com.evil.test/p",
+            "https://evil.test/p",
+            "file:///tmp/x",
+            "https://user@billing.stripe.com/p",
+            "https://billing.stripe.com:444/p",
+            "not a URL",
+        ] {
+            assert!(trusted_portal_url(url).is_none(), "{url}");
+        }
     }
 
     #[test]
@@ -1165,52 +1141,6 @@ mod tests {
             licence_tone("This licence key was not recognised."),
             Tone::Error
         );
-    }
-
-    #[test]
-    fn model_card_states() {
-        let idle = model::Status::default();
-        let unsupported = model_view(false, true, &idle);
-        assert_eq!(unsupported.button, "Unavailable");
-        assert!(!unsupported.enabled);
-        let ready = model_view(true, true, &idle);
-        assert_eq!(
-            (ready.button, ready.enabled, ready.fraction),
-            ("Ready", false, 1.0)
-        );
-        let downloading = model::Status {
-            active: true,
-            percent: 42,
-            ..Default::default()
-        };
-        assert_eq!(
-            model_view(true, false, &downloading),
-            ModelView {
-                text: "Downloading model... 42%".into(),
-                button: "Cancel",
-                enabled: true,
-                fraction: 0.42,
-            }
-        );
-        let verifying = model::Status {
-            verifying: true,
-            ..downloading
-        };
-        assert_eq!(
-            model_view(true, false, &verifying).text,
-            "Verifying download..."
-        );
-        let missing = model_view(true, false, &idle);
-        assert_eq!((missing.button, missing.fraction), ("Download", 0.0));
-        assert_eq!(
-            missing.text,
-            "The local engine needs a one-time 574 MB download."
-        );
-        let failed = model::Status {
-            error: Some("No space left.".into()),
-            ..Default::default()
-        };
-        assert_eq!(model_view(true, false, &failed).text, "No space left.");
     }
 
     #[test]

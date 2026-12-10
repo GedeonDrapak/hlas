@@ -3,13 +3,14 @@
 //! runs while the window is visible and reloads when `state::generation()`
 //! changes (a new dictation, Smart text, a cleared history).
 
-use super::style;
-use crate::app::coordinator::{self, Event};
+use super::{common, style};
+use crate::app::coordinator::{self, Work};
 use crate::app::state;
 use crate::core::config::OutputMode;
 use crate::core::history::Entry;
 use chrono::TimeZone;
-use gtk::{glib, pango, prelude::*};
+use common::VisibleTimer;
+use gtk::{pango, prelude::*};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
@@ -33,7 +34,8 @@ struct HistoryWindow {
     clear_armed: Cell<bool>,
     /// Rebuilding the list; row selection signals are ignored meanwhile.
     reloading: Cell<bool>,
-    timer_running: Cell<bool>,
+    timer: VisibleTimer,
+    smart_pending: Cell<bool>,
 }
 
 thread_local! {
@@ -48,7 +50,16 @@ pub(super) fn present() {
     ui.reload();
     ui.window.present();
     ui.search.grab_focus();
-    start_timer(&ui);
+    VisibleTimer::start(
+        &ui,
+        Duration::from_secs(1),
+        |ui| (&ui.window, &ui.timer),
+        |ui| {
+            if state::generation() != ui.seen_generation.get() {
+                ui.reload();
+            }
+        },
+    );
 }
 
 /// Day and time of a dictation in local time, like on Windows.
@@ -175,7 +186,8 @@ fn build() -> Rc<HistoryWindow> {
         seen_generation: Cell::new(0),
         clear_armed: Cell::new(false),
         reloading: Cell::new(false),
-        timer_running: Cell::new(false),
+        timer: VisibleTimer::default(),
+        smart_pending: Cell::new(false),
     });
 
     let weak = Rc::downgrade(&ui);
@@ -208,12 +220,33 @@ fn build() -> Rc<HistoryWindow> {
     ui.smart.connect_clicked(move |_| {
         let Some(ui) = weak.upgrade() else { return };
         if let Some((id, raw)) = ui.selected().map(|e| (e.id, e.original().to_string())) {
-            coordinator::send(Event::MakeSmart {
-                raw,
-                history_id: Some(id),
-            });
-            ui.note
-                .set_label("Making smart text... the result opens in its own window.");
+            if ui.smart_pending.replace(true) {
+                return;
+            }
+            ui.smart.set_sensitive(false);
+            let weak = Rc::downgrade(&ui);
+            common::background(
+                move || {
+                    coordinator::request(Work::Smart {
+                        raw,
+                        history_id: Some(id),
+                    })
+                },
+                move |result| {
+                    let Some(ui) = weak.upgrade() else {
+                        return;
+                    };
+                    ui.smart_pending.set(false);
+                    ui.show_selected();
+                    let message = match result {
+                        Ok(admission) => admission.message().unwrap_or(
+                            "Smart text request accepted. The result opens in its own window.",
+                        ),
+                        Err(message) => message,
+                    };
+                    ui.note.set_label(message);
+                },
+            );
         }
     });
     let weak = Rc::downgrade(&ui);
@@ -230,27 +263,6 @@ fn build() -> Rc<HistoryWindow> {
         }
     });
     ui
-}
-
-/// Polls `state::generation()` once a second while the window is visible.
-fn start_timer(ui: &Rc<HistoryWindow>) {
-    if ui.timer_running.replace(true) {
-        return;
-    }
-    let weak = Rc::downgrade(ui);
-    glib::timeout_add_local(Duration::from_secs(1), move || {
-        let Some(ui) = weak.upgrade() else {
-            return glib::ControlFlow::Break;
-        };
-        if !ui.window.is_visible() {
-            ui.timer_running.set(false);
-            return glib::ControlFlow::Break;
-        }
-        if state::generation() != ui.seen_generation.get() {
-            ui.reload();
-        }
-        glib::ControlFlow::Continue
-    });
 }
 
 impl HistoryWindow {
@@ -310,7 +322,7 @@ impl HistoryWindow {
         self.copy.set_sensitive(true);
         self.copy_original
             .set_sensitive(entry.original() != entry.text);
-        self.smart.set_sensitive(true);
+        self.smart.set_sensitive(!self.smart_pending.get());
     }
 
     fn copy_selected(&self, original: bool) {

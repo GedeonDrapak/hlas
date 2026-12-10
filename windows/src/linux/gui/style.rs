@@ -138,25 +138,21 @@ pub(super) fn toggle_command() -> String {
         .map(std::path::PathBuf::from)
         .or_else(|| std::env::current_exe().ok())
         .unwrap_or_else(|| "hlas".into());
-    let exe = exe.to_string_lossy();
-    if exe.contains([' ', '\'', '"', '\\']) {
-        format!("'{}' --toggle", exe.replace('\'', r"'\''"))
-    } else {
-        format!("{exe} --toggle")
-    }
+    toggle_command_for(&exe)
+}
+
+fn toggle_command_for(exe: &std::path::Path) -> String {
+    format!("{} --toggle", gtk::glib::shell_quote(exe).to_string_lossy())
 }
 
 /// The desktop's keyboard shortcut settings, when we know how to open them.
 pub(super) fn keyboard_settings() -> Option<(&'static str, &'static [&'static str])> {
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
-    let found = |program: &str| {
-        std::env::var_os("PATH")
-            .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(program).is_file()))
-    };
-    if desktop.contains("GNOME") && found("gnome-control-center") {
-        Some(("gnome-control-center", &["keyboard"]))
-    } else if desktop.contains("KDE") && found("systemsettings") {
-        Some(("systemsettings", &["kcm_keys"]))
+    if desktop.contains("GNOME") && std::path::Path::new("/usr/bin/gnome-control-center").is_file()
+    {
+        Some(("/usr/bin/gnome-control-center", &["keyboard"]))
+    } else if desktop.contains("KDE") && std::path::Path::new("/usr/bin/systemsettings").is_file() {
+        Some(("/usr/bin/systemsettings", &["kcm_keys"]))
     } else {
         None
     }
@@ -166,6 +162,29 @@ pub(super) fn open_keyboard_settings() {
     if let Some((program, args)) = keyboard_settings() {
         if let Err(e) = std::process::Command::new(program).args(args).spawn() {
             log::warn!("could not open keyboard settings: {e}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shortcut_quotes_the_entire_path() {
+        for path in [
+            "/usr/bin/hlas",
+            "/tmp/Hlas(test).AppImage",
+            "/tmp/a b's.AppImage",
+            "/tmp/$HOME;`id`\\x\n.AppImage",
+            "/tmp/Hlás.AppImage",
+        ] {
+            let command = toggle_command_for(std::path::Path::new(path));
+            let quoted = command.strip_suffix(" --toggle").unwrap();
+            assert_eq!(
+                gtk::glib::shell_unquote(quoted).unwrap().as_os_str(),
+                std::ffi::OsStr::new(path)
+            );
         }
     }
 }
