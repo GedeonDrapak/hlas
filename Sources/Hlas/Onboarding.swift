@@ -420,27 +420,34 @@ struct OnboardingView: View {
     // MARK: step 2 - engine & language
 
     private var engineStep: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             stepHeader("Engine & language", "Where transcription runs. Change it anytime in Settings.")
 
             engineCard(.local, "On this Mac - private & free",
                        "Whisper large-v3-turbo. One-time 574 MB download. Works offline.")
                 .fixedSize(horizontal: false, vertical: true)
-            // Four cloud cards as a 2x2 grid: a fifth full-width row no longer fits 600 pt.
-            Grid(horizontalSpacing: 10, verticalSpacing: 10) {
-                GridRow {
-                    engineCard(.groq, "Groq - ~$3/mo",
-                               "Fastest. Whisper large-v3-turbo, key at console.groq.com.")
-                    engineCard(.openai, "OpenAI - ~$8/mo",
-                               "Most accurate. gpt-transcribe, key at platform.openai.com.")
+            // Cloud cards two to a row, the fifth full width: three columns leave no
+            // room for the key hosts. Spacing is tighter than on other steps and the
+            // cards keep their ideal height, so the extra row still fits 600 pt.
+            VStack(spacing: 8) {
+                Grid(horizontalSpacing: 10, verticalSpacing: 8) {
+                    GridRow {
+                        engineCard(.groq, "Groq - ~$3/mo",
+                                   "Fastest. Whisper large-v3-turbo, key at console.groq.com.")
+                        engineCard(.openai, "OpenAI - ~$8/mo",
+                                   "Most accurate. gpt-transcribe, key at platform.openai.com.")
+                    }
+                    GridRow {
+                        engineCard(.soniox, "Soniox - ~$3/mo",
+                                   "stt-async-v5. Key at console.soniox.com.")
+                        engineCard(.fish, "Fish Audio - ~$11/mo",
+                                   "transcribe-1-pro. Key at fish.audio.")
+                    }
                 }
-                GridRow {
-                    engineCard(.soniox, "Soniox - ~$3/mo",
-                               "stt-async-v5. Key at console.soniox.com.")
-                    engineCard(.fish, "Fish Audio - ~$11/mo",
-                               "transcribe-1-pro. Key at fish.audio.")
-                }
+                engineCard(.gemini, "Gemini - ~$6/mo",
+                           "gemini-transcribe-1. Vocabulary aware. Key at aistudio.google.com.")
             }
+            .fixedSize(horizontal: false, vertical: true)
 
             if settings.engine == .local {
                 localModelStatus
@@ -452,7 +459,6 @@ struct OnboardingView: View {
                 Text("LANGUAGE").font(DS.label(10)).tracking(3).foregroundStyle(DS.fg3)
                 LanguagePicker()
             }
-            .padding(.top, 4)
         }
     }
 
@@ -471,7 +477,8 @@ struct OnboardingView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(12)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: DS.radiusSm)

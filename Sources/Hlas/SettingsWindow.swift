@@ -76,7 +76,7 @@ struct SettingsView: View {
                             .font(DS.text(11)).foregroundStyle(DS.fg3)
                         if settings.engine == .local {
                             apiKeyField("OpenAI API key", text: $settings.openaiAPIKey, hint: "Used only for Smart text. Local audio stays on this Mac.")
-                        } else if settings.engine == .soniox || settings.engine == .fish {
+                        } else if [.soniox, .fish, .gemini].contains(settings.engine) {
                             apiKeyField("OpenAI API key", text: $settings.openaiAPIKey, hint: "Used only for Smart text editing.")
                         }
                     }
@@ -110,6 +110,7 @@ struct SettingsView: View {
                     case .openai: apiKeyField("OpenAI API key", text: $settings.openaiAPIKey, hint: "Your OpenAI key is stored in macOS Keychain.")
                     case .soniox: apiKeyField("Soniox API key", text: $settings.sonioxAPIKey, hint: "stt-async-v5, ~$0.10 per hour of audio. Key at console.soniox.com.")
                     case .fish: apiKeyField("Fish Audio API key", text: $settings.fishAPIKey, hint: "transcribe-1-pro, ~$0.36 per hour of audio. Key at fish.audio/app/api-keys. Vocabulary is not used.")
+                    case .gemini: apiKeyField("Gemini API key", text: $settings.geminiAPIKey, hint: "gemini-transcribe-1, ~$0.19 per hour of audio. Key at aistudio.google.com/apikey. With a free-tier key Google may use your audio to improve its products.")
                     }
                 }
 
