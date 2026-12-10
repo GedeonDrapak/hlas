@@ -8,6 +8,8 @@ mod portal;
 mod token;
 mod x11;
 
+pub use token::{forget as forget_paste_permission, saved as paste_permission_saved};
+
 use super::clipboard;
 use crossbeam_channel::{bounded, Receiver, Sender};
 use std::sync::{Arc, Mutex};

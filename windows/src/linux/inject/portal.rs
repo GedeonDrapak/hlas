@@ -1,5 +1,4 @@
 use super::{key_sequence, token, Blocked, Cancellation, CONSENT_TIMEOUT, NORMAL_TIMEOUT};
-use crate::core::config::Config;
 use ashpd::desktop::remote_desktop::{DeviceType, KeyState, RemoteDesktop, SelectDevicesOptions};
 use ashpd::desktop::{PersistMode, Session};
 use ashpd::zbus::export::futures_core::Stream;
@@ -39,6 +38,8 @@ struct GrantStore {
     confirmed: AtomicBool,
     invalidated: AtomicBool,
     writing: Mutex<()>,
+    /// `token::epoch()` when the session started.
+    epoch: u64,
 }
 
 impl GrantStore {
@@ -54,7 +55,7 @@ impl GrantStore {
             return;
         }
         if let Some(path) = &self.path {
-            if token::save(path, granted).is_err() {
+            if token::save_since(path, granted, self.epoch).is_err() {
                 log::warn!("could not save portal restore token");
             }
         }
@@ -117,13 +118,10 @@ impl Preparation {
         let (ready_tx, ready) = bounded(1);
         let (command, receiver) = oneshot::channel();
         let (cancel, cancelled) = oneshot::channel();
-        let path = match Config::dir() {
-            Ok(dir) => Some(dir.join("portal-token")),
-            Err(_) => {
-                log::warn!("portal restore token directory is unavailable");
-                None
-            }
-        };
+        let path = token::grant_path();
+        if path.is_none() {
+            log::warn!("portal restore token directory is unavailable");
+        }
         let saved_grant = path.as_deref().and_then(token::read);
         let grants = Arc::new(GrantStore {
             path,
@@ -131,6 +129,7 @@ impl Preparation {
             confirmed: AtomicBool::new(false),
             invalidated: AtomicBool::new(false),
             writing: Mutex::new(()),
+            epoch: token::epoch(),
         });
         match runtime() {
             Ok(runtime) => {
@@ -464,6 +463,7 @@ mod tests {
                     confirmed: AtomicBool::new(false),
                     invalidated: AtomicBool::new(false),
                     writing: Mutex::new(()),
+                    epoch: token::epoch(),
                 }),
             },
             ready_tx,
@@ -744,6 +744,7 @@ mod tests {
             confirmed: AtomicBool::new(false),
             invalidated: AtomicBool::new(false),
             writing: Mutex::new(()),
+            epoch: token::epoch(),
         };
         store.save(Some("test grant"));
         let store = GrantStore {

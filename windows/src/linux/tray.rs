@@ -14,7 +14,7 @@
 //! everyday choices and the rest lives in config.json in the data folder.
 
 use super::overlay::{self, Pill};
-use super::{autostart, shell};
+use super::{autostart, inject, shell};
 use crate::app::coordinator::{self, Event, Phase};
 use crate::app::{engine, state};
 use crate::core::config::{Config, Engine, OutputMode};
@@ -65,6 +65,7 @@ enum Action {
     Engine(Engine),
     DownloadModel,
     LaunchAtLogin,
+    ForgetPastePermission,
     OpenDataFolder,
     Quit,
 }
@@ -358,6 +359,11 @@ impl ksni::Tray for HlasTray {
                 ..Default::default()
             }
             .into(),
+            item(
+                "Forget paste permission",
+                self.status == TrayStatus::Idle && inject::paste_permission_saved(),
+                Some(Action::ForgetPastePermission),
+            ),
             item("Open data folder", true, Some(Action::OpenDataFolder)),
             MenuItem::Separator,
             item("Quit Hlas", true, Some(Action::Quit)),
@@ -446,6 +452,19 @@ fn perform(action: Action, handle: &Handle<HlasTray>) {
                     handle.update(|_| {});
                 }
             }
+        }
+        Action::ForgetPastePermission => {
+            let text = match inject::forget_paste_permission() {
+                Ok(()) => {
+                    "Paste permission forgotten. Hlas asks again before the next paste.".into()
+                }
+                Err(e) => {
+                    log::error!("could not remove the paste permission: {}", e.kind());
+                    "Could not forget the paste permission.".to_string()
+                }
+            };
+            overlay::show_for(Pill::Message { text, error: false }, Duration::from_secs(5));
+            handle.update(|_| {});
         }
         Action::OpenDataFolder => match Config::dir() {
             Ok(dir) => {

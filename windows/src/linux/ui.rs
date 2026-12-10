@@ -4,7 +4,7 @@
 //! to the clipboard and a notification says so. The text itself is never
 //! logged.
 
-use super::overlay::{escape_markup, DESKTOP_ENTRY, NOTIFICATION_ICON};
+use super::overlay::{escape_markup, linux_wording, DESKTOP_ENTRY, NOTIFICATION_ICON};
 use notify_rust::{Notification, Urgency};
 
 pub use crate::app::events::Command;
@@ -33,12 +33,13 @@ pub fn send(command: Command) {
 }
 
 fn show_result(text: &str, message: &str) {
-    let body = match super::clipboard::set_text(text) {
-        Ok(()) => copied_body(message),
+    let message = &linux_wording(message);
+    let (body, keep) = match super::clipboard::set_text(text) {
+        Ok(()) => (copied_body(message), false),
         Err(e) => {
             log::warn!("result not copied to the clipboard: {e}");
             let history = crate::app::state::config().history_enabled;
-            fallback_body(message, text, history)
+            (fallback_body(message, text, history), !history)
         }
     };
     let shown = Notification::new()
@@ -48,6 +49,9 @@ fn show_result(text: &str, message: &str) {
         .icon(NOTIFICATION_ICON)
         .urgency(Urgency::Normal)
         .hint(notify_rust::Hint::DesktopEntry(DESKTOP_ENTRY.into()))
+        // A preview of the dictation must not linger in the notification
+        // list or on the lock screen, unless it is the only copy left.
+        .hint(notify_rust::Hint::Transient(!keep))
         .show();
     if let Err(e) = shown {
         log::warn!("result notification failed: {e}");

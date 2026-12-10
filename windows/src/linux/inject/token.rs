@@ -4,11 +4,54 @@
 use std::fs::{self, OpenOptions, Permissions};
 use std::io::{self, Read, Write};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
 
 static NEXT_FILE: AtomicU64 = AtomicU64::new(0);
+/// Bumped by `forget`. A session saves its rotated grant only while this is
+/// still the value it started with, so a grant forgotten mid-session stays gone.
+static FORGOTTEN: AtomicU64 = AtomicU64::new(0);
+/// Serializes `forget` with `save_since`, so no save slips in between.
+static WRITE: Mutex<()> = Mutex::new(());
 const MAX_TOKEN_BYTES: u64 = 16 * 1024;
+
+/// Where the Remote Desktop grant is kept: `portal-token` in the data folder.
+pub(super) fn grant_path() -> Option<PathBuf> {
+    crate::core::config::Config::dir()
+        .ok()
+        .map(|dir| dir.join("portal-token"))
+}
+
+/// Whether a grant is saved, so the tray can offer to forget it.
+pub fn saved() -> bool {
+    grant_path().is_some_and(|path| path.is_file())
+}
+
+/// Drops the saved grant: the next paste on Wayland asks for permission again.
+pub fn forget() -> io::Result<()> {
+    let _write = WRITE.lock().unwrap_or_else(|e| e.into_inner());
+    FORGOTTEN.fetch_add(1, Ordering::SeqCst);
+    match grant_path() {
+        Some(path) => save(&path, None),
+        None => Ok(()),
+    }
+}
+
+/// The value a session records when it starts, for `save_since`.
+pub(super) fn epoch() -> u64 {
+    FORGOTTEN.load(Ordering::SeqCst)
+}
+
+/// `save`, but a new grant is dropped when `forget` ran after `epoch`.
+/// Removing a grant always goes through.
+pub(super) fn save_since(path: &Path, token: Option<&str>, epoch: u64) -> io::Result<()> {
+    let _write = WRITE.lock().unwrap_or_else(|e| e.into_inner());
+    if token.is_some() && FORGOTTEN.load(Ordering::SeqCst) != epoch {
+        return Ok(());
+    }
+    save(path, token)
+}
 
 pub(super) fn read(path: &Path) -> Option<String> {
     let metadata = fs::symlink_metadata(path).ok()?;
@@ -62,6 +105,23 @@ pub(super) fn save(path: &Path, token: Option<&str>) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_forgotten_grant_is_not_saved_again() {
+        let dir = std::env::temp_dir().join(format!("hlas-token-epoch-{}", std::process::id()));
+        let path = dir.join("portal-token");
+        let started = epoch();
+        save_since(&path, Some("grant"), started).unwrap();
+        assert_eq!(read(&path).as_deref(), Some("grant"));
+        // A session that started before a `forget` holds an older epoch. The
+        // global is left alone: other tests save grants in parallel.
+        let stale = started.wrapping_sub(1);
+        save_since(&path, Some("rotated"), stale).unwrap();
+        assert_eq!(read(&path).as_deref(), Some("grant"));
+        save_since(&path, None, stale).unwrap();
+        assert!(read(&path).is_none());
+        let _ = fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn token_rotation_is_private_and_does_not_follow_symlinks() {
