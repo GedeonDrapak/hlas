@@ -115,6 +115,7 @@ jobs:
   linux-release:
     name: Linux Debian package and AppImage
     runs-on: ubuntu-22.04
+    concurrency: linux-packages-${{ github.event.release.tag_name || inputs.release_tag || github.run_id }}
     # Job permissions cannot be narrowed per step. Only release upload uses GH_TOKEN.
     permissions:
       contents: write
@@ -124,6 +125,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -179,7 +181,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
-        run: gh release upload "$RELEASE_TAG" dist/Hlas-linux-* --clobber
+        run: |
+          if ! git check-ref-format "refs/tags/$RELEASE_TAG" ||
+             ! tag_commit=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}"); then
+            echo "Cannot resolve release tag '$RELEASE_TAG' to a commit." >&2
+            exit 1
+          fi
+          built_commit=$(git rev-parse HEAD)
+          if [[ "$built_commit" != "$tag_commit" ]]; then
+            echo "Built $built_commit but '$RELEASE_TAG' points to $tag_commit. Select the release tag as the workflow ref." >&2
+            exit 1
+          fi
+
+          assets=$(gh release view --json assets --jq '.assets[].name' -- "$RELEASE_TAG")
+          while IFS= read -r asset; do
+            case "$asset" in
+              Hlas-linux-*) [[ -f "dist/$asset" ]] && continue ;;
+              hlas-linux-x64-vulkan.tar.gz) ;;
+              *) continue ;;
+            esac
+            gh release delete-asset --yes -- "$RELEASE_TAG" "$asset"
+          done <<< "$assets"
+          gh release upload --clobber -- "$RELEASE_TAG" dist/Hlas-linux-*
 
   windows:
     name: Build, test and package

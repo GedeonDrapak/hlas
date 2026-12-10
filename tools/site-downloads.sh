@@ -29,14 +29,11 @@ for f in "$DMG" dist/appcast.xml; do
 done
 grep -q "<sparkle:shortVersionString>$VERSION<" dist/appcast.xml || { print -u2 'dist/appcast.xml is for another version.'; exit 1; }
 grep -q 'url="https://hlas.dev/download/' dist/appcast.xml || { print -u2 'dist/appcast.xml points outside hlas.dev. Rebuild it with tools/appcast.py.'; exit 1; }
-# Resolve release membership once. Linux files are optional: if the release
-# cannot be listed, keep the Mac and Windows steps going and leave the Linux
-# downloads as they are (an API or auth failure is not a missing asset).
-LINUX_SKIP=0
+LINUX_STATUS=0
 RELEASE_ASSETS="$(gh release view "v$VERSION" --json assets --jq '.assets[].name')" || {
-  print -u2 "Warning: could not list assets on release v$VERSION; Linux downloads are left unchanged."
-  LINUX_SKIP=1
+  echo "Could not list assets on release v$VERSION. Linux files are not published to hlas.dev." >&2
   RELEASE_ASSETS=""
+  LINUX_STATUS=1
 }
 DOWNLOAD_TMP="$(mktemp -d)"
 trap 'rm -rf "$DOWNLOAD_TMP"' EXIT
@@ -49,16 +46,18 @@ if [[ -z "$WIN" ]]; then
 fi
 [[ -f "$WIN" ]] || { print -u2 "Missing Windows installer: $WIN"; exit 1; }
 
-LINUX_FILES=(Hlas-linux-x64.deb Hlas-linux-x64.AppImage Hlas-linux-x64-vulkan.tar.gz Hlas-linux-SHA256SUMS.txt)
-# Stage every available asset before touching published downloads. A failed
-# transfer is not evidence that an optional asset is absent from the release.
+SUMS=Hlas-linux-SHA256SUMS.txt
+LINUX_FILES=(Hlas-linux-x64.deb Hlas-linux-x64.AppImage Hlas-linux-x64-vulkan.tar.gz "$SUMS")
 for f in "${LINUX_FILES[@]}"; do
-  (( LINUX_SKIP )) && break
-  if printf '%s\n' "$RELEASE_ASSETS" | grep -Fxq -- "$f"; then
-    gh release download "v$VERSION" -p "$f" -O "$DOWNLOAD_TMP/$f" || {
-      print -u2 "Warning: could not download $f from v$VERSION; Linux downloads are left unchanged."
-      LINUX_SKIP=1
-    }
+  if grep -Fxq -- "$f" <<< "$RELEASE_ASSETS"; then
+    if gh release download "v$VERSION" -p "$f" -O "$DOWNLOAD_TMP/$f.part"; then
+      mv "$DOWNLOAD_TMP/$f.part" "$DOWNLOAD_TMP/$f"
+    else
+      echo "Could not download $f from v$VERSION." >&2
+      LINUX_STATUS=1
+    fi
+  else
+    echo "Note: $f is not on release v$VERSION (yet), so hlas.dev will not serve it." >&2
   fi
 done
 
@@ -69,26 +68,39 @@ cp dist/appcast.xml "$OUT/appcast.xml"
 cp "$WIN" "$OUT/Hlas-windows-x64-setup.exe"
 
 MAX_ASSET_BYTES=$((25 * 1024 * 1024))
+check=(sha256sum --check)
+if ! command -v sha256sum >/dev/null; then
+  check=(shasum -a 256 --check) # macOS
+fi
+published=(Hlas-mac-arm64.dmg appcast.xml Hlas-windows-x64-setup.exe latest.json)
 for f in "${LINUX_FILES[@]}"; do
-  (( LINUX_SKIP )) && break
-  if [[ -f "$DOWNLOAD_TMP/$f" ]]; then
-    size="$(wc -c < "$DOWNLOAD_TMP/$f")"
-    if (( size > MAX_ASSET_BYTES )); then
-      print -u2 "Warning: $f ($size bytes) exceeds the 25 MiB static asset limit; keeping it on GitHub only."
-      rm -f "$OUT/$f"
-    else
-      cp "$DOWNLOAD_TMP/$f" "$OUT/$f"
+  # Clear the stable name even if the current release has no usable replacement.
+  rm -f "$OUT/$f"
+  [[ -f "$DOWNLOAD_TMP/$f" ]] || continue
+  if [[ "$f" != "$SUMS" ]]; then
+    # Pass only the requested basename and its single digest to the checker.
+    if ! (cd "$DOWNLOAD_TMP" && awk -v file="$f" '
+      NF == 2 && ($2 == file || $2 == "*" file) { print $1 "  " file; count++ }
+      END { if (count != 1) exit 1 }
+    ' "$SUMS" | "${check[@]}"); then
+      echo "SHA-256 verification failed for $f on v$VERSION. Skipping this package." >&2
+      LINUX_STATUS=1
+      continue
     fi
-  else
-    print -u2 "Warning: $f is absent from release v$VERSION; continuing without it."
-    # Do not publish a previous release's file under the stable Linux name.
-    rm -f "$OUT/$f"
   fi
+  size="$(wc -c < "$DOWNLOAD_TMP/$f")"
+  if (( size > MAX_ASSET_BYTES )); then
+    echo "$f ($size bytes) exceeds the 25 MiB static asset limit. Keeping it on GitHub only." >&2
+    continue
+  fi
+  cp "$DOWNLOAD_TMP/$f" "$OUT/$f"
+  published+=("$f")
 done
 print -r -- "{\"version\": \"$VERSION\", \"page\": \"https://hlas.dev/#download\"}" > "$OUT/latest.json"
 
 (cd web && node _src/build.mjs >/dev/null && ../cloud/node_modules/.bin/wrangler deploy)
-for f in Hlas-mac-arm64.dmg appcast.xml Hlas-windows-x64-setup.exe latest.json "${LINUX_FILES[@]}"; do
+for f in "${published[@]}"; do
   code="$(curl -s -o /dev/null -w '%{http_code}' "https://hlas.dev/download/$f")"
-  print "$code https://hlas.dev/download/$f"
+  echo "$code https://hlas.dev/download/$f"
 done
+exit "$LINUX_STATUS"
