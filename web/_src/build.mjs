@@ -34,8 +34,8 @@ const CONSENT_TEXT = {
   sk: { msg: 'Aby sme vedeli, ktoré reklamy fungujú, radi by sme použili Google Analytics a reklamné pixely. Súhlasíš?', yes: 'Povoliť', no: 'Odmietnuť', more: 'Súkromie' },
   en: { msg: 'To see which ads work, we would like to use Google Analytics and ad pixels. Is that OK?', yes: 'Allow', no: 'Decline', more: 'Privacy' },
 };
-const UPDATED = '2026-12-08';
-const VERSION = '0.6.2';
+const UPDATED = '2026-12-11';
+const VERSION = '0.7.0';
 const DMG = 'https://hlas.dev/download/Hlas-mac-arm64.dmg';
 const EXE = 'https://hlas.dev/download/Hlas-windows-x64-setup.exe';
 // Linux packages (built by CI). tools/site-downloads.sh copies them into
