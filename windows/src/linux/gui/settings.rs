@@ -64,7 +64,7 @@ struct SettingsWindow {
     engines: EnginePicker,
     model: ModelCard,
     memory: gtk::DropDown,
-    api_keys: [Rc<SecretField>; 2],
+    api_keys: [Rc<SecretField>; 3],
     cloud_key: Rc<SecretField>,
     cloud_note: gtk::Label,
     cloud_trial: gtk::Button,
@@ -175,10 +175,13 @@ fn build() -> Rc<SettingsWindow> {
     model.widget.append(&row("Model memory", "", &memory));
     let groq_key = SecretField::new(keystore::GROQ, CONTROL_WIDTH);
     let openai_key = SecretField::new(keystore::OPENAI, CONTROL_WIDTH);
+    let gemini_key = SecretField::new(keystore::GEMINI, CONTROL_WIDTH);
     let keys_card = section(&[
         &row("Groq API key", "", &groq_key.widget),
         &separator(),
         &row("OpenAI API key", "", &openai_key.widget),
+        &separator(),
+        &row("Gemini API key", "", &gemini_key.widget),
     ]);
     page(&stack, 1, &[&engine_card, &model.widget, &keys_card]);
     let cloud_key = SecretField::new(keystore::HLAS_CLOUD, CONTROL_WIDTH);
@@ -194,7 +197,7 @@ fn build() -> Rc<SettingsWindow> {
         &check_row,
     ]);
     let cloud_terms = dim(
-        "EUR 35 a year + VAT, unlimited dictation with fair use up to 3 hours a day. After payment the welcome page opens Hlas and fills in your key. Audio goes through our server to Groq and is not stored.",
+        "EUR 35 a year + VAT, unlimited dictation with fair use up to 3 hours a day. After payment the welcome page opens Hlas and fills in your key. Audio goes through our server to Google (Gemini Transcribe) and is not stored.",
     );
     let cloud_trial = button("Try free for 7 days", "hlas-primary");
     let cloud_buy = button("Get Hlas Cloud", "");
@@ -309,7 +312,7 @@ fn build() -> Rc<SettingsWindow> {
         engines,
         model,
         memory,
-        api_keys: [groq_key, openai_key],
+        api_keys: [groq_key, openai_key, gemini_key],
         cloud_key,
         cloud_note,
         cloud_trial,
@@ -585,6 +588,7 @@ impl SettingsWindow {
             vec![
                 self.api_keys[0].clone(),
                 self.api_keys[1].clone(),
+                self.api_keys[2].clone(),
                 self.cloud_key.clone(),
             ],
             move |saved| {
@@ -599,6 +603,7 @@ impl SettingsWindow {
                         |account| match account {
                             keystore::GROQ => ui.api_keys[0].has_key(),
                             keystore::OPENAI => ui.api_keys[1].has_key(),
+                            keystore::GEMINI => ui.api_keys[2].has_key(),
                             _ => ui.cloud_key.has_key(),
                         },
                         || model::present() || model::status().active,
@@ -660,6 +665,7 @@ fn save_status(
         }
         Engine::Groq if !has_key(keystore::GROQ) => "Saved. Add a Groq key to use Groq.",
         Engine::OpenAI if !has_key(keystore::OPENAI) => "Saved. Add an OpenAI key to use OpenAI.",
+        Engine::Gemini if !has_key(keystore::GEMINI) => "Saved. Add a Gemini key to use Gemini.",
         Engine::Local if !model_ready() => "Saved. Download the model to use the local engine.",
         _ => return ("Saved.", Tone::Ok),
     };
@@ -757,6 +763,7 @@ mod tests {
             (Local, false, false, true, false, "Download the model"),
             (Groq, false, false, false, true, "Add a Groq key"),
             (OpenAI, false, false, false, true, "Add an OpenAI key"),
+            (Gemini, false, false, false, true, "Add a Gemini key"),
             (HlasCloud, false, false, false, true, "Add your licence"),
             (HlasCloud, false, false, true, false, "Saved."),
             (Groq, true, true, true, true, "licence key looks wrong"),

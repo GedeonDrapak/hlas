@@ -25,7 +25,7 @@ const STEPS: [(&str, &str, &str); 4] = [
     ("Try it now", "Click into the box, press your shortcut, say something, press it again.", "Start dictating"),
 ];
 const LAST_STEP: usize = 3;
-const ENGINES: [Engine; 3] = [Engine::Local, Engine::Groq, Engine::OpenAI];
+const ENGINES: [Engine; 4] = [Engine::Local, Engine::Groq, Engine::OpenAI, Engine::Gemini];
 #[rustfmt::skip]
 const FEATURES: [(&str, &str); 4] = [
     ("audio-input-microphone-symbolic", "Press your shortcut, speak, press it again. The text pastes at your cursor in any app."),
@@ -90,7 +90,7 @@ struct Onboarding {
     engines: EnginePicker,
     model: ModelCard,
     key_card: gtk::Box,
-    keys: [Rc<SecretField>; 2],
+    keys: [Rc<SecretField>; 3],
     language: gtk::DropDown,
     shortcut: Shortcut,
     try_view: gtk::TextView,
@@ -189,8 +189,12 @@ fn build() -> Rc<Onboarding> {
     let keys = [
         SecretField::new(keystore::GROQ, -1),
         SecretField::new(keystore::OPENAI, -1),
+        SecretField::new(keystore::GEMINI, -1),
     ];
-    for (key, name) in keys.iter().zip(["Groq API key", "OpenAI API key"]) {
+    for (key, name) in keys
+        .iter()
+        .zip(["Groq API key", "OpenAI API key", "Gemini API key"])
+    {
         key.widget.prepend(&dim(name));
         key_card.append(&key.widget);
     }
@@ -361,10 +365,13 @@ impl Onboarding {
         }
         let engine = self.engines.selected();
         self.model.widget.set_visible(engine == Engine::Local);
-        self.key_card
-            .set_visible(matches!(engine, Engine::Groq | Engine::OpenAI));
+        self.key_card.set_visible(matches!(
+            engine,
+            Engine::Groq | Engine::OpenAI | Engine::Gemini
+        ));
         self.keys[0].widget.set_visible(engine == Engine::Groq);
         self.keys[1].widget.set_visible(engine == Engine::OpenAI);
+        self.keys[2].widget.set_visible(engine == Engine::Gemini);
     }
     fn navigate(self: &Rc<Self>, forward: bool) {
         if !self.next.is_sensitive() {
@@ -408,6 +415,7 @@ impl Onboarding {
                 let field = match self.engines.selected() {
                     Engine::Groq => Some(self.keys[0].clone()),
                     Engine::OpenAI => Some(self.keys[1].clone()),
+                    Engine::Gemini => Some(self.keys[2].clone()),
                     _ => None,
                 };
                 let engine = self.engines.selected();
