@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "kw": "dicteer app Mac Nederlands offline",
-    "title": "Hlas: dicteer-app voor Mac en Windows in het Nederlands",
+    "title": "Hlas: dicteer-app voor Mac, Windows en Linux in het Nederlands",
     "description": "Houd Fn ingedrukt, praat, laat los. De tekst staat bij je cursor, in elke app. 4 MB, 60 MB RAM in rust, Whisper offline. Gratis of onbeperkt voor € 35 per jaar.",
-    "ogTitle": "Hlas: dicteren op Mac en Windows, ook in het Nederlands",
+    "ogTitle": "Hlas: dicteren op Mac, Windows en Linux, ook in het Nederlands",
     "ogDescription": "Houd Fn ingedrukt, praat, laat los. App van 4 MB, 60 MB RAM in rust, werkt offline."
   },
   "nav": {
@@ -19,13 +19,15 @@
     "language": "Taal"
   },
   "hero": {
-    "badge": "Nieuw: Hlas Cloud, onbeperkt voor € 35 per jaar",
-    "h1": "Dicteren op Mac en Windows,|gewoon in het *Nederlands*.",
+    "badge": "Nieuw: Gemini Transcribe 1 en Hlas voor Linux",
+    "h1": "Dicteren op Mac, Windows en Linux,|gewoon in het *Nederlands*.",
     "sub": "Houd <kbd>Fn</kbd> ingedrukt, praat, laat los. De tekst verschijnt waar je cursor staat, in elke app. 4 MB groot en in rust maar 60 MB RAM.",
     "dlMac": "Gratis downloaden voor Mac",
     "dlWin": "Windows (bèta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 en 11 in bèta, installatieprogramma nog niet ondertekend",
-    "privacy": "In de lokale modus heb je geen account nodig en verlaat je audio nooit je computer."
+    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10, 11 en Linux in bèta, installatieprogramma's nog niet ondertekend",
+    "privacy": "In de lokale modus heb je geen account nodig en verlaat je audio nooit je computer.",
+    "dlLinux": "Linux (bèta)",
+    "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
   },
   "demo": {
     "tabNotes": "Notities",
@@ -168,7 +170,7 @@
     },
     "size": {
       "h3": "Grootte van de app",
-      "p": "Native Swift op de Mac, native Rust op Windows. Geen Electron."
+      "p": "Native Swift op de Mac, native Rust op Windows en Linux. Geen Electron."
     },
     "speed": {
       "h3": "Sneller dan jij het kunt teruglezen",
@@ -248,9 +250,9 @@
       "sub": "De volledige app. Draait op je eigen computer of met je eigen API-sleutel.",
       "items": [
         "Lokaal Whisper-model, werkt offline",
-        "Of je eigen sleutel: Groq, OpenAI, Soniox, Fish Audio",
+        "Of je eigen sleutel: Gemini, Groq, OpenAI, Soniox, Fish Audio",
         "Woordenlijst, geschiedenis, opschonen, audiobestanden",
-        "Mac en Windows"
+        "Mac, Windows en Linux"
       ],
       "cta": "Gratis downloaden"
     },
@@ -296,7 +298,7 @@
       },
       {
         "q": "Werkt het op Intel-Macs?",
-        "a": "Nee. De Mac-app heeft Apple Silicon en macOS 15 of nieuwer nodig. Windows 10 en 11 op x64 worden in bèta ondersteund."
+        "a": "Nee. De Mac-app heeft Apple Silicon en macOS 15 of nieuwer nodig. Windows 10 en 11 op x64 en Linux (Ubuntu 22.04+, Debian 12+) worden in bèta ondersteund."
       },
       {
         "q": "Kan ik prompts dicteren in Claude Code, Cursor of ChatGPT?",
@@ -312,7 +314,7 @@
       },
       {
         "q": "Waar gaat mijn audio naartoe?",
-        "a": "Met de lokale engine nergens heen: het blijft op je computer. Met Hlas Cloud gaat het via onze server naar Groq, alleen voor het uitschrijven, en onze server slaat het niet op. Met je eigen sleutel gaat het rechtstreeks naar de aanbieder die je hebt gekozen."
+        "a": "Met de lokale engine nergens heen: het blijft op je computer. Met Hlas Cloud gaat het via onze server naar Google (Gemini Transcribe), alleen voor het uitschrijven en met Groq als reserve. Onze server slaat het niet op. Met je eigen sleutel gaat het rechtstreeks naar de aanbieder die je hebt gekozen."
       }
     ]
   },
@@ -331,7 +333,7 @@
     "press": "Pers",
     "changelog": "Wijzigingen",
     "languages": "Alle talen",
-    "trust": "Versie 0.6.2 van 8 december 2026. De Mac-app is ondertekend met een Apple Developer ID en genotariseerd door Apple."
+    "trust": "Versie 0.7.0 van 11 december 2026. De Mac-app is ondertekend met een Apple Developer ID en genotariseerd door Apple."
   },
   "toast": {
     "soon": "Hlas Cloud komt binnenkort. Download voorlopig de gratis versie."

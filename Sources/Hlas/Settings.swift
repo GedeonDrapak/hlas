@@ -8,6 +8,7 @@ enum EngineKind: String, CaseIterable, Codable {
     case openai     // OpenAI transcription API
     case soniox     // Soniox async API stt-async-v5
     case fish       // Fish Audio ASR transcribe-1-pro
+    case gemini     // Google Gemini Transcribe gemini-transcribe-1
 
     var displayName: String {
         switch self {
@@ -17,6 +18,7 @@ enum EngineKind: String, CaseIterable, Codable {
         case .openai: return "OpenAI API"
         case .soniox: return "Soniox API"
         case .fish: return "Fish Audio API"
+        case .gemini: return "Gemini API"
         }
     }
 
@@ -29,6 +31,7 @@ enum EngineKind: String, CaseIterable, Codable {
         case .openai: return "OpenAI"
         case .soniox: return "Soniox"
         case .fish: return "Fish Audio"
+        case .gemini: return "Gemini"
         }
     }
 
@@ -41,6 +44,7 @@ enum EngineKind: String, CaseIterable, Codable {
         case .openai: return \.openaiAPIKey
         case .soniox: return \.sonioxAPIKey
         case .fish: return \.fishAPIKey
+        case .gemini: return \.geminiAPIKey
         }
     }
 }
@@ -91,6 +95,13 @@ final class Settings: ObservableObject {
         didSet {
             if !KeychainStore.set(fishAPIKey, for: "fish") {
                 Log.write("failed to save Fish Audio API key to Keychain")
+            }
+        }
+    }
+    @Published var geminiAPIKey: String {
+        didSet {
+            if !KeychainStore.set(geminiAPIKey, for: "gemini") {
+                Log.write("failed to save Gemini API key to Keychain")
             }
         }
     }
@@ -167,6 +178,7 @@ final class Settings: ObservableObject {
         openaiAPIKey = Self.loadAPIKey(account: "openai", legacyKey: "openaiAPIKey", defaults: d)
         sonioxAPIKey = KeychainStore.string(for: "soniox") ?? ""
         fishAPIKey = KeychainStore.string(for: "fish") ?? ""
+        geminiAPIKey = KeychainStore.string(for: "gemini") ?? ""
         modelKeepAliveSeconds = d.object(forKey: "modelKeepAlive") as? Double ?? 180
         vocabulary = d.stringArray(forKey: "vocabulary") ?? []
         favoriteLanguages = d.stringArray(forKey: "favoriteLanguages") ?? ["cs", "en"]

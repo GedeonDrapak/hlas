@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "kw": "tal till text Mac",
-    "title": "Hlas: tal till text på svenska för Mac och Windows",
+    "title": "Hlas: tal till text på svenska för Mac, Windows och Linux",
     "description": "Håll in Fn, prata, släpp. Texten hamnar där markören står, i alla appar. 4 MB, 60 MB RAM i vila, fungerar offline. Gratis, eller Hlas Cloud för 35 € om året.",
-    "ogTitle": "Hlas: diktering för Mac och Windows som talar svenska",
+    "ogTitle": "Hlas: diktering för Mac, Windows och Linux som talar svenska",
     "ogDescription": "Håll in Fn, prata, släpp. 4 MB stor app, 60 MB RAM i vila, fungerar offline."
   },
   "nav": {
@@ -19,13 +19,15 @@
     "language": "Språk"
   },
   "hero": {
-    "badge": "Nyhet: Hlas Cloud, obegränsat för 35 € om året",
-    "h1": "Diktering för Mac och Windows|som talar *svenska*.",
+    "badge": "Nyhet: Gemini Transcribe 1 och Hlas för Linux",
+    "h1": "Diktering för Mac, Windows och Linux|som talar *svenska*.",
     "sub": "Håll in <kbd>Fn</kbd>, prata, släpp. Texten hamnar där markören står, i vilken app som helst. Appen är 4 MB och drar 60 MB RAM i vila.",
     "dlMac": "Ladda ner gratis för Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 och 11 i beta, installationsfilen är inte signerad än",
-    "privacy": "I lokalt läge behövs inget konto och ditt ljud lämnar aldrig datorn."
+    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 och 11 samt Linux i beta, installationsfilerna är inte signerade än",
+    "privacy": "I lokalt läge behövs inget konto och ditt ljud lämnar aldrig datorn.",
+    "dlLinux": "Linux (beta)",
+    "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
   },
   "demo": {
     "tabNotes": "Anteckningar",
@@ -168,7 +170,7 @@
     },
     "size": {
       "h3": "Appens storlek",
-      "p": "Native Swift på Mac, native Rust på Windows. Ingen Electron."
+      "p": "Native Swift på Mac, native Rust på Windows och Linux. Ingen Electron."
     },
     "speed": {
       "h3": "Snabbare än du hinner läsa igenom",
@@ -248,9 +250,9 @@
       "sub": "Hela appen. Körs på din dator eller med din egen API-nyckel.",
       "items": [
         "Lokal Whisper-modell, fungerar offline",
-        "Eller använd din egen nyckel: Groq, OpenAI, Soniox, Fish Audio",
+        "Eller använd din egen nyckel: Gemini, Groq, OpenAI, Soniox, Fish Audio",
         "Ordlista, historik, textstädning, ljudfiler",
-        "Mac och Windows"
+        "Mac, Windows och Linux"
       ],
       "cta": "Ladda ner gratis"
     },
@@ -296,7 +298,7 @@
       },
       {
         "q": "Fungerar den på Mac med Intel?",
-        "a": "Nej. Mac-appen kräver Apple Silicon och macOS 15 eller senare. Windows 10 och 11 på x64 stöds i beta."
+        "a": "Nej. Mac-appen kräver Apple Silicon och macOS 15 eller senare. Windows 10 och 11 på x64 samt Linux (Ubuntu 22.04+, Debian 12+) stöds i beta."
       },
       {
         "q": "Kan jag diktera prompter i Claude Code, Cursor eller ChatGPT?",
@@ -312,7 +314,7 @@
       },
       {
         "q": "Vart tar mitt ljud vägen?",
-        "a": "Med den lokala motorn ingenstans. Det stannar på din dator. Med Hlas Cloud går det via vår server till Groq enbart för transkribering, och vår server sparar det inte. Med din egen nyckel går det direkt till leverantören du valt."
+        "a": "Med den lokala motorn ingenstans. Det stannar på din dator. Med Hlas Cloud går det via vår server till Google (Gemini Transcribe) enbart för transkribering, med Groq som reserv, och vår server sparar det inte. Med din egen nyckel går det direkt till leverantören du valt."
       }
     ]
   },
@@ -331,7 +333,7 @@
     "press": "Press",
     "changelog": "Nyheter",
     "languages": "Alla språk",
-    "trust": "Version 0.6.2 från 8 december 2026. Mac-appen är signerad med ett Apple Developer ID och notariserad av Apple."
+    "trust": "Version 0.7.0 från 11 december 2026. Mac-appen är signerad med ett Apple Developer ID och notariserad av Apple."
   },
   "toast": {
     "soon": "Hlas Cloud lanseras snart. Ladda ner gratisversionen så länge."

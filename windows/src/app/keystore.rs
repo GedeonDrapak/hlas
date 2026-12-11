@@ -7,6 +7,7 @@ use keyring::Entry;
 const SERVICE: &str = "com.gedeon.hlas";
 pub const GROQ: &str = "groq-api-key";
 pub const OPENAI: &str = "openai-api-key";
+pub const GEMINI: &str = "gemini-api-key";
 /// Hlas Cloud licence key (not an API key, but just as secret).
 pub const HLAS_CLOUD: &str = "hlascloud-license";
 
@@ -20,13 +21,18 @@ pub fn set_key(account: &str, secret: &str) -> Result<()> {
 }
 
 pub fn get_key(account: &str) -> Option<String> {
-    match entry(account).map(|e| e.get_password()) {
-        Ok(Ok(k)) => Some(k.trim().to_string()).filter(|k| !k.is_empty()),
-        Ok(Err(keyring::Error::NoEntry)) => None,
-        // A store that cannot be reached (e.g. no Secret Service in an SSH
-        // session on Linux) is not the same as a missing key: say so.
-        Ok(Err(e)) => store_unavailable(account, &e),
-        Err(e) => store_unavailable(account, &e),
+    // A store that cannot be reached (e.g. no Secret Service in an SSH
+    // session on Linux) is not the same as a missing key: say so.
+    read_key(account).unwrap_or_else(|e| store_unavailable(account, &e))
+}
+
+/// Like `get_key`, but an unreachable store is an error instead of `None`,
+/// for callers that must not mistake it for a missing key.
+pub fn read_key(account: &str) -> Result<Option<String>> {
+    match entry(account)?.get_password() {
+        Ok(k) => Ok(Some(k.trim().to_string()).filter(|k| !k.is_empty())),
+        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(e) => Err(e.into()),
     }
 }
 
@@ -42,9 +48,15 @@ pub fn has_key(account: &str) -> bool {
 }
 
 pub fn clear_key(account: &str) {
-    if let Ok(e) = entry(account) {
-        // Deleting a missing credential is not an error we care about.
-        let _ = e.delete_credential();
+    let _ = delete_key(account);
+}
+
+/// Deletes a key. Deleting a missing key is not an error; an unreachable
+/// store is (`hlas --clear-key` reports it).
+pub fn delete_key(account: &str) -> Result<()> {
+    match entry(account)?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(e) => Err(e.into()),
     }
 }
 

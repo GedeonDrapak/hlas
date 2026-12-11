@@ -3,7 +3,8 @@ import Foundation
 import SwiftUI
 
 /// Hlas Cloud: the paid subscription. Stripe handles billing; our Worker
-/// (cloud/ in this repo) checks the license key and forwards audio to Groq.
+/// (cloud/ in this repo) checks the license key and forwards audio to Gemini
+/// Transcribe 1 (Groq as fallback).
 enum HlasCloud {
     /// One place to switch when the API moves to its own domain.
     static let baseURL = URL(string: "https://api.hlas.dev")!
@@ -190,7 +191,7 @@ struct HlasCloudControls: View {
                     .buttonStyle(.borderless).foregroundStyle(DS.fg2)
                 }
             }
-            Text("Unlimited dictation and Smart text through our servers, no API keys and no model download. Audio is sent to Hlas Cloud (Groq) for transcription and not stored.")
+            Text("Unlimited dictation and Smart text through our servers, no API keys and no model download. Audio is sent to Hlas Cloud (Google Gemini Transcribe) for transcription and not stored.")
                 .font(.system(size: 10)).foregroundStyle(DS.fg3)
                 .fixedSize(horizontal: false, vertical: true)
         }

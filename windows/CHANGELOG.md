@@ -1,9 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 - 2026-12-11
 
+- Gemini Transcribe 1 as an engine with your own Google key, on Windows and Linux (Settings or the tray menu; on Linux `hlas --set-key gemini`). Vocabulary goes along as custom terms; requests use store: false. Hlas Cloud now transcribes with Gemini Transcribe 1 too, with Groq as backup.
+- Hlas for Linux (beta), by Daniel Lošák:
+  - `Hlas-linux-x64.deb` (Ubuntu 22.04+, Debian 12+) and `Hlas-linux-x64.AppImage`, attached to every release.
+  - Dictation toggled from a desktop shortcut bound to `hlas --toggle` (GNOME on Wayland gives apps no global key hook); `hlas --cancel` and the tray cancel.
+  - Paste through the RemoteDesktop portal on Wayland (asked once, then remembered) or XTest on X11; the previous clipboard comes back afterwards and neither the dictation nor the restored text lands in clipboard history.
+  - Tray icon (StatusNotifierItem; GNOME needs the AppIndicator extension) with start/stop, language, output mode, engine, model download and launch at login; notifications for state and errors, including a start notice when no tray is shown.
+  - Keys in the Secret Service via `hlas --set-key groq|openai|gemini|hlascloud`. An activation link stores a licence only when none is saved and never switches the engine.
+  - Data folder, history, config and log are private to the user (0700 and 0600).
 - An `hlas://activate` link no longer stores a licence or switches dictation to Hlas Cloud on its own: Hlas asks first and shows which licence would replace which. Reported by Daniel Lošák.
-- Use the cleaned text, not the original, when a subtitle credit is dropped from the end of a dictation: paste, Smart text, history and `hlas --transcribe`. 0.6.2 detected the credit but still used the original.
+- Use the cleaned text, not the original, when a subtitle credit is dropped from the end of a dictation: paste, Smart text, history and `hlas --transcribe`. 0.6.2 detected the credit but still used the original. Fixed by Daniel Lošák.
 
 ## 0.6.2 - 2026-12-08
 

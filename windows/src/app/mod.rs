@@ -9,7 +9,9 @@
 pub mod cli;
 pub mod coordinator;
 pub mod engine;
+pub mod events;
 pub mod keystore;
+pub mod logging;
 pub mod mic;
 pub mod state;
 pub mod update;

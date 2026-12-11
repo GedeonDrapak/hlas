@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "kw": "aplikasi dikte Mac",
-    "title": "Hlas: aplikasi dikte untuk Mac dan Windows, bisa offline",
+    "title": "Hlas: aplikasi dikte untuk Mac, Windows, dan Linux, bisa offline",
     "description": "Tahan Fn, bicara, lepas. Teks tampil di posisi kursor, di aplikasi apa pun. Cuma 4 MB, 60 MB RAM saat diam, Whisper offline. Gratis atau Hlas Cloud €35 setahun.",
-    "ogTitle": "Hlas: dikte untuk Mac dan Windows yang paham bahasa Indonesia",
+    "ogTitle": "Hlas: dikte untuk Mac, Windows, dan Linux yang paham bahasa Indonesia",
     "ogDescription": "Tahan Fn, bicara, lepas. Aplikasi 4 MB, 60 MB RAM saat diam, bisa offline."
   },
   "nav": {
@@ -19,13 +19,15 @@
     "language": "Bahasa"
   },
   "hero": {
-    "badge": "Baru: Hlas Cloud, tanpa batas €35 setahun",
-    "h1": "Dikte untuk Mac dan Windows|yang paham *bahasa Indonesia*.",
+    "badge": "Baru: Gemini Transcribe 1 dan Hlas untuk Linux",
+    "h1": "Dikte untuk Mac, Windows, dan Linux|yang paham *bahasa Indonesia*.",
     "sub": "Tahan <kbd>Fn</kbd>, bicara, lepas. Teks langsung muncul di posisi kursor, di aplikasi apa pun. Aplikasinya cuma 4 MB dan saat diam hanya memakai 60 MB RAM.",
     "dlMac": "Unduh gratis untuk Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 dan 11 masih beta, installer belum ditandatangani",
-    "privacy": "Di mode lokal kamu tidak perlu akun dan suaramu tidak pernah keluar dari komputer."
+    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 dan 11 serta Linux masih beta, installer belum ditandatangani",
+    "privacy": "Di mode lokal kamu tidak perlu akun dan suaramu tidak pernah keluar dari komputer.",
+    "dlLinux": "Linux (beta)",
+    "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
   },
   "demo": {
     "tabNotes": "Catatan",
@@ -168,7 +170,7 @@
     },
     "size": {
       "h3": "Ukuran aplikasi",
-      "p": "Swift native di Mac, Rust native di Windows. Tanpa Electron."
+      "p": "Swift native di Mac, Rust native di Windows dan Linux. Tanpa Electron."
     },
     "speed": {
       "h3": "Lebih cepat dari kamu membacanya ulang",
@@ -248,9 +250,9 @@
       "sub": "Aplikasi lengkap. Jalan di komputermu, atau dengan API key milikmu.",
       "items": [
         "Model Whisper lokal, bisa offline",
-        "Atau pakai key sendiri: Groq, OpenAI, Soniox, Fish Audio",
+        "Atau pakai key sendiri: Gemini, Groq, OpenAI, Soniox, Fish Audio",
         "Kosakata, riwayat, perapian teks, file audio",
-        "Mac dan Windows"
+        "Mac, Windows, dan Linux"
       ],
       "cta": "Unduh gratis"
     },
@@ -296,7 +298,7 @@
       },
       {
         "q": "Apakah bisa dipakai di Mac Intel?",
-        "a": "Tidak. Aplikasi Mac butuh Apple Silicon dan macOS 15 atau lebih baru. Windows 10 dan 11 x64 didukung dalam versi beta."
+        "a": "Tidak. Aplikasi Mac butuh Apple Silicon dan macOS 15 atau lebih baru. Windows 10 dan 11 x64 serta Linux (Ubuntu 22.04+, Debian 12+) didukung dalam versi beta."
       },
       {
         "q": "Bisakah mendikte prompt ke Claude Code, Cursor, atau ChatGPT?",
@@ -312,7 +314,7 @@
       },
       {
         "q": "Ke mana suaraku dikirim?",
-        "a": "Dengan engine lokal, tidak ke mana-mana. Suaramu tetap di komputermu. Dengan Hlas Cloud, suara melewati server kami ke Groq hanya untuk transkripsi, dan server kami tidak menyimpannya. Dengan key sendiri, suara langsung ke penyedia yang kamu pilih."
+        "a": "Dengan engine lokal, tidak ke mana-mana. Suaramu tetap di komputermu. Dengan Hlas Cloud, suara melewati server kami ke Google (Gemini Transcribe) hanya untuk transkripsi, dengan Groq sebagai cadangan, dan server kami tidak menyimpannya. Dengan key sendiri, suara langsung ke penyedia yang kamu pilih."
       }
     ]
   },
@@ -331,7 +333,7 @@
     "press": "Media",
     "changelog": "Catatan rilis",
     "languages": "Semua bahasa",
-    "trust": "Versi 0.6.2 dari 8 Desember 2026. Aplikasi Mac ditandatangani dengan Apple Developer ID dan dinotarisasi oleh Apple."
+    "trust": "Versi 0.7.0 dari 11 Desember 2026. Aplikasi Mac ditandatangani dengan Apple Developer ID dan dinotarisasi oleh Apple."
   },
   "toast": {
     "soon": "Hlas Cloud segera hadir. Sementara itu, pakai dulu versi gratisnya."

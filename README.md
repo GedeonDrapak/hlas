@@ -1,17 +1,17 @@
 <div align="center">
 
-![Hlas: dictation for Mac and Windows that just works](docs/assets/hero.jpg)
+![Hlas: dictation for Mac, Windows and Linux that just works](docs/assets/hero.jpg)
 
 # Hlas
 
-**Dictation for Mac and Windows that just works.**
+**Dictation for Mac, Windows and Linux that just works.**
 
 Hold **Fn**, speak, release. The text lands where your cursor is, in any app.
 A 4 MB app that idles at 60 MB of RAM. Local mode is free, offline and needs no account.
 
-### [⬇︎ Download for Mac](https://hlas.dev/download/Hlas-mac-arm64.dmg) &nbsp;·&nbsp; [Windows (beta)](https://hlas.dev/download/Hlas-windows-x64-setup.exe)
+### [⬇︎ Download for Mac](https://hlas.dev/download/Hlas-mac-arm64.dmg) &nbsp;·&nbsp; [Windows (beta)](https://hlas.dev/download/Hlas-windows-x64-setup.exe) &nbsp;·&nbsp; [Linux (beta)](https://github.com/GedeonDrapak/hlas/releases/latest/download/Hlas-linux-x64.deb)
 
-Apple Silicon, macOS 15+ · Windows 10 and 11 (x64, installer not code-signed yet)
+Apple Silicon, macOS 15+ · Windows 10 and 11 (x64, installer not code-signed yet) · Linux x64: [.deb](https://github.com/GedeonDrapak/hlas/releases/latest/download/Hlas-linux-x64.deb) for Ubuntu 22.04+ / Debian 12+, or [AppImage](https://github.com/GedeonDrapak/hlas/releases/latest/download/Hlas-linux-x64.AppImage). Setup: [windows/README.md](windows/README.md#linux-experimental)
 
 **[hlas.dev](https://hlas.dev)** · [Hlas Cloud](https://hlas.dev/en/#pricing) · [Compare](https://hlas.dev/en/compare/) · [First run](#first-run) · [Build from source](#build) · [Privacy](docs/PRIVACY.md)
 
@@ -45,7 +45,7 @@ tccutil reset Accessibility com.gedeon.hlas
 
 - **Local (default, free):** whisper.cpp `large-v3-turbo` on your computer (Metal on Mac). One-time 574 MB download, works offline, audio never leaves your computer. The model loads when you dictate and unloads after 3 minutes idle.
 - **Hlas Cloud (35 € a year):** no keys, no model download, no word limit. 7 days free, no card. [Details on hlas.dev](https://hlas.dev/en/#pricing).
-- **Your own key:** Groq (~$0.04 per hour of audio), OpenAI, Soniox or Fish Audio. Keys stay in the macOS Keychain or Windows Credential Manager.
+- **Your own key:** Gemini Transcribe 1 (`gemini-transcribe-1`, ~$0.19 per hour of audio, new in 0.7.0), Groq (~$0.04 per hour), OpenAI, and on Mac also Soniox and Fish Audio. Keys stay in the macOS Keychain, Windows Credential Manager or the Linux Secret Service.
 
 ## Stop renting your own voice
 
@@ -111,8 +111,8 @@ Hlas supports Apple Silicon Macs running macOS 15 or later. Intel Macs are inten
 ## Privacy
 
 - **Local:** audio stays on the computer and is processed by the downloaded Whisper model.
-- **Hlas Cloud:** audio goes to api.hlas.dev, which passes it to Groq for transcription. Audio is not stored. Details in [Privacy](https://hlas.dev/en/privacy/).
-- **Groq / OpenAI / Soniox / Fish Audio:** audio is sent directly to the provider selected in Settings for transcription.
+- **Hlas Cloud:** audio goes to api.hlas.dev, which passes it to Google (Gemini Transcribe, paid tier) for transcription, with Groq as a fallback. Our server does not store the audio. Details in [Privacy](https://hlas.dev/en/privacy/).
+- **Groq / OpenAI / Soniox / Fish Audio / Gemini:** audio is sent directly to the provider selected in Settings for transcription. With a free-tier Gemini key Google may use the audio to improve its products.
 - API keys are stored in macOS Keychain. History stays local and can be cleared in Settings.
 
 The full policy ships in the app and is available in [Privacy](docs/PRIVACY.md). See [third-party notices](THIRD_PARTY_NOTICES.md) for whisper.cpp, Whisper model, Satoshi, and Konect font licenses.
@@ -168,7 +168,8 @@ Fn press ──► CGEventTap (Hotkey.swift, health-checked)
                                  ├─ LocalWhisper (whisper.cpp, lazy load + idle unload)
                                  ├─ OpenAICompatibleTranscriber (Groq / OpenAI)
                                  ├─ SonioxTranscriber (upload, poll, delete)
-                                 └─ FishAudioTranscriber
+                                 ├─ FishAudioTranscriber
+                                 └─ GeminiTranscriber (inline, or Files API upload + delete)
               │
               ▼
         TextInjector - pasteboard swap + Cmd-V (physical keycode 9,

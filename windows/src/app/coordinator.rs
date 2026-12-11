@@ -6,6 +6,7 @@
 //! irrelevant (session id + cancel flag), so nothing stale is ever pasted.
 
 use super::engine;
+use super::events::{Command, HotkeyEvent, Pill};
 use super::mic::Mic;
 use super::state;
 use crate::core::audio;
@@ -13,19 +14,26 @@ use crate::core::config::{Config, Engine, OutputMode};
 use crate::core::errors::{user_message, LocalError, SmartTextError};
 use crate::core::press::{PressAction, PressTracker};
 use crate::core::text;
-use crate::platform::hotkey::{self, HotkeyEvent};
+use crate::platform::hotkey;
 use crate::platform::inject::{self, Target};
-use crate::platform::overlay::{self, Pill};
-use crate::platform::ui::{self, Command};
+use crate::platform::overlay;
+use crate::platform::ui;
 use crossbeam_channel::{Receiver, Sender};
 use once_cell::sync::OnceCell;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub enum Event {
     Hotkey(HotkeyEvent),
+    /// Start or stop dictation from a desktop shortcut or the tray, where no
+    /// key-up exists (`hlas --toggle` on Linux).
+    #[cfg_attr(windows, allow(dead_code))]
+    Toggle,
+    /// Cancel recording or processing (`hlas --cancel` on Linux).
+    #[cfg_attr(windows, allow(dead_code))]
+    Cancel,
     ImportFile(PathBuf),
     /// Reformat an earlier result with Smart text (History, tray).
     MakeSmart {
@@ -79,10 +87,32 @@ pub fn start(hotkey_vk: u32) {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Phase {
+pub enum Phase {
     Idle,
     Recording,
     Processing,
+}
+
+/// Mirrors `Coordinator::phase` for readers on other threads.
+static PHASE: AtomicU8 = AtomicU8::new(Phase::Idle as u8);
+
+/// The dictation phase, read-only. The Linux tray derives Start/Stop and its
+/// icon from it, so a side notification never looks like the end of a
+/// dictation.
+#[cfg_attr(windows, allow(dead_code))]
+pub fn phase() -> Phase {
+    match PHASE.load(Ordering::SeqCst) {
+        x if x == Phase::Recording as u8 => Phase::Recording,
+        x if x == Phase::Processing as u8 => Phase::Processing,
+        _ => Phase::Idle,
+    }
+}
+
+/// Every phase change goes through here, before the overlay hears of it.
+/// Takes the field, not `self`, so callers may hold a borrow of the session.
+fn set_phase(slot: &mut Phase, phase: Phase) {
+    *slot = phase;
+    PHASE.store(phase as u8, Ordering::SeqCst);
 }
 
 struct Session {
@@ -179,6 +209,16 @@ impl Coordinator {
                     self.cancel(true);
                 }
             }
+            Event::Toggle => match self.phase {
+                Phase::Idle => self.start(),
+                Phase::Recording => self.stop(),
+                Phase::Processing => {}
+            },
+            Event::Cancel => {
+                if self.phase != Phase::Idle {
+                    self.cancel(true);
+                }
+            }
             Event::ImportFile(path) => self.import(path),
             Event::MakeSmart { raw, history_id } => self.make_smart(raw, history_id),
             Event::Done { session, outcome } => {
@@ -193,6 +233,10 @@ impl Coordinator {
     fn new_session(&mut self, target: Option<Target>, mode: OutputMode) -> u64 {
         if let Some(old) = self.session.take() {
             old.cancel.store(true, Ordering::SeqCst);
+            #[cfg(target_os = "linux")]
+            if let Some(target) = &old.target {
+                target.cancel();
+            }
         }
         let id = self.next_id;
         self.next_id += 1;
@@ -225,7 +269,7 @@ impl Coordinator {
                     mode,
                     !cfg.input_device.is_empty() && device == cfg.input_device
                 );
-                self.phase = Phase::Recording;
+                set_phase(&mut self.phase, Phase::Recording);
                 hotkey::set_active(true);
                 overlay::show(Pill::Recording {
                     smart: mode == OutputMode::Smart,
@@ -235,7 +279,7 @@ impl Coordinator {
                 log::error!("microphone start failed: {e}");
                 self.press.reset();
                 self.session = None;
-                self.phase = Phase::Idle;
+                set_phase(&mut self.phase, Phase::Idle);
                 overlay::show_for(
                     Pill::Message {
                         text: user_message(&e),
@@ -261,14 +305,17 @@ impl Coordinator {
             }
         };
         let Some(s) = &self.session else { return };
-        self.phase = Phase::Processing;
+        set_phase(&mut self.phase, Phase::Processing);
         overlay::show(Pill::Transcribing);
+        // Copy on Windows; on Linux it owns the paste session being prepared.
+        #[allow(clippy::clone_on_copy)]
+        let target = s.target.clone();
         spawn_worker(
             s.id,
             samples,
             s.cfg.clone(),
             s.mode,
-            s.target,
+            target,
             s.cancel.clone(),
             false,
         );
@@ -277,12 +324,16 @@ impl Coordinator {
     fn cancel(&mut self, visible: bool) {
         if let Some(s) = self.session.take() {
             s.cancel.store(true, Ordering::SeqCst);
+            #[cfg(target_os = "linux")]
+            if let Some(target) = &s.target {
+                target.cancel();
+            }
         }
         if self.phase == Phase::Recording {
             self.mic.cancel();
         }
         self.press.reset();
-        self.phase = Phase::Idle;
+        set_phase(&mut self.phase, Phase::Idle);
         hotkey::set_active(false);
         log::info!("dictation cancelled (visible={visible})");
         if visible {
@@ -299,7 +350,7 @@ impl Coordinator {
         let cfg = state::config();
         let id = self.new_session(None, cfg.output_mode);
         let s = self.session.as_ref().expect("session");
-        self.phase = Phase::Processing;
+        set_phase(&mut self.phase, Phase::Processing);
         hotkey::set_active(true);
         overlay::show(Pill::Transcribing);
         let (cfg, mode, cancel) = (s.cfg.clone(), s.mode, s.cancel.clone());
@@ -322,7 +373,7 @@ impl Coordinator {
         let cfg = state::config();
         let id = self.new_session(None, OutputMode::Smart);
         let cancel = self.session.as_ref().expect("session").cancel.clone();
-        self.phase = Phase::Processing;
+        set_phase(&mut self.phase, Phase::Processing);
         hotkey::set_active(true);
         overlay::show(Pill::Formatting);
         std::thread::spawn(move || {
@@ -371,7 +422,7 @@ impl Coordinator {
 
     fn finish(&mut self, outcome: Outcome) {
         self.session = None;
-        self.phase = Phase::Idle;
+        set_phase(&mut self.phase, Phase::Idle);
         self.press.reset();
         hotkey::set_active(false);
         match outcome {
@@ -536,6 +587,8 @@ fn process(
         };
     }
     match inject::insert(&text_out, target) {
+        #[cfg(target_os = "linux")]
+        Err(inject::Blocked::Cancelled) => Outcome::Cancelled,
         Ok(()) => {
             log::info!("paste posted");
             Outcome::Delivered

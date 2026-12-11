@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 - 2026-12-11
 
+- Gemini Transcribe 1. Google's newest speech model is a new transcription engine with your own key (Settings > Engine > Gemini) on Mac, Windows and Linux. In our Czech benchmark (docs/benchmarks/gemini-cs.md) it made 39 % fewer content errors than Whisper on real speech, got names and terms right with the vocabulary (sent as custom terms), and invented no text in silence, noise or long pauses. About $0.19 to $0.25 per hour of audio. Use a key from a Google Cloud project with billing: on the free tier Google may use the audio to improve its products. Hlas sends every request with store: false, so Google keeps nothing.
+- Hlas Cloud transcribes with Gemini Transcribe 1, with Groq as an automatic backup. Nothing to change in the app.
+- Hlas for Linux (beta), built by Daniel Lošák: .deb for Ubuntu 22.04+ and Debian 12+, and an AppImage. See the Windows and Linux notes below.
 - An hlas://activate link no longer stores a licence or switches dictation to Hlas Cloud on its own. Any web page can open such a link, so Hlas now asks first and shows which licence would replace which. Reported by Daniel Lošák.
 
 ## 0.6.2 - 2026-12-08

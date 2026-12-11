@@ -14,7 +14,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const MOCK = 8791, WORKER = 8792;
 const W = `http://127.0.0.1:${WORKER}`;
 const WEBHOOK_SECRET = "whsec_test_only";
-const state = { entitled: true, groqCalls: [], transcript: "Ahoj, tohle je test.", duration: null, chatTokens: 500 };
+const state = { entitled: true, groqCalls: [], geminiCalls: [], geminiFail: false, transcript: "Ahoj, tohle je test.", duration: null, chatTokens: 500 };
 
 let mock, worker;
 
@@ -27,6 +27,17 @@ before(async () => {
     const body = await readBody(req);
     const send = (status, obj) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(obj)); };
     const url = new URL(req.url, "http://x");
+    if (url.pathname.startsWith("/gemini/")) {
+      assert.equal(req.headers["x-goog-api-key"], "gemini_test_only");
+      const call = { path: url.pathname, method: req.method, body: body.toString("utf8"), size: body.length };
+      state.geminiCalls.push(call);
+      if (state.geminiFail) return send(500, { error: { message: "mock outage" } });
+      if (url.pathname.endsWith("/upload/v1beta/files")) {
+        return send(200, { file: { name: "files/mock1", uri: `http://127.0.0.1:${MOCK}/gemini/v1beta/files/mock1`, state: "ACTIVE" } });
+      }
+      if (req.method === "DELETE") return send(200, {});
+      return send(200, { status: "completed", steps: [{ type: "model_output", content: [{ type: "text", text: state.transcript }] }] });
+    }
     if (url.pathname.startsWith("/groq/")) {
       state.groqCalls.push({ path: url.pathname, auth: req.headers.authorization, body: body.toString("latin1") });
       if (url.pathname.endsWith("/audio/transcriptions")) {
@@ -64,6 +75,9 @@ before(async () => {
     `LICENSE_ENC_KEY=${Buffer.alloc(32, 7).toString("base64")}`,
     `STRIPE_API_BASE=http://127.0.0.1:${MOCK}`,
     `GROQ_API_BASE=http://127.0.0.1:${MOCK}/groq`,
+    `GEMINI_API_KEY=gemini_test_only`,
+    `GEMINI_API_BASE=http://127.0.0.1:${MOCK}/gemini`,
+    `GEMINI_INLINE_MAX=40000`,
     `DAILY_AUDIO_SECONDS=30`,
     `TRIAL_DAILY_AUDIO_SECONDS=20`,
     `MAX_DEVICES=2`,
@@ -94,11 +108,12 @@ function wav(seconds) {
   return new Blob([bytes], { type: "audio/wav" });
 }
 
-async function transcribe(key, seconds = 3, device) {
+async function transcribe(key, seconds = 3, device, prompt) {
   const form = new FormData();
   form.set("file", wav(seconds), "audio.wav");
   form.set("model", "whatever-the-client-says");
   form.set("language", "cs");
+  if (prompt) form.set("prompt", prompt);
   return fetch(`${W}/v1/audio/transcriptions`, { method: "POST", body: form, headers: { ...(key ? { Authorization: `Bearer ${key}` } : {}), ...(device ? { "X-Hlas-Device": device } : {}) } });
 }
 
@@ -126,8 +141,39 @@ test("welcome shows a license key, the same one on reload", async () => {
   assert.ok(second.includes(key), "same key on reload");
 });
 
-test("transcription works with the key and forces our model and Groq key", async () => {
+test("transcription goes to Gemini with the vocabulary as terms", async () => {
+  const groqBefore = state.groqCalls.length;
+  const prompt = "Toto je přesný přepis mluveného projevu se správnou diakritikou, interpunkcí a velkými písmeny. Seedance, Kling, Tomáš Hubálek";
+  const res = await transcribe(key, 1, undefined, prompt);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { text: "Ahoj, tohle je test." });
+  assert.equal(state.groqCalls.length, groqBefore, "Groq not called");
+  const sent = JSON.parse(state.geminiCalls.at(-1).body);
+  assert.equal(sent.model, "gemini-transcribe-1");
+  assert.equal(sent.store, false);
+  assert.equal(sent.input[0].mime_type, "audio/wav");
+  assert.ok(sent.input[0].data.length > 1000, "audio inline");
+  assert.deepEqual(sent.generation_config.transcription_config, { language_codes: ["cs"], custom_vocabulary: ["Seedance", "Kling", "Tomáš Hubálek"] });
+});
+
+test("a long recording goes through the Files API and is deleted", async () => {
+  const before = state.geminiCalls.length;
+  // Above GEMINI_INLINE_MAX (40 kB in tests) the audio is uploaded first.
+  const res = await transcribe(key, 3);
+  assert.equal(res.status, 200);
+  const calls = state.geminiCalls.slice(before);
+  await new Promise((r) => setTimeout(r, 200));
+  const all = state.geminiCalls.slice(before);
+  assert.ok(calls[0].path.endsWith("/upload/v1beta/files") && calls[0].size > 40000, "uploaded");
+  const sent = JSON.parse(calls[1].body);
+  assert.match(sent.input[0].uri, /files\/mock1$/);
+  assert.ok(all.some((c) => c.method === "DELETE" && c.path.endsWith("/files/mock1")), "deleted afterwards");
+});
+
+test("Groq takes over when Gemini fails", async () => {
+  state.geminiFail = true;
   const res = await transcribe(key);
+  state.geminiFail = false;
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { text: "Ahoj, tohle je test." });
   const call = state.groqCalls.at(-1);

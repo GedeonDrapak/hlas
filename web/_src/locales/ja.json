@@ -5,9 +5,9 @@
   "dec": ".",
   "meta": {
     "kw": "音声入力 Mac",
-    "title": "Hlas: Mac・Windows の音声入力アプリ、オフライン対応で 4 MB",
+    "title": "Hlas: Mac・Windows・Linux の音声入力アプリ、オフライン対応で 4 MB",
     "description": "Fn を押しながら話して、離すだけ。カーソルの位置に、どのアプリでも文字が入ります。アプリは 4 MB、待機中のメモリは 60 MB、Whisper でオフラインでも使える音声入力。無料、または Hlas Cloud なら年額 €35 で無制限。",
-    "ogTitle": "Hlas: Mac と Windows の音声入力",
+    "ogTitle": "Hlas: Mac・Windows・Linux の音声入力",
     "ogDescription": "Fn を押しながら話して、離すだけ。アプリは 4 MB、待機中は 60 MB、オフライン対応。"
   },
   "nav": {
@@ -19,13 +19,15 @@
     "language": "言語"
   },
   "hero": {
-    "badge": "新登場: Hlas Cloud、年額 €35 で使い放題",
-    "h1": "*日本語*がわかる、|Mac と Windows の音声入力。",
+    "badge": "新登場: Gemini Transcribe 1 と Hlas の Linux 版",
+    "h1": "*日本語*がわかる、|Mac・Windows・Linux の音声入力。",
     "sub": "<kbd>Fn</kbd> を押しながら話して、離すだけ。カーソルの位置に、どのアプリでも文字が入ります。アプリは 4 MB、待機中のメモリは 60 MB。",
     "dlMac": "Mac 版を無料でダウンロード",
     "dlWin": "Windows (ベータ)",
-    "note": "Apple Silicon、macOS 15 以降 · 4 MB · Windows 10 / 11 はベータ版、インストーラーは未署名です",
-    "privacy": "ローカルモードならアカウント不要。音声がパソコンの外に出ることはありません。"
+    "note": "Apple Silicon、macOS 15 以降 · 4 MB · Windows 10 / 11 と Linux はベータ版、インストーラーは未署名です",
+    "privacy": "ローカルモードならアカウント不要。音声がパソコンの外に出ることはありません。",
+    "dlLinux": "Linux (ベータ)",
+    "linuxNote": "Linux (Ubuntu 22.04 以降、Debian 12 以降):"
   },
   "demo": {
     "tabNotes": "メモ",
@@ -168,7 +170,7 @@
     },
     "size": {
       "h3": "アプリサイズ",
-      "p": "Mac はネイティブの Swift、Windows はネイティブの Rust。Electron は使っていません。"
+      "p": "Mac はネイティブの Swift、Windows と Linux はネイティブの Rust。Electron は使っていません。"
     },
     "speed": {
       "h3": "読み返すより速い",
@@ -248,9 +250,9 @@
       "sub": "すべての機能が使えます。パソコン上で動かすか、自分の API キーで使えます。",
       "items": [
         "ローカルの Whisper モデル、オフライン対応",
-        "自分のキーも使えます: Groq、OpenAI、Soniox、Fish Audio",
+        "自分のキーも使えます: Gemini、Groq、OpenAI、Soniox、Fish Audio",
         "辞書、履歴、テキスト整形、音声ファイル",
-        "Mac と Windows"
+        "Mac、Windows、Linux"
       ],
       "cta": "無料でダウンロード"
     },
@@ -296,7 +298,7 @@
       },
       {
         "q": "Intel Mac でも使えますか？",
-        "a": "いいえ。Mac 版は Apple Silicon と macOS 15 以降が必要です。x64 の Windows 10 / 11 はベータ版で対応しています。"
+        "a": "いいえ。Mac 版は Apple Silicon と macOS 15 以降が必要です。x64 の Windows 10 / 11 と Linux (Ubuntu 22.04 以降、Debian 12 以降) はベータ版で対応しています。"
       },
       {
         "q": "Claude Code、Cursor、ChatGPT にプロンプトを音声入力できますか？",
@@ -312,7 +314,7 @@
       },
       {
         "q": "音声はどこに送られますか？",
-        "a": "ローカルエンジンなら、どこにも送られません。パソコンの中に残ります。Hlas Cloud では文字起こしのためだけに当社サーバーを経由して Groq に送られ、当社サーバーには保存されません。自分のキーを使う場合は、選んだプロバイダーに直接送られます。"
+        "a": "ローカルエンジンなら、どこにも送られません。パソコンの中に残ります。Hlas Cloud では文字起こしのためだけに当社サーバーを経由して Google (Gemini Transcribe) に送られ (予備は Groq)、当社サーバーには保存されません。自分のキーを使う場合は、選んだプロバイダーに直接送られます。"
       }
     ]
   },
@@ -331,7 +333,7 @@
     "press": "プレス",
     "changelog": "更新履歴",
     "languages": "すべての言語",
-    "trust": "バージョン 0.6.2 (2026年12月8日)。Mac 版は Apple Developer ID で署名され、Apple の公証を受けています。"
+    "trust": "バージョン 0.7.0 (2026年12月11日)。Mac 版は Apple Developer ID で署名され、Apple の公証を受けています。"
   },
   "toast": {
     "soon": "Hlas Cloud はまもなく提供開始です。まずは無料版をお試しください。"

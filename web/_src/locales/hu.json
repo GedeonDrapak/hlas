@@ -4,9 +4,9 @@
   "langNameEn": "Hungarian",
   "dec": ",",
   "meta": {
-    "title": "Hlas: magyar diktálás Macre és Windowsra, offline is",
+    "title": "Hlas: magyar diktálás Macre, Windowsra és Linuxra, offline is",
     "description": "Tartsd lenyomva az Fn-t, beszélj, engedd el. A szöveg oda kerül, ahol a kurzor áll, bármelyik appban. 4 MB, 60 MB RAM üresjáratban, offline Whisper.",
-    "ogTitle": "Hlas: diktálás Macre és Windowsra, amely magyarul is ír",
+    "ogTitle": "Hlas: diktálás Macre, Windowsra és Linuxra, amely magyarul is ír",
     "ogDescription": "Tartsd lenyomva az Fn-t, beszélj, engedd el. 4 MB-os app, 60 MB RAM üresjáratban, offline is működik.",
     "kw": "magyar diktálás Mac"
   },
@@ -19,13 +19,15 @@
     "language": "Nyelv"
   },
   "hero": {
-    "badge": "Újdonság: Hlas Cloud korlátlanul, évi 35 €-ért",
-    "h1": "Diktálás Macre és Windowsra,|amely *magyarul* is ír.",
+    "badge": "Újdonság: Gemini Transcribe 1 és Hlas Linuxra",
+    "h1": "Diktálás Macre, Windowsra és Linuxra,|amely *magyarul* is ír.",
     "sub": "Tartsd lenyomva az <kbd>Fn</kbd> billentyűt, beszélj, engedd el. A szöveg oda kerül, ahol a kurzor áll, bármelyik appban. Az app 4 MB, és üresjáratban 60 MB RAM-ot használ.",
     "dlMac": "Ingyenes letöltés Macre",
     "dlWin": "Windows (béta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 és 11 bétában, a telepítő még nincs aláírva",
-    "privacy": "Helyi módban nem kell fiók, és a hangod soha nem hagyja el a gépedet."
+    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 és 11, valamint Linux bétában, a telepítők még nincsenek aláírva",
+    "privacy": "Helyi módban nem kell fiók, és a hangod soha nem hagyja el a gépedet.",
+    "dlLinux": "Linux (béta)",
+    "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
   },
   "demo": {
     "tabNotes": "Jegyzetek",
@@ -168,7 +170,7 @@
     },
     "size": {
       "h3": "App méret",
-      "p": "Natív Swift Macen, natív Rust Windowson. Semmi Electron."
+      "p": "Natív Swift Macen, natív Rust Windowson és Linuxon. Semmi Electron."
     },
     "speed": {
       "h3": "Gyorsabb, mint ahogy visszaolvasod",
@@ -248,9 +250,9 @@
       "sub": "A teljes app. A saját gépeden fut, vagy a saját API-kulcsoddal.",
       "items": [
         "Helyi Whisper modell, offline is működik",
-        "Vagy saját kulcs: Groq, OpenAI, Soniox, Fish Audio",
+        "Vagy saját kulcs: Gemini, Groq, OpenAI, Soniox, Fish Audio",
         "Szótár, előzmények, szövegtisztítás, hangfájlok",
-        "Mac és Windows"
+        "Mac, Windows és Linux"
       ],
       "cta": "Ingyenes letöltés"
     },
@@ -296,7 +298,7 @@
       },
       {
         "q": "Fut Intel processzoros Macen?",
-        "a": "Nem. A Mac apphoz Apple Silicon és macOS 15 vagy újabb kell. A Windows 10 és 11 x64-en bétában támogatott."
+        "a": "Nem. A Mac apphoz Apple Silicon és macOS 15 vagy újabb kell. A Windows 10 és 11 x64-en, valamint a Linux (Ubuntu 22.04+, Debian 12+) bétában támogatott."
       },
       {
         "q": "Diktálhatok promptokat a Claude Code-ba, a Cursorba vagy a ChatGPT-be?",
@@ -312,7 +314,7 @@
       },
       {
         "q": "Hová kerül a hangom?",
-        "a": "A helyi motorral sehová, a gépeden marad. A Hlas Clouddal a szerverünkön keresztül a Groqhoz jut, csak az átírás miatt, és a szerverünk nem tárolja. Saját kulccsal egyenesen a választott szolgáltatóhoz megy."
+        "a": "A helyi motorral sehová, a gépeden marad. A Hlas Clouddal a szerverünkön keresztül a Google-hoz (Gemini Transcribe) jut, tartalékként a Groqhoz, csak az átírás miatt, és a szerverünk nem tárolja. Saját kulccsal egyenesen a választott szolgáltatóhoz megy."
       }
     ]
   },
@@ -331,7 +333,7 @@
     "press": "Sajtó",
     "changelog": "Változásnapló",
     "languages": "Minden nyelv",
-    "trust": "0.6.2-s verzió, 2026. december 8. A Mac appot Apple Developer ID írja alá, és az Apple hitelesítette."
+    "trust": "0.7.0-s verzió, 2026. december 11. A Mac appot Apple Developer ID írja alá, és az Apple hitelesítette."
   },
   "toast": {
     "soon": "A Hlas Cloud hamarosan indul. Addig töltsd le az ingyenes verziót."

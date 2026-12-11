@@ -20,19 +20,7 @@ use std::sync::Mutex;
 
 pub use controls::Theme;
 
-pub enum Command {
-    OpenSettings,
-    OpenHistory,
-    /// Welcome tour at a step (0 to 3).
-    OpenOnboarding(usize),
-    ShowResult {
-        text: String,
-        original: String,
-        message: String,
-    },
-    /// File picker for "Transcribe audio file".
-    PickAudioFile,
-}
+pub use crate::app::events::Command;
 
 static QUEUE: Mutex<VecDeque<Command>> = Mutex::new(VecDeque::new());
 static WAKE: OnceCell<nwg::NoticeSender> = OnceCell::new();

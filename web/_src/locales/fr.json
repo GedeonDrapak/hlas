@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "kw": "logiciel de dictée Mac français hors ligne",
-    "title": "Hlas : dictée vocale en français pour Mac et Windows",
+    "title": "Hlas : dictée vocale en français pour Mac, Windows et Linux",
     "description": "Maintenez Fn, parlez, relâchez. Le texte arrive au curseur, dans chaque app. 4 Mo, 60 Mo de RAM au repos, Whisper hors ligne. Gratuit ou illimité à 35 €/an.",
-    "ogTitle": "Hlas : la dictée pour Mac et Windows qui parle français",
+    "ogTitle": "Hlas : la dictée pour Mac, Windows et Linux qui parle français",
     "ogDescription": "Maintenez Fn, parlez, relâchez. Une app de 4 Mo, 60 Mo de RAM au repos, fonctionne hors ligne."
   },
   "nav": {
@@ -19,13 +19,15 @@
     "language": "Langue"
   },
   "hero": {
-    "badge": "Nouveau : Hlas Cloud, illimité pour 35 € par an",
-    "h1": "La dictée pour Mac et Windows|qui parle *français*.",
+    "badge": "Nouveau : Gemini Transcribe 1 et Hlas pour Linux",
+    "h1": "La dictée pour Mac, Windows et Linux|qui parle *français*.",
     "sub": "Maintenez <kbd>Fn</kbd>, parlez, relâchez. Le texte apparaît là où se trouve votre curseur, dans n'importe quelle app. 4 Mo, et seulement 60 Mo de RAM au repos.",
     "dlMac": "Télécharger gratuitement pour Mac",
     "dlWin": "Windows (bêta)",
-    "note": "Apple Silicon, macOS 15+ · 4 Mo · Windows 10 et 11 en bêta, installeur pas encore signé",
-    "privacy": "En mode local, aucun compte n'est nécessaire et votre voix ne quitte jamais votre ordinateur."
+    "note": "Apple Silicon, macOS 15+ · 4 Mo · Windows 10 et 11 ainsi que Linux en bêta, installeurs pas encore signés",
+    "privacy": "En mode local, aucun compte n'est nécessaire et votre voix ne quitte jamais votre ordinateur.",
+    "dlLinux": "Linux (bêta)",
+    "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+) :"
   },
   "demo": {
     "tabNotes": "Notes",
@@ -168,7 +170,7 @@
     },
     "size": {
       "h3": "Taille de l'app",
-      "p": "Swift natif sur Mac, Rust natif sur Windows. Pas d'Electron."
+      "p": "Swift natif sur Mac, Rust natif sur Windows et Linux. Pas d'Electron."
     },
     "speed": {
       "h3": "Plus rapide que votre relecture",
@@ -248,9 +250,9 @@
       "sub": "L'app complète. Elle tourne sur votre machine, ou avec votre propre clé API.",
       "items": [
         "Modèle Whisper local, fonctionne hors ligne",
-        "Ou votre propre clé : Groq, OpenAI, Soniox, Fish Audio",
+        "Ou votre propre clé : Gemini, Groq, OpenAI, Soniox, Fish Audio",
         "Vocabulaire, historique, nettoyage, fichiers audio",
-        "Mac et Windows"
+        "Mac, Windows et Linux"
       ],
       "cta": "Télécharger gratuitement"
     },
@@ -296,7 +298,7 @@
       },
       {
         "q": "Fonctionne-t-il sur les Mac Intel ?",
-        "a": "Non. L'app Mac nécessite Apple Silicon et macOS 15 ou plus récent. Windows 10 et 11 en x64 sont pris en charge en bêta."
+        "a": "Non. L'app Mac nécessite Apple Silicon et macOS 15 ou plus récent. Windows 10 et 11 en x64 ainsi que Linux (Ubuntu 22.04+, Debian 12+) sont pris en charge en bêta."
       },
       {
         "q": "Puis-je dicter des prompts dans Claude Code, Cursor ou ChatGPT ?",
@@ -312,7 +314,7 @@
       },
       {
         "q": "Où va ma voix ?",
-        "a": "Avec le moteur local, nulle part : elle reste sur votre machine. Avec Hlas Cloud, elle passe par notre serveur vers Groq uniquement pour la transcription, et notre serveur ne la conserve pas. Avec votre propre clé, elle va directement chez le fournisseur que vous avez choisi."
+        "a": "Avec le moteur local, nulle part : elle reste sur votre machine. Avec Hlas Cloud, elle passe par notre serveur vers Google (Gemini Transcribe) uniquement pour la transcription, avec Groq en secours, et notre serveur ne la conserve pas. Avec votre propre clé, elle va directement chez le fournisseur que vous avez choisi."
       }
     ]
   },
@@ -331,7 +333,7 @@
     "press": "Presse",
     "changelog": "Nouveautés",
     "languages": "Toutes les langues",
-    "trust": "Version 0.6.2 du 8 décembre 2026. L'app Mac est signée avec un Apple Developer ID et notarisée par Apple."
+    "trust": "Version 0.7.0 du 11 décembre 2026. L'app Mac est signée avec un Apple Developer ID et notarisée par Apple."
   },
   "toast": {
     "soon": "Hlas Cloud arrive bientôt. En attendant, profitez de la version gratuite."

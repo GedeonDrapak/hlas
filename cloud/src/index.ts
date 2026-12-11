@@ -18,7 +18,8 @@
 //   cron 00:15 UTC                    daily report and health check
 
 import { newLicenseKey, normalizeLicenseKey, open, seal, sha256Hex, sixDigitCode, verifyStripeSignature } from "./crypto";
-import { SMART_TEXT_PROMPT, filterHallucination, isWav } from "./text";
+import { SMART_TEXT_PROMPT, filterHallucination, isWav, vocabularyFromPrompt } from "./text";
+import { GeminiError, geminiTranscribe } from "./gemini";
 import { noticePage, recoverPage, welcomePage } from "./pages";
 import { customerEmail, getCheckoutSession, isEntitled, periodEnd, portalSession, StripeError } from "./stripe";
 
@@ -48,6 +49,13 @@ export interface Env {
   STRIPE_SECRET_KEY: string;
   STRIPE_WEBHOOK_SECRET: string;
   GROQ_API_KEY: string;
+  // "gemini" sends audio to Gemini Transcribe 1 and falls back to Groq when it
+  // fails; anything else uses Groq only.
+  TRANSCRIBE_PROVIDER?: string;
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL?: string;
+  GEMINI_API_BASE?: string;
+  GEMINI_INLINE_MAX?: string;
   LICENSE_ENC_KEY: string;
   // Test overrides only.
   STRIPE_API_BASE?: string;
@@ -304,28 +312,50 @@ async function transcribe(request: Request, env: Env, ctx: ExecutionContext): Pr
     return apiError(429, "fair_use_limit", "Daily Hlas Cloud fair-use limit reached, resets at midnight UTC");
   }
 
-  const upstream = new FormData();
-  upstream.set("file", file, "audio.wav");
-  upstream.set("model", env.TRANSCRIBE_MODEL);
-  // verbose_json carries the duration Groq bills, which fair use counts.
-  upstream.set("response_format", "verbose_json");
-  upstream.set("temperature", "0");
-  for (const name of ["language", "prompt"]) {
-    const value = form.get(name);
-    if (typeof value === "string" && value) upstream.set(name, value.slice(0, 2000));
+  const language = typeof form.get("language") === "string" ? (form.get("language") as string).slice(0, 16) : "";
+  const prompt = typeof form.get("prompt") === "string" ? (form.get("prompt") as string).slice(0, 2000) : "";
+
+  let raw: string | null = null;
+  let seconds = estimate;
+  let provider = "groq";
+  if (env.TRANSCRIBE_PROVIDER === "gemini" && env.GEMINI_API_KEY) {
+    try {
+      raw = await geminiTranscribe({
+        apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || "gemini-transcribe-1", base: env.GEMINI_API_BASE,
+        language: language || undefined, vocabulary: vocabularyFromPrompt(prompt),
+        inlineMax: Number(env.GEMINI_INLINE_MAX) || undefined,
+      }, new Uint8Array(await file.arrayBuffer()), (p) => ctx.waitUntil(p));
+      provider = "gemini";
+    } catch (e) {
+      // Dictation must keep working: Groq takes over and the switch is counted.
+      console.error("gemini transcription", e instanceof GeminiError ? e.status : "", e instanceof Error ? e.message : e);
+      ctx.waitUntil(count(env, "gemini-fallback"));
+    }
   }
-  const res = await fetch(`${env.GROQ_API_BASE || "https://api.groq.com/openai"}/v1/audio/transcriptions`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env.GROQ_API_KEY}` },
-    body: upstream,
-  });
-  if (!res.ok) {
-    console.error("groq transcription", res.status, (await res.text()).slice(0, 300));
-    return apiError(res.status === 429 ? 503 : 502, "upstream_error", "Transcription service unavailable");
+  if (raw === null) {
+    const upstream = new FormData();
+    upstream.set("file", file, "audio.wav");
+    upstream.set("model", env.TRANSCRIBE_MODEL);
+    // verbose_json carries the duration Groq bills, which fair use counts.
+    upstream.set("response_format", "verbose_json");
+    upstream.set("temperature", "0");
+    if (language) upstream.set("language", language);
+    if (prompt) upstream.set("prompt", prompt);
+    const res = await fetch(`${env.GROQ_API_BASE || "https://api.groq.com/openai"}/v1/audio/transcriptions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.GROQ_API_KEY}` },
+      body: upstream,
+    });
+    if (!res.ok) {
+      console.error("groq transcription", res.status, (await res.text()).slice(0, 300));
+      return apiError(res.status === 429 ? 503 : 502, "upstream_error", "Transcription service unavailable");
+    }
+    const result = await res.json<{ text: string; duration?: number }>();
+    if (Number(result.duration) > 0) seconds = Number(result.duration);
+    raw = result.text ?? "";
   }
-  const result = await res.json<{ text: string; duration?: number }>();
-  const seconds = Number(result.duration) > 0 ? Number(result.duration) : estimate;
-  const text = filterHallucination((result.text ?? "").trim());
+  ctx.waitUntil(count(env, `transcribe-${provider}`));
+  const text = filterHallucination(raw.trim());
   ctx.waitUntil(env.DB.prepare(
     `INSERT INTO usage (stripe_customer_id, day, audio_seconds, requests) VALUES (?1, ?2, ?3, 1)
      ON CONFLICT(stripe_customer_id, day) DO UPDATE SET audio_seconds = audio_seconds + ?3, requests = requests + 1`,
@@ -582,7 +612,7 @@ async function sendLink(request: Request, env: Env): Promise<Response> {
 // ---------------------------------------------------------------- funnel
 
 const EVENTS = new Set([
-  "download-mac", "download-win", "checkout", "trial-click", "manage",
+  "download-mac", "download-win", "download-linux", "checkout", "trial-click", "manage",
   "app-trial-start", "app-buy-click", "app-activated", "send-link",
 ]);
 
@@ -617,13 +647,15 @@ async function alert(env: Env, kind: string, text: string): Promise<void> {
 }
 
 /** Groq whisper-large-v3-turbo costs $0.04 per audio hour. */
-const usd = (seconds: number) => (seconds / 3600) * 0.04;
+/** Upstream price per hour of audio: Gemini Transcribe 1 about $0.19, Groq about $0.04. */
+const usd = (seconds: number, env?: Env) =>
+  (seconds / 3600) * (env?.TRANSCRIBE_PROVIDER === "gemini" ? 0.19 : 0.04);
 
 async function usageAlert(env: Env): Promise<void> {
   const row = await env.DB.prepare("SELECT SUM(audio_seconds) AS s FROM usage WHERE day = ?").bind(today()).first<{ s: number | null }>();
   const total = row?.s ?? 0;
   if (total > Number(env.ALERT_DAILY_AUDIO_SECONDS || 36000)) {
-    await alert(env, "usage", `today ${(total / 3600).toFixed(1)} h of audio, about $${usd(total).toFixed(2)} on Groq.`);
+    await alert(env, "usage", `today ${(total / 3600).toFixed(1)} h of audio, about $${usd(total, env).toFixed(2)} upstream.`);
   }
 }
 
@@ -642,7 +674,7 @@ async function dailyReport(env: Env): Promise<void> {
   const funnel = events.results.map((e) => `${e.name} ${e.count}`).join(", ") || "no events";
   const seconds = usage?.s ?? 0;
   const text = `${day}: ${subs?.paid ?? 0} paying, ${usage?.users ?? 0} dictating, ${usage?.r ?? 0} requests, `
-    + `${(seconds / 3600).toFixed(1)} h audio (~$${usd(seconds).toFixed(2)}), `
+    + `${(seconds / 3600).toFixed(1)} h audio (~$${usd(seconds, env).toFixed(2)}), `
     + `Smart text ${smart?.r ?? 0} requests / ${Math.round((smart?.t ?? 0) / 1000)}k tokens. Funnel: ${funnel}.`;
   console.log("daily report", text);
   if (env.ALERT_WEBHOOK_URL) {

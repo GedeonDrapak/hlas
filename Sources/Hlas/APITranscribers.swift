@@ -37,7 +37,10 @@ enum CloudHTTP {
         }
     }
 
-    static func send(_ request: URLRequest, provider: String) async throws -> Data {
+    /// `status` remaps an error status once the body is known: Google answers
+    /// a bad key with 400, not 401.
+    static func send(_ request: URLRequest, provider: String,
+                     status remap: (Int, Data) -> Int = { status, _ in status }) async throws -> Data {
         let data: Data
         let response: URLResponse
         do {
@@ -49,7 +52,7 @@ enum CloudHTTP {
         try Task.checkCancellation()
         let status = (response as? HTTPURLResponse)?.statusCode ?? -1
         guard (200..<300).contains(status) else {
-            throw TranscriptionNetworkError.http(statusCode: status, provider: provider)
+            throw TranscriptionNetworkError.http(statusCode: remap(status, data), provider: provider)
         }
         return data
     }
@@ -190,6 +193,82 @@ struct FishAudioTranscriber: Transcriber {
     }
 }
 
+/// Google Gemini Transcribe (gemini-transcribe-1, ~$0.19/h) through the Interactions API.
+/// Requests are capped at 20 MB, so longer recordings go through the Files API and
+/// are deleted right after; Google drops any upload a cancel leaves behind after 48 hours.
+struct GeminiTranscriber: Transcriber {
+    let apiKey: String
+    var inlineLimit = GeminiTranscription.inlineLimit
+    private let base = URL(string: "https://generativelanguage.googleapis.com")!
+    private let provider = GeminiTranscription.provider
+
+    func transcribe(samples: [Float], language: String?, prompt: String?, keepAlive: Double) async throws -> String {
+        try CloudHTTP.requireKey(apiKey)
+        try Task.checkCancellation()
+        let wav = WAVEncoder.encode(samples: samples)
+        let timeout = CloudHTTP.timeout(for: samples)
+
+        let audio: GeminiTranscription.Audio
+        var uploaded: String?
+        defer { if let uploaded { delete(uploaded) } }
+        if GeminiTranscription.sendsInline(wavBytes: wav.count, limit: inlineLimit) {
+            audio = .inline(wav)
+        } else {
+            let file = try await upload(wav, timeout: timeout)
+            uploaded = file.name
+            audio = .uri(try await waitUntilActive(file).uri)
+        }
+
+        var interaction = request("v1beta/interactions", method: "POST")
+        interaction.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        interaction.httpBody = try GeminiTranscription.requestBody(
+            audio: audio, language: language, vocabulary: GeminiTranscription.vocabulary(from: prompt))
+        interaction.timeoutInterval = timeout
+        return try GeminiTranscription.transcript(from: try await send(interaction))
+    }
+
+    private func upload(_ wav: Data, timeout: TimeInterval) async throws -> GeminiTranscription.File {
+        var upload = request("upload/v1beta/files", method: "POST")
+        upload.setValue("audio/wav", forHTTPHeaderField: "Content-Type")
+        upload.setValue("raw", forHTTPHeaderField: "X-Goog-Upload-Protocol")
+        upload.httpBody = wav
+        upload.timeoutInterval = timeout
+        return try GeminiTranscription.file(from: try await send(upload))
+    }
+
+    /// Audio is usually ACTIVE straight away; a file still PROCESSING gets 30 s.
+    private func waitUntilActive(_ uploaded: GeminiTranscription.File) async throws -> GeminiTranscription.File {
+        var file = uploaded
+        let deadline = Date().addingTimeInterval(30)
+        while file.state == "PROCESSING" {
+            if Date() > deadline { throw TranscriptionNetworkError.timedOut(provider: provider) }
+            try await Task.sleep(for: .milliseconds(500))
+            file = try GeminiTranscription.file(from: try await send(request("v1beta/\(uploaded.name)")))
+        }
+        if file.state == "FAILED" { throw TranscriptionNetworkError.http(statusCode: 422, provider: provider) }
+        return file
+    }
+
+    private func send(_ request: URLRequest) async throws -> Data {
+        try await CloudHTTP.send(request, provider: provider, status: GeminiTranscription.httpStatus)
+    }
+
+    private func request(_ path: String, method: String = "GET") -> URLRequest {
+        var request = URLRequest(url: base.appendingPathComponent(path))
+        request.httpMethod = method
+        // A header, never a query parameter, so the key stays out of URLs.
+        request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
+        request.timeoutInterval = 30
+        return request
+    }
+
+    /// Detached so a cancelled dictation still removes the upload.
+    private func delete(_ name: String) {
+        let deletion = request("v1beta/\(name)", method: "DELETE")
+        Task.detached { _ = try? await URLSession.shared.data(for: deletion) }
+    }
+}
+
 @MainActor
 enum TranscriberFactory {
     static func make() -> Transcriber {
@@ -223,6 +302,8 @@ enum TranscriberFactory {
             return SonioxTranscriber(apiKey: s.sonioxAPIKey)
         case .fish:
             return FishAudioTranscriber(apiKey: s.fishAPIKey)
+        case .gemini:
+            return GeminiTranscriber(apiKey: s.geminiAPIKey)
         case .local:
             return LocalTranscriberHolder.shared
         }

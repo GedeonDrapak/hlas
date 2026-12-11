@@ -1,7 +1,7 @@
 //! Local dictation history: the last 50 results, optional retention, stored
 //! only on this PC. Same shape and rules as the macOS History.
 
-use super::config::OutputMode;
+use super::config::{ensure_private_dir, write_private_atomic, OutputMode};
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -125,13 +125,17 @@ impl History {
         self.entries.iter().find(|e| e.id == id)
     }
 
+    /// Writes atomically; on unix the folder ends up 0700 and the file 0600,
+    /// because it holds every transcript.
     pub fn save(&self) -> Result<()> {
         if let Some(dir) = self.path.parent() {
-            std::fs::create_dir_all(dir)?;
+            ensure_private_dir(dir)?;
         }
-        let tmp = self.path.with_extension("json.tmp");
-        std::fs::write(&tmp, serde_json::to_string(&self.entries)?)?;
-        std::fs::rename(&tmp, &self.path)?;
+        write_private_atomic(
+            &self.path.with_extension("json.tmp"),
+            &self.path,
+            serde_json::to_string(&self.entries)?.as_bytes(),
+        )?;
         Ok(())
     }
 }
@@ -150,8 +154,12 @@ mod tests {
         }
     }
 
+    /// Each test gets its own folder: save() makes the parent private, and
+    /// that must never be the shared system temp folder.
     fn temp(name: &str) -> PathBuf {
-        std::env::temp_dir().join(format!("hlas-history-{name}-{}.json", std::process::id()))
+        std::env::temp_dir()
+            .join(format!("hlas-history-{name}-{}", std::process::id()))
+            .join("history.json")
     }
 
     #[test]
@@ -200,6 +208,13 @@ mod tests {
             0,
         );
         h.save().unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode(&path), 0o600);
+            assert_eq!(mode(path.parent().unwrap()), 0o700);
+        }
         let loaded = History::load(&path);
         assert_eq!(loaded.entries(), h.entries());
         assert_eq!(loaded.entries()[0].original(), "raw");
@@ -207,6 +222,7 @@ mod tests {
         loaded.clear();
         assert!(!path.exists());
         assert!(History::load(&path).entries().is_empty());
+        std::fs::remove_dir_all(path.parent().unwrap()).ok();
     }
 
     #[test]

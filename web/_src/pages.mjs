@@ -10,7 +10,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 // Prices checked on 15 November 2026 on each vendor's own pricing page. ECB rate 13 November 2026: $1 = €0.90481.
 const COMPETITORS = [
-  { name: 'Hlas', free: { cs: 'Lokální přepis i vlastní klíče, bez limitu', en: 'Local transcription and your own keys, no limit' }, paid: { cs: 'Hlas Cloud 35 € ročně + DPH', en: 'Hlas Cloud €35 a year + VAT' }, year: '35,00', yearEn: '35.00', note: { cs: 'Bez klíčů a stahování modelu, férové užívání 3 h denně. Mac a Windows (beta).', en: 'No keys or model download, fair use 3 h a day. Mac and Windows (beta).' }, url: '/' },
+  { name: 'Hlas', free: { cs: 'Lokální přepis i vlastní klíče, bez limitu', en: 'Local transcription and your own keys, no limit' }, paid: { cs: 'Hlas Cloud 35 € ročně + DPH', en: 'Hlas Cloud €35 a year + VAT' }, year: '35,00', yearEn: '35.00', note: { cs: 'Bez klíčů a stahování modelu, férové užívání 3 h denně. Mac, Windows a Linux (beta).', en: 'No keys or model download, fair use 3 h a day. Mac, Windows and Linux (beta).' }, url: '/' },
   { name: 'Superwhisper', free: { cs: 'Neomezený lokální Whisper, 3 000 slov Pro zdarma', en: 'Unlimited local Whisper, 3,000 Pro words free' }, paid: { cs: '8,49 $ měsíčně, 84,99 $ ročně, 249,99 $ jednou', en: '$8.49 a month, $84.99 a year, $249.99 once' }, year: '76,90', yearEn: '76.90', note: { cs: 'Vrácení do 30 dní, studenti a neziskovky 40 %.', en: '30-day refund, 40 % off for students and nonprofits.' }, url: 'https://superwhisper.com/docs/billing/plans' },
   { name: 'Wispr Flow', free: { cs: 'Free s týdenními limity', en: 'Free plan with weekly limits' }, paid: { cs: '15 $ měsíčně, 12 $ měsíčně při roční platbě', en: '$15 a month, $12 a month billed yearly' }, year: '130,29', yearEn: '130.29', note: { cs: 'Studenti 50 %, cloudová služba.', en: '50 % off for students, cloud service.' }, url: 'https://wisprflow.ai/pricing' },
   { name: 'Willow', free: { cs: 'Zkušební verze', en: 'Trial' }, paid: { cs: 'Pro 12 $ měsíčně při roční platbě', en: 'Pro $12 a month billed yearly' }, year: '130,29', yearEn: '130.29', note: { cs: 'Cena ověřena 14. 11. 2026.', en: 'Price checked 14 November 2026.' }, url: 'https://willowvoice.com' },
@@ -99,25 +99,25 @@ ${qa(items)}`,
     const cs = code === 'cs';
     const items = cs ? [
       ['Co Hlas posílá z počítače v lokálním režimu?', 'Nic. Přepis běží přes whisper.cpp přímo v počítači, bez účtu a bez telemetrie. Jedinou síťovou akcí je jednorázové stažení modelu a kontrola aktualizací přes Sparkle, na kterou se aplikace jednou zeptá.'],
-      ['Co se děje s vlastním API klíčem?', 'Zvuk jde přímo k poskytovateli, kterého jste vybrali (Groq, OpenAI, Soniox nebo Fish Audio), a řídí se jeho podmínkami. Klíč je uložený v systémové klíčence a přes naše servery nejde.'],
-      ['Co se děje s Hlas Cloud?', 'Zvuk jde z aplikace přes náš server na Cloudflare ke Groq, který ho přepíše a vrátí text. Náš server zvuk ani text neukládá. Ukládáme jen to, co je nutné pro předplatné: identifikátor zákazníka ve Stripe, e-mail, šifrovaný licenční klíč a počet sekund zvuku za den kvůli férovému užívání.'],
+      ['Co se děje s vlastním API klíčem?', 'Zvuk jde přímo k poskytovateli, kterého jste vybrali (Gemini, Groq, OpenAI, Soniox nebo Fish Audio), a řídí se jeho podmínkami. Klíč je uložený v systémové klíčence a přes naše servery nejde.'],
+      ['Co se děje s Hlas Cloud?', 'Zvuk jde z aplikace přes náš server na Cloudflare ke Googlu (Gemini Transcribe), který ho přepíše a vrátí text. Když Google není dostupný, přepis převezme Groq. Náš server zvuk ani text neukládá. Ukládáme jen to, co je nutné pro předplatné: identifikátor zákazníka ve Stripe, e-mail, šifrovaný licenční klíč a počet sekund zvuku za den kvůli férovému užívání.'],
       ['Měříte návštěvnost?', 'Návštěvnost měří Cloudflare Web Analytics. Neukládá cookies ani IP adresu a nesleduje tě napříč weby. Navíc, když na webu klikneš na stažení nebo předplatné, náš server přičte jedničku k počítadlu tlačítka a jazyka stránky, bez jakéhokoli identifikátoru. Google Analytics a reklamní pixely (Google, Meta) se načtou jen tehdy, když jim v liště dole na stránce dáš souhlas; volbu změníš odkazem Cookies v patičce. U zkušební verze Hlas Cloud si aplikace vytvoří náhodné ID instalace, aby šla zkouška spustit jen jednou; ukládáme z něj jen otisk (hash). Stejný otisk slouží k limitu 5 počítačů na jedno předplatné.'],
-      ['Kdo zpracovává údaje?', 'Správcem je Eden Makers s.r.o., IČO 24518344, Plzeňská 3352/156, 150 00 Praha. Zpracovateli jsou Stripe (platby a faktury), Cloudflare (server, databáze a měření návštěvnosti bez cookies) a Groq (přepis zvuku v Hlas Cloud). S tvým souhlasem také Google (Analytics, Ads) a Meta (reklamní pixel).'],
+      ['Kdo zpracovává údaje?', 'Správcem je Eden Makers s.r.o., IČO 24518344, Plzeňská 3352/156, 150 00 Praha. Zpracovateli jsou Stripe (platby a faktury), Cloudflare (server, databáze a měření návštěvnosti bez cookies), Google a Groq (přepis zvuku v Hlas Cloud). S tvým souhlasem také Google (Analytics, Ads) a Meta (reklamní pixel).'],
       ['Používá web cookies?', 'Bez tvého souhlasu ne: měření návštěvnosti přes Cloudflare cookies nepoužívá. Google Analytics a reklamní pixely, které cookies používají, se načtou jen se souhlasem. Platební stránka Stripe má vlastní podmínky.'],
     ] : [
       ['What does Hlas send from my computer in local mode?', 'Nothing. Transcription runs through whisper.cpp on your computer, with no account and no telemetry. The only network actions are the one-time model download and the Sparkle update check, which the app asks about once.'],
-      ['What happens with my own API key?', 'Audio goes straight to the provider you picked (Groq, OpenAI, Soniox or Fish Audio) under their terms. The key is stored in the system keychain and never passes through our servers.'],
-      ['What happens with Hlas Cloud?', 'Audio goes from the app through our server on Cloudflare to Groq, which transcribes it and returns the text. Our server stores neither the audio nor the text. We only keep what the subscription needs: the Stripe customer ID, your email, an encrypted licence key and the seconds of audio per day for fair use.'],
+      ['What happens with my own API key?', 'Audio goes straight to the provider you picked (Gemini, Groq, OpenAI, Soniox or Fish Audio) under their terms. The key is stored in the system keychain and never passes through our servers.'],
+      ['What happens with Hlas Cloud?', 'Audio goes from the app through our server on Cloudflare to Google (Gemini Transcribe), which transcribes it and returns the text. When Google is unavailable, Groq takes over. Our server stores neither the audio nor the text. We only keep what the subscription needs: the Stripe customer ID, your email, an encrypted licence key and the seconds of audio per day for fair use.'],
       ['Do you track visitors?', 'Visits are measured with Cloudflare Web Analytics. It sets no cookies, stores no IP address and does not follow you across sites. When you click download or subscribe, our server also adds one to a counter for that button and the page language, with no identifier. Google Analytics and ad pixels (Google, Meta) load only if you allow them in the bar at the bottom of the page; change your choice with the Cookies link in the footer. For the Hlas Cloud trial the app creates a random install ID so a trial can start only once; we keep only a hash of it. The same hash enforces the limit of 5 computers per subscription.'],
-      ['Who processes the data?', 'The controller is Eden Makers s.r.o., company ID 24518344, Plzeňská 3352/156, 150 00 Prague, Czech Republic. Processors are Stripe (payments and invoices), Cloudflare (server, database and cookieless visit measurement) and Groq (audio transcription in Hlas Cloud). With your consent also Google (Analytics, Ads) and Meta (ad pixel).'],
+      ['Who processes the data?', 'The controller is Eden Makers s.r.o., company ID 24518344, Plzeňská 3352/156, 150 00 Prague, Czech Republic. Processors are Stripe (payments and invoices), Cloudflare (server, database and cookieless visit measurement), Google and Groq (audio transcription in Hlas Cloud). With your consent also Google (Analytics, Ads) and Meta (ad pixel).'],
       ['Does the website use cookies?', 'Not without your consent: the Cloudflare visit measurement uses no cookies. Google Analytics and ad pixels, which do use cookies, load only if you allow them. The Stripe checkout page has its own terms.'],
     ];
     shell({
       code, path: cs ? '/soukromi/' : '/en/privacy/', alternates: pair('/soukromi/', '/en/privacy/'),
       title: cs ? 'Soukromí: diktování offline bez účtu | Hlas' : 'Privacy: offline dictation without an account | Hlas',
-      description: cs ? 'V lokálním režimu Hlas nic neposílá. S Hlas Cloud jde zvuk přes náš server ke Groq a neukládá se. Kdo je správce a zpracovatel.' : 'In local mode Hlas sends nothing. With Hlas Cloud, audio goes through our server to Groq and is not stored. Who controls and processes data.',
+      description: cs ? 'V lokálním režimu Hlas nic neposílá. S Hlas Cloud jde zvuk přes náš server ke Googlu (Gemini) a neukládá se. Kdo je správce a zpracovatel.' : 'In local mode Hlas sends nothing. With Hlas Cloud, audio goes through our server to Google (Gemini) and is not stored. Who controls and processes data.',
       h1: cs ? 'Soukromí' : 'Privacy',
-      lead: cs ? 'Hlas má dvě vrstvy: lokální režim, ve kterém zvuk nikdy neopustí počítač, a Hlas Cloud, ve kterém se zvuk přepisuje u Groq a nikde se neukládá. Toto je srozumitelné shrnutí, plné zásady a obchodní podmínky připravujeme s právníkem.' : 'Hlas has two layers: local mode, where audio never leaves your computer, and Hlas Cloud, where audio is transcribed by Groq and stored nowhere. This is a plain-language summary; the full policy and terms are being prepared with a lawyer.',
+      lead: cs ? 'Hlas má dvě vrstvy: lokální režim, ve kterém zvuk nikdy neopustí počítač, a Hlas Cloud, ve kterém zvuk přepisuje Google (Gemini Transcribe) a nikde se neukládá. Toto je srozumitelné shrnutí, plné zásady a obchodní podmínky připravujeme s právníkem.' : 'Hlas has two layers: local mode, where audio never leaves your computer, and Hlas Cloud, where audio is transcribed by Groq and stored nowhere. This is a plain-language summary; the full policy and terms are being prepared with a lawyer.',
       body: qa(items) + `<p><a href="${GITHUB}/blob/master/Resources/Legal/Privacy.txt">${cs ? 'Text zásad přibalený v aplikaci' : 'Policy text bundled in the app'}</a></p>`,
       jsonld: [faqLd(items)],
     });
@@ -130,12 +130,12 @@ ${qa(items)}`,
     const extra = cs ? [
       ['Potřebuju účet?', 'Pro lokální režim ne. Účet nepotřebuje ani Hlas Cloud: po zaplacení dostanete licenční klíč, který jedním kliknutím vložíte do aplikace.'],
       ['Jak se Hlas Cloud aktivuje?', 'Po platbě se otevře stránka s licenčním klíčem a tlačítkem Otevřít Hlas. Klíč se vloží do Nastavení a Hlas se přepne na Hlas Cloud. Předplatné spravujete v zákaznickém portálu Stripe.'],
-      ['Funguje Hlas Cloud na Windows?', 'Ano, od verze 0.6.0. Jedna licence platí až na 5 počítačích, Mac i Windows dohromady.'],
+      ['Funguje Hlas Cloud na Windows?', 'Ano, od verze 0.6.0, a od 0.7.0 i na Linuxu. Jedna licence platí až na 5 počítačích, Mac, Windows i Linux dohromady.'],
       ['Je zdrojový kód veřejný?', 'Ano, celý zdrojový kód je na GitHubu. Licenci zdrojového kódu teprve upřesňujeme.'],
     ] : [
       ['Do I need an account?', 'Not for local mode. Hlas Cloud needs no account either: after payment you get a licence key that goes into the app with one click.'],
       ['How is Hlas Cloud activated?', 'After payment a page shows your licence key and an Open Hlas button. The key goes into Settings and Hlas switches to Hlas Cloud. Manage the subscription in the Stripe customer portal.'],
-      ['Does Hlas Cloud work on Windows?', 'Yes, from version 0.6.0. One licence works on up to 5 computers, Mac and Windows together.'],
+      ['Does Hlas Cloud work on Windows?', 'Yes, from version 0.6.0, and on Linux from 0.7.0. One licence works on up to 5 computers, Mac, Windows and Linux together.'],
       ['Is the source code public?', 'Yes, the full source code is on GitHub. The source licence is still being finalised.'],
     ];
     const items = t.faq.items.map((i) => [i.q, i.a]).concat(extra);
@@ -144,7 +144,7 @@ ${qa(items)}`,
       title: cs ? 'Časté otázky: cena, soukromí, jazyky | Hlas' : 'FAQ: price, privacy, languages | Hlas',
       description: cs ? 'Odpovědi na otázky o Hlasu: cena a faktury, offline režim, RAM, Intel, Windows, Claude Code a Cursor, kam jde zvuk a jak neomezený je Hlas Cloud.' : 'Answers about Hlas: price and invoices, offline mode, RAM, Intel, Windows, Claude Code and Cursor, where audio goes and how unlimited Hlas Cloud is.',
       h1: cs ? 'Časté otázky' : 'Frequently asked questions',
-      lead: cs ? 'Hlas je 4MB diktovací aplikace pro Mac a Windows. Zdarma přepisuje offline přímo v počítači, Hlas Cloud za 35 € ročně přepisuje bez klíčů a bez stahování modelu.' : 'Hlas is a 4 MB dictation app for Mac and Windows. For free it transcribes offline on your computer; Hlas Cloud at €35 a year transcribes without keys or a model download.',
+      lead: cs ? 'Hlas je 4MB diktovací aplikace pro Mac, Windows a Linux. Zdarma přepisuje offline přímo v počítači, Hlas Cloud za 35 € ročně přepisuje bez klíčů a bez stahování modelu.' : 'Hlas is a 4 MB dictation app for Mac, Windows and Linux. For free it transcribes offline on your computer; Hlas Cloud at €35 a year transcribes without keys or a model download.',
       body: qa(items.map(([q, a]) => [q, esc(a)])),
       jsonld: [faqLd(items)],
     });
@@ -153,8 +153,8 @@ ${qa(items)}`,
   /* ---------- about ---------- */
   for (const code of ['cs', 'en']) {
     const cs = code === 'cs';
-    const facts = cs ? [['Název', 'Hlas'], ['Verze', '0.6.2 z 8. 12. 2026'], ['Systémy', 'macOS 15+ na Apple Silicon, Windows 10 a 11 (beta)'], ['Velikost', '4 MB, v klidu asi 60 MB RAM'], ['Cena', 'Zdarma, Hlas Cloud 35 € ročně + DPH'], ['Jazyky', 'Čeština, slovenština a angličtina s laděním, 60+ dalších přes Whisper'], ['Autor', 'Gedeon Drapák'], ['Firma', 'Eden Makers s.r.o., IČO 24518344, Praha'], ['Zdrojový kód', 'github.com/GedeonDrapak/hlas']]
-      : [['Name', 'Hlas'], ['Version', '0.6.2, 8 December 2026'], ['Platforms', 'macOS 15+ on Apple Silicon, Windows 10 and 11 (beta)'], ['Size', '4 MB, about 60 MB RAM when idle'], ['Price', 'Free, Hlas Cloud €35 a year + VAT'], ['Languages', 'Czech, Slovak and English with extra tuning, 60+ more via Whisper'], ['Author', 'Gedeon Drapák'], ['Company', 'Eden Makers s.r.o., company ID 24518344, Prague'], ['Source code', 'github.com/GedeonDrapak/hlas']];
+    const facts = cs ? [['Název', 'Hlas'], ['Verze', '0.7.0 z 11. 12. 2026'], ['Systémy', 'macOS 15+ na Apple Silicon, Windows 10 a 11 a Linux (beta)'], ['Velikost', '4 MB, v klidu asi 60 MB RAM'], ['Cena', 'Zdarma, Hlas Cloud 35 € ročně + DPH'], ['Jazyky', 'Čeština, slovenština a angličtina s laděním, 60+ dalších přes Whisper'], ['Autor', 'Gedeon Drapák'], ['Firma', 'Eden Makers s.r.o., IČO 24518344, Praha'], ['Zdrojový kód', 'github.com/GedeonDrapak/hlas']]
+      : [['Name', 'Hlas'], ['Version', '0.7.0, 11 December 2026'], ['Platforms', 'macOS 15+ on Apple Silicon, Windows 10 and 11 and Linux (beta)'], ['Size', '4 MB, about 60 MB RAM when idle'], ['Price', 'Free, Hlas Cloud €35 a year + VAT'], ['Languages', 'Czech, Slovak and English with extra tuning, 60+ more via Whisper'], ['Author', 'Gedeon Drapák'], ['Company', 'Eden Makers s.r.o., company ID 24518344, Prague'], ['Source code', 'github.com/GedeonDrapak/hlas']];
     const table = `<div class="doc-table"><table><tbody>${facts.map(([a, b]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div>`;
     shell({
       code, path: cs ? '/o-nas/' : '/en/about/', alternates: pair('/o-nas/', '/en/about/'),
@@ -172,14 +172,14 @@ ${qa(items)}`,
   /* ---------- press ---------- */
   for (const code of ['cs', 'en']) {
     const cs = code === 'cs';
-    const quotes = cs ? ['Hlas je 4MB diktovací aplikace pro Mac a Windows, která píše česky s háčky a čárkami tam, kam míří kurzor.', 'Lokální režim je zdarma a funguje bez internetu. Hlas Cloud stojí 35 € ročně, o 54 až 73 % méně než roční předplatné Superwhisperu, Wispr Flow nebo Willow.', 'V klidu bere Hlas asi 60 MB RAM, 11 sekund řeči přepíše na Apple Silicon za 1,7 sekundy.']
-      : ['Hlas is a 4 MB dictation app for Mac and Windows that types where your cursor is, with extra tuning for Czech and Slovak.', 'Local mode is free and works offline. Hlas Cloud costs €35 a year, 54 to 73 % less than the yearly plans of Superwhisper, Wispr Flow or Willow.', 'Idle, Hlas uses about 60 MB of RAM; on Apple Silicon it transcribes 11 seconds of speech in 1.7 seconds.'];
+    const quotes = cs ? ['Hlas je 4MB diktovací aplikace pro Mac, Windows a Linux, která píše česky s háčky a čárkami tam, kam míří kurzor.', 'Lokální režim je zdarma a funguje bez internetu. Hlas Cloud stojí 35 € ročně, o 54 až 73 % méně než roční předplatné Superwhisperu, Wispr Flow nebo Willow.', 'V klidu bere Hlas asi 60 MB RAM, 11 sekund řeči přepíše na Apple Silicon za 1,7 sekundy.']
+      : ['Hlas is a 4 MB dictation app for Mac, Windows and Linux that types where your cursor is, with extra tuning for Czech and Slovak.', 'Local mode is free and works offline. Hlas Cloud costs €35 a year, 54 to 73 % less than the yearly plans of Superwhisper, Wispr Flow or Willow.', 'Idle, Hlas uses about 60 MB of RAM; on Apple Silicon it transcribes 11 seconds of speech in 1.7 seconds.'];
     shell({
       code, path: cs ? '/press/' : '/en/press/', alternates: pair('/press/', '/en/press/'),
       title: cs ? 'Press kit: fakta, citace a obrázky | Hlas' : 'Press kit: facts, quotes and images | Hlas',
       description: cs ? 'Vše pro novináře o Hlasu: jedna věta, klíčová čísla, citovatelné věty, obrázky a kontakt.' : 'Everything journalists need about Hlas: one-liner, key numbers, quotable lines, images and contact.',
       h1: cs ? 'Pro média' : 'Press kit',
-      lead: cs ? 'Hlas je nejlehčí diktování pro Mac a Windows, které rozumí češtině: zdarma a offline, nebo v cloudu za 35 € ročně bez klíčů.' : 'Hlas is the lightest dictation app for Mac and Windows that understands Czech: free and offline, or in the cloud for €35 a year with no keys.',
+      lead: cs ? 'Hlas je nejlehčí diktování pro Mac, Windows a Linux, které rozumí češtině: zdarma a offline, nebo v cloudu za 35 € ročně bez klíčů.' : 'Hlas is the lightest dictation app for Mac, Windows and Linux that understands Czech: free and offline, or in the cloud for €35 a year with no keys.',
       body: `<h2>${cs ? 'Citovatelné věty' : 'Quotable lines'}</h2><ul>${quotes.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>
 <h2>${cs ? 'Obrázky' : 'Images'}</h2><p><a href="/assets/og.jpg">${cs ? 'Náhledový obrázek 1200 x 630' : 'Preview image 1200 x 630'}</a> · <a href="/assets/hero.jpg">${cs ? 'Hlavní obrázek webu' : 'Website hero image'}</a></p>
 <h2>${cs ? 'Kontakt' : 'Contact'}</h2><p>${cs ? 'Gedeon Drapák, <a href="https://gedeondrapak.com">gedeondrapak.com</a>. Novinky v aplikaci najdete v <a href="/changelog/">changelogu</a>.' : 'Gedeon Drapák, <a href="https://gedeondrapak.com">gedeondrapak.com</a>. App news is in the <a href="/changelog/">changelog</a>.'}</p>`,
@@ -210,7 +210,7 @@ ${qa(items)}`,
     const rows = LANGS.filter(([c]) => locales[c]).map(([c, h]) => `<tr><th scope="row"><a href="${homePath(c)}" hreflang="${h}">${esc(locales[c].langName)}</a></th><td>${esc(locales[c].langNameEn)}</td><td>${tuned.has(c) ? 'Extra tuning (priming prompt)' : 'Whisper large-v3, no extra tuning yet'}</td><td>${esc(locales[c].meta.kw || locales[c].meta.title)}</td></tr>`).join('');
     shell({
       code: 'en', path: '/en/small-languages-dictation/', alternates: [['en', '/en/small-languages-dictation/'], ['x-default', '/en/small-languages-dictation/']],
-      title: 'Dictation for smaller languages on Mac and Windows | Hlas',
+      title: 'Dictation for smaller languages on Mac, Windows and Linux | Hlas',
       description: 'Hlas started with Czech and works in 60+ languages. See which languages have extra tuning, which run on plain Whisper large-v3, and help us test yours.',
       h1: 'Dictation for smaller languages',
       lead: 'Hlas was built in Prague for Czech, a language big dictation apps treat as an afterthought. Czech, Slovak and English have extra tuning; every other language below runs on Whisper large-v3 as is.',
@@ -272,7 +272,7 @@ ${qa(items)}`,
     h1: 'Diktování česky na Windows',
     lead: 'Hlas pro Windows 10 a 11 je v betě. Umí lokální model Whisper i vlastní API klíč, Hlas Cloud zatím ne, a instalátor ještě není podepsaný.',
     body: `<h2>Proč Windows varuje před instalátorem?</h2><p>Instalátor zatím nemá podpis kódu, proto SmartScreen ukáže varování. Klikněte na Další informace a Přesto spustit. Podpis přidáme před veřejným startem.</p>
-<h2>Co na Windows funguje?</h2><p>Diktování klávesovou zkratkou do jakékoli aplikace, lokální model Whisper, vlastní klíče Groq a OpenAI, slovník a historie. Aplikace je nativní, napsaná v Rustu.</p>
+<h2>Co na Windows funguje?</h2><p>Diktování klávesovou zkratkou do jakékoli aplikace, lokální model Whisper, Hlas Cloud, vlastní klíče Gemini, Groq a OpenAI, slovník a historie. Aplikace je nativní, napsaná v Rustu.</p>
 <h2>Funguje na Windows Hlas Cloud?</h2><p>Ano, od verze 0.6.0. V Nastavení na stránce Hlas Cloud spustíte 7denní zkoušku zdarma nebo vložíte licenční klíč. Jedna licence platí až na 5 počítačích.</p>
 <p><a class="btn btn-light" href="${ctx.EXE}">Stáhnout Hlas pro Windows (beta)</a></p>`,
   });

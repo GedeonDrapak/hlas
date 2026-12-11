@@ -44,6 +44,7 @@ engine and download the local model, and gives you a box to try it in.
 | **Local** (default) | whisper.cpp `large-v3-turbo-q5_0` on this PC. Audio never leaves it. One-time 574 MB download, verified by SHA-256. | free |
 | **Groq** | `whisper-large-v3-turbo`, your own API key | about $1 to 3 a month |
 | **OpenAI** | `gpt-transcribe`, your own API key | about $8 a month at heavy use |
+| **Gemini** | Google `gemini-transcribe-1`, your own API key. Strong Czech, your vocabulary goes along as custom terms. Use a key from a Google Cloud project with billing: on the free tier Google may use the audio to improve its products. | about $0.19 per hour of audio, about $6 a month at heavy use |
 
 **Smart text** (optional) reformats the transcript by intent: messages stay
 prose, real lists become bullets, procedures become numbered steps. It uses
@@ -84,32 +85,41 @@ and the hardware test plan: [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Linux (experimental)
 
-Headless file transcription uses the same engines as Windows. On Ubuntu/Debian,
-install the Rust toolchain and these build dependencies, then run from `windows/`:
+For x64 Ubuntu 22.04+ and Debian 12+, download the .deb or AppImage from the
+[latest release](https://github.com/GedeonDrapak/hlas/releases). Local inference
+requires AVX2, FMA and F16C.
 
 ```bash
-sudo apt-get install build-essential pkg-config libasound2-dev libclang-dev cmake
-cargo build --release --locked
-./target/release/hlas --download-model
-./target/release/hlas --transcribe recording.wav --out transcript.txt --engine local --language cs
-./target/release/hlas --help
-./target/release/hlas --version
+sudo apt install ./Hlas-linux-x64.deb
+hlas
+# Or keep the AppImage in a permanent location:
+chmod +x Hlas-linux-x64.AppImage
+./Hlas-linux-x64.AppImage
 ```
 
-Omit `--out` to print the transcript to stdout. `--engine` also accepts `groq`,
-`openai` and `hlascloud`; `--smart` enables cloud text formatting. These require
-credentials already stored under service `com.gedeon.hlas` in the Secret
-Service (GNOME Keyring or KWallet) as `groq-api-key`, `openai-api-key` or
-`hlascloud-license`. There is no credential setup UI or command yet; it comes
-with the desktop mode. Config and models live in
-`${XDG_DATA_HOME:-~/.local/share}/Hlas`. Local inference currently requires
-an x86-64 CPU with AVX2, FMA and F16C. The optional `--features vulkan` build
-also needs the Vulkan SDK and a Vulkan loader/driver at run time.
+Create a custom keyboard shortcut in your desktop settings that runs
+`hlas --toggle` (for AppImage, use its absolute path followed by `--toggle`).
+Press once to record, again to transcribe and paste. On GNOME, install and enable
+`gnome-shell-extension-appindicator` for the tray. On the first Wayland portal
+dialog, enable **Remember This Selection** to remember paste permission.
 
-Tray, hotkeys, microphone dictation, overlay, windows and text injection are
-not implemented on Linux yet. Starting without arguments explains this and
-exits with code 2. CI checks the CLI and core and uploads a `hlas` artifact
-with 7-day retention.
+Run `hlas --set-key groq` (or `openai`, `gemini` or `hlascloud`), paste the key on stdin,
+then press Enter and Ctrl+D. Keys live in Secret Service (GNOME Keyring or
+KWallet); run inside your desktop session with the keyring unlocked. Use the
+AppImage path in place of `hlas` if applicable.
+
+The AppImage uses system ALSA, glibc and C++ runtime libraries, just like the
+.deb. If FUSE is unavailable, use `./Hlas-linux-x64.AppImage --appimage-extract`
+and run `./squashfs-root/AppRun`. Config and models live in
+`${XDG_DATA_HOME:-~/.local/share}/Hlas`. File transcription remains available:
+`hlas --transcribe recording.wav --out transcript.txt --engine local --language cs`.
+
+Build from `windows/` with `libasound2-dev libclang-dev cmake` installed:
+`cargo build --release --locked`. Package an existing binary without downloads:
+`bash packaging/linux/build.sh target/release/hlas dist`. AppImage packaging
+requires `APPIMAGETOOL` and `APPIMAGE_RUNTIME` pointing to the pinned files
+downloaded by CI and verified by `build.sh`. The optional GPU tarball includes
+[Vulkan instructions](packaging/linux/VULKAN.md); its CI job is experimental.
 
 ## License
 

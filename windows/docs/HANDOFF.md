@@ -75,6 +75,7 @@ latest CI run of `parity-0.2` (or build it). Keep
 **Cloud and Smart text**
 - [ ] Settings: paste a Groq key, Save, quit Hlas, start it again: key still there (Credential Manager).
 - [ ] Engine Groq: dictation works. A wrong key shows "Your Groq API key was rejected" in the pill.
+- [ ] Engine Gemini (Settings > Engine, Gemini API key): Czech dictation works, a wrong key shows "Your Gemini API key was rejected". A hands-free dictation over 7 minutes still works (it goes through the Files API). The Engine page shows all three key rows above the Save button.
 - [ ] Output Smart text: a spoken shopping list becomes bullets; a message stays prose. Shift + Right Ctrl gives a plain transcript once.
 - [ ] Unplug network with a cloud engine: the pill says "No internet connection...".
 

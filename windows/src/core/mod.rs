@@ -9,6 +9,7 @@ pub mod cloud;
 pub mod config;
 pub mod decode;
 pub mod errors;
+pub mod gemini;
 pub mod history;
 pub mod hotkeys;
 pub mod languages;

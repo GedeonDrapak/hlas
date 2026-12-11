@@ -1,6 +1,6 @@
 [package]
 name = "hlas"
-version = "0.6.2"
+version = "0.7.0"
 edition = "2021"
 description = "Ultra-minimal dictation for Windows. Hold a key, speak, release."
 authors = ["Gedeon Drapák"]
@@ -45,6 +45,8 @@ regex = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 # Audio file import (wav, mp3, m4a/aac, flac, ogg)
 symphonia = { version = "0.5", default-features = false, features = ["wav", "pcm", "mp3", "aac", "isomp4", "flac", "ogg", "vorbis"] }
+# Inline audio for Gemini Transcribe 1 (already in the tree through reqwest)
+base64 = "0.22"
 
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
 # Audio capture (WASAPI on Windows, ALSA on Linux)
@@ -60,6 +62,21 @@ simplelog = "0.12"
 # a reboot (kernel keyutils alone do not). Without a backend feature keyring
 # silently falls back to an in-memory mock store.
 keyring = { version = "3", features = ["async-secret-service", "async-io", "crypto-rust"] }
+# Desktop mode. All pure Rust over D-Bus or X11, no GTK and no system -dev packages.
+# Paste on Wayland: the RemoteDesktop portal (one consent dialog, then a restore
+# token). ashpd 0.13 and notify-rust 4.18 share zbus 5 with ksni; ashpd needs
+# "screencast" next to "remote_desktop" to build.
+ashpd = { version = "0.13", default-features = false, features = ["tokio", "remote_desktop", "screencast"] }
+tokio = { version = "1", default-features = false, features = ["rt"] }
+# Paste on X11 (and into Xwayland windows): XTest.
+x11rb = { version = "0.14", features = ["xtest"] }
+# Clipboard. GNOME has no data-control protocol, so arboard uses the X11
+# clipboard through Xwayland and never steals focus (wl-copy would).
+arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
+# Tray icon via StatusNotifierItem (GNOME needs the AppIndicator extension).
+ksni = { version = "0.3", features = ["blocking"] }
+# Status in place of the Windows pill.
+notify-rust = { version = "~4.18", default-features = false, features = ["z"] }
 
 [target.'cfg(windows)'.dependencies]
 # Tray icon + menu
@@ -91,6 +108,11 @@ features = [
     "Win32_System_Ole",
     "Win32_System_Console",
 ]
+
+# The Gemini engine's HTTP code is compiled into the macOS test build too, so
+# `HLAS_LIVE_GEMINI=1 cargo test` can call the real API from a Mac.
+[dev-dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
 
 [build-dependencies]
 embed-resource = "2.4"

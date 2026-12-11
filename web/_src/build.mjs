@@ -34,10 +34,19 @@ const CONSENT_TEXT = {
   sk: { msg: 'Aby sme vedeli, ktoré reklamy fungujú, radi by sme použili Google Analytics a reklamné pixely. Súhlasíš?', yes: 'Povoliť', no: 'Odmietnuť', more: 'Súkromie' },
   en: { msg: 'To see which ads work, we would like to use Google Analytics and ad pixels. Is that OK?', yes: 'Allow', no: 'Decline', more: 'Privacy' },
 };
-const UPDATED = '2026-12-08';
-const VERSION = '0.6.2';
+const UPDATED = '2026-12-11';
+const VERSION = '0.7.0';
 const DMG = 'https://hlas.dev/download/Hlas-mac-arm64.dmg';
 const EXE = 'https://hlas.dev/download/Hlas-windows-x64-setup.exe';
+// Linux packages (built by CI). tools/site-downloads.sh copies them into
+// web/download/ and then runs this build, so a package that is there is served
+// by hlas.dev. One that is not (over the static asset limit, not on the release
+// yet, or a build without the downloads) links to the latest GitHub release.
+const linuxDownload = (file) => existsSync(join(OUT, 'download', file))
+  ? `${SITE}/download/${file}`
+  : `https://github.com/GedeonDrapak/hlas/releases/latest/download/${file}`;
+const DEB = linuxDownload('Hlas-linux-x64.deb');
+const APPIMAGE = linuxDownload('Hlas-linux-x64.AppImage');
 const CHECKOUT = 'https://buy.stripe.com/5kQ8wIdAe58W1YB1zI3Je00';
 const EVENTS = 'https://api.hlas.dev/v1/event';
 const SEND_LINK = 'https://api.hlas.dev/v1/send-link';
@@ -94,6 +103,7 @@ export function loadLocales() {
 const MARK_D = 'M478 328C435 328 401 362 401 405V850C401 893 435 927 478 927C521 927 556 893 556 850V711C556 673 580 643 616 643H660C692 643 715 667 715 699V738C715 776 745 806 783 806C821 806 851 776 851 738V523C851 485 821 455 783 455C745 455 715 485 715 523V557C715 588 692 611 661 611H612C580 611 556 586 556 554V405C556 362 521 328 478 328Z';
 const logo = (n = 22) => `<svg width="${n}" height="${n}" viewBox="326 328 600 599" aria-hidden="true"><path fill="#00E67A" d="${MARK_D}"/></svg>`;
 const apple = `<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7 2-1.1 2.8-2.3c.9-1.3 1.2-2.5 1.3-2.6-.1 0-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1.1.1 2.2-.5 2.8-1.3z"/></svg>`;
+const tux = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c-2.2 0-3.7 1.9-3.7 4.6 0 1.2.3 2.2.1 3.1-.4 1.6-2.9 3.9-3.6 6.4-.4 1.4 0 2.4.8 2.8.6.3 1.1.1 1.6.5.7.6.6 1.9 2 2.4 1.1.4 2.1-.3 2.8-.3h.6c.7 0 1.7.7 2.8.3 1.4-.5 1.3-1.8 2-2.4.5-.4 1-.2 1.6-.5.8-.4 1.2-1.4.8-2.8-.7-2.5-3.2-4.8-3.6-6.4-.2-.9.1-1.9.1-3.1C15.7 3.9 14.2 2 12 2zm-1.6 4.1c.5 0 .8.5.8 1.1s-.4 1.1-.8 1.1-.8-.5-.8-1.1.3-1.1.8-1.1zm3.2 0c.5 0 .8.5.8 1.1s-.4 1.1-.8 1.1-.8-.5-.8-1.1.3-1.1.8-1.1zM12 9.2c.9 0 2 .6 2 1.1s-1.1 1.2-2 1.2-2-.7-2-1.2 1.1-1.1 2-1.1z"/></svg>`;
 const win = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7.2H3zM11.5 4.3L21 3v8.7h-9.5zM3 12.7h7.5v7.2L3 18.8zM11.5 12.7H21V21l-9.5-1.3z"/></svg>`;
 
 // Links in the footer and the language menu. Content pages only exist in cs and en.
@@ -273,9 +283,11 @@ function home(t, code, hreflang, dir, locales) {
     <div class="cta-row reveal" id="download">
       <a class="btn btn-light" href="${DMG}" data-ev="download-mac">${apple}<span>${esc(t.hero.dlMac)}</span></a>
       <a class="btn btn-glass" href="${EXE}" data-ev="download-win">${win}<span>${esc(t.hero.dlWin)}</span></a>
+      <a class="btn btn-glass" href="${DEB}" data-ev="download-linux">${tux}<span>${esc(t.hero.dlLinux)}</span></a>
     </div>
     ${sendLinkForm(code)}
     <p class="hero-note reveal">${esc(t.hero.note)}</p>
+    <p class="hero-note reveal">${esc(t.hero.linuxNote)} <a href="${DEB}" data-ev="download-linux">.deb</a> · <a href="${APPIMAGE}" data-ev="download-linux">AppImage</a></p>
     <p class="hero-privacy reveal"><span class="badge-dot"></span>${esc(t.hero.privacy)}</p>
 
     <div class="demo reveal" id="demo" aria-hidden="true">
@@ -410,7 +422,7 @@ function home(t, code, hreflang, dir, locales) {
   <div class="wrap final-inner">
     <h2 class="reveal">${esc(t.final.h2)}</h2>
     <p class="reveal">${esc(t.final.p)}</p>
-    <div class="cta-row reveal"><a class="btn btn-light" href="${DMG}" data-ev="download-mac">${esc(t.final.dlMac)}</a><a class="btn btn-glass" href="${EXE}" data-ev="download-win">${esc(t.hero.dlWin)}</a></div>
+    <div class="cta-row reveal"><a class="btn btn-light" href="${DMG}" data-ev="download-mac">${esc(t.final.dlMac)}</a><a class="btn btn-glass" href="${EXE}" data-ev="download-win">${esc(t.hero.dlWin)}</a><a class="btn btn-glass" href="${DEB}" data-ev="download-linux">${esc(t.hero.dlLinux)}</a></div>
   </div>
 </section>
 </main>

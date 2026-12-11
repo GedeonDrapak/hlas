@@ -20,16 +20,7 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-#[derive(Debug, Clone, PartialEq)]
-pub enum Pill {
-    Hidden,
-    Recording { smart: bool },
-    Transcribing,
-    Formatting,
-    Downloading(u8),
-    Cancelled,
-    Message { text: String, error: bool },
-}
+pub use crate::app::events::Pill;
 
 const TIMER_ID: usize = 1;
 /// Recording only appears after this long, so a Right Ctrl shortcut that
