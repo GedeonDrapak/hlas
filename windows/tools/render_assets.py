@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Render Hlas for Windows brand assets from the macOS design sources.
+"""Render Hlas for Windows/Linux brand assets from the macOS design sources.
 
 Outputs (committed, so the Windows build needs no Python):
   assets/onboarding/step-{0..3}.jpg   left panel of the welcome tour, 2x scale
+  assets/onboarding/linux-step-{0..3}.jpg   Linux welcome tour (--linux only)
   assets/tray-idle.rgba               32x32 RGBA tray icon
   assets/tray-recording.rgba          32x32 RGBA tray icon while recording
   assets/hlas.ico                     app icon, 16 to 256 px
 
 Usage: python3 tools/render_assets.py <path-to-hlas-macos-checkout>
+       python3 tools/render_assets.py <path-to-hlas-macos-checkout> --linux
+       --linux renders only Linux onboarding panels, leaving Windows assets untouched.
 """
 import sys
 from pathlib import Path
@@ -101,7 +104,7 @@ def cover(img, size):
     return img.crop((left, top, left + w, top + h))
 
 
-def onboarding():
+def onboarding(linux=False):
     W, H = 560, 1000  # 280 x 500 logical, rendered at 2x
     steps = ["Welcome", "Microphone", "Engine & language", "Try it"]
     photos = ["gradient-dark", "gradient-purple", "gradient-blue", "gradient-dark"]
@@ -131,7 +134,8 @@ def onboarding():
         tracked(d, (pad + 72, y), "HLAS", font("Konect-Regular.otf", 72), (237, 239, 238), 16)
         tracked(d, (pad, y + 104), "DICTATION. NOT TYPING.", font("Satoshi-Bold.otf", 20), BRAND, 7)
         body = font("Satoshi-Medium.otf", 25)
-        d.text((pad, y + 152), "Hold a key, speak, release.", font=body, fill=(255, 255, 255, 200))
+        tagline = "Press your shortcut, speak, press it again." if linux else "Hold a key, speak, release."
+        d.text((pad, y + 152), tagline, font=body, fill=(255, 255, 255, 200))
         d.text((pad, y + 186), "Your words land at your cursor.", font=body, fill=(255, 255, 255, 200))
 
         label = font("Satoshi-Bold.otf", 25)
@@ -145,12 +149,15 @@ def onboarding():
             circle = INK + (255,) if active else (255, 255, 255, 46)
             d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=circle)
             mark = "✓" if done else str(i + 1)
-            mfont = font("Satoshi-Bold.otf", 20) if not done else ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Unicode.ttf", 22)
+            mfont = font("Satoshi-Bold.otf", 20)
+            if done:
+                mfont = font("Satoshi-Bold.otf", 22) if linux else ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Unicode.ttf", 22)
             tw = d.textlength(mark, font=mfont)
             d.text((cx - tw / 2, cy - 13), mark, font=mfont, fill=(255, 255, 255, 235) if not active else (255, 255, 255))
             d.text((pad + 84, cy - 16), name, font=label, fill=INK if active else (255, 255, 255, 220))
         base = Image.alpha_composite(base, layer)
-        base.convert("RGB").save(OUT / "onboarding" / f"step-{idx}.jpg", quality=86, optimize=True)
+        prefix = "linux-step" if linux else "step"
+        base.convert("RGB").save(OUT / "onboarding" / f"{prefix}-{idx}.jpg", quality=86, optimize=True)
 
 
 def tray(recording):
@@ -173,7 +180,11 @@ def icon():
 
 
 def main():
-    onboarding()
+    linux = "--linux" in sys.argv
+    onboarding(linux=linux)
+    if linux:
+        print("Linux onboarding assets rendered")
+        return
     for name, rec in (("tray-idle", False), ("tray-recording", True)):
         (OUT / f"{name}.rgba").write_bytes(tray(rec).tobytes())
         tray(rec).resize((128, 128), Image.NEAREST).save(f"/tmp/{name}-preview.png")

@@ -1,4 +1,4 @@
-//! Desktop seam for the experimental headless Linux build.
+//! Desktop seam for the Linux build.
 
 pub use super::{hotkey, inject, overlay, ui};
 
@@ -10,10 +10,52 @@ pub fn mic_allowed() -> bool {
     true
 }
 
-/// No interactive desktop dialogs in CLI mode. Never confirm an action.
-pub fn message(text: &str, _confirm: bool) -> bool {
+/// Confirmation waits on the worker thread while GTK handles the response.
+pub fn message(text: &str, confirm: bool) -> bool {
     eprintln!("{text}");
-    false
+    if confirm {
+        super::gui::confirm(text)
+    } else {
+        super::gui::message("Hlas", text);
+        false
+    }
 }
 
-pub use super::shell::open;
+const DOWNLOAD_PAGE: &str = "https://hlas.dev/#download";
+
+fn download_page(target: &str) -> String {
+    reqwest::Url::parse(target)
+        .ok()
+        .filter(|url| url.scheme() == "https" && url.host_str() == Some("hlas.dev"))
+        .map(|url| url.to_string())
+        .unwrap_or_else(|| DOWNLOAD_PAGE.to_string())
+}
+
+/// The shared updater uses this seam only for its download page.
+pub fn open(target: &str) {
+    super::shell::open(&download_page(target));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn download_page_requires_https_and_exact_host() {
+        for target in ["https://hlas.dev/#download", "https://hlas.dev/download/"] {
+            assert_eq!(download_page(target), target);
+        }
+        for target in [
+            "http://hlas.dev/",
+            "https://other.example/",
+            "https://hlas.dev.other.example/",
+            "https://hlas.dev@other.example/",
+            "file:///etc/passwd",
+            "/etc/passwd",
+            "--help",
+            "",
+        ] {
+            assert_eq!(download_page(target), DOWNLOAD_PAGE, "{target}");
+        }
+    }
+}
