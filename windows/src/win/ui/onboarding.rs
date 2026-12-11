@@ -70,6 +70,10 @@ pub struct Onboarding {
     next: nwg::Button,
     timer: nwg::AnimationTimer,
     step: Cell<usize>,
+    /// Credential Manager account of the key shown in the key field. The
+    /// field is saved to this account, not to the engine selected now: a click
+    /// on another engine changes the selection before the step is saved.
+    key_account: Cell<Option<&'static str>>,
     mic_names: RefCell<Vec<String>>,
     tester: RefCell<Option<(Mic, Instant)>>,
     ticks: Cell<u32>,
@@ -338,6 +342,7 @@ impl Onboarding {
             next,
             timer,
             step: Cell::new(0),
+            key_account: Cell::new(None),
             mic_names: RefCell::new(Vec::new()),
             tester: RefCell::new(None),
             ticks: Cell::new(0),
@@ -485,6 +490,7 @@ impl Onboarding {
             self.key
                 .set_text(&keystore::get_key(account).unwrap_or_default());
             self.key_label.set_text(label);
+            self.key_account.set(Some(account));
         }
     }
 
@@ -502,7 +508,7 @@ impl Onboarding {
             }
             2 => {
                 let engine = self.engine();
-                if let Some((account, _)) = engine_key(engine) {
+                if let Some(account) = self.key_account.get() {
                     if !self.key.text().trim().is_empty() {
                         keystore::persist(account, &self.key.text());
                     }
