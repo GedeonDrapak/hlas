@@ -1,4 +1,4 @@
-//! Linux layer. Desktop mode runs dictation from a shortcut (`hlas --toggle`),
+//! Linux layer. Desktop mode uses hold-to-dictate on X11 or `hlas --toggle`,
 //! a tray icon and notifications; the CLI mode transcribes files.
 //!
 //! Who calls what across modules (keep these signatures stable):

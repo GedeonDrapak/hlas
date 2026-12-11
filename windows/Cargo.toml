@@ -69,7 +69,7 @@ keyring = { version = "3", features = ["async-secret-service", "async-io", "cryp
 ashpd = { version = "0.13", default-features = false, features = ["tokio", "remote_desktop", "screencast"] }
 tokio = { version = "1", default-features = false, features = ["rt"] }
 # Paste on X11 (and into Xwayland windows): XTest.
-x11rb = { version = "0.14", features = ["xtest"] }
+x11rb = { version = "0.14", features = ["xtest", "xinput"] }
 # Clipboard. GNOME has no data-control protocol, so arboard uses the X11
 # clipboard through Xwayland and never steals focus (wl-copy would).
 arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
