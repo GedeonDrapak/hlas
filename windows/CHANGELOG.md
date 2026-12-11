@@ -10,6 +10,7 @@
   - Tray icon (StatusNotifierItem; GNOME needs the AppIndicator extension) with start/stop, language, output mode, engine, model download and launch at login; notifications for state and errors, including a start notice when no tray is shown.
   - Keys in the Secret Service via `hlas --set-key groq|openai|gemini|hlascloud`. An activation link stores a licence only when none is saved and never switches the engine.
   - Data folder, history, config and log are private to the user (0700 and 0600).
+- Windows setup tour: switching between Groq, OpenAI and Gemini no longer saves the key from the field under the newly picked provider, which sent a Groq key to OpenAI or Google. Reported by Daniel Lošák.
 - An `hlas://activate` link no longer stores a licence or switches dictation to Hlas Cloud on its own: Hlas asks first and shows which licence would replace which. Reported by Daniel Lošák.
 - Use the cleaned text, not the original, when a subtitle credit is dropped from the end of a dictation: paste, Smart text, history and `hlas --transcribe`. 0.6.2 detected the credit but still used the original. Fixed by Daniel Lošák.
 

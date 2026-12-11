@@ -534,6 +534,7 @@ struct OnboardingView: View {
                 .background(RoundedRectangle(cornerRadius: DS.radiusSm).fill(Color.white.opacity(0.06)))
                 .onChange(of: settings.groqAPIKey) { (NSApp.delegate as? AppDelegate)?.rebuildTranscriber() }
                 .onChange(of: settings.openaiAPIKey) { (NSApp.delegate as? AppDelegate)?.rebuildTranscriber() }
+                .onChange(of: settings.geminiAPIKey) { (NSApp.delegate as? AppDelegate)?.rebuildTranscriber() }
             Text("Audio is sent directly to \(settings.engine.shortName) for transcription. Your key stays in your macOS Keychain.")
                 .font(.system(size: 10)).foregroundStyle(DS.fg3)
         }
