@@ -80,16 +80,22 @@ fn only_user_can_write(mode: u32, owner: u32, group: u32, uid: u32, gid: u32) ->
         && (mode & 0o020 == 0 || (group == gid && gid == uid))
 }
 
+pub(super) fn appimage_file(
+    image: Option<&Path>,
+    appdir: Option<&Path>,
+    exe: &Path,
+) -> Option<PathBuf> {
+    let image = image?;
+    let dir = appdir
+        .filter(|dir| dir.is_absolute())?
+        .canonicalize()
+        .ok()?;
+    (exe.starts_with(dir) && trusted(image)).then(|| image.to_path_buf())
+}
+
 fn select_executable(image: Option<&Path>, appdir: Option<&Path>, exe: PathBuf) -> Result<PathBuf> {
-    if let Some(image) = image {
-        if appdir
-            .filter(|dir| dir.is_absolute())
-            .and_then(|dir| dir.canonicalize().ok())
-            .is_some_and(|dir| exe.starts_with(dir))
-            && trusted(image)
-        {
-            return Ok(image.to_path_buf());
-        }
+    if let Some(image) = appimage_file(image, appdir, &exe) {
+        return Ok(image);
     }
     if trusted(&exe) {
         return Ok(exe);
@@ -267,6 +273,58 @@ mod tests {
     impl Drop for TempDir {
         fn drop(&mut self) {
             fs::remove_dir_all(&self.0).unwrap();
+        }
+    }
+
+    #[test]
+    fn appimage_selection_requires_a_trusted_file_and_its_own_mount() {
+        let tmp = TempDir::new();
+        let image = tmp.0.join("Hlas.AppImage");
+        let untrusted = tmp.0.join("writable.AppImage");
+        let mount = tmp.0.join(".mount_X");
+        let alias = tmp.0.join("appdir-link");
+        fs::write(&image, b"hlas").unwrap();
+        fs::set_permissions(&image, fs::Permissions::from_mode(0o755)).unwrap();
+        fs::write(&untrusted, b"hlas").unwrap();
+        fs::set_permissions(&untrusted, fs::Permissions::from_mode(0o757)).unwrap();
+        fs::create_dir(&mount).unwrap();
+        symlink(&mount, &alias).unwrap();
+        let exe = mount.join("usr/bin/hlas");
+        let installed = tmp.0.join("usr/bin/hlas");
+        // As in the autostart fixtures, acceptance needs a private TMPDIR.
+        let process = fs::metadata("/proc/self").unwrap();
+        let safe_base = tmp.0.ancestors().all(|p| {
+            let m = fs::metadata(p).unwrap();
+            only_user_can_write(m.mode(), m.uid(), m.gid(), process.uid(), process.gid())
+        });
+        let image_arg = Some(image.as_path());
+        let appdir = Some(mount.as_path());
+        for (name, image_arg, appdir, binary, accepted) in [
+            ("AppImage", image_arg, appdir, &exe, true),
+            (
+                "canonical APPDIR",
+                image_arg,
+                Some(alias.as_path()),
+                &exe,
+                true,
+            ),
+            ("inherited APPIMAGE", image_arg, appdir, &installed, false),
+            ("deb", None, None, &installed, false),
+            ("untrusted", Some(untrusted.as_path()), appdir, &exe, false),
+            ("missing APPDIR", image_arg, None, &exe, false),
+            (
+                "relative APPDIR",
+                image_arg,
+                Some(Path::new("relative")),
+                &exe,
+                false,
+            ),
+        ] {
+            assert_eq!(
+                appimage_file(image_arg, appdir, binary),
+                (accepted && safe_base).then(|| image.clone()),
+                "{name}"
+            );
         }
     }
 
