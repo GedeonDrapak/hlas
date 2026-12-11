@@ -417,7 +417,8 @@ impl Onboarding {
                     Engine::OpenAI => Some(self.keys[1].clone()),
                     Engine::Gemini => Some(self.keys[2].clone()),
                     _ => None,
-                };
+                }
+                .filter(|field| !field.entry.text().trim().is_empty());
                 let engine = self.engines.selected();
                 let language = language_at(self.language.selected());
                 let generation = state::generation();

@@ -265,7 +265,7 @@ fn activated_notice(engine: Engine) -> &'static str {
     if engine == Engine::HlasCloud {
         "Hlas Cloud is active."
     } else {
-        "Hlas Cloud licence saved. To use it, choose Engine, then Hlas Cloud in the tray menu."
+        "Hlas Cloud licence saved. To use it, choose Hlas Cloud on the Engine page in Settings."
     }
 }
 
@@ -430,7 +430,7 @@ mod tests {
     fn a_link_never_switches_the_engine() {
         assert_eq!(activated_notice(Engine::HlasCloud), "Hlas Cloud is active.");
         for engine in [Engine::Local, Engine::Groq, Engine::OpenAI, Engine::Gemini] {
-            assert!(activated_notice(engine).contains("choose Engine"));
+            assert_eq!(activated_notice(engine), "Hlas Cloud licence saved. To use it, choose Hlas Cloud on the Engine page in Settings.");
         }
     }
 

@@ -116,12 +116,10 @@ pub(super) fn flash(button: &gtk::Button, text: &str, rest: &str) {
     });
 }
 /// The command a keyboard shortcut should run: the AppImage file when we
-/// run from one, else this binary (`/usr/bin/hlas` from the .deb).
+/// run from one, else this binary (`/usr/bin/hlas` from the .deb). Fall back
+/// to `hlas` on PATH if neither path passes the autostart trust checks.
 pub(super) fn toggle_command() -> String {
-    let exe = std::env::var_os("APPIMAGE")
-        .map(std::path::PathBuf::from)
-        .or_else(|| std::env::current_exe().ok())
-        .unwrap_or_else(|| "hlas".into());
+    let exe = crate::linux::autostart::executable().unwrap_or_else(|_| "hlas".into());
     toggle_command_for(&exe)
 }
 fn toggle_command_for(exe: &std::path::Path) -> String {

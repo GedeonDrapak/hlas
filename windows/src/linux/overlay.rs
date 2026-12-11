@@ -116,6 +116,15 @@ pub(super) fn notice(pill: &Pill, no_tray: bool) -> Notice {
         Pill::Transcribing => show("Transcribing", cancel_hint, false),
         Pill::Formatting => show("Making smart text", cancel_hint, false),
         Pill::Downloading(p) => show(&format!("Downloading model {p}%"), cancel_hint, false),
+        Pill::Message { text, error }
+            if text == &crate::core::errors::LocalError::ModelLoad.to_string() =>
+        {
+            show(
+                "Hlas",
+                "The local model could not be loaded. Close Hlas, delete the model file from ~/.local/share/Hlas/models (or $XDG_DATA_HOME/Hlas/models), then reopen Hlas and download it in Settings.",
+                *error,
+            )
+        }
         Pill::Message { text, error } => show("Hlas", text, *error),
     }
 }
@@ -304,6 +313,34 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn only_model_load_errors_get_model_folder_instructions() {
+        use crate::core::errors::LocalError;
+        for error in [
+            LocalError::ModelLoad,
+            LocalError::ModelMissing,
+            LocalError::ModelDownload,
+        ] {
+            let text = error.to_string();
+            let pill = Pill::Message {
+                text: text.clone(),
+                error: true,
+            };
+            let Notice::Show { body, critical, .. } = notice(&pill, true) else {
+                panic!("an error must show a notice");
+            };
+            assert!(critical);
+            if error == LocalError::ModelLoad {
+                assert!(body.contains("Close Hlas, delete the model file"));
+                assert!(body.contains("~/.local/share/Hlas/models"));
+                assert!(body.contains("$XDG_DATA_HOME/Hlas/models"));
+                assert!(body.contains("download it in Settings"));
+            } else {
+                assert_eq!(body, text);
+            }
+        }
     }
 
     #[test]
