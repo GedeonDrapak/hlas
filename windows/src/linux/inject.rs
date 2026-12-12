@@ -94,13 +94,17 @@ enum Backend {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum SessionType {
+pub(super) enum SessionType {
     Wayland,
     X11,
     Unsupported,
 }
 
-fn session_type(kind: Option<&str>, wayland: Option<&str>, display: Option<&str>) -> SessionType {
+pub(super) fn session_type(
+    kind: Option<&str>,
+    wayland: Option<&str>,
+    display: Option<&str>,
+) -> SessionType {
     if kind == Some("x11") {
         SessionType::X11
     } else if kind == Some("wayland") || wayland.is_some_and(|s| !s.is_empty()) {

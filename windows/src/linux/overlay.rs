@@ -93,9 +93,9 @@ pub(super) fn activity(pill: &Pill) -> Option<TrayStatus> {
 /// say "recording" and no menu to cancel from.
 pub(super) fn notice(pill: &Pill, no_tray: bool) -> Notice {
     let cancel_hint = if no_tray {
-        "Cancel with hlas --cancel."
+        "Cancel with Esc (X11) or hlas --cancel."
     } else {
-        "Cancel from the Hlas tray menu or with hlas --cancel."
+        "Cancel with Esc (X11), from the Hlas tray menu or with hlas --cancel."
     };
     let show = |summary: &str, body: &str, critical: bool| Notice::Show {
         summary: summary.into(),
@@ -107,7 +107,7 @@ pub(super) fn notice(pill: &Pill, no_tray: bool) -> Notice {
         // marks the start only. Transcribing then replaces it in place.
         Pill::Recording { .. } if no_tray => show(
             "Listening",
-            "Run hlas --toggle again to stop, or hlas --cancel to cancel.",
+            "Stop with the hold key (X11) or run hlas --toggle again. Cancel with Esc (X11) or hlas --cancel.",
             false,
         ),
         // A new dictation starts with a fresh notification; the tray icon
@@ -440,15 +440,18 @@ mod tests {
         };
         assert_eq!(summary, "Listening");
         assert!(body.contains("hlas --toggle") && body.contains("hlas --cancel"));
+        assert!(body.contains("Stop with the hold key (X11)") && body.contains("Esc (X11)"));
         for pill in [Pill::Transcribing, Pill::Formatting, Pill::Downloading(5)] {
             let Notice::Show { body, .. } = notice(&pill, true) else {
                 panic!("{pill:?} shows a notice");
             };
             assert!(!body.contains("tray"), "{body}");
+            assert!(body.contains("Esc (X11)") && body.contains("hlas --cancel"));
             let Notice::Show { body, .. } = notice(&pill, false) else {
                 panic!("{pill:?} shows a notice");
             };
             assert!(body.contains("tray menu"), "{body}");
+            assert!(body.contains("Esc (X11)") && body.contains("hlas --cancel"));
         }
         assert_eq!(notice(&Pill::Hidden, true), Notice::Close);
         assert_eq!(notice(&Pill::Cancelled, true), Notice::Close);

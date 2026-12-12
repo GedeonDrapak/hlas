@@ -97,7 +97,10 @@ chmod +x Hlas-linux-x64.AppImage
 ./Hlas-linux-x64.AppImage
 ```
 
-Create a custom keyboard shortcut in your desktop settings that runs
+On X11, hold the key configured as `hotkey_vk` in `config.json` to record,
+then release it to transcribe and paste. The key cannot be picked in a window
+yet. If you made a `hlas --toggle` shortcut on the same key, remove it on X11.
+On Wayland, create a custom keyboard shortcut that runs
 `hlas --toggle` (for AppImage, use its absolute path followed by `--toggle`).
 Press once to record, again to transcribe and paste. On GNOME, install and enable
 `gnome-shell-extension-appindicator` for the tray. On the first Wayland portal
