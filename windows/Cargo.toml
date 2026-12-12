@@ -58,6 +58,7 @@ reqwest = { version = "0.12", default-features = false, features = ["blocking", 
 simplelog = "0.12"
 
 [target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
 # Secret Service (GNOME Keyring, KWallet) over pure-Rust zbus, so keys survive
 # a reboot (kernel keyutils alone do not). Without a backend feature keyring
 # silently falls back to an in-memory mock store.

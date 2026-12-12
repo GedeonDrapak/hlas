@@ -21,6 +21,7 @@ use crate::app::coordinator::{self, Event};
 use crate::app::{cli, engine, keystore, logging, state};
 use crate::core::config::{Config, Engine};
 use std::io::{IsTerminal, Read};
+use std::path::Path;
 use std::time::Duration;
 
 /// Longest key accepted on stdin. Real keys are well under 200 bytes.
@@ -116,8 +117,9 @@ pub fn main() -> i32 {
     if args.iter().skip(1).any(|a| is_link(a)) {
         // The licence is in the keyring now (or was refused, already shown).
         // Linux cannot rewrite /proc/<pid>/cmdline, so start over without
-        // the link. exec keeps the PID: a spawned child that outlived us
-        // would lose an AppImage's files, which unmount when we exit.
+        // the link. A trusted, mounted AppImage gets a fresh mount and releases
+        // the old FUSE server's argv. With extract-and-run, the old runtime
+        // keeps its original argv until Hlas exits.
         if activated {
             notify_now(activated_notice(Config::load().engine));
         }
@@ -145,13 +147,38 @@ fn without_link(args: &[String]) -> Vec<&String> {
     args.iter().skip(1).filter(|a| !is_link(a)).collect()
 }
 
-/// Replaces this process with itself, minus the activation link. Returns
-/// only on failure.
+/// Whether the canonical APPDIR names a type2 runtime's FUSE mount.
+fn is_appimage_mount(appdir: Option<&Path>) -> bool {
+    use std::os::unix::ffi::OsStrExt;
+    appdir
+        .and_then(Path::file_name)
+        .is_some_and(|name| name.as_bytes().starts_with(b".mount_"))
+}
+
+/// Replaces this process without activation links. A trusted, mounted AppImage
+/// restarts from its disk file, closing inherited descriptors on exec to release
+/// the old FUSE server and its argv. Otherwise re-executes the current binary
+/// without changing descriptors. With extract-and-run, the old runtime keeps its
+/// original argv while Hlas runs. Returns only on failure; descriptors stay open
+/// if exec fails.
 fn restart_without_link(args: &[String]) -> i32 {
     use std::os::unix::process::CommandExt;
     let error = match std::env::current_exe() {
         Ok(exe) => {
-            let mut command = std::process::Command::new(exe);
+            let appdir = std::env::var_os("APPDIR");
+            let appdir = appdir.as_deref().map(Path::new);
+            let canonical_appdir = appdir.and_then(|dir| dir.canonicalize().ok());
+            let image = autostart::appimage_file(
+                std::env::var_os("APPIMAGE").as_deref().map(Path::new),
+                appdir,
+                &exe,
+            )
+            .filter(|_| is_appimage_mount(canonical_appdir.as_deref()));
+            let target = match image {
+                Some(image) if cloexec_inherited_fds().is_ok() => image,
+                _ => exe,
+            };
+            let mut command = std::process::Command::new(target);
             if let Some(name) = args.first() {
                 command.arg0(name);
             }
@@ -161,6 +188,31 @@ fn restart_without_link(args: &[String]) -> i32 {
     };
     eprintln!("hlas: cannot restart without the activation link: {error}");
     1
+}
+
+fn cloexec_inherited_fds() -> std::io::Result<()> {
+    // Finish reading before changing flags, so a read error leaves the current
+    // mount's keepalive intact across the fallback exec of current_exe().
+    let entries = std::fs::read_dir("/proc/self/fd")?.collect::<std::io::Result<Vec<_>>>()?;
+    for entry in entries {
+        let Some(fd) = entry
+            .file_name()
+            .to_str()
+            .and_then(|name| name.parse::<libc::c_int>().ok())
+            .filter(|fd| *fd >= 3)
+        else {
+            continue;
+        };
+        // SAFETY: fcntl only changes descriptor flags. A descriptor that has
+        // since closed is harmless; no descriptor is closed before exec.
+        unsafe {
+            let flags = libc::fcntl(fd, libc::F_GETFD);
+            if flags >= 0 {
+                libc::fcntl(fd, libc::F_SETFD, flags | libc::FD_CLOEXEC);
+            }
+        }
+    }
+    Ok(())
 }
 
 fn run_desktop(mut instance: Instance, toggle: bool) -> i32 {
@@ -412,6 +464,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn appimage_mount_accepts_fuse_appdir() {
+        assert!(is_appimage_mount(Some(Path::new("/tmp/.mount_Hlas-abc"))));
+    }
+
+    #[test]
+    fn appimage_mount_rejects_extracted_appdir() {
+        assert!(!is_appimage_mount(Some(Path::new(
+            "/tmp/.mount_parent/appimage_extracted_123"
+        ))));
+    }
+
+    #[test]
+    fn appimage_mount_rejects_missing_appdir() {
+        assert!(!is_appimage_mount(None));
+    }
+
+    #[test]
     fn a_link_never_replaces_a_saved_licence() {
         assert_eq!(activation(None, "A"), Activation::Store);
         assert_eq!(activation(Some("A"), "A"), Activation::Same);
@@ -469,6 +538,12 @@ mod tests {
         assert_eq!(unknown_option(&args(&["hlas://activate?key=x"])), None);
         assert_eq!(unknown_option(&args(&["--togle"])), Some("--togle"));
         assert_eq!(unknown_option(&args(&["-t"])), Some("-t"));
+        for option in ["--appimage", "--appimage-extract", "--appimage-offset=1"] {
+            assert_eq!(
+                unknown_option(&args(&["hlas://activate?key=x", "--toggle", option])),
+                Some(option)
+            );
+        }
     }
 
     #[test]

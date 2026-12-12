@@ -1389,6 +1389,7 @@ dependencies = [
  "embed-resource",
  "keyring",
  "ksni",
+ "libc",
  "log",
  "native-windows-gui",
  "notify-rust",
