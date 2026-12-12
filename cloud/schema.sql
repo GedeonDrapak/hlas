@@ -101,3 +101,24 @@ CREATE TABLE IF NOT EXISTS link_sends (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS link_sends_created ON link_sends(created_at);
+
+-- 0.8. The trigger applies only to new paid customers. Existing terms stay intact.
+CREATE TABLE IF NOT EXISTS cloud_plans (
+  customer TEXT PRIMARY KEY,
+  annual_seconds INTEGER NOT NULL DEFAULT 216000 CHECK (annual_seconds > 0)
+);
+CREATE TRIGGER IF NOT EXISTS new_cloud_plan AFTER INSERT ON customers
+WHEN NEW.stripe_customer_id NOT LIKE 'trial_%'
+BEGIN
+  INSERT OR IGNORE INTO cloud_plans(customer) VALUES(NEW.stripe_customer_id);
+END;
+CREATE TABLE IF NOT EXISTS cloud_periods (
+  customer TEXT NOT NULL, period_end INTEGER NOT NULL,
+  seconds REAL NOT NULL DEFAULT 0, extra_seconds INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(customer,period_end)
+);
+CREATE TABLE IF NOT EXISTS provider_usage (
+  day TEXT NOT NULL, provider TEXT NOT NULL, tier TEXT NOT NULL,
+  seconds REAL NOT NULL, requests INTEGER NOT NULL,
+  PRIMARY KEY(day, provider, tier)
+);

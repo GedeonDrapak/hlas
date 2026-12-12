@@ -183,11 +183,17 @@ impl EnginePicker {
 }
 pub(super) fn engine_note(engine: Engine) -> &'static str {
     match engine {
-        Engine::Local => "Runs on this PC. Private, free and offline after a one-time 574 MB download.",
-        Engine::HlasCloud => "Hlas Cloud. Unlimited dictation for EUR 35 a year, no keys. Add your licence on the Hlas Cloud page.",
+        Engine::Local => {
+            "Runs on this PC. Private, free and offline after a one-time 574 MB download."
+        }
+        Engine::HlasCloud => "Hlas Cloud. 5 days free, no card. Audio via Hlas to Google or Groq.",
         Engine::Groq => "Groq cloud. The fastest, about $3 a month with your own key.",
-        Engine::OpenAI => "OpenAI cloud. Best accuracy and vocabulary, about $8 a month with your own key.",
-        Engine::Gemini => "Gemini Transcribe 1 by Google. Strong Czech, about $6 a month with your own key.",
+        Engine::OpenAI => {
+            "OpenAI cloud. Best accuracy and vocabulary, about $8 a month with your own key."
+        }
+        Engine::Gemini => {
+            "Gemini Transcribe 1 by Google. Strong Czech, about $6 a month with your own key."
+        }
     }
 }
 pub(super) fn language_choice() -> gtk::DropDown {

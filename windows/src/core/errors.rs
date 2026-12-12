@@ -9,6 +9,7 @@ pub enum NetError {
     Http { status: u16, provider: &'static str },
     InvalidResponse { provider: &'static str },
     Offline,
+    YearlyLimit,
     TimedOut { provider: &'static str },
     Unavailable { provider: &'static str },
     MissingKey { provider: &'static str },
@@ -71,6 +72,7 @@ impl fmt::Display for NetError {
             NetError::InvalidResponse { provider } => {
                 write!(f, "{provider} returned an unreadable response. Try again.")
             }
+            NetError::YearlyLimit => write!(f,"Yearly Hlas Cloud time used. Switch to Local or use your own API key."),
             NetError::Offline => write!(
                 f,
                 "No internet connection. Choose Local in Settings or reconnect."

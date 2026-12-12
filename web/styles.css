@@ -722,3 +722,30 @@ body { position:relative; }
 .sendlink-msg:empty { display:none; }
 .sendlink-msg.err { color:#ff8a7a; }
 .sendlink-note { margin-top:10px; font-size:13px; color:var(--fg2); }
+
+.proof {display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:center;padding-block:74px}
+.proof h2 {font-size:clamp(34px,4vw,54px);line-height:1.13;letter-spacing:-.04em;margin:12px 0 18px}
+.proof p:not(.eyebrow),.proof-panel small,.proof-numbers {color:var(--fg2)}
+.proof a {display:inline-block;color:var(--brand);margin-top:20px}
+.proof-panel {padding:clamp(20px,3vw,36px);background:linear-gradient(125deg,#1d2822,#171917);border:1px solid var(--line2);border-radius:24px}
+.proof-panel button {display:flex;align-items:center;gap:12px;border:0;font-size:15px}
+.proof-panel button span {display:flex;align-items:center;width:42px;height:24px;background:#4f5654;border-radius:20px;padding:3px}
+.proof-panel button span:before {content:'';height:18px;width:18px;background:var(--fg);border-radius:50%}
+.proof-panel button[aria-pressed=true] span {background:var(--brand);justify-content:flex-end}
+.proof-panel button[aria-pressed=true] span:before {background:var(--bg)}
+.proof .proof-panel p[lang] {font-size:clamp(21px,2.1vw,30px);line-height:1.35;color:var(--fg);margin:26px 0}
+.proof mark {color:#f4b89c;background:none}
+.proof button[aria-pressed=true]+p mark {color:var(--brand)}
+.proof-numbers {display:flex;gap:12%;border-top:1px solid var(--line2);padding:16px 0;font-size:14px}
+.proof-numbers b {display:block;color:var(--fg);font-size:26px}
+.proof-panel small {display:block;line-height:1.55}
+@media (max-width:760px){.proof{grid-template-columns:1fr;gap:24px;padding-block:44px}}
+.hero-fade {background:linear-gradient(180deg,var(--bg),rgba(18,18,18,.74) 32%,rgba(18,18,18,.69) 56%,rgba(18,18,18,.22) 76%,var(--bg))}
+.hero .btn-glass {background:rgba(22,25,24,.62);border:1px solid rgba(237,237,237,.25)}
+.hero .btn-glass:hover {background:rgba(22,25,24,.82)}
+@media(max-width:720px) {
+  .hero-inner:has(.sendlink:not([hidden])) {display:flex;flex-direction:column;align-items:center}
+  .hero-inner:has(.sendlink:not([hidden])) .cta-row {order:1;width:100%;margin-top:14px}
+  .hero-inner:has(.sendlink:not([hidden])) .hero-note,.hero-inner:has(.sendlink:not([hidden])) .hero-privacy {order:2}
+  .hero-inner:has(.sendlink:not([hidden])) .demo {order:3;width:100%}
+}

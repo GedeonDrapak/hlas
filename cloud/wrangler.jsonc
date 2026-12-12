@@ -37,7 +37,7 @@
     // Cloudflare Email Sending). Empty disables e-mail.
     "EMAIL_FROM": "noreply@hlas.dev",
     // Free trial: days, and audio seconds per UTC day while it runs.
-    "TRIAL_DAYS": "7",
+    "TRIAL_DAYS": "5",
     "TRIAL_DAILY_AUDIO_SECONDS": "1800",
     // New trials allowed per hour and per day in total, and per network (ASN)
     // per day. Real sign-ups are a few a week; scripts hit these first.

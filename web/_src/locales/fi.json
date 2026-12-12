@@ -6,9 +6,9 @@
   "meta": {
     "kw": "sanelu Mac",
     "title": "Hlas: sanelu suomeksi Macille, Windowsille ja Linuxille",
-    "description": "Pidä Fn pohjassa, puhu, päästä irti. Teksti ilmestyy kursorin kohdalle missä tahansa sovelluksessa. 4 MB, 60 MB RAM levossa, toimii ilman nettiä. Ilmainen.",
+    "description": "Pidä Fn pohjassa, puhu, päästä irti. 15 MB sovellus, 80 MB RAM levossa, toimii offline. Hlas Cloud · 60 tuntia vuodessa · 35 €.",
     "ogTitle": "Hlas: sanelu Macille, Windowsille ja Linuxille, joka puhuu suomea",
-    "ogDescription": "Pidä Fn pohjassa, puhu, päästä irti. 4 MB sovellus, 60 MB RAM levossa, toimii offline."
+    "ogDescription": "Pidä Fn pohjassa, puhu, päästä irti. 15 MB sovellus, 80 MB RAM levossa, toimii offline."
   },
   "nav": {
     "features": "Ominaisuudet",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Uutta: Gemini Transcribe 1 ja Hlas Linuxille",
     "h1": "Sanelu Macille, Windowsille ja Linuxille,|joka puhuu *suomea*.",
-    "sub": "Pidä <kbd>Fn</kbd> pohjassa, puhu, päästä irti. Teksti ilmestyy kursorin kohdalle missä tahansa sovelluksessa. Sovellus vie 4 MB ja levossa 60 MB RAM-muistia.",
+    "sub": "Pidä <kbd>Fn</kbd> pohjassa, puhu, päästä irti. Teksti ilmestyy kursorin kohdalle missä tahansa sovelluksessa. Sovellus vie 15 MB ja levossa 80 MB RAM-muistia.",
     "dlMac": "Lataa ilmaiseksi Macille",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 ja 11 sekä Linux betassa, asennusohjelmia ei ole vielä allekirjoitettu",
+    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 ja 11 sekä Linux betassa, asennusohjelmia ei ole vielä allekirjoitettu",
     "privacy": "Paikallisessa tilassa et tarvitse tiliä, eikä äänesi koskaan poistu tietokoneelta.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -166,7 +166,7 @@
     "ram": {
       "h3": "RAM levossa",
       "p": "Malli latautuu, kun puhut, ja vapautuu 3 minuutin hiljaisuuden jälkeen.",
-      "foot": "Hlas mitattu M1 Pro -koneella sovellus piilotettuna. Kun paikallinen malli on ladattuna, se käyttää noin 1 GB. Kilpailijan luku on omasta vertailustamme."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Sovelluksen koko",
@@ -258,16 +258,17 @@
     },
     "cloud": {
       "per": "vuodessa + ALV",
-      "sub": "Se on 2,92 € kuukaudessa, vähintään 54 % vähemmän kuin Superwhisper tai Wispr Flow. Rajaton sanelu meidän API:mme kautta.",
+      "sub": "60 tuntia vuodessa · 3 h/päivä",
       "items": [
-        "Rajaton sanelu, ei API-avaimia asennettavaksi",
-        "Ei 547 MB:n mallia ladattavaksi",
+        "Gemini Transcribe 1 + Smart text",
+        "Ei 574 MB:n mallia ladattavaksi",
         "Malli ei koskaan lataudu RAM-muistiisi, säästää akkua",
         "Nopea myös vanhemmilla ja heikommilla koneilla"
       ],
-      "cta": "Tilaa ennakkoon 35 € vuodessa",
+      "cta": "Tilaa · 35 €",
       "manage": "Jo tilaaja? Laskut ja peruutus",
-      "vat": "EU:n kuluttajat maksavat 42,35 € sisältäen 21 %:n Tšekin ALV:n. EU-yritykset, joilla on ALV-tunniste, maksavat 35 € käännetyllä verovelvollisuudella."
+      "vat": "EU:n kuluttajat maksavat 42,35 € sisältäen 21 %:n Tšekin ALV:n. EU-yritykset, joilla on ALV-tunniste, maksavat 35 € käännetyllä verovelvollisuudella.",
+      "trial": "5 päivää ilmaiseksi ilman korttia · 30 min/päivä"
     },
     "yearly": {
       "title": "Mitä vuosi sanelua maksaa",
@@ -286,7 +287,7 @@
       },
       {
         "q": "Toimiiko Hlas ilman nettiä?",
-        "a": "Toimii. Paikallisella moottorilla Whisper pyörii Macillasi eikä tarvitse nettiyhteyttä sen jälkeen, kun 547 MB:n malli on ladattu kerran."
+        "a": "Toimii. Paikallisella moottorilla Whisper pyörii Macillasi eikä tarvitse nettiyhteyttä sen jälkeen, kun 574 MB:n malli on ladattu kerran."
       },
       {
         "q": "Kuinka hyvin se ymmärtää suomea?",
@@ -294,7 +295,7 @@
       },
       {
         "q": "Paljonko RAM-muistia se vie sanellessa?",
-        "a": "Levossa noin 60 MB. Kun paikallinen malli on ladattuna, se käyttää noin 1 GB, ja se vapautuu 3 minuutin hiljaisuuden jälkeen. Hlas Cloud ei lataa mallia ollenkaan."
+        "a": "Levossa noin 80 MB. Kun paikallinen malli on ladattuna, se käyttää noin 1 GB, ja se vapautuu 3 minuutin hiljaisuuden jälkeen. Hlas Cloud ei lataa mallia ollenkaan."
       },
       {
         "q": "Toimiiko se Intel-Maceilla?",
@@ -309,8 +310,8 @@
         "a": "Maksun jälkeen Stripe lähettää sinulle sähköpostilla ALV-laskun, jonka on laatinut Eden Makers s.r.o. EU-yritykset voivat syöttää ALV-tunnisteensa kassalla. Vaihda korttia, lataa laskuja tai peru tilaus asiakasportaalissa; tilaus on silloin voimassa maksetun vuoden loppuun."
       },
       {
-        "q": "Kuinka rajaton rajaton on?",
-        "a": "Hlas Cloudissa ei ole minuuttilaskuria eikä tasoja. Jotta hinta pysyy 35 eurossa vuodessa, kohtuullinen käyttö tarkoittaa enintään 3 tuntia sanelua päivässä, ja raja nollautuu keskiyöllä UTC-aikaa."
+        "q": "Hlas Cloud · 60 tuntia vuodessa?",
+        "a": "60 tuntia vuodessa · 3 h/päivä (UTC). 5 päivää ilmaiseksi ilman korttia · 30 min/päivä."
       },
       {
         "q": "Minne ääneni menee?",
@@ -333,7 +334,7 @@
     "press": "Medialle",
     "changelog": "Muutosloki",
     "languages": "Kaikki kielet",
-    "trust": "Versio 0.7.0, julkaistu 11.12.2026. Mac-sovellus on allekirjoitettu Apple Developer ID:llä ja Applen notarisoima."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud julkaistaan pian. Lataa sillä välin ilmaisversio."

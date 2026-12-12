@@ -31,6 +31,9 @@ struct Items {
     more_languages: MenuItem,
     outputs: Vec<(CheckMenuItem, OutputMode)>,
     engines: Vec<(CheckMenuItem, Engine)>,
+    retry: MenuItem,
+    discard: MenuItem,
+    live: CheckMenuItem,
     last: MenuItem,
     history: MenuItem,
     import: MenuItem,
@@ -87,6 +90,18 @@ fn build_menu() -> Result<Items> {
         engines.push((item, engine));
     }
 
+    let retry = MenuItem::new("Recover locally (Whisper)", true, None);
+    let discard = MenuItem::new("Discard recording", true, None);
+    let live = CheckMenuItem::new(
+        "Send phrases while speaking (Cloud / Gemini)",
+        true,
+        cfg.live_phrases,
+        None,
+    );
+    out_menu.append(&live)?;
+    if crate::app::coordinator::can_recover() {
+        menu.append_items(&[&retry, &discard])?;
+    }
     let last = MenuItem::new("Show last result", state::last().is_some(), None);
     let history = MenuItem::new("History...", true, None);
     let import = MenuItem::new("Transcribe audio file...", true, None);
@@ -124,6 +139,9 @@ fn build_menu() -> Result<Items> {
         more_languages,
         outputs,
         engines,
+        live,
+        retry,
+        discard,
         last,
         history,
         import,
@@ -156,6 +174,12 @@ fn on_click(items: &Items, id: &MenuId) -> bool {
         }
     } else if id == items.more_languages.id() || id == items.settings.id() {
         ui::send(Command::OpenSettings);
+    } else if id == items.retry.id() {
+        crate::app::coordinator::send(crate::app::coordinator::Event::RecoverLocal);
+    } else if id == items.discard.id() {
+        crate::app::coordinator::send(crate::app::coordinator::Event::DiscardRecording);
+    } else if id == items.live.id() {
+        state::update_config(|c| c.live_phrases = items.live.is_checked());
     } else if id == items.last.id() {
         if let Some(last) = state::last() {
             ui::send(Command::ShowResult {

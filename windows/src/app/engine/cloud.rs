@@ -81,6 +81,15 @@ pub fn transcribe(
     let status = resp.status();
     if !status.is_success() {
         log::warn!("{name} transcription HTTP {}", status.as_u16());
+        if matches!(provider, Provider::HlasCloud)
+            && status.as_u16() == 429
+            && resp
+                .json::<serde_json::Value>()
+                .ok()
+                .is_some_and(|v| v["error"]["code"] == "annual_limit")
+        {
+            return Err(NetError::YearlyLimit.into());
+        }
         return Err(NetError::Http {
             status: status.as_u16(),
             provider: name,

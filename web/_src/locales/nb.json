@@ -6,9 +6,9 @@
   "meta": {
     "kw": "tale til tekst Mac",
     "title": "Hlas: tale til tekst på norsk for Mac, Windows og Linux",
-    "description": "Hold inne Fn, snakk, slipp. Teksten havner der markøren står, i alle apper. 4 MB, 60 MB RAM i ro, virker offline. Gratis, eller Hlas Cloud for 35 € i året.",
+    "description": "Hold inne Fn, snakk, slipp. 15 MB app, 80 MB RAM i ro, virker offline. Hlas Cloud · 60 timer i året · 35 €.",
     "ogTitle": "Hlas: diktering for Mac, Windows og Linux som snakker norsk",
-    "ogDescription": "Hold inne Fn, snakk, slipp. 4 MB app, 60 MB RAM i ro, virker offline."
+    "ogDescription": "Hold inne Fn, snakk, slipp. 15 MB app, 80 MB RAM i ro, virker offline."
   },
   "nav": {
     "features": "Funksjoner",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Nyhet: Gemini Transcribe 1 og Hlas for Linux",
     "h1": "Diktering for Mac, Windows og Linux|som snakker *norsk*.",
-    "sub": "Hold inne <kbd>Fn</kbd>, snakk, slipp. Teksten havner der markøren står, i hvilken som helst app. Appen er på 4 MB og bruker 60 MB RAM i ro.",
+    "sub": "Hold inne <kbd>Fn</kbd>, snakk, slipp. Teksten havner der markøren står, i hvilken som helst app. Appen er på 15 MB og bruker 80 MB RAM i ro.",
     "dlMac": "Last ned gratis for Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 og 11 samt Linux i beta, installasjonsfilene er ikke signert ennå",
+    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 og 11 samt Linux i beta, installasjonsfilene er ikke signert ennå",
     "privacy": "I lokal modus trenger du ingen konto, og lyden din forlater aldri datamaskinen.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -166,7 +166,7 @@
     "ram": {
       "h3": "RAM i ro",
       "p": "Modellen lastes når du snakker, og frigjøres etter 3 minutter med stillhet.",
-      "foot": "Hlas målt på en M1 Pro med appen skjult. Med den lokale modellen lastet bruker den rundt 1 GB. Konkurrentens tall er fra vår egen sammenligning."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Appstørrelse",
@@ -258,16 +258,17 @@
     },
     "cloud": {
       "per": "per år + mva.",
-      "sub": "Det er 2,92 € i måneden, minst 54 % billigere enn Superwhisper eller Wispr Flow. Ubegrenset diktering via vårt API.",
+      "sub": "60 timer i året · 3 h/dag",
       "items": [
-        "Ubegrenset diktering, ingen API-nøkler å sette opp",
-        "Ingen modell på 547 MB å laste ned",
+        "Gemini Transcribe 1 + Smart text",
+        "Ingen modell på 574 MB å laste ned",
         "Modellen lastes aldri inn i RAM-en din, skåner batteriet",
         "Rask også på eldre og svakere maskiner"
       ],
-      "cta": "Forhåndsbestill for 35 € i året",
+      "cta": "Abonner · 35 €",
       "manage": "Abonnerer du allerede? Fakturaer og oppsigelse",
-      "vat": "Forbrukere i EU betaler 42,35 € inkludert 21 % tsjekkisk mva. Bedrifter i EU med mva-nummer betaler 35 € med omvendt avgiftsplikt."
+      "vat": "Forbrukere i EU betaler 42,35 € inkludert 21 % tsjekkisk mva. Bedrifter i EU med mva-nummer betaler 35 € med omvendt avgiftsplikt.",
+      "trial": "5 dager gratis uten kort · 30 min/dag"
     },
     "yearly": {
       "title": "Hva et år med diktering koster",
@@ -286,7 +287,7 @@
       },
       {
         "q": "Virker Hlas offline?",
-        "a": "Ja. Med den lokale motoren kjører Whisper på Macen din og trenger ingen internettilkobling etter at modellen på 547 MB er lastet ned én gang."
+        "a": "Ja. Med den lokale motoren kjører Whisper på Macen din og trenger ingen internettilkobling etter at modellen på 574 MB er lastet ned én gang."
       },
       {
         "q": "Hvor godt forstår den norsk?",
@@ -294,7 +295,7 @@
       },
       {
         "q": "Hvor mye RAM bruker den under diktering?",
-        "a": "Rundt 60 MB i ro. Med den lokale modellen lastet bruker den rundt 1 GB, og den frigjøres etter 3 minutter med stillhet. Hlas Cloud laster aldri noen modell."
+        "a": "Rundt 80 MB i ro. Med den lokale modellen lastet bruker den rundt 1 GB, og den frigjøres etter 3 minutter med stillhet. Hlas Cloud laster aldri noen modell."
       },
       {
         "q": "Kjører den på Mac med Intel?",
@@ -309,8 +310,8 @@
         "a": "Etter betaling sender Stripe deg en mva-faktura fra Eden Makers s.r.o. på e-post. Bedrifter i EU kan oppgi mva-nummeret sitt i kassen. Bytt kort, last ned fakturaer eller si opp i kundeportalen; abonnementet løper da ut det betalte året."
       },
       {
-        "q": "Hvor ubegrenset er ubegrenset?",
-        "a": "Hlas Cloud har ingen minutteller og ingen nivåer. For å holde prisen på 35 € i året gjelder rimelig bruk opptil 3 timer diktering per dag, som nullstilles ved midnatt UTC."
+        "q": "Hlas Cloud · 60 timer i året?",
+        "a": "60 timer i året · 3 h/dag (UTC). 5 dager gratis uten kort · 30 min/dag."
       },
       {
         "q": "Hvor blir det av lyden min?",
@@ -333,7 +334,7 @@
     "press": "Presse",
     "changelog": "Nyheter",
     "languages": "Alle språk",
-    "trust": "Versjon 0.7.0 fra 11. desember 2026. Mac-appen er signert med en Apple Developer ID og notarisert av Apple."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud lanseres snart. Last ned gratisversjonen i mellomtiden."

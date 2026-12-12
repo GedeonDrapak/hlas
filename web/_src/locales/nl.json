@@ -6,9 +6,9 @@
   "meta": {
     "kw": "dicteer app Mac Nederlands offline",
     "title": "Hlas: dicteer-app voor Mac, Windows en Linux in het Nederlands",
-    "description": "Houd Fn ingedrukt, praat, laat los. De tekst staat bij je cursor, in elke app. 4 MB, 60 MB RAM in rust, Whisper offline. Gratis of onbeperkt voor € 35 per jaar.",
+    "description": "Houd Fn ingedrukt, praat, laat los. App van 15 MB, 80 MB RAM in rust, werkt offline. Hlas Cloud · 60 uur per jaar · 35 €.",
     "ogTitle": "Hlas: dicteren op Mac, Windows en Linux, ook in het Nederlands",
-    "ogDescription": "Houd Fn ingedrukt, praat, laat los. App van 4 MB, 60 MB RAM in rust, werkt offline."
+    "ogDescription": "Houd Fn ingedrukt, praat, laat los. App van 15 MB, 80 MB RAM in rust, werkt offline."
   },
   "nav": {
     "features": "Functies",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Nieuw: Gemini Transcribe 1 en Hlas voor Linux",
     "h1": "Dicteren op Mac, Windows en Linux,|gewoon in het *Nederlands*.",
-    "sub": "Houd <kbd>Fn</kbd> ingedrukt, praat, laat los. De tekst verschijnt waar je cursor staat, in elke app. 4 MB groot en in rust maar 60 MB RAM.",
+    "sub": "Houd <kbd>Fn</kbd> ingedrukt, praat, laat los. De tekst verschijnt waar je cursor staat, in elke app. 15 MB groot en in rust maar 80 MB RAM.",
     "dlMac": "Gratis downloaden voor Mac",
     "dlWin": "Windows (bèta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10, 11 en Linux in bèta, installatieprogramma's nog niet ondertekend",
+    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10, 11 en Linux in bèta, installatieprogramma's nog niet ondertekend",
     "privacy": "In de lokale modus heb je geen account nodig en verlaat je audio nooit je computer.",
     "dlLinux": "Linux (bèta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -166,7 +166,7 @@
     "ram": {
       "h3": "RAM in rust",
       "p": "Het model laadt zodra je praat en wordt na 3 minuten stilte weer vrijgegeven.",
-      "foot": "Hlas gemeten op een M1 Pro met de app verborgen. Met het lokale model geladen gebruikt het ongeveer 1 GB. Cijfer van de concurrent uit onze eigen vergelijking."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Grootte van de app",
@@ -258,16 +258,17 @@
     },
     "cloud": {
       "per": "per jaar excl. btw",
-      "sub": "Dat is € 2,92 per maand, minstens 54% goedkoper dan Superwhisper of Wispr Flow. Onbeperkt dicteren via onze API.",
+      "sub": "60 uur per jaar · 3 h/dag",
       "items": [
-        "Onbeperkt dicteren, geen API-sleutels om in te stellen",
-        "Geen model van 547 MB om te downloaden",
+        "Gemini Transcribe 1 + Smart text",
+        "Geen model van 574 MB om te downloaden",
         "Het model komt nooit in je RAM, dat spaart je batterij",
         "Ook snel op oudere en minder krachtige computers"
       ],
-      "cta": "Voorbestellen voor € 35 per jaar",
+      "cta": "Abonneren · 35 €",
       "manage": "Al abonnee? Facturen en opzeggen",
-      "vat": "Consumenten in de EU betalen € 42,35 inclusief 21% Tsjechische btw. Bedrijven in de EU met een btw-nummer betalen € 35 met btw verlegd."
+      "vat": "Consumenten in de EU betalen € 42,35 inclusief 21% Tsjechische btw. Bedrijven in de EU met een btw-nummer betalen € 35 met btw verlegd.",
+      "trial": "5 dagen gratis zonder kaart · 30 min/dag"
     },
     "yearly": {
       "title": "Wat een jaar dicteren kost",
@@ -286,7 +287,7 @@
       },
       {
         "q": "Werkt Hlas offline?",
-        "a": "Ja. Met de lokale engine draait Whisper op je Mac en heb je geen internet nodig na de eenmalige download van het model van 547 MB."
+        "a": "Ja. Met de lokale engine draait Whisper op je Mac en heb je geen internet nodig na de eenmalige download van het model van 574 MB."
       },
       {
         "q": "Hoe goed verstaat het Nederlands?",
@@ -294,7 +295,7 @@
       },
       {
         "q": "Hoeveel RAM gebruikt het tijdens het dicteren?",
-        "a": "In rust ongeveer 60 MB. Met het lokale model geladen ongeveer 1 GB, dat na 3 minuten stilte weer wordt vrijgegeven. Hlas Cloud laadt helemaal geen model."
+        "a": "In rust ongeveer 80 MB. Met het lokale model geladen ongeveer 1 GB, dat na 3 minuten stilte weer wordt vrijgegeven. Hlas Cloud laadt helemaal geen model."
       },
       {
         "q": "Werkt het op Intel-Macs?",
@@ -309,8 +310,8 @@
         "a": "Na de betaling stuurt Stripe je per mail een btw-factuur van Eden Makers s.r.o. Bedrijven uit de EU kunnen bij het afrekenen hun btw-nummer invullen. Je pas wijzigen, facturen downloaden of opzeggen doe je in het klantportaal; het abonnement loopt dan door tot het einde van het betaalde jaar."
       },
       {
-        "q": "Hoe onbeperkt is onbeperkt?",
-        "a": "Hlas Cloud heeft geen minutenteller en geen niveaus. Om de prijs op € 35 per jaar te houden, geldt redelijk gebruik tot 3 uur dicteren per dag, gereset om middernacht UTC."
+        "q": "Hlas Cloud · 60 uur per jaar?",
+        "a": "60 uur per jaar · 3 h/dag (UTC). 5 dagen gratis zonder kaart · 30 min/dag."
       },
       {
         "q": "Waar gaat mijn audio naartoe?",
@@ -333,7 +334,7 @@
     "press": "Pers",
     "changelog": "Wijzigingen",
     "languages": "Alle talen",
-    "trust": "Versie 0.7.0 van 11 december 2026. De Mac-app is ondertekend met een Apple Developer ID en genotariseerd door Apple."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud komt binnenkort. Download voorlopig de gratis versie."

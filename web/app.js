@@ -264,3 +264,25 @@
   initReveal(); initCards(); drawWave(); runDemo(); suggestLanguage(); initEvents(); initSendLink();
   document.addEventListener('click', (e) => { const m = $('.langmenu[open]'); if (m && !m.contains(e.target)) m.open = false; });
 })();
+
+// The two outputs come from the same benchmark clip (s06). No microphone access.
+document.querySelector('#wordToggle')?.addEventListener('click', function () {
+  const on = this.getAttribute('aria-pressed') !== 'true';
+  this.setAttribute('aria-pressed', String(on));
+  document.querySelector('#term').textContent = on ? 'Seedance' : 'jídelně';
+  document.querySelector('#score').textContent = on ? '19/20' : '15/20';
+});
+if (/Windows/.test(navigator.userAgent)) {
+  const hint = document.querySelector('.hero-sub kbd');
+  if (hint) {
+    hint.textContent = 'Right Ctrl';
+    const p = hint.parentElement;
+    if (window.HLAS.code === 'cs') p.firstChild.textContent = 'Na Windows podrž ';
+    if (window.HLAS.code === 'en') {
+      p.childNodes[2].textContent = p.childNodes[2].textContent.replace(' on Mac', ' on Windows');
+    }
+  }
+  const cap = document.querySelector('#fnKey span');
+  if (cap) cap.textContent = 'Ctrl';
+  window.HLAS.idle = window.HLAS.idle.replace(/Fn/i, 'Right Ctrl');
+}

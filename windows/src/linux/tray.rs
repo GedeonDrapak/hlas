@@ -71,6 +71,9 @@ enum Action {
     Cancel,
     OpenSettings,
     OpenHistory,
+    Live,
+    Recover,
+    Discard,
     ShowLastResult,
     PickAudioFile,
     WelcomeTour,
@@ -401,6 +404,23 @@ impl ksni::Tray for HlasTray {
                 Action::Engine,
             ),
             download,
+            CheckmarkItem {
+                label: "Send phrases while speaking (Cloud / Gemini)".into(),
+                checked: cfg.live_phrases,
+                activate: Box::new(|tray: &mut Self| tray.send(Action::Live)),
+                ..Default::default()
+            }
+            .into(),
+            item(
+                "Recover locally (Whisper)",
+                coordinator::can_recover(),
+                Some(Action::Recover),
+            ),
+            item(
+                "Discard recording",
+                coordinator::can_recover(),
+                Some(Action::Discard),
+            ),
             MenuItem::Separator,
             CheckmarkItem {
                 label: "Launch at login".into(),
@@ -477,6 +497,11 @@ pub fn run() -> Result<()> {
 
 fn perform(action: Action, handle: &Handle<HlasTray>) {
     match action {
+        Action::Live => {
+            state::update_config(|c| c.live_phrases = !c.live_phrases);
+        }
+        Action::Recover => coordinator::send(Event::RecoverLocal),
+        Action::Discard => coordinator::send(Event::DiscardRecording),
         Action::OpenSettings => {
             ui::send(Command::OpenSettings);
         }

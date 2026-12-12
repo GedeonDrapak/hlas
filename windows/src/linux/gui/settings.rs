@@ -28,7 +28,7 @@ const CONTROL_WIDTH: i32 = 250;
 const PAGES: [(&str, &str, &str); 6] = [
     ("dictation", "Dictation", "How you talk to Hlas."),
     ("engine", "Engine", "Where speech turns into text. API keys stay in your system keyring."),
-    ("cloud", "Hlas Cloud", "Unlimited dictation without keys or a model download."),
+    ("cloud", "Hlas Cloud", "No model download or API keys."),
     ("vocabulary", "Vocabulary", "Help Hlas spell names, brands and jargon."),
     ("history", "History", "Stored only on this PC, never synced."),
     ("about", "About", "Dictation. Not typing."),
@@ -197,9 +197,9 @@ fn build() -> Rc<SettingsWindow> {
         &check_row,
     ]);
     let cloud_terms = dim(
-        "EUR 35 a year + VAT, unlimited dictation with fair use up to 3 hours a day. After payment the welcome page opens Hlas and fills in your key. Audio goes through our server to Google (Gemini Transcribe) and is not stored.",
+        "EUR 35 a year + VAT, 60 hours/year, up to 3 hours/day. Trial: 30 minutes/day. Audio goes via Hlas to Google or Groq. Smart text uses Groq.",
     );
-    let cloud_trial = button("Try free for 7 days", "hlas-primary");
+    let cloud_trial = button("Try free for 5 days", "hlas-primary");
     let cloud_buy = button("Get Hlas Cloud", "");
     let cloud_manage = button("Manage subscription", "");
     let cloud_buttons = line(10, &[&cloud_trial, &cloud_buy, &cloud_manage]);

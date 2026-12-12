@@ -34,6 +34,8 @@ pub enum Event {
     /// Cancel recording or processing (`hlas --cancel` on Linux).
     #[cfg_attr(windows, allow(dead_code))]
     Cancel,
+    RecoverLocal,
+    DiscardRecording,
     ImportFile(PathBuf),
     /// Reformat an earlier result with Smart text (History, tray).
     MakeSmart {
@@ -54,6 +56,7 @@ pub enum Outcome {
         original: String,
         message: String,
     },
+    Recoverable(String, Vec<f32>, String),
     Error(String),
     Cancelled,
 }
@@ -115,6 +118,61 @@ fn set_phase(slot: &mut Phase, phase: Phase) {
     PHASE.store(phase as u8, Ordering::SeqCst);
 }
 
+static RECOVERABLE: AtomicBool = AtomicBool::new(false);
+pub fn can_recover() -> bool {
+    RECOVERABLE.load(Ordering::Acquire)
+}
+
+struct Phrase {
+    samples: Vec<f32>,
+    result: Option<String>,
+}
+#[derive(Default)]
+struct Phrases {
+    prefix: String,
+    in_flight: Option<std::thread::JoinHandle<Phrase>>,
+    failed: Option<Vec<f32>>,
+}
+impl Phrases {
+    fn collect(&mut self) {
+        if let Some(worker) = self.in_flight.take() {
+            match worker.join() {
+                Ok(Phrase {
+                    result: Some(text), ..
+                }) => {
+                    self.prefix.push_str(&text);
+                    self.prefix.push(' ');
+                }
+                Ok(phrase) => self.failed = Some(phrase.samples),
+                Err(_) => self.failed = Some(Vec::new()),
+            }
+        }
+    }
+    fn begin(&mut self, mic: &Mic, cfg: &Config, cancel: &Arc<AtomicBool>) {
+        if self.in_flight.as_ref().is_some_and(|t| t.is_finished()) {
+            self.collect();
+        }
+        if self.in_flight.is_some() || self.failed.is_some() || mic.level() > 0.06 {
+            return;
+        }
+        let Some((raw, channels, rate)) = mic.take_phrase() else {
+            return;
+        };
+        let cfg = cfg.clone();
+        let cancel = cancel.clone();
+        self.in_flight = Some(std::thread::spawn(move || {
+            let samples = audio::to_whisper(&raw, channels, rate).unwrap_or_default();
+            drop(raw);
+            let result = audio::padded(&samples)
+                .filter(|_| !cancel.load(Ordering::SeqCst))
+                .and_then(|a| engine::transcribe(&cfg, &a, &cancel).ok())
+                .map(|s| text::filter_hallucination(s.trim()))
+                .filter(|s| !s.is_empty());
+            Phrase { samples, result }
+        }));
+    }
+}
+
 struct Session {
     id: u64,
     cfg: Config,
@@ -130,6 +188,8 @@ struct Coordinator {
     press: PressTracker,
     mic: Mic,
     prefetched: bool,
+    phrases: Phrases,
+    recovery: Option<(Instant, Vec<f32>, String)>,
 }
 
 impl Coordinator {
@@ -141,6 +201,8 @@ impl Coordinator {
             press: PressTracker::default(),
             mic: Mic::new(),
             prefetched: false,
+            phrases: Phrases::default(),
+            recovery: None,
         }
     }
 
@@ -155,7 +217,19 @@ impl Coordinator {
         }
     }
 
+    fn clear_recovery(&mut self) {
+        self.recovery = None;
+        RECOVERABLE.store(false, Ordering::Release);
+        state::bump();
+    }
     fn tick(&mut self) {
+        if self
+            .recovery
+            .as_ref()
+            .is_some_and(|(at, _, _)| at.elapsed() >= Duration::from_secs(300))
+        {
+            self.clear_recovery();
+        }
         if self.phase == Phase::Recording {
             let level = self.mic.level();
             overlay::set_level(level);
@@ -165,6 +239,10 @@ impl Coordinator {
                 return;
             }
             if let Some(s) = &self.session {
+                if s.cfg.live_phrases && matches!(s.cfg.engine, Engine::Gemini | Engine::HlasCloud)
+                {
+                    self.phrases.begin(&self.mic, &s.cfg, &s.cancel);
+                }
                 if !self.prefetched
                     && level > 0.12
                     && s.cfg.engine == Engine::Local
@@ -174,14 +252,15 @@ impl Coordinator {
                     engine::local::prepare(s.cfg.model_keep_alive_secs);
                 }
             }
-        } else {
-            self.mic.tick();
         }
     }
 
     fn handle(&mut self, event: Event) {
         match event {
             Event::Hotkey(HotkeyEvent::Down) => {
+                if self.phase == Phase::Processing {
+                    return;
+                }
                 match self
                     .press
                     .press(self.phase == Phase::Recording, Instant::now())
@@ -218,6 +297,37 @@ impl Coordinator {
                 if self.phase != Phase::Idle {
                     self.cancel(true);
                 }
+            }
+            Event::DiscardRecording => self.clear_recovery(),
+            Event::RecoverLocal => {
+                if self.phase != Phase::Idle {
+                    return;
+                }
+                let Some((_, samples, prefix)) = self.recovery.take() else {
+                    return;
+                };
+                self.clear_recovery();
+                let id = self.new_session(None, OutputMode::Transcript);
+                let mut cfg = state::config();
+                cfg.engine = Engine::Local;
+                let cancel = self.session.as_ref().unwrap().cancel.clone();
+                set_phase(&mut self.phase, Phase::Processing);
+                overlay::show(Pill::Transcribing);
+                std::thread::spawn(move || {
+                    let outcome = process(
+                        samples,
+                        &cfg,
+                        OutputMode::Transcript,
+                        None,
+                        &cancel,
+                        true,
+                        prefix,
+                    );
+                    send(Event::Done {
+                        session: id,
+                        outcome,
+                    });
+                });
             }
             Event::ImportFile(path) => self.import(path),
             Event::MakeSmart { raw, history_id } => self.make_smart(raw, history_id),
@@ -310,18 +420,40 @@ impl Coordinator {
         // Copy on Windows; on Linux it owns the paste session being prepared.
         #[allow(clippy::clone_on_copy)]
         let target = s.target.clone();
-        spawn_worker(
-            s.id,
-            samples,
-            s.cfg.clone(),
-            s.mode,
-            target,
-            s.cancel.clone(),
-            false,
-        );
+        let mut phrases = std::mem::take(&mut self.phrases);
+        let id = s.id;
+        let cfg = s.cfg.clone();
+        let mode = s.mode;
+        let cancel = s.cancel.clone();
+        std::thread::spawn(move || {
+            phrases.collect();
+            if cancel.load(Ordering::SeqCst) {
+                return;
+            }
+            let input = if let Some(mut pending) = phrases.failed {
+                pending.extend(samples);
+                pending
+            } else {
+                samples
+            };
+            let outcome = process(
+                input,
+                &cfg,
+                mode,
+                target.as_ref(),
+                &cancel,
+                false,
+                phrases.prefix,
+            );
+            send(Event::Done {
+                session: id,
+                outcome,
+            });
+        });
     }
 
     fn cancel(&mut self, visible: bool) {
+        self.phrases = Phrases::default();
         if let Some(s) = self.session.take() {
             s.cancel.store(true, Ordering::SeqCst);
             #[cfg(target_os = "linux")]
@@ -356,7 +488,7 @@ impl Coordinator {
         let (cfg, mode, cancel) = (s.cfg.clone(), s.mode, s.cancel.clone());
         std::thread::spawn(move || {
             let outcome = match crate::core::decode::decode_file(&path, &cancel) {
-                Ok(samples) => process(samples, &cfg, mode, None, &cancel, true),
+                Ok(samples) => process(samples, &cfg, mode, None, &cancel, true, String::new()),
                 Err(e) => Outcome::Error(user_message(&e)),
             };
             send(Event::Done {
@@ -425,7 +557,20 @@ impl Coordinator {
         set_phase(&mut self.phase, Phase::Idle);
         self.press.reset();
         hotkey::set_active(false);
+        self.phrases = Phrases::default();
         match outcome {
+            Outcome::Recoverable(reason, samples, prefix) => {
+                self.recovery = Some((Instant::now(), samples, prefix));
+                RECOVERABLE.store(true, Ordering::Release);
+                state::bump();
+                overlay::show_for(
+                    Pill::Message {
+                        text: format!("{reason} Recover locally from tray within 5 min."),
+                        error: true,
+                    },
+                    Duration::from_secs(7),
+                );
+            }
             Outcome::Hidden | Outcome::Delivered | Outcome::Cancelled => overlay::hide(),
             Outcome::Error(message) => overlay::show_for(
                 Pill::Message {
@@ -450,27 +595,6 @@ impl Coordinator {
     }
 }
 
-fn spawn_worker(
-    id: u64,
-    samples: Vec<f32>,
-    cfg: Config,
-    mode: OutputMode,
-    target: Option<Target>,
-    cancel: Arc<AtomicBool>,
-    is_import: bool,
-) {
-    std::thread::Builder::new()
-        .name("hlas-transcribe".into())
-        .spawn(move || {
-            let outcome = process(samples, &cfg, mode, target.as_ref(), &cancel, is_import);
-            send(Event::Done {
-                session: id,
-                outcome,
-            });
-        })
-        .expect("worker thread");
-}
-
 /// The pipeline after recording: pad, transcribe, filter, replace, Smart
 /// text, history, then paste or show for review. Mirrors macOS step by step.
 fn process(
@@ -480,16 +604,25 @@ fn process(
     target: Option<&Target>,
     cancel: &Arc<AtomicBool>,
     is_import: bool,
+    prefix: String,
 ) -> Outcome {
     let cancelled = || cancel.load(Ordering::SeqCst);
     let duration = samples.len() as f64 / audio::SAMPLE_RATE as f64;
-    let Some(prepared) = audio::padded(&samples) else {
+    let prepared =
+        if !prefix.is_empty() && samples.len() <= 4800 && samples.iter().any(|v| v.abs() > 0.01) {
+            let mut tail = samples.clone();
+            tail.resize(4801, 0.0);
+            audio::padded(&tail)
+        } else {
+            audio::padded(&samples)
+        };
+    if prepared.is_none() && prefix.is_empty() {
         log::info!("recording too short or silent ({duration:.1} s)");
         return Outcome::Hidden;
     };
 
     if cfg.engine == Engine::Local && !engine::local::cpu_supported() {
-        return Outcome::Error(LocalError::CpuUnsupported.to_string());
+        return Outcome::Recoverable(LocalError::CpuUnsupported.to_string(), samples, prefix);
     }
     if cfg.engine == Engine::Local && !engine::model::present() {
         let progress = |p: u8| {
@@ -501,22 +634,30 @@ fn process(
             if cancelled() {
                 return Outcome::Cancelled;
             }
-            return Outcome::Error(e.to_string());
+            return Outcome::Recoverable(e.to_string(), samples, prefix);
         }
         overlay::show(Pill::Transcribing);
     }
 
     let began = Instant::now();
-    let raw = match engine::transcribe(cfg, &prepared, cancel) {
-        Ok(t) => t.trim().to_string(),
+    let tail = match prepared
+        .map(|audio| engine::transcribe(cfg, &audio, cancel))
+        .transpose()
+    {
+        Ok(t) => t.unwrap_or_default().trim().to_string(),
         Err(_) if cancelled() => return Outcome::Cancelled,
         Err(e) => {
             if e.downcast_ref::<LocalError>() == Some(&LocalError::Cancelled) {
                 return Outcome::Cancelled;
             }
             log::error!("transcription failed: {e}");
-            return Outcome::Error(user_message(&e));
+            return Outcome::Recoverable(user_message(&e), samples, prefix);
         }
+    };
+    let raw = if prefix.is_empty() {
+        tail
+    } else {
+        format!("{prefix}{tail}").trim().to_string()
     };
     if cancelled() {
         return Outcome::Cancelled;
@@ -583,7 +724,7 @@ fn process(
         return Outcome::Review {
             text: text_out,
             original: raw,
-            message: "Audio file transcribed. Copy your text below.".into(),
+            message: "Transcription ready. Copy your text below.".into(),
         };
     }
     match inject::insert(&text_out, target) {

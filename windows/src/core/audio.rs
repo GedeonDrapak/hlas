@@ -40,6 +40,16 @@ pub fn padded(samples: &[f32]) -> Option<Vec<f32>> {
     Some(out)
 }
 
+/// Require speech and a quiet boundary. A noisy room degrades to a single pass.
+pub fn phrase_ready(input: &[f32], second: usize) -> bool {
+    if second < 2 || input.len() < second * 4 {
+        return false;
+    }
+    let cut = input.len() - second / 2;
+    input[cut..].iter().all(|v| v.abs() <= PEAK_GATE)
+        && input[..cut].iter().any(|v| v.abs() > PEAK_GATE)
+}
+
 /// Averages interleaved channels into one.
 pub fn downmix(interleaved: &[f32], channels: usize) -> Vec<f32> {
     if channels <= 1 {
@@ -110,6 +120,16 @@ pub fn level(block: &[f32]) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_cut_at_a_pause() {
+        let mut data = vec![0.1; 400];
+        assert!(!phrase_ready(&data, 100));
+        data[350..].fill(0.0);
+        assert!(phrase_ready(&data, 100));
+        assert!(!phrase_ready(&data[..399], 100));
+        assert!(!phrase_ready(&[0.0; 400], 100));
+    }
 
     /// A tone whose amplitude encodes the second it belongs to.
     fn staircase(rate: usize, seconds: usize) -> Vec<f32> {

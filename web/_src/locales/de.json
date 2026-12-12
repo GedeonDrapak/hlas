@@ -6,9 +6,9 @@
   "meta": {
     "kw": "Diktier-App Mac Deutsch offline",
     "title": "Hlas: Diktier-App für Mac, Windows und Linux auf Deutsch, offline",
-    "description": "Fn halten, sprechen, loslassen. Der Text landet am Cursor, in jeder App. 4 MB, 60 MB RAM im Leerlauf, Whisper offline. Gratis oder unbegrenzt für 35 € im Jahr.",
+    "description": "Fn halten, sprechen, loslassen. 15 MB App, 80 MB RAM im Leerlauf, funktioniert offline. Hlas Cloud · 60 Stunden pro Jahr · 35 €.",
     "ogTitle": "Hlas: Diktieren auf Mac, Windows und Linux, auch auf Deutsch",
-    "ogDescription": "Fn halten, sprechen, loslassen. 4 MB App, 60 MB RAM im Leerlauf, funktioniert offline."
+    "ogDescription": "Fn halten, sprechen, loslassen. 15 MB App, 80 MB RAM im Leerlauf, funktioniert offline."
   },
   "nav": {
     "features": "Funktionen",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Neu: Gemini Transcribe 1 und Hlas für Linux",
     "h1": "Die Diktier-App für Mac, Windows und Linux,|die *Deutsch* spricht.",
-    "sub": "<kbd>Fn</kbd> halten, sprechen, loslassen. Der Text landet genau dort, wo dein Cursor steht, in jeder App. 4 MB groß, im Leerlauf nur 60 MB RAM.",
+    "sub": "<kbd>Fn</kbd> halten, sprechen, loslassen. Der Text landet genau dort, wo dein Cursor steht, in jeder App. 15 MB groß, im Leerlauf nur 80 MB RAM.",
     "dlMac": "Kostenlos für Mac laden",
     "dlWin": "Windows (Beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 und 11 sowie Linux in der Beta, Installer noch nicht signiert",
+    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 und 11 sowie Linux in der Beta, Installer noch nicht signiert",
     "privacy": "Im lokalen Modus brauchst du kein Konto und deine Aufnahmen verlassen nie deinen Rechner.",
     "dlLinux": "Linux (Beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -166,7 +166,7 @@
     "ram": {
       "h3": "RAM im Leerlauf",
       "p": "Das Modell lädt, wenn du sprichst, und wird nach 3 Minuten Stille wieder entladen.",
-      "foot": "Hlas gemessen auf einem M1 Pro mit ausgeblendeter App. Mit geladenem lokalem Modell braucht es etwa 1 GB. Wert der Konkurrenz aus unserem eigenen Vergleich."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "App-Größe",
@@ -258,16 +258,17 @@
     },
     "cloud": {
       "per": "pro Jahr zzgl. MwSt.",
-      "sub": "Das sind 2,92 € im Monat, mindestens 54 % günstiger als Superwhisper oder Wispr Flow. Unbegrenztes Diktieren über unsere API.",
+      "sub": "60 Stunden pro Jahr · 3 h/Tag",
       "items": [
-        "Unbegrenzt diktieren, keine API-Schlüssel einrichten",
-        "Kein 547-MB-Modell zum Herunterladen",
+        "Gemini Transcribe 1 + Smart text",
+        "Kein 574-MB-Modell zum Herunterladen",
         "Das Modell landet nie in deinem RAM, schont den Akku",
         "Schnell auch auf älteren und schwächeren Rechnern"
       ],
-      "cta": "Für 35 € im Jahr vorbestellen",
+      "cta": "Abonnieren · 35 €",
       "manage": "Schon dabei? Rechnungen und Kündigung",
-      "vat": "Privatkunden in der EU zahlen 42,35 € inklusive 21 % tschechischer MwSt. Unternehmen in der EU mit USt-IdNr. zahlen 35 € im Reverse-Charge-Verfahren."
+      "vat": "Privatkunden in der EU zahlen 42,35 € inklusive 21 % tschechischer MwSt. Unternehmen in der EU mit USt-IdNr. zahlen 35 € im Reverse-Charge-Verfahren.",
+      "trial": "5 Tage kostenlos ohne Karte · 30 min/Tag"
     },
     "yearly": {
       "title": "Was ein Jahr Diktieren kostet",
@@ -286,7 +287,7 @@
       },
       {
         "q": "Funktioniert Hlas offline?",
-        "a": "Ja. Mit der lokalen Engine läuft Whisper auf deinem Mac und braucht nach dem einmaligen Download des Modells (547 MB) kein Internet."
+        "a": "Ja. Mit der lokalen Engine läuft Whisper auf deinem Mac und braucht nach dem einmaligen Download des Modells (574 MB) kein Internet."
       },
       {
         "q": "Wie gut versteht Hlas Deutsch?",
@@ -294,7 +295,7 @@
       },
       {
         "q": "Wie viel RAM braucht es beim Diktieren?",
-        "a": "Im Leerlauf etwa 60 MB. Mit geladenem lokalem Modell etwa 1 GB, nach 3 Minuten Stille wird es wieder entladen. Hlas Cloud lädt überhaupt kein Modell."
+        "a": "Im Leerlauf etwa 80 MB. Mit geladenem lokalem Modell etwa 1 GB, nach 3 Minuten Stille wird es wieder entladen. Hlas Cloud lädt überhaupt kein Modell."
       },
       {
         "q": "Läuft es auf Intel-Macs?",
@@ -309,8 +310,8 @@
         "a": "Nach der Zahlung schickt dir Stripe eine Rechnung mit ausgewiesener MwSt. von Eden Makers s.r.o. per E-Mail. Unternehmen aus der EU können beim Bezahlen ihre USt-IdNr. angeben. Karte ändern, Rechnungen laden oder kündigen kannst du im Kundenportal, das Abo läuft dann bis zum Ende des bezahlten Jahres."
       },
       {
-        "q": "Wie unbegrenzt ist unbegrenzt?",
-        "a": "Hlas Cloud hat keinen Minutenzähler und keine Stufen. Damit der Preis bei 35 € im Jahr bleiben kann, gilt eine faire Nutzung von bis zu 3 Stunden Diktat pro Tag, zurückgesetzt um Mitternacht UTC."
+        "q": "Hlas Cloud · 60 Stunden pro Jahr?",
+        "a": "60 Stunden pro Jahr · 3 h/Tag (UTC). 5 Tage kostenlos ohne Karte · 30 min/Tag."
       },
       {
         "q": "Wohin geht meine Aufnahme?",
@@ -333,7 +334,7 @@
     "press": "Presse",
     "changelog": "Änderungen",
     "languages": "Alle Sprachen",
-    "trust": "Version 0.7.0 vom 11. Dezember 2026. Die Mac-App ist mit einer Apple Developer ID signiert und von Apple notarisiert."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud startet bald. Hol dir bis dahin die kostenlose Version."

@@ -55,6 +55,18 @@ final class Settings: ObservableObject {
     static let shared = Settings()
     private let d = UserDefaults.standard
 
+    @Published var instantMicOff = !UserDefaults.standard.bool(forKey: "keepMicWarm") {
+        didSet { d.set(!instantMicOff, forKey: "keepMicWarm") }
+    }
+    @Published var liveSegments = UserDefaults.standard.bool(forKey: "liveSegments") {
+        didSet { d.set(liveSegments, forKey: "liveSegments") }
+    }
+    @Published var offlineOnly = UserDefaults.standard.bool(forKey: "offlineOnly") {
+        didSet {
+            d.set(offlineOnly, forKey: "offlineOnly")
+            if offlineOnly { engine = .local; outputMode = .transcript; instantMicOff = true }
+        }
+    }
     @Published var engine: EngineKind {
         didSet { d.set(engine.rawValue, forKey: "engine") }
     }
@@ -172,7 +184,8 @@ final class Settings: ObservableObject {
         labsSpokenSymbols = d.object(forKey: "labsSpokenSymbols") as? Bool ?? false
 
         engine = EngineKind(rawValue: d.string(forKey: "engine") ?? "") ?? .local
-        language = d.string(forKey: "language") ?? "cs"
+        let system = Locale.preferredLanguages.first.map { Locale(identifier: $0).language.languageCode?.identifier ?? "auto" } ?? "auto"
+        language = d.string(forKey: "language") ?? (Languages.all.contains { $0.code == system } ? system : "auto")
         hlasCloudKey = KeychainStore.string(for: "hlascloud") ?? ""
         groqAPIKey = Self.loadAPIKey(account: "groq", legacyKey: "groqAPIKey", defaults: d)
         openaiAPIKey = Self.loadAPIKey(account: "openai", legacyKey: "openaiAPIKey", defaults: d)
@@ -181,8 +194,9 @@ final class Settings: ObservableObject {
         geminiAPIKey = KeychainStore.string(for: "gemini") ?? ""
         modelKeepAliveSeconds = d.object(forKey: "modelKeepAlive") as? Double ?? 180
         vocabulary = d.stringArray(forKey: "vocabulary") ?? []
-        favoriteLanguages = d.stringArray(forKey: "favoriteLanguages") ?? ["cs", "en"]
+        favoriteLanguages = d.stringArray(forKey: "favoriteLanguages") ?? (system == "cs" ? ["cs", "en"] : ["en", "cs"])
         inputDeviceUID = d.string(forKey: "inputDeviceUID") ?? "builtin"
+        if offlineOnly { engine = .local; outputMode = .transcript; instantMicOff = true }
     }
 
     private static func loadAPIKey(account: String, legacyKey: String, defaults: UserDefaults) -> String {

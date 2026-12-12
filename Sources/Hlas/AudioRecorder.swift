@@ -12,6 +12,10 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
     private var needsReconfiguration = false
     private var lifecycleGeneration = 0
     private var lastStop: Date?
+    private var detector = PauseDetector()
+    private var segmentSession: UUID?
+    private var segmentStart = 0
+    @MainActor var onPhrase: (@MainActor (UUID, Int, [Float]) -> Void)?
     private var activeSessionID: UUID?
     private var activeToken: CancellationToken?
 
@@ -36,7 +40,7 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
         }
     }
 
-    @MainActor func start(id: UUID) async throws -> AudioInputDevice? {
+    @MainActor func start(id: UUID, segmented: Bool = false) async throws -> AudioInputDevice? {
         let preferred = Self.preferredDevice()
         let token = CancellationToken()
         return try await withTaskCancellationHandler {
@@ -60,6 +64,9 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
                             self.samples.reserveCapacity(16_000 * 30)
                             self.converter = nil
                             self.captureToken = token
+                            self.detector = PauseDetector()
+                            self.segmentSession = segmented ? id : nil
+                            self.segmentStart = 0
                             self.limitReported = false
                             self.isCapturing = true
                             self.captureStartedAt = .now
@@ -85,7 +92,7 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
         } onCancel: { token.cancel() }
     }
 
-    func stop(id: UUID) async -> [Float] {
+    func stop(id: UUID, immediately: Bool = true) async -> [Float] {
         await withCheckedContinuation { continuation in
             sessionQueue.async {
                 guard self.activeSessionID == id else { continuation.resume(returning: []); return }
@@ -101,7 +108,7 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
                 self.activeSessionID = nil
                 let repeated = self.lastStop.map { Date().timeIntervalSince($0) < 60 } ?? false
                 self.lastStop = Date()
-                self.scheduleSuspend(after: repeated ? 30 : 8)
+                self.scheduleSuspend(after: immediately ? 0 : (repeated ? 30 : 8))
                 continuation.resume(returning: result)
             }
         }
@@ -230,6 +237,11 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
         if samples.isEmpty, count > 0 { Log.write("capture first_buffer_ms=\(Self.elapsedMs(since: captureStartedAt))") }
         let chunk = UnsafeBufferPointer(start: channel, count: count)
         samples.append(contentsOf: chunk)
+        if let id = segmentSession, let end = detector.boundary(in: samples) {
+            let phrase = Array(samples[segmentStart..<end])
+            segmentStart = end
+            DispatchQueue.main.async { [weak self] in self?.onPhrase?(id, end, phrase) }
+        }
         if Self.elapsedMs(since: meteredAt) >= 50 {
             meteredAt = .now
             let peak = chunk.reduce(Float(0)) { max($0, abs($1)) }

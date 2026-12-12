@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var coordinator = DictationCoordinator(recorder: recorder, overlay: overlay) { [weak self] recording in
         self?.setIcon(recording: recording)
     }
+    var lastDictation: String? { coordinator.lastResult?.text }
     private weak var statusSummaryItem: NSMenuItem?
     private var hotkeyCancellable: AnyCancellable?
     private var inputDeviceCancellable: AnyCancellable?
@@ -41,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupMainMenu()
         setupStatusItem()
         _ = History.shared
-        _ = Updater.shared
+        if ProcessInfo.processInfo.environment["HLAS_OPEN"] == nil { _ = Updater.shared }
         let env = ProcessInfo.processInfo.environment
         if env["HLAS_OPEN"] == "onboarding" || (env["HLAS_OPEN"] == nil && (OnboardingWindow.shouldShow || env["HLAS_STEP"] != nil)) {
             OnboardingWindow.shared.show()
@@ -50,6 +51,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         _ = coordinator
+        offlineObserver = Settings.shared.$offlineOnly.dropFirst().filter { $0 }.sink { [weak self] _ in
+            self?.coordinator.cancel()
+            self?.coordinator.discardRecovery()
+            self?.recorder.shutdown()
+        }
         // Visual QA: HLAS_OPEN=settings opens Settings at launch, HLAS_OPEN=onboarding
         // the welcome tour (with HLAS_STEP), both without the hotkey.
         if ProcessInfo.processInfo.environment["HLAS_OPEN"] == "settings" { openSettings() }
@@ -81,16 +87,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // First-dictation latency: warm the capture pipeline now and after
         // every wake, so holding Fn never races a ~1.7 s cold mic start.
-        if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized {
+        if !Settings.shared.instantMicOff, env["HLAS_OPEN"] == nil, AVCaptureDevice.authorizationStatus(for: .audio) == .authorized {
             recorder.prewarm()
         }
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in self?.recorder.prewarm() }
+            Task { @MainActor in if !Settings.shared.instantMicOff { self?.recorder.prewarm() } }
         }
     }
 
+    private var offlineObserver: AnyCancellable?
     private var wakeObserver: NSObjectProtocol?
     private var demoPanel: OverlayPanel?
 
@@ -213,6 +220,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item.representedObject = mode.rawValue
         }
         menu.addItem(.separator())
+        menu.addItem(withTitle: "Retry Failed Dictation", action: #selector(retryFailed), keyEquivalent: "").isHidden = true
+        menu.addItem(withTitle: "Recover with Local Whisper", action: #selector(retryLocal), keyEquivalent: "").isHidden = true
+        menu.addItem(withTitle: "Discard Failed Recording", action: #selector(discardFailed), keyEquivalent: "").isHidden = true
         let pasteLast = menu.addItem(withTitle: "Paste Last Dictation", action: #selector(pasteLastText), keyEquivalent: "v")
         pasteLast.keyEquivalentModifierMask = [.control, .option]
         menu.addItem(withTitle: "Show Last Dictation…", action: #selector(showLastText), keyEquivalent: "")
@@ -223,7 +233,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let help = NSMenu()
         help.addItem(withTitle: "About Hlas", action: #selector(showAbout), keyEquivalent: "")
         help.addItem(withTitle: "Welcome Tour…", action: #selector(openOnboarding), keyEquivalent: "")
-        if Updater.shared.isAvailable {
+        if ProcessInfo.processInfo.environment["HLAS_OPEN"] == nil, Updater.shared.isAvailable {
             help.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
         }
         help.addItem(withTitle: "Export Diagnostics…", action: #selector(exportDiagnostics), keyEquivalent: "")
@@ -239,7 +249,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         let quit = menu.addItem(withTitle: "Quit Hlas", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.items.forEach { $0.target = self }
-        // terminate(_:) lives on NSApplication, not the delegate — with
+        // terminate(_:) lives on NSApplication, not the delegate - with
         // target = self the item fails validation and shows up disabled.
         quit.target = NSApp
         menu.delegate = self
@@ -257,8 +267,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func selectOutputMode(_ sender: NSMenuItem) {
+        guard !Settings.shared.offlineOnly else { return }
         if let raw = sender.representedObject as? String, let mode = OutputMode(rawValue: raw) { Settings.shared.outputMode = mode }
     }
+    @objc private func retryFailed() { coordinator.retry(local: false) }
+    @objc private func retryLocal() { coordinator.retry(local: true) }
+    @objc private func discardFailed() { coordinator.discardRecovery() }
     @objc private func importAudio() {
         guard coordinator.state == .idle else { return }
         let panel = NSOpenPanel()
@@ -322,6 +336,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppDelegate: NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
         for item in menu.items {
+            if item.action == #selector(retryFailed) || item.action == #selector(discardFailed) {
+                item.isHidden = !coordinator.canRetry
+                item.toolTip = coordinator.recoveryReason
+            }
+            if item.action == #selector(retryLocal) { item.isHidden = !coordinator.canRetry || !LocalWhisper.modelExists }
             if let mode = item.representedObject as? String {
                 item.state = mode == Settings.shared.outputMode.rawValue ? .on : .off
             }
@@ -341,6 +360,9 @@ extension AppDelegate: NSMenuDelegate {
 
 extension AppDelegate: NSMenuItemValidation {
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(selectOutputMode(_:)) && Settings.shared.offlineOnly {
+            return menuItem.representedObject as? String == OutputMode.transcript.rawValue
+        }
         if menuItem.action == #selector(cancelActiveDictation) { return coordinator.state != .idle }
         if menuItem.action == #selector(showLastText) { return coordinator.lastResult != nil }
         if menuItem.action == #selector(pasteLastText) { return coordinator.hasLast && coordinator.state == .idle }

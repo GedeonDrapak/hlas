@@ -6,9 +6,9 @@
   "meta": {
     "kw": "diktēšanas programma Mac",
     "title": "Hlas: diktēšanas programma Mac, Windows un Linux latviski",
-    "description": "Turiet Fn, runājiet, atlaidiet. Teksts parādās tur, kur ir kursors, jebkurā lietotnē. 4 MB, 60 MB RAM miera stāvoklī, darbojas bezsaistē. Bez maksas.",
+    "description": "Turiet Fn, runājiet, atlaidiet. 15 MB lietotne, 80 MB RAM miera stāvoklī, darbojas bezsaistē. Hlas Cloud · 60 stundas gadā · 35 €.",
     "ogTitle": "Hlas: diktēšana Mac, Windows un Linux, kas runā latviski",
-    "ogDescription": "Turiet Fn, runājiet, atlaidiet. 4 MB lietotne, 60 MB RAM miera stāvoklī, darbojas bezsaistē."
+    "ogDescription": "Turiet Fn, runājiet, atlaidiet. 15 MB lietotne, 80 MB RAM miera stāvoklī, darbojas bezsaistē."
   },
   "nav": {
     "features": "Iespējas",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Jaunums: Gemini Transcribe 1 un Hlas Linux sistēmai",
     "h1": "Diktēšana Mac, Windows un Linux,|kas runā *latviski*.",
-    "sub": "Turiet <kbd>Fn</kbd>, runājiet, atlaidiet. Teksts parādās tur, kur ir kursors, jebkurā lietotnē. Lietotne aizņem 4 MB un miera stāvoklī izmanto 60 MB RAM.",
+    "sub": "Turiet <kbd>Fn</kbd>, runājiet, atlaidiet. Teksts parādās tur, kur ir kursors, jebkurā lietotnē. Lietotne aizņem 15 MB un miera stāvoklī izmanto 80 MB RAM.",
     "dlMac": "Lejupielādēt bez maksas Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 un 11, kā arī Linux beta versijā, instalētāji vēl nav parakstīti",
+    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 un 11, kā arī Linux beta versijā, instalētāji vēl nav parakstīti",
     "privacy": "Lokālajā režīmā konts nav vajadzīgs, un jūsu audio nekad neatstāj datoru.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -166,7 +166,7 @@
     "ram": {
       "h3": "RAM miera stāvoklī",
       "p": "Modelis ielādējas, kad runājat, un atbrīvojas pēc 3 minūšu klusuma.",
-      "foot": "Hlas mērīts uz M1 Pro ar paslēptu lietotni. Ar ielādētu lokālo modeli tas izmanto aptuveni 1 GB. Konkurenta skaitlis no mūsu pašu salīdzinājuma."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Lietotnes izmērs",
@@ -258,16 +258,17 @@
     },
     "cloud": {
       "per": "gadā + PVN",
-      "sub": "Tie ir 2,92 € mēnesī, vismaz par 54 % mazāk nekā Superwhisper vai Wispr Flow. Neierobežota diktēšana caur mūsu API.",
+      "sub": "60 stundas gadā · 3 h/dienā",
       "items": [
-        "Neierobežota diktēšana, nekādas API atslēgu iestatīšanas",
-        "Nav jālejupielādē 547 MB modelis",
+        "Gemini Transcribe 1 + Smart text",
+        "Nav jālejupielādē 574 MB modelis",
         "Modelis nekad netiek ielādēts jūsu RAM, saudzē akumulatoru",
         "Ātrs arī vecākos un vājākos datoros"
       ],
-      "cta": "Iepriekš pasūtīt par 35 € gadā",
+      "cta": "Abonēt · 35 €",
       "manage": "Jau abonējat? Rēķini un atcelšana",
-      "vat": "Patērētāji ES maksā 42,35 €, ieskaitot 21 % Čehijas PVN. ES uzņēmumi ar PVN numuru maksā 35 € apgrieztās maksāšanas kārtībā."
+      "vat": "Patērētāji ES maksā 42,35 €, ieskaitot 21 % Čehijas PVN. ES uzņēmumi ar PVN numuru maksā 35 € apgrieztās maksāšanas kārtībā.",
+      "trial": "5 dienas bez maksas un bez kartes · 30 min/dienā"
     },
     "yearly": {
       "title": "Cik maksā gads diktēšanas",
@@ -286,7 +287,7 @@
       },
       {
         "q": "Vai Hlas darbojas bezsaistē?",
-        "a": "Jā. Ar lokālo dzinēju Whisper darbojas jūsu Mac un pēc vienreizējas 547 MB modeļa lejupielādes internets nav vajadzīgs."
+        "a": "Jā. Ar lokālo dzinēju Whisper darbojas jūsu Mac un pēc vienreizējas 574 MB modeļa lejupielādes internets nav vajadzīgs."
       },
       {
         "q": "Cik labi tas saprot latviski?",
@@ -294,7 +295,7 @@
       },
       {
         "q": "Cik daudz RAM tas izmanto diktējot?",
-        "a": "Miera stāvoklī aptuveni 60 MB. Ar ielādētu lokālo modeli aptuveni 1 GB, un pēc 3 minūšu klusuma modelis tiek atbrīvots. Hlas Cloud modeli neielādē nemaz."
+        "a": "Miera stāvoklī aptuveni 80 MB. Ar ielādētu lokālo modeli aptuveni 1 GB, un pēc 3 minūšu klusuma modelis tiek atbrīvots. Hlas Cloud modeli neielādē nemaz."
       },
       {
         "q": "Vai tas darbojas uz Mac ar Intel?",
@@ -309,8 +310,8 @@
         "a": "Pēc apmaksas Stripe jums e-pastā nosūtīs PVN rēķinu no Eden Makers s.r.o. ES uzņēmumi maksājot var norādīt savu PVN numuru. Karti nomainīsiet, rēķinus lejupielādēsiet vai abonementu atcelsiet klientu portālā; abonements tad darbojas līdz apmaksātā gada beigām."
       },
       {
-        "q": "Cik neierobežots ir neierobežots?",
-        "a": "Hlas Cloud nav minūšu skaitītāja un nav līmeņu. Lai cena paliktu 35 € gadā, godīga lietošana ir līdz 3 stundām diktēšanas dienā, un limits atjaunojas UTC pusnaktī."
+        "q": "Hlas Cloud · 60 stundas gadā?",
+        "a": "60 stundas gadā · 3 h/dienā (UTC). 5 dienas bez maksas un bez kartes · 30 min/dienā."
       },
       {
         "q": "Kur nonāk mans audio?",
@@ -333,7 +334,7 @@
     "press": "Presei",
     "changelog": "Jaunumi",
     "languages": "Visas valodas",
-    "trust": "Versija 0.7.0 no 2026. gada 11. decembra. Mac lietotne ir parakstīta ar Apple Developer ID un notarizēta Apple."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud drīz sāks darbu. Pagaidām lejupielādējiet bezmaksas versiju."

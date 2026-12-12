@@ -62,12 +62,18 @@ struct SettingsView: View {
                         .font(DS.text(10)).foregroundStyle(DS.fg3)
                 }
 
+                section("PRIVACY") {
+                    toggle("Offline only", detail: "Whisper on this Mac. Blocks cloud audio and Smart text. No dictation analytics.", isOn: $settings.offlineOnly)
+                    if !settings.offlineOnly {
+                        toggle("Transcribe while speaking", detail: "Hlas Cloud and Gemini send phrases at pauses. Esc cannot recall audio already sent.", isOn: $settings.liveSegments)
+                    }
+                }
                 section("OUTPUT") {
                     Picker("Output", selection: $settings.outputMode) {
                         ForEach(OutputMode.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }.pickerStyle(.segmented).labelsHidden()
+                    }.pickerStyle(.segmented).labelsHidden().disabled(settings.offlineOnly)
                     Text(settings.outputMode == .smart
-                        ? "Automatically cleans up your words and chooses paragraphs or lists. Keeps your language and meaning."
+                        ? "Chat, mail and notes adapt automatically. Terminals and code editors use Transcript. The text and style are sent without the app name."
                         : "Your words, without an AI editing pass.")
                         .font(DS.text(11)).foregroundStyle(DS.fg2)
                     if settings.outputMode == .smart {
@@ -100,6 +106,7 @@ struct SettingsView: View {
                         ForEach(EngineKind.allCases, id: \.self) { Text($0.displayName).tag($0) }
                     }
                     .pickerStyle(.menu)
+                    .disabled(settings.offlineOnly)
                     .fixedSize()
                     .onChange(of: settings.engine) { onEngineChange() }
 
@@ -120,6 +127,7 @@ struct SettingsView: View {
 
                 section("MICROPHONE") {
                     InputDevicePicker()
+                    toggle("Turn off microphone immediately", detail: "When off, the microphone stays ready for 8 or 30 seconds. No additional samples are kept.", isOn: $settings.instantMicOff).disabled(settings.offlineOnly)
                 }
 
                 section("VOCABULARY") {
@@ -133,6 +141,7 @@ struct SettingsView: View {
                             .onSubmit(addWord)
                         Button("Add", action: addWord).buttonStyle(.borderless).tint(DS.brand)
                     }
+                    TeamWords(settings: settings)
                     if !settings.vocabulary.isEmpty {
                         VocabularyChips(settings: settings)
                     }

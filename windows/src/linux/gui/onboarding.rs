@@ -21,11 +21,17 @@ const PANELS: [&[u8]; 4] = [
 const STEPS: [(&str, &str, &str); 4] = [
     ("Welcome to Hlas", "Your own dictation app. No subscription, no account, no cloud unless you ask for it.", "Continue"),
     ("Your microphone", "Hlas needs the microphone. Pick the one you speak into and test it.", "Continue"),
-    ("Engine & language", "Where transcription runs. You can switch any time from the tray icon.", "Continue"),
+    ("Engine & language", "Free on this PC or Hlas Cloud for 5 days without a card. You can also use your own API key.", "Continue"),
     ("Try it now", "Click into the box, press your shortcut, say something, press it again.", "Start dictating"),
 ];
 const LAST_STEP: usize = 3;
-const ENGINES: [Engine; 4] = [Engine::Local, Engine::Groq, Engine::OpenAI, Engine::Gemini];
+const ENGINES: [Engine; 5] = [
+    Engine::Local,
+    Engine::HlasCloud,
+    Engine::Groq,
+    Engine::OpenAI,
+    Engine::Gemini,
+];
 #[rustfmt::skip]
 const FEATURES: [(&str, &str); 4] = [
     ("audio-input-microphone-symbolic", "Press your shortcut, speak, press it again. The text pastes at your cursor in any app."),
@@ -90,7 +96,9 @@ struct Onboarding {
     engines: EnginePicker,
     model: ModelCard,
     key_card: gtk::Box,
-    keys: [Rc<SecretField>; 3],
+    keys: [Rc<SecretField>; 4],
+    trial: gtk::Button,
+    trial_note: gtk::Label,
     language: gtk::DropDown,
     shortcut: Shortcut,
     try_view: gtk::TextView,
@@ -190,14 +198,21 @@ fn build() -> Rc<Onboarding> {
         SecretField::new(keystore::GROQ, -1),
         SecretField::new(keystore::OPENAI, -1),
         SecretField::new(keystore::GEMINI, -1),
+        SecretField::new(keystore::HLAS_CLOUD, -1),
     ];
-    for (key, name) in keys
-        .iter()
-        .zip(["Groq API key", "OpenAI API key", "Gemini API key"])
-    {
+    for (key, name) in keys.iter().zip([
+        "Groq API key",
+        "OpenAI API key",
+        "Gemini API key",
+        "Hlas Cloud licence",
+    ]) {
         key.widget.prepend(&dim(name));
         key_card.append(&key.widget);
     }
+    let trial = button("Try 5 days free", "hlas-primary");
+    let trial_note = dim("30 min/day. Then EUR 35 + VAT for 60 h/year.");
+    keys[3].widget.append(&trial);
+    keys[3].widget.append(&trial_note);
     let language = common::language_choice();
     language.set_hexpand(true);
     let language_row = line(12, &[&dim("Language"), &language]);
@@ -249,6 +264,8 @@ fn build() -> Rc<Onboarding> {
         model,
         key_card,
         keys,
+        trial,
+        trial_note,
         language,
         shortcut,
         try_view,
@@ -277,6 +294,36 @@ fn connect(ui: &Rc<Onboarding>) {
     common::on_click(ui, &ui.next, |ui| ui.navigate(true));
     common::on_click(ui, &ui.back, |ui| ui.navigate(false));
     common::on_click(ui, &ui.mic_test, |ui| ui.start_mic_test());
+    common::on_click(ui, &ui.trial, |ui| {
+        if !ui.keys[3].empty_ready() {
+            return;
+        }
+        let ui = ui.clone();
+        let revision = ui.keys[3].revision();
+        ui.trial.set_sensitive(false);
+        ui.trial_note.set_label("Starting trial...");
+        common::background(crate::app::engine::cloud::start_trial, move |result| {
+            ui.trial.set_sensitive(true);
+            if ui.engines.selected() != Engine::HlasCloud
+                || ui.step.get() != 2
+                || !ui.window.is_visible()
+                || ui.keys[3].revision() != revision
+                || !ui.keys[3].empty_ready()
+            {
+                return;
+            }
+            match result.map_err(str::to_string).and_then(|r| r) {
+                Ok((key, true)) => {
+                    ui.keys[3].edit(&key);
+                    ui.trial_note.set_label("Trial ready. Select Continue.");
+                }
+                Ok((_, false)) => ui
+                    .trial_note
+                    .set_label("Trial ended. Choose Local or subscribe in Settings."),
+                Err(message) => ui.trial_note.set_label(&message),
+            }
+        });
+    });
     for button in &ui.engines.buttons {
         let weak = Rc::downgrade(ui);
         button.connect_toggled(move |button| {
@@ -367,8 +414,10 @@ impl Onboarding {
         self.model.widget.set_visible(engine == Engine::Local);
         self.key_card.set_visible(matches!(
             engine,
-            Engine::Groq | Engine::OpenAI | Engine::Gemini
+            Engine::Groq | Engine::OpenAI | Engine::Gemini | Engine::HlasCloud
         ));
+        self.keys[3].widget.set_visible(engine == Engine::HlasCloud);
+        self.trial.set_visible(self.keys[3].entry.text().is_empty());
         self.keys[0].widget.set_visible(engine == Engine::Groq);
         self.keys[1].widget.set_visible(engine == Engine::OpenAI);
         self.keys[2].widget.set_visible(engine == Engine::Gemini);
@@ -376,6 +425,22 @@ impl Onboarding {
     fn navigate(self: &Rc<Self>, forward: bool) {
         if !self.next.is_sensitive() {
             return;
+        }
+        if forward && self.step.get() == 2 {
+            let engine = self.engines.selected();
+            if engine == Engine::Local && !crate::app::engine::model::present() {
+                return;
+            }
+            if engine != Engine::Local
+                && self
+                    .keys
+                    .iter()
+                    .any(|k| k.widget.is_visible() && k.entry.text().trim().is_empty())
+            {
+                self.trial_note
+                    .set_label("Start the trial or enter your licence.");
+                return;
+            }
         }
         let target = self
             .step
@@ -416,6 +481,7 @@ impl Onboarding {
                     Engine::Groq => Some(self.keys[0].clone()),
                     Engine::OpenAI => Some(self.keys[1].clone()),
                     Engine::Gemini => Some(self.keys[2].clone()),
+                    Engine::HlasCloud => Some(self.keys[3].clone()),
                     _ => None,
                 }
                 .filter(|field| !field.entry.text().trim().is_empty());

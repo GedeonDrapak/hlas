@@ -8,7 +8,7 @@ Unicode true
 !define COMPANY "Gedeon Drapak"
 !define DESCRIPTION "Ultra-minimal dictation"
 !ifndef VERSION
-  !define VERSION "0.5.0"
+  !define VERSION "0.8.0"
 !endif
 !ifndef BIN_DIR
   !define BIN_DIR "..\target\release"
@@ -27,6 +27,7 @@ SetCompressor /SOLID lzma
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "FileDescription" "${APPNAME} installer"
+VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "CompanyName" "${COMPANY}"
 VIAddVersionKey "LegalCopyright" "MIT License"

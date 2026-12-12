@@ -6,9 +6,9 @@
   "meta": {
     "kw": "logiciel de dictée Mac français hors ligne",
     "title": "Hlas : dictée vocale en français pour Mac, Windows et Linux",
-    "description": "Maintenez Fn, parlez, relâchez. Le texte arrive au curseur, dans chaque app. 4 Mo, 60 Mo de RAM au repos, Whisper hors ligne. Gratuit ou illimité à 35 €/an.",
+    "description": "Maintenez Fn, parlez, relâchez. Une app de 15 Mo, 80 Mo de RAM au repos, fonctionne hors ligne. Hlas Cloud · 60 heures par an · 35 €.",
     "ogTitle": "Hlas : la dictée pour Mac, Windows et Linux qui parle français",
-    "ogDescription": "Maintenez Fn, parlez, relâchez. Une app de 4 Mo, 60 Mo de RAM au repos, fonctionne hors ligne."
+    "ogDescription": "Maintenez Fn, parlez, relâchez. Une app de 15 Mo, 80 Mo de RAM au repos, fonctionne hors ligne."
   },
   "nav": {
     "features": "Fonctionnalités",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Nouveau : Gemini Transcribe 1 et Hlas pour Linux",
     "h1": "La dictée pour Mac, Windows et Linux|qui parle *français*.",
-    "sub": "Maintenez <kbd>Fn</kbd>, parlez, relâchez. Le texte apparaît là où se trouve votre curseur, dans n'importe quelle app. 4 Mo, et seulement 60 Mo de RAM au repos.",
+    "sub": "Maintenez <kbd>Fn</kbd>, parlez, relâchez. Le texte apparaît là où se trouve votre curseur, dans n'importe quelle app. 15 Mo, et seulement 80 Mo de RAM au repos.",
     "dlMac": "Télécharger gratuitement pour Mac",
     "dlWin": "Windows (bêta)",
-    "note": "Apple Silicon, macOS 15+ · 4 Mo · Windows 10 et 11 ainsi que Linux en bêta, installeurs pas encore signés",
+    "note": "Apple Silicon, macOS 15+ · 15 Mo · Windows 10 et 11 ainsi que Linux en bêta, installeurs pas encore signés",
     "privacy": "En mode local, aucun compte n'est nécessaire et votre voix ne quitte jamais votre ordinateur.",
     "dlLinux": "Linux (bêta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+) :"
@@ -166,7 +166,7 @@
     "ram": {
       "h3": "RAM au repos",
       "p": "Le modèle se charge quand vous parlez et se libère après 3 minutes de silence.",
-      "foot": "Hlas mesuré sur un M1 Pro avec l'app masquée. Avec le modèle local chargé, il utilise environ 1 Go. Chiffre concurrent issu de notre propre comparatif."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Taille de l'app",
@@ -258,16 +258,17 @@
     },
     "cloud": {
       "per": "par an HT",
-      "sub": "Soit 2,92 € par mois, au moins 54 % moins cher que Superwhisper ou Wispr Flow. Dictée illimitée via notre API.",
+      "sub": "60 heures par an · 3 h/jour",
       "items": [
-        "Dictée illimitée, aucune clé API à configurer",
-        "Pas de modèle de 547 Mo à télécharger",
+        "Gemini Transcribe 1 + Smart text",
+        "Pas de modèle de 574 Mo à télécharger",
         "Le modèle ne se charge jamais dans votre RAM, votre batterie vous remercie",
         "Rapide même sur des machines anciennes ou modestes"
       ],
-      "cta": "Précommander pour 35 € par an",
+      "cta": "S’abonner · 35 €",
       "manage": "Déjà abonné ? Factures et résiliation",
-      "vat": "Les particuliers dans l'UE paient 42,35 € TTC, TVA tchèque de 21 % incluse. Les entreprises de l'UE avec un numéro de TVA paient 35 € en autoliquidation."
+      "vat": "Les particuliers dans l'UE paient 42,35 € TTC, TVA tchèque de 21 % incluse. Les entreprises de l'UE avec un numéro de TVA paient 35 € en autoliquidation.",
+      "trial": "5 jours gratuits sans carte · 30 min/jour"
     },
     "yearly": {
       "title": "Ce que coûte une année de dictée",
@@ -286,7 +287,7 @@
       },
       {
         "q": "Hlas fonctionne-t-il hors ligne ?",
-        "a": "Oui. Avec le moteur local, Whisper tourne sur votre Mac et n'a plus besoin d'internet après le téléchargement unique du modèle de 547 Mo."
+        "a": "Oui. Avec le moteur local, Whisper tourne sur votre Mac et n'a plus besoin d'internet après le téléchargement unique du modèle de 574 Mo."
       },
       {
         "q": "Hlas comprend-il bien le français ?",
@@ -294,7 +295,7 @@
       },
       {
         "q": "Combien de RAM utilise-t-il pendant la dictée ?",
-        "a": "Environ 60 Mo au repos. Avec le modèle local chargé, environ 1 Go, et il se libère après 3 minutes de silence. Hlas Cloud ne charge jamais de modèle."
+        "a": "Environ 80 Mo au repos. Avec le modèle local chargé, environ 1 Go, et il se libère après 3 minutes de silence. Hlas Cloud ne charge jamais de modèle."
       },
       {
         "q": "Fonctionne-t-il sur les Mac Intel ?",
@@ -309,8 +310,8 @@
         "a": "Après le paiement, Stripe vous envoie par e-mail une facture avec TVA émise par Eden Makers s.r.o. Les entreprises de l'UE peuvent saisir leur numéro de TVA lors du paiement. Changez de carte, téléchargez vos factures ou résiliez depuis le portail client. L'abonnement court alors jusqu'à la fin de l'année payée."
       },
       {
-        "q": "Illimité, vraiment ?",
-        "a": "Hlas Cloud n'a ni compteur de minutes ni paliers. Pour garder le prix à 35 € par an, l'usage raisonnable va jusqu'à 3 heures de dictée par jour, remis à zéro à minuit UTC."
+        "q": "Hlas Cloud · 60 heures par an?",
+        "a": "60 heures par an · 3 h/jour (UTC). 5 jours gratuits sans carte · 30 min/jour."
       },
       {
         "q": "Où va ma voix ?",
@@ -333,7 +334,7 @@
     "press": "Presse",
     "changelog": "Nouveautés",
     "languages": "Toutes les langues",
-    "trust": "Version 0.7.0 du 11 décembre 2026. L'app Mac est signée avec un Apple Developer ID et notarisée par Apple."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud arrive bientôt. En attendant, profitez de la version gratuite."

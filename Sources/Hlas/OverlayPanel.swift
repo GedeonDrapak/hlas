@@ -17,6 +17,7 @@ final class OverlayModel: ObservableObject {
     @Published var state: OverlayState = .hidden
     @Published var levels: [Float] = Array(repeating: 0, count: 24)
     /// Set when recording from anything other than the built-in mic.
+    @Published var preview = ""
     @Published var elapsed: Double = 0
     @Published var mode = "Transcript"
     @Published var sourceIcon: String?
@@ -191,10 +192,15 @@ struct OverlayView: View {
                     .brightness(0.15)
                     .shadow(color: DS.brand.opacity(0.5), radius: 4)
                     .frame(width: 20, height: 20)
-                waveform(color: DS.brand)
+                if model.preview.isEmpty {
+                    waveform(color: DS.brand)
+                } else {
+                    Text(model.preview).font(DS.text(12)).lineLimit(1).truncationMode(.head)
+                        .foregroundStyle(DS.fg).frame(maxWidth: 188)
+                }
                 Text(String(format: "%d:%02d", Int(model.elapsed) / 60, Int(model.elapsed) % 60))
                     .font(.system(size: 11, design: .monospaced)).foregroundStyle(DS.fg2)
-                if let icon = model.sourceIcon {
+                if model.preview.isEmpty, let icon = model.sourceIcon {
                     HStack(spacing: 4) {
                         Image(systemName: icon).font(.system(size: 10))
                         if let name = model.sourceName {

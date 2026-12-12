@@ -6,9 +6,9 @@
   "meta": {
     "kw": "diktiranje teksta Mac",
     "title": "Hlas: diktiranje teksta na hrvatskom za Mac, Windows i Linux",
-    "description": "Drži Fn, govori, pusti. Tekst se pojavi tamo gdje je kursor, u bilo kojoj aplikaciji. 4 MB, 60 MB RAM-a u mirovanju, radi i offline. Besplatno ili Hlas Cloud.",
+    "description": "Drži Fn, govori, pusti. Aplikacija od 15 MB, 80 MB RAM-a u mirovanju, radi i offline. Hlas Cloud · 60 sati godišnje · 35 €.",
     "ogTitle": "Hlas: diktiranje za Mac, Windows i Linux koje govori hrvatski",
-    "ogDescription": "Drži Fn, govori, pusti. Aplikacija od 4 MB, 60 MB RAM-a u mirovanju, radi i offline."
+    "ogDescription": "Drži Fn, govori, pusti. Aplikacija od 15 MB, 80 MB RAM-a u mirovanju, radi i offline."
   },
   "nav": {
     "features": "Značajke",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Novo: Gemini Transcribe 1 i Hlas za Linux",
     "h1": "Diktiranje za Mac, Windows i Linux|koje govori *hrvatski*.",
-    "sub": "Drži <kbd>Fn</kbd>, govori, pusti. Tekst se pojavi tamo gdje ti je kursor, u bilo kojoj aplikaciji. Aplikacija ima 4 MB i u mirovanju troši 60 MB RAM-a.",
+    "sub": "Drži <kbd>Fn</kbd>, govori, pusti. Tekst se pojavi tamo gdje ti je kursor, u bilo kojoj aplikaciji. Aplikacija ima 15 MB i u mirovanju troši 80 MB RAM-a.",
     "dlMac": "Preuzmi besplatno za Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 i 11 te Linux u beti, instalacijski programi još nisu potpisani",
+    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 i 11 te Linux u beti, instalacijski programi još nisu potpisani",
     "privacy": "U lokalnom načinu rada ne trebaš račun, a tvoj zvuk nikad ne napušta računalo.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -166,7 +166,7 @@
     "ram": {
       "h3": "RAM-a u mirovanju",
       "p": "Model se učita kad govoriš i oslobodi nakon 3 minute tišine.",
-      "foot": "Hlas izmjeren na M1 Pro sa skrivenom aplikacijom. S učitanim lokalnim modelom troši oko 1 GB. Podatak za konkurenciju iz naše vlastite usporedbe."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Veličina aplikacije",
@@ -258,16 +258,17 @@
     },
     "cloud": {
       "per": "godišnje + PDV",
-      "sub": "To je 2,92 € mjesečno, barem 54 % manje nego Superwhisper ili Wispr Flow. Neograničeno diktiranje preko našeg API-ja.",
+      "sub": "60 sati godišnje · 3 h/dan",
       "items": [
-        "Neograničeno diktiranje, bez postavljanja API ključeva",
-        "Bez preuzimanja modela od 547 MB",
+        "Gemini Transcribe 1 + Smart text",
+        "Bez preuzimanja modela od 574 MB",
         "Model se nikad ne učitava u tvoj RAM, štedi bateriju",
         "Brzo i na starijim i slabijim računalima"
       ],
-      "cta": "Naruči unaprijed za 35 € godišnje",
+      "cta": "Pretplati se · 35 €",
       "manage": "Već si pretplaćen? Računi i otkazivanje",
-      "vat": "Potrošači u EU plaćaju 42,35 € uključujući 21 % češkog PDV-a. Tvrtke iz EU s PDV ID brojem plaćaju 35 € uz prijenos porezne obveze."
+      "vat": "Potrošači u EU plaćaju 42,35 € uključujući 21 % češkog PDV-a. Tvrtke iz EU s PDV ID brojem plaćaju 35 € uz prijenos porezne obveze.",
+      "trial": "5 dana besplatno bez kartice · 30 min/dan"
     },
     "yearly": {
       "title": "Koliko košta godina diktiranja",
@@ -286,7 +287,7 @@
       },
       {
         "q": "Radi li Hlas offline?",
-        "a": "Da. S lokalnim engineom Whisper radi na tvom Macu i nakon jednokratnog preuzimanja modela od 547 MB ne treba internet."
+        "a": "Da. S lokalnim engineom Whisper radi na tvom Macu i nakon jednokratnog preuzimanja modela od 574 MB ne treba internet."
       },
       {
         "q": "Koliko dobro razumije hrvatski?",
@@ -294,7 +295,7 @@
       },
       {
         "q": "Koliko RAM-a troši dok diktiram?",
-        "a": "U mirovanju oko 60 MB. S učitanim lokalnim modelom oko 1 GB, a nakon 3 minute tišine model se oslobađa. Hlas Cloud uopće ne učitava model."
+        "a": "U mirovanju oko 80 MB. S učitanim lokalnim modelom oko 1 GB, a nakon 3 minute tišine model se oslobađa. Hlas Cloud uopće ne učitava model."
       },
       {
         "q": "Radi li na Macu s Intel procesorom?",
@@ -309,8 +310,8 @@
         "a": "Nakon plaćanja Stripe ti e-poštom šalje račun s PDV-om od Eden Makers s.r.o. Tvrtke iz EU mogu pri plaćanju unijeti svoj PDV ID broj. Karticu mijenjaš, račune preuzimaš ili otkazuješ u korisničkom portalu; pretplata tada traje do kraja plaćene godine."
       },
       {
-        "q": "Koliko je neograničeno neograničeno?",
-        "a": "Hlas Cloud nema brojač minuta ni razine. Da bi cijena ostala 35 € godišnje, pošteno korištenje znači do 3 sata diktiranja dnevno, a ograničenje se resetira u ponoć po UTC-u."
+        "q": "Hlas Cloud · 60 sati godišnje?",
+        "a": "60 sati godišnje · 3 h/dan (UTC). 5 dana besplatno bez kartice · 30 min/dan."
       },
       {
         "q": "Kamo ide moj zvuk?",
@@ -333,7 +334,7 @@
     "press": "Za medije",
     "changelog": "Novosti",
     "languages": "Svi jezici",
-    "trust": "Verzija 0.7.0 od 11. prosinca 2026. Aplikacija za Mac potpisana je Apple Developer ID-jem i notarizirana od strane Applea."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud uskoro kreće. Zasad preuzmi besplatnu verziju."

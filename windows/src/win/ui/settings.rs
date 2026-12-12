@@ -57,11 +57,7 @@ const PAGES: [(char, &str, &str); 6] = [
         "Engine",
         "Where speech turns into text. API keys stay in Windows Credential Manager.",
     ),
-    (
-        '\u{E753}',
-        "Hlas Cloud",
-        "Unlimited dictation without keys or a model download.",
-    ),
+    ('\u{E753}', "Hlas Cloud", "No model download or API keys."),
     (
         '\u{E8D2}',
         "Vocabulary",
@@ -80,9 +76,7 @@ fn engine_note(engine: Engine) -> &'static str {
         Engine::Local => {
             "Runs on this PC. Private, free and offline after a one-time 574 MB download."
         }
-        Engine::HlasCloud => {
-            "Hlas Cloud. Unlimited dictation for EUR 35 a year, no keys. Add your licence on the Hlas Cloud page."
-        }
+        Engine::HlasCloud => "Hlas Cloud. 5 days free, no card. Audio via Hlas to Google or Groq.",
         Engine::Groq => "Groq cloud. The fastest, about $3 a month with your own key.",
         Engine::OpenAI => {
             "OpenAI cloud. Best accuracy and vocabulary, about $8 a month with your own key."
@@ -120,7 +114,7 @@ pub struct SettingsWindow {
     cloud_manage: nwg::Button,
     /// Result of the last background licence check, picked up by the timer.
     cloud_result: Arc<Mutex<Option<String>>>,
-    /// Result of "Try free for 7 days": the trial key, or a message.
+    /// Result of "Try free for 5 days": the trial key, or a message.
     trial_result: Arc<Mutex<Option<Result<String, String>>>>,
     vocabulary: nwg::TextBox,
     replacements: nwg::TextBox,
@@ -397,7 +391,7 @@ impl SettingsWindow {
         )?;
         s.label(
             g,
-            "EUR 35 a year + VAT, unlimited dictation with fair use up to 3 hours a day. After payment the welcome page opens Hlas and fills in your key. Audio goes through our server to Google (Gemini Transcribe) and is not stored.",
+            "EUR 35 a year + VAT, 60 hours/year, up to 3 hours/day. Trial: 30 minutes/day. Audio goes via Hlas to Google or Groq. Smart text uses Groq.",
             (X0, 84 + 2 * ROW + 14, CW, 54),
             &t.small,
             ds::FG3,
@@ -405,7 +399,7 @@ impl SettingsWindow {
         );
         let cloud_trial = s.button(
             g,
-            "Try free for 7 days",
+            "Try free for 5 days",
             (X0, 84 + 2 * ROW + 80, 170, 36),
             Kind::Primary,
             ds::BG,

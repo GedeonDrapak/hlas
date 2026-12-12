@@ -6,9 +6,9 @@
   "meta": {
     "kw": "aplicació de dictat per veu Mac en català",
     "title": "Hlas: dictat per veu en català per a Mac, Windows i Linux",
-    "description": "Mantén Fn, parla i deixa anar. El text apareix al cursor, a qualsevol app. 4 MB, 60 MB de RAM en repòs, Whisper sense connexió. Gratis o il·limitat, 35 €/any.",
+    "description": "Mantén Fn, parla i deixa anar. App de 15 MB, 80 MB de RAM en repòs, funciona sense connexió. Hlas Cloud · 60 hores l’any · 35 €.",
     "ogTitle": "Hlas: dictat per a Mac, Windows i Linux que parla català",
-    "ogDescription": "Mantén Fn, parla i deixa anar. App de 4 MB, 60 MB de RAM en repòs, funciona sense connexió."
+    "ogDescription": "Mantén Fn, parla i deixa anar. App de 15 MB, 80 MB de RAM en repòs, funciona sense connexió."
   },
   "nav": {
     "features": "Funcions",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Novetat: Gemini Transcribe 1 i Hlas per a Linux",
     "h1": "Dictat per a Mac, Windows i Linux|que parla *català*.",
-    "sub": "Mantén <kbd>Fn</kbd>, parla i deixa anar. El text apareix just on tens el cursor, a qualsevol app. Ocupa 4 MB i en repòs només fa servir 60 MB de RAM.",
+    "sub": "Mantén <kbd>Fn</kbd>, parla i deixa anar. El text apareix just on tens el cursor, a qualsevol app. Ocupa 15 MB i en repòs només fa servir 80 MB de RAM.",
     "dlMac": "Baixa'l gratis per a Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10, 11 i Linux en beta, instal·ladors encara sense signar",
+    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10, 11 i Linux en beta, instal·ladors encara sense signar",
     "privacy": "En mode local no et cal cap compte i la teva veu no surt mai de l'ordinador.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -166,7 +166,7 @@
     "ram": {
       "h3": "RAM en repòs",
       "p": "El model es carrega quan parles i s'allibera després de 3 minuts de silenci.",
-      "foot": "Hlas mesurat en un M1 Pro amb l'app amagada. Amb el model local carregat fa servir 1 GB, aproximadament. Xifra de la competència segons la nostra pròpia comparativa."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Mida de l'app",
@@ -258,16 +258,17 @@
     },
     "cloud": {
       "per": "l'any + IVA",
-      "sub": "Són 2,92 € al mes, com a mínim un 54 % menys que Superwhisper o Wispr Flow. Dictat il·limitat a través de la nostra API.",
+      "sub": "60 hores l’any · 3 h/dia",
       "items": [
-        "Dictat il·limitat, sense claus d'API per configurar",
-        "Sense baixar un model de 547 MB",
+        "Gemini Transcribe 1 + Smart text",
+        "Sense baixar un model de 574 MB",
         "El model no es carrega mai a la teva RAM, la bateria t'ho agraeix",
         "Ràpid també en ordinadors antics o menys potents"
       ],
-      "cta": "Reserva'l per 35 € l'any",
+      "cta": "Subscriu-t’hi · 35 €",
       "manage": "Ja hi estàs subscrit? Factures i cancel·lació",
-      "vat": "Els particulars de la UE paguen 42,35 € amb el 21 % d'IVA txec inclòs. Les empreses de la UE amb NIF-IVA paguen 35 € per inversió del subjecte passiu."
+      "vat": "Els particulars de la UE paguen 42,35 € amb el 21 % d'IVA txec inclòs. Les empreses de la UE amb NIF-IVA paguen 35 € per inversió del subjecte passiu.",
+      "trial": "5 dies gratis sense targeta · 30 min/dia"
     },
     "yearly": {
       "title": "Quant costa un any de dictat",
@@ -286,7 +287,7 @@
       },
       {
         "q": "Hlas funciona sense connexió?",
-        "a": "Sí. Amb el motor local, Whisper s'executa al teu Mac i no necessita internet després de baixar una sola vegada el model de 547 MB."
+        "a": "Sí. Amb el motor local, Whisper s'executa al teu Mac i no necessita internet després de baixar una sola vegada el model de 574 MB."
       },
       {
         "q": "Com entén el català?",
@@ -294,7 +295,7 @@
       },
       {
         "q": "Quanta RAM fa servir mentre dicto?",
-        "a": "Uns 60 MB en repòs. Amb el model local carregat, aproximadament 1 GB, que s'allibera després de 3 minuts de silenci. Hlas Cloud no carrega cap model."
+        "a": "Uns 80 MB en repòs. Amb el model local carregat, aproximadament 1 GB, que s'allibera després de 3 minuts de silenci. Hlas Cloud no carrega cap model."
       },
       {
         "q": "Funciona en Macs amb Intel?",
@@ -309,8 +310,8 @@
         "a": "Després del pagament, Stripe t'envia per correu una factura amb IVA d'Eden Makers s.r.o. Les empreses de la UE poden introduir el seu NIF-IVA en pagar. Canvia la targeta, baixa factures o cancel·la des del portal de client; la subscripció continua fins al final de l'any pagat."
       },
       {
-        "q": "Fins a quin punt és il·limitat?",
-        "a": "Hlas Cloud no té comptador de minuts ni nivells. Per mantenir el preu a 35 € l'any, l'ús raonable arriba fins a 3 hores de dictat al dia, i es reinicia a mitjanit UTC."
+        "q": "Hlas Cloud · 60 hores l’any?",
+        "a": "60 hores l’any · 3 h/dia (UTC). 5 dies gratis sense targeta · 30 min/dia."
       },
       {
         "q": "On va la meva veu?",
@@ -333,7 +334,7 @@
     "press": "Premsa",
     "changelog": "Novetats",
     "languages": "Totes les llengües",
-    "trust": "Versió 0.7.0 de l'11 de desembre de 2026. L'app per a Mac està signada amb un Apple Developer ID i notaritzada per Apple."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud arriba aviat. Mentrestant, baixa't la versió gratuïta."

@@ -5,10 +5,10 @@
   "dec": ".",
   "meta": {
     "kw": "Mac 语音输入",
-    "title": "Hlas: Mac、Windows 和 Linux 语音输入软件，离线可用，仅 4 MB",
-    "description": "按住 Fn 说话，松开即可。文字直接出现在光标所在位置，任何应用都能用。安装包 4 MB，空闲时只占 60 MB 内存，Whisper 离线语音输入。免费使用，或通过 Hlas Cloud 每年 €35 无限畅用。",
+    "title": "Hlas: Mac、Windows 和 Linux 语音输入软件，离线可用，仅 15 MB",
+    "description": "按住 Fn 说话，松开即可。15 MB 安装包，空闲内存 80 MB，支持离线。 Hlas Cloud · 每年60小时 · 35 €.",
     "ogTitle": "Hlas: Mac、Windows 和 Linux 语音输入",
-    "ogDescription": "按住 Fn 说话，松开即可。4 MB 安装包，空闲内存 60 MB，支持离线。"
+    "ogDescription": "按住 Fn 说话，松开即可。15 MB 安装包，空闲内存 80 MB，支持离线。"
   },
   "nav": {
     "features": "功能",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "新上线: Gemini Transcribe 1 和 Linux 版 Hlas",
     "h1": "会说*中文*的|Mac、Windows 和 Linux 语音输入。",
-    "sub": "按住 <kbd>Fn</kbd> 说话，松开即可。文字直接出现在光标所在位置，任何应用都能用。软件仅 4 MB，空闲时只占 60 MB 内存。",
+    "sub": "按住 <kbd>Fn</kbd> 说话，松开即可。文字直接出现在光标所在位置，任何应用都能用。软件仅 15 MB，空闲时只占 80 MB 内存。",
     "dlMac": "免费下载 Mac 版",
     "dlWin": "Windows (测试版)",
-    "note": "Apple Silicon，macOS 15 及以上 · 4 MB · Windows 10、11 和 Linux 为测试版，安装程序暂未签名",
+    "note": "Apple Silicon，macOS 15 及以上 · 15 MB · Windows 10、11 和 Linux 为测试版，安装程序暂未签名",
     "privacy": "本地模式无需注册账号，你的语音永远不会离开电脑。",
     "dlLinux": "Linux (测试版)",
     "linuxNote": "Linux (Ubuntu 22.04+、Debian 12+):"
@@ -166,7 +166,7 @@
     "ram": {
       "h3": "空闲内存占用",
       "p": "说话时才加载模型，静默 3 分钟后自动释放。",
-      "foot": "Hlas 数据在 M1 Pro 上隐藏应用窗口时测得。本地模型加载期间约占 1 GB。竞品数据来自我们自己的对比测试。"
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "软件体积",
@@ -258,16 +258,17 @@
     },
     "cloud": {
       "per": "每年 + 增值税",
-      "sub": "相当于每月 €2.92，比 Superwhisper 或 Wispr Flow 至少便宜 54 %。通过我们的 API 无限语音输入。",
+      "sub": "每年60小时 · 3 h/天",
       "items": [
-        "无限语音输入，无需配置 API 密钥",
-        "不用下载 547 MB 的模型",
+        "Gemini Transcribe 1 + Smart text",
+        "不用下载 574 MB 的模型",
         "模型不占用你的内存，更省电",
         "旧电脑、低配电脑也一样快"
       ],
-      "cta": "€35/年 立即预订",
+      "cta": "订阅 · 35 €",
       "manage": "已订阅？查看发票和取消订阅",
-      "vat": "欧盟个人用户需支付 €42.35，含 21 % 捷克增值税。持有增值税号的欧盟企业按反向征税支付 €35。"
+      "vat": "欧盟个人用户需支付 €42.35，含 21 % 捷克增值税。持有增值税号的欧盟企业按反向征税支付 €35。",
+      "trial": "免费试用5天，无需信用卡 · 30 min/天"
     },
     "yearly": {
       "title": "一年语音输入要花多少钱",
@@ -286,7 +287,7 @@
       },
       {
         "q": "Hlas 能离线使用吗？",
-        "a": "可以。使用本地引擎时，Whisper 在你的 Mac 上运行，只需一次性下载 547 MB 的模型，之后无需联网。"
+        "a": "可以。使用本地引擎时，Whisper 在你的 Mac 上运行，只需一次性下载 574 MB 的模型，之后无需联网。"
       },
       {
         "q": "中文识别效果怎么样？",
@@ -294,7 +295,7 @@
       },
       {
         "q": "听写时占用多少内存？",
-        "a": "空闲时约 60 MB。本地模型加载期间约 1 GB，静默 3 分钟后释放。Hlas Cloud 完全不加载模型。"
+        "a": "空闲时约 80 MB。本地模型加载期间约 1 GB，静默 3 分钟后释放。Hlas Cloud 完全不加载模型。"
       },
       {
         "q": "支持 Intel 芯片的 Mac 吗？",
@@ -309,8 +310,8 @@
         "a": "付款后，Stripe 会通过邮件发送 Eden Makers s.r.o. 开具的增值税发票。欧盟企业可在结账时填写增值税号。更换银行卡、下载发票或取消订阅都在客户门户里完成，取消后订阅会持续到已付费年度结束。"
       },
       {
-        "q": "无限到底有多无限？",
-        "a": "Hlas Cloud 没有分钟计数，也没有档位。为了让价格保持在每年 €35，合理使用上限为每天 3 小时语音输入，在 UTC 零点重置。"
+        "q": "Hlas Cloud · 每年60小时?",
+        "a": "每年60小时 · 3 h/天 (UTC). 免费试用5天，无需信用卡 · 30 min/天."
       },
       {
         "q": "我的语音会发到哪里？",
@@ -333,7 +334,7 @@
     "press": "媒体",
     "changelog": "更新日志",
     "languages": "所有语言",
-    "trust": "版本 0.7.0，发布于 2026年12月11日。Mac 版已使用 Apple Developer ID 签名并通过 Apple 公证。"
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud 即将上线，先下载免费版用起来吧。"

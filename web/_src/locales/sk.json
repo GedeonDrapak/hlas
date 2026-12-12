@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "title": "Hlas: diktovanie po slovensky pre Mac, Windows a Linux, aj offline",
-    "description": "Podrž Fn, hovor, pusť. Text pristane tam, kde máš kurzor, v akejkoľvek aplikácii. Má 4 MB, v pokoji berie 60 MB RAM a je vyladená na slovenčinu.",
+    "description": "Podrž Fn, hovor, pusť. 15 MB aplikácia, 80 MB RAM v pokoji, vyladená na slovenčinu. Hlas Cloud · 60 hodín ročne · 35 €.",
     "ogTitle": "Hlas: diktovanie pre Mac, Windows a Linux, ktoré vie po slovensky",
-    "ogDescription": "Podrž Fn, hovor, pusť. 4 MB aplikácia, 60 MB RAM v pokoji, vyladená na slovenčinu.",
+    "ogDescription": "Podrž Fn, hovor, pusť. 15 MB aplikácia, 80 MB RAM v pokoji, vyladená na slovenčinu.",
     "kw": "diktovanie po slovensky na Macu"
   },
   "nav": {
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Novinka: Gemini Transcribe 1 a Hlas pre Linux",
     "h1": "Diktovanie pre Mac, Windows a Linux,|ktoré vie *po slovensky*.",
-    "sub": "Podrž <kbd>Fn</kbd>, hovor, pusť. Text pristane tam, kde máš kurzor, v akejkoľvek aplikácii. Appka má 4 MB a v pokoji berie 60 MB RAM.",
+    "sub": "Podrž <kbd>Fn</kbd>, hovor, pusť. Text pristane tam, kde máš kurzor, v akejkoľvek aplikácii. Appka má 15 MB a v pokoji berie 80 MB RAM.",
     "dlMac": "Stiahnuť zadarmo pre Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 a 11 a Linux v bete, inštalátory zatiaľ bez podpisu",
+    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 a 11 a Linux v bete, inštalátory zatiaľ bez podpisu",
     "privacy": "V lokálnom režime nepotrebuješ účet a tvoj zvuk nikdy neopustí počítač.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -166,7 +166,7 @@
     "ram": {
       "h3": "RAM v pokoji",
       "p": "Model sa načíta, keď hovoríš, a po 3 minútach ticha sa zase uvoľní.",
-      "foot": "Hlas meraný na M1 Pro so skrytou aplikáciou. S načítaným lokálnym modelom berie asi 1 GB. Údaj konkurencie z nášho vlastného porovnania."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Veľkosť aplikácie",
@@ -258,16 +258,17 @@
     },
     "cloud": {
       "per": "ročne + DPH",
-      "sub": "To je 2,92 € mesačne, najmenej o 54 % menej než Superwhisper alebo Wispr Flow. Neobmedzené diktovanie cez naše API.",
+      "sub": "60 hodín ročne · 3 h/deň",
       "items": [
-        "Neobmedzené diktovanie, žiadne API kľúče na nastavovanie",
-        "Žiadny 547 MB model na stiahnutie",
+        "Gemini Transcribe 1 + Smart text",
+        "Žiadny 574 MB model na stiahnutie",
         "Model sa ti nikdy nenačíta do RAM, šetrí batériu",
         "Rýchle aj na starších a slabších strojoch"
       ],
-      "cta": "Predplatiť za 35 € ročne",
+      "cta": "Predplatiť · 35 €",
       "manage": "Už predplácaš? Faktúry a zrušenie",
-      "vat": "Spotrebiteľ v EÚ zaplatí 42,35 € vrátane 21 % českej DPH. Firma z EÚ s IČ DPH zaplatí 35 € v režime prenesenia daňovej povinnosti."
+      "vat": "Spotrebiteľ v EÚ zaplatí 42,35 € vrátane 21 % českej DPH. Firma z EÚ s IČ DPH zaplatí 35 € v režime prenesenia daňovej povinnosti.",
+      "trial": "5 dní zadarmo bez karty · 30 min/deň"
     },
     "yearly": {
       "title": "Koľko stojí rok diktovania",
@@ -286,7 +287,7 @@
       },
       {
         "q": "Funguje Hlas offline?",
-        "a": "Áno. S lokálnym enginom beží Whisper priamo na tvojom Macu a po jednorazovom stiahnutí modelu (547 MB) nepotrebuje internet."
+        "a": "Áno. S lokálnym enginom beží Whisper priamo na tvojom Macu a po jednorazovom stiahnutí modelu (574 MB) nepotrebuje internet."
       },
       {
         "q": "Ako dobre rozumie slovenčine?",
@@ -294,7 +295,7 @@
       },
       {
         "q": "Koľko RAM berie pri diktovaní?",
-        "a": "V pokoji asi 60 MB. S načítaným lokálnym modelom asi 1 GB a po 3 minútach ticha sa model uvoľní. Hlas Cloud žiadny model nenačítava."
+        "a": "V pokoji asi 80 MB. S načítaným lokálnym modelom asi 1 GB a po 3 minútach ticha sa model uvoľní. Hlas Cloud žiadny model nenačítava."
       },
       {
         "q": "Beží na Macu s procesorom Intel?",
@@ -309,8 +310,8 @@
         "a": "Po zaplatení ti Stripe pošle e-mailom daňový doklad od Eden Makers s.r.o. Firma z EÚ môže pri platbe zadať IČ DPH. Kartu, faktúry aj zrušenie spravuješ v zákazníckom portáli, predplatné potom dobehne do konca zaplateného roka."
       },
       {
-        "q": "Aké neobmedzené je neobmedzené?",
-        "a": "Hlas Cloud nemá žiadne počítadlo minút ani tarify. Aby cena mohla zostať 35 € ročne, platí férové používanie do 3 hodín diktovania denne, limit sa nuluje o polnoci UTC."
+        "q": "Hlas Cloud · 60 hodín ročne?",
+        "a": "60 hodín ročne · 3 h/deň (UTC). 5 dní zadarmo bez karty · 30 min/deň."
       },
       {
         "q": "Kam ide môj zvuk?",
@@ -333,7 +334,7 @@
     "press": "Pre médiá",
     "changelog": "Novinky",
     "languages": "Všetky jazyky",
-    "trust": "Verzia 0.7.0 z 11. 12. 2026. Aplikácia pre Mac je podpísaná Apple Developer ID a notarizovaná Applom."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud spúšťame čoskoro. Zatiaľ si stiahni verziu zadarmo."

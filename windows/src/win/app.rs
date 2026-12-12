@@ -108,6 +108,9 @@ pub fn main() -> i32 {
     coordinator::start(config.hotkey_vk);
     ui::start();
 
+    if config.has_onboarded && config.check_updates {
+        crate::app::update::check_in_background(false);
+    }
     let blocked = !privacy::mic_access().is_allowed();
     if !config.has_onboarded || blocked {
         ui::send(ui::Command::OpenOnboarding(if config.has_onboarded {

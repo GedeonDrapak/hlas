@@ -19,7 +19,7 @@ final class OnboardingWindow {
     }
 
     func show() {
-        if window == nil {
+        if window?.isVisible != true {
             let window = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 860, height: 600),
                 styleMask: [.titled, .closable, .fullSizeContentView],
@@ -33,7 +33,8 @@ final class OnboardingWindow {
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView: OnboardingView(close: { [weak self] in
                 UserDefaults.standard.set(true, forKey: "hasOnboarded")
-                self?.window?.orderOut(nil)
+                self?.window?.close()
+                self?.window = nil
             }))
             window.center()
             self.window = window
@@ -120,21 +121,29 @@ struct OnboardingView: View {
     var close: () -> Void
 
     // HLAS_STEP env var jumps straight to a step - used for visual QA.
-    @State private var step = ProcessInfo.processInfo.environment["HLAS_STEP"].flatMap(Int.init) ?? 0
+    @State private var step = min(2, max(0, ProcessInfo.processInfo.environment["HLAS_STEP"].flatMap(Int.init) ?? 0))
     @StateObject private var permissions = PermissionModel()
     @StateObject private var downloader = ModelDownloader()
     @ObservedObject private var settings = Settings.shared
-    @ObservedObject private var history = History.shared
+    @State private var testText = ""
+    @State private var shareSuccess = false
+    @State private var matchedPaste = false
+    @State private var cloudReady = false
+    private var ready: Bool {
+        if settings.engine == .local { return LocalWhisper.modelExists }
+        if settings.engine == .hlasCloud { return cloudReady && !settings.hlasCloudKey.isEmpty }
+        return settings.engine.apiKeyPath.map { !settings[keyPath: $0].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? false
+    }
     @State private var launchAtLogin = false
     /// +1 forward, -1 back: content slides in from the side it is coming from.
     @State private var direction = 1
     @Namespace private var chipHighlight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let stepTitles = ["Welcome", "Permissions", "Engine & language", "Your text", "Try it"]
+    private static let stepTitles = ["Choose a mode", "Permissions", "First dictation"]
     private static var lastStep: Int { stepTitles.count - 1 }
     /// One Unsplash gradient per step, crossfaded.
-    private static let gradients = ["gradient-dark", "gradient-purple", "gradient-blue", "gradient-purple", "gradient-dark"]
+    private static let gradients = ["gradient-dark", "gradient-purple", "gradient-blue"]
 
     private func go(to target: Int) {
         guard target != step, (0...Self.lastStep).contains(target) else { return }
@@ -287,7 +296,7 @@ struct OnboardingView: View {
             }
         }
         .buttonStyle(.plain)
-        .disabled(i >= step)
+        .disabled(i > step)
         .accessibilityLabel("Step \(i + 1): \(Self.stepTitles[i])")
         .accessibilityValue(i == step ? "Current" : (i < step ? "Completed" : "Upcoming"))
         .accessibilityHint(i < step ? "Returns to this step" : "")
@@ -300,10 +309,8 @@ struct OnboardingView: View {
             ZStack(alignment: .top) {
                 Group {
                     switch step {
-                    case 0: welcome
+                    case 0: engineStep
                     case 1: permissionsStep
-                    case 2: engineStep
-                    case 3: textStep
                     default: tryItStep
                     }
                 }
@@ -318,36 +325,6 @@ struct OnboardingView: View {
             .clipped()
             footer
         }
-    }
-
-    // MARK: step 0 - welcome
-
-    private var welcome: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            stepHeader("Welcome to Hlas", "Your own dictation app. No subscription, no account, no cloud unless you ask for it.")
-            featureRow("waveform", "**Hold \(settings.hotkey.shortName)** and speak Czech or English. Release - the text pastes at your cursor, in any app.")
-            if settings.quickTapEnabled {
-                featureRow("hand.tap", "**Quick-tap \(settings.hotkey.shortName)** to latch hands-free mode. Tap again to stop.")
-            }
-            featureRow("lock", "Local by default - audio never leaves this Mac. Cloud engines are opt-in.")
-            featureRow("bolt", "A small app that idles at ~60 MB RAM. The model loads on demand and unloads after inactivity.")
-        }
-    }
-
-    private func featureRow(_ icon: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(DS.brand)
-                .frame(width: 24)
-            Text(.init(text))
-                .font(.system(size: 13))
-                .foregroundStyle(DS.fg2)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer()
-        }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: DS.radiusSm).fill(Color.white.opacity(0.05)))
     }
 
     // MARK: step 1 - permissions
@@ -417,53 +394,49 @@ struct OnboardingView: View {
         )
     }
 
-    // MARK: step 2 - engine & language
+    // MARK: step 0 - engine & language
 
     private var engineStep: some View {
         VStack(alignment: .leading, spacing: 10) {
-            stepHeader("Engine & language", "Where transcription runs. Change it anytime in Settings.")
-
-            engineCard(.local, "On this Mac - private & free",
-                       "Whisper large-v3-turbo. One-time 574 MB download. Works offline.")
-                .fixedSize(horizontal: false, vertical: true)
-            // Cloud cards two to a row, the fifth full width: three columns leave no
-            // room for the key hosts. Spacing is tighter than on other steps and the
-            // cards keep their ideal height, so the extra row still fits 600 pt.
-            VStack(spacing: 8) {
-                Grid(horizontalSpacing: 10, verticalSpacing: 8) {
-                    GridRow {
-                        engineCard(.groq, "Groq - ~$3/mo",
-                                   "Fastest. Whisper large-v3-turbo, key at console.groq.com.")
-                        engineCard(.openai, "OpenAI - ~$8/mo",
-                                   "Most accurate. gpt-transcribe, key at platform.openai.com.")
-                    }
-                    GridRow {
-                        engineCard(.soniox, "Soniox - ~$3/mo",
-                                   "stt-async-v5. Key at console.soniox.com.")
-                        engineCard(.fish, "Fish Audio - ~$11/mo",
-                                   "transcribe-1-pro. Key at fish.audio.")
-                    }
-                }
-                engineCard(.gemini, "Gemini - ~$6/mo",
-                           "gemini-transcribe-1. Vocabulary aware. Key at aistudio.google.com.")
+            stepHeader("How do you want to dictate?", "Hold a key, speak, release. Change your choice anytime.")
+            engineCard(.local, "Free on this Mac", "Offline Whisper · 574 MB once · No account")
+            engineCard(.hlasCloud, "Hlas Cloud · Try 5 days free", "No card or model download · €35/year + VAT if you subscribe")
+                .disabled(settings.offlineOnly)
+            if settings.offlineOnly {
+                Text("Offline only is on. Change it in Settings to use cloud services.").font(.caption)
+            } else if settings.engine == .hlasCloud {
+                HlasCloudControls(settings: settings, compact: true, ready: $cloudReady)
+                Toggle("Transcribe at pauses while I speak", isOn: $settings.liveSegments)
+                    .font(.caption).tint(DS.brand)
+                Text("Completed phrases leave your Mac before you release the key.").font(.caption).foregroundStyle(DS.fg3)
             }
-            .fixedSize(horizontal: false, vertical: true)
-
-            if settings.engine == .local {
-                localModelStatus
-            } else {
-                apiKeyEntry
+            if settings.engine == .local { localModelStatus }
+            if !settings.offlineOnly && settings.engine != .hlasCloud {
+                Picker("Use your own API key", selection: $settings.engine) {
+                    Text("Off").tag(EngineKind.local)
+                    ForEach(EngineKind.allCases.filter { $0 != .local && $0 != .hlasCloud }, id: \.self) { Text($0.shortName).tag($0) }
+                }.font(.caption).onChange(of: settings.engine) { (NSApp.delegate as? AppDelegate)?.rebuildTranscriber() }
+                if settings.engine != .local { apiKeyEntry }
             }
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("LANGUAGE").font(DS.label(10)).tracking(3).foregroundStyle(DS.fg3)
                 LanguagePicker()
             }
+            if settings.engine == .gemini || settings.engine == .hlasCloud {
+                Text("Gemini · 534 ms median API response in 21 short Czech tests. App speed varies.")
+                    .font(.system(size: 11)).foregroundStyle(DS.fg2).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
         }
     }
 
     private func engineCard(_ kind: EngineKind, _ title: String, _ detail: String) -> some View {
         Button {
+            if kind == .hlasCloud && settings.engine != kind {
+                cloudReady = false
+                if UserDefaults.standard.object(forKey: "liveSegments") == nil { settings.liveSegments = true }
+            }
             settings.engine = kind
             (NSApp.delegate as? AppDelegate)?.rebuildTranscriber()
         } label: {
@@ -478,8 +451,8 @@ struct OnboardingView: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .frame(minHeight: 72)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: DS.radiusSm)
                     .fill(Color.white.opacity(settings.engine == kind ? 0.07 : 0.04))
@@ -540,91 +513,35 @@ struct OnboardingView: View {
         }
     }
 
-    // MARK: step 3 - your text
-
-    private var textStep: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            stepHeader("Your text", "Choose how much Hlas edits what you said. Hold Option while pressing \(settings.hotkey.shortName) to get a plain transcript once.")
-
-            HStack(spacing: 10) {
-                outputCard(.transcript, "Transcript", "Exactly your words, with punctuation. Nothing leaves the Mac with the Local engine.")
-                outputCard(.smart, "Smart text", "Cleans up, fixes grammar and picks paragraphs or lists. Sends the text to OpenAI or Groq with your key.")
-            }
-
-            Text("ALWAYS ON THIS MAC, IN BOTH MODES").font(DS.label(10)).tracking(3).foregroundStyle(DS.fg3)
-                .padding(.top, 4)
-            onboardingToggle("Remove filler sounds", "ehm, eee, hmm and um disappear.", isOn: $settings.removeFillers)
-            onboardingToggle("Spoken line breaks", "Say \u{201E}nový odstavec\u{201C} or \u{201E}nový řádek\u{201C} on its own to break the text.", isOn: $settings.spokenFormatting)
-
-            tipRow("More in **Settings**: vocabulary with how words get misheard, exact replacements, and **Labs** with experiments such as spoken symbols (\u{201E}zavináč\u{201C} becomes @).")
-        }
-    }
-
-    private func outputCard(_ mode: OutputMode, _ title: String, _ detail: String) -> some View {
-        let selected = settings.outputMode == mode
-        return Button { withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { settings.outputMode = mode } } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Image(systemName: selected ? "largecircle.fill.circle" : "circle")
-                        .foregroundStyle(selected ? DS.brand : DS.fg3)
-                        .contentTransition(.symbolEffect(.replace))
-                    Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(DS.fg)
-                }
-                Text(detail).font(.system(size: 11)).foregroundStyle(DS.fg3)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(
-                RoundedRectangle(cornerRadius: DS.radiusSm)
-                    .fill(Color.white.opacity(selected ? 0.07 : 0.04))
-                    .overlay(RoundedRectangle(cornerRadius: DS.radiusSm)
-                        .strokeBorder(selected ? DS.brand.opacity(0.4) : DS.border, lineWidth: 1))
-            )
-        }
-        .buttonStyle(.plain)
-        .frame(height: 104)
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(selected ? "Selected" : "Not selected")
-    }
-
-    private func onboardingToggle(_ title: String, _ detail: String, isOn: Binding<Bool>) -> some View {
-        Toggle(isOn: isOn) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 13)).foregroundStyle(DS.fg)
-                Text(detail).font(.system(size: 11)).foregroundStyle(DS.fg3)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .toggleStyle(.switch)
-        .tint(DS.brand)
-    }
-
-    // MARK: step 4 - try it
+    // MARK: step 2 - try it
 
     private var tryItStep: some View {
         VStack(alignment: .leading, spacing: 14) {
-            stepHeader("Try it now", "Click into the field, hold \(settings.hotkey.shortName), say something, release.")
+            stepHeader("Try it now", "Hold \(settings.hotkey.shortName), say a sentence, then release.")
 
-            TryItField()
+            TryItField(text: $testText)
+                .onChange(of: testText) {
+                    if let last = (NSApp.delegate as? AppDelegate)?.lastDictation, !last.isEmpty, testText.contains(last) {
+                        matchedPaste = true
+                    }
+                }
+            if matchedPaste {
+                Label("Your text is here. You're ready.", systemImage: "checkmark.circle.fill")
+                    .font(DS.text(12)).foregroundStyle(DS.brand)
+            }
 
             HStack(spacing: 10) {
                 Text("No Fn key? Use").font(.system(size: 12)).foregroundStyle(DS.fg2)
                 HotkeyPicker().frame(width: 180)
             }
 
-            if let last = history.entries.first {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("LAST TRANSCRIPT").font(DS.label(9)).tracking(3).foregroundStyle(DS.fg3)
-                    Text(last.text)
-                        .font(.system(size: 12)).foregroundStyle(DS.fg2)
-                        .padding(10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: DS.radiusSm).fill(Color.white.opacity(0.05)))
-                }
-            }
+            Text("Quick tap for hands-free dictation. Tap again to finish. Esc cancels.")
+                .font(DS.text(12)).foregroundStyle(DS.fg2)
 
+            if matchedPaste && !settings.offlineOnly && !UserDefaults.standard.bool(forKey: "sharedFirstPaste") {
+                Toggle("Share anonymous setup success (Mac only, no text or audio)", isOn: $shareSuccess)
+                    .font(.caption).tint(DS.brand)
+            }
             Toggle(isOn: $launchAtLogin) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Start Hlas at login").font(.system(size: 13)).foregroundStyle(DS.fg)
@@ -681,12 +598,17 @@ struct OnboardingView: View {
                     .foregroundStyle(DS.fg3)
             }
             Spacer()
-            Button(step == Self.lastStep ? "Start dictating" : "Continue") {
-                if step == Self.lastStep { close() } else { go(to: step + 1) }
+            Button(step == Self.lastStep ? (matchedPaste ? "Start dictating" : "Skip test") : "Continue") {
+                if step == Self.lastStep {
+                    if matchedPaste, shareSuccess, !settings.offlineOnly {
+                        HlasCloud.reportFirstPaste()
+                    }
+                    close()
+                } else { go(to: step + 1) }
             }
             .buttonStyle(.borderedProminent)
             .tint(DS.brand.opacity(0.9))
-            .disabled(step == 1 && !permissions.allGranted)
+            .disabled((step == 0 && !ready) || (step == 1 && !permissions.allGranted))
         }
         .padding(.horizontal, 34)
         .padding(.vertical, 20)
@@ -695,9 +617,10 @@ struct OnboardingView: View {
 
 /// Plain test target for the first dictation.
 private struct TryItField: View {
-    @State private var text = ""
+    @Binding var text: String
+    @FocusState private var focused: Bool
     var body: some View {
-        TextEditor(text: $text)
+        TextEditor(text: $text).focused($focused).onAppear { focused = true }
             .font(.system(size: 14))
             .foregroundStyle(DS.fg)
             .scrollContentBackground(.hidden)

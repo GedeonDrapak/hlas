@@ -52,6 +52,11 @@ enum CloudHTTP {
         try Task.checkCancellation()
         let status = (response as? HTTPURLResponse)?.statusCode ?? -1
         guard (200..<300).contains(status) else {
+            if provider == "Hlas Cloud", status == 429,
+               let body = try? JSONSerialization.jsonObject(with: data) as? [String: [String: String]],
+               body["error"]?["code"] == "annual_limit" {
+                throw NSError(domain: "Hlas", code: 429, userInfo: [NSLocalizedDescriptionKey: "Yearly Cloud time used. Switch to Local."])
+            }
             throw TranscriptionNetworkError.http(statusCode: remap(status, data), provider: provider)
         }
         return data
@@ -269,10 +274,12 @@ struct GeminiTranscriber: Transcriber {
     }
 }
 
+#if os(macOS)
 @MainActor
 enum TranscriberFactory {
     static func make() -> Transcriber {
         let s = Settings.shared
+        if s.offlineOnly { return LocalTranscriberHolder.shared }
         switch s.engine {
         case .hlasCloud:
             // Our Worker speaks the OpenAI protocol and picks the model itself.
@@ -309,3 +316,4 @@ enum TranscriberFactory {
         }
     }
 }
+#endif

@@ -6,9 +6,9 @@
   "meta": {
     "kw": "aplikasi dikte Mac",
     "title": "Hlas: aplikasi dikte untuk Mac, Windows, dan Linux, bisa offline",
-    "description": "Tahan Fn, bicara, lepas. Teks tampil di posisi kursor, di aplikasi apa pun. Cuma 4 MB, 60 MB RAM saat diam, Whisper offline. Gratis atau Hlas Cloud €35 setahun.",
+    "description": "Tahan Fn, bicara, lepas. Aplikasi 15 MB, 80 MB RAM saat diam, bisa offline. Hlas Cloud · 60 jam per tahun · 35 €.",
     "ogTitle": "Hlas: dikte untuk Mac, Windows, dan Linux yang paham bahasa Indonesia",
-    "ogDescription": "Tahan Fn, bicara, lepas. Aplikasi 4 MB, 60 MB RAM saat diam, bisa offline."
+    "ogDescription": "Tahan Fn, bicara, lepas. Aplikasi 15 MB, 80 MB RAM saat diam, bisa offline."
   },
   "nav": {
     "features": "Fitur",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Baru: Gemini Transcribe 1 dan Hlas untuk Linux",
     "h1": "Dikte untuk Mac, Windows, dan Linux|yang paham *bahasa Indonesia*.",
-    "sub": "Tahan <kbd>Fn</kbd>, bicara, lepas. Teks langsung muncul di posisi kursor, di aplikasi apa pun. Aplikasinya cuma 4 MB dan saat diam hanya memakai 60 MB RAM.",
+    "sub": "Tahan <kbd>Fn</kbd>, bicara, lepas. Teks langsung muncul di posisi kursor, di aplikasi apa pun. Aplikasinya cuma 15 MB dan saat diam hanya memakai 80 MB RAM.",
     "dlMac": "Unduh gratis untuk Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 dan 11 serta Linux masih beta, installer belum ditandatangani",
+    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 dan 11 serta Linux masih beta, installer belum ditandatangani",
     "privacy": "Di mode lokal kamu tidak perlu akun dan suaramu tidak pernah keluar dari komputer.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -166,7 +166,7 @@
     "ram": {
       "h3": "RAM saat diam",
       "p": "Model dimuat saat kamu bicara dan dilepas setelah 3 menit hening.",
-      "foot": "Hlas diukur di M1 Pro dengan aplikasi tersembunyi. Saat model lokal dimuat, pemakaiannya sekitar 1 GB. Angka pesaing dari perbandingan kami sendiri."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Ukuran aplikasi",
@@ -258,16 +258,17 @@
     },
     "cloud": {
       "per": "per tahun + PPN",
-      "sub": "Hanya €2,92 per bulan, setidaknya 54% lebih murah dari Superwhisper atau Wispr Flow. Dikte tanpa batas lewat API kami.",
+      "sub": "60 jam per tahun · 3 h/hari",
       "items": [
-        "Dikte tanpa batas, tanpa perlu atur API key",
-        "Tidak perlu unduh model 547 MB",
+        "Gemini Transcribe 1 + Smart text",
+        "Tidak perlu unduh model 574 MB",
         "Model tidak pernah dimuat ke RAM-mu, hemat baterai",
         "Tetap cepat di komputer lama dan yang kurang bertenaga"
       ],
-      "cta": "Pesan sekarang, €35 setahun",
+      "cta": "Berlangganan · 35 €",
       "manage": "Sudah berlangganan? Faktur dan pembatalan",
-      "vat": "Konsumen di Uni Eropa membayar €42,35 termasuk PPN Ceko 21%. Bisnis di Uni Eropa dengan nomor PPN membayar €35 dengan mekanisme reverse charge."
+      "vat": "Konsumen di Uni Eropa membayar €42,35 termasuk PPN Ceko 21%. Bisnis di Uni Eropa dengan nomor PPN membayar €35 dengan mekanisme reverse charge.",
+      "trial": "Gratis 5 hari tanpa kartu · 30 min/hari"
     },
     "yearly": {
       "title": "Biaya dikte selama setahun",
@@ -286,7 +287,7 @@
       },
       {
         "q": "Apakah Hlas bisa offline?",
-        "a": "Bisa. Dengan engine lokal, Whisper berjalan di Mac-mu dan tidak butuh internet setelah model 547 MB diunduh sekali."
+        "a": "Bisa. Dengan engine lokal, Whisper berjalan di Mac-mu dan tidak butuh internet setelah model 574 MB diunduh sekali."
       },
       {
         "q": "Seberapa baik Hlas memahami bahasa Indonesia?",
@@ -294,7 +295,7 @@
       },
       {
         "q": "Berapa RAM yang dipakai saat dikte?",
-        "a": "Sekitar 60 MB saat diam. Saat model lokal dimuat, sekitar 1 GB, lalu dilepas setelah 3 menit hening. Hlas Cloud sama sekali tidak memuat model."
+        "a": "Sekitar 80 MB saat diam. Saat model lokal dimuat, sekitar 1 GB, lalu dilepas setelah 3 menit hening. Hlas Cloud sama sekali tidak memuat model."
       },
       {
         "q": "Apakah bisa dipakai di Mac Intel?",
@@ -309,8 +310,8 @@
         "a": "Setelah pembayaran, Stripe mengirim faktur PPN dari Eden Makers s.r.o. lewat email. Perusahaan dari Uni Eropa bisa memasukkan nomor PPN saat checkout. Ganti kartu, unduh faktur, atau batalkan di portal pelanggan; langganan tetap aktif sampai akhir tahun yang sudah dibayar."
       },
       {
-        "q": "Seberapa tanpa batas yang dimaksud?",
-        "a": "Hlas Cloud tidak punya penghitung menit atau tingkatan paket. Agar harga tetap €35 setahun, berlaku pemakaian wajar hingga 3 jam dikte per hari, yang direset tengah malam UTC."
+        "q": "Hlas Cloud · 60 jam per tahun?",
+        "a": "60 jam per tahun · 3 h/hari (UTC). Gratis 5 hari tanpa kartu · 30 min/hari."
       },
       {
         "q": "Ke mana suaraku dikirim?",
@@ -333,7 +334,7 @@
     "press": "Media",
     "changelog": "Catatan rilis",
     "languages": "Semua bahasa",
-    "trust": "Versi 0.7.0 dari 11 Desember 2026. Aplikasi Mac ditandatangani dengan Apple Developer ID dan dinotarisasi oleh Apple."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud segera hadir. Sementara itu, pakai dulu versi gratisnya."

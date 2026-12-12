@@ -6,9 +6,9 @@
   "meta": {
     "kw": "diktavimo programa Mac",
     "title": "Hlas: diktavimo programa Mac, Windows ir Linux lietuviškai",
-    "description": "Laikykite Fn, kalbėkite, atleiskite. Tekstas atsiranda ten, kur žymeklis, bet kurioje programoje. 4 MB, 60 MB RAM ramybės būsenoje, veikia be interneto.",
+    "description": "Laikykite Fn, kalbėkite, atleiskite. 15 MB programa, 80 MB RAM ramybės būsenoje, veikia be interneto. Hlas Cloud · 60 valandų per metus · 35 €.",
     "ogTitle": "Hlas: diktavimas Mac, Windows ir Linux, kuris kalba lietuviškai",
-    "ogDescription": "Laikykite Fn, kalbėkite, atleiskite. 4 MB programa, 60 MB RAM ramybės būsenoje, veikia be interneto."
+    "ogDescription": "Laikykite Fn, kalbėkite, atleiskite. 15 MB programa, 80 MB RAM ramybės būsenoje, veikia be interneto."
   },
   "nav": {
     "features": "Funkcijos",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Naujiena: Gemini Transcribe 1 ir Hlas Linux sistemai",
     "h1": "Diktavimas Mac, Windows ir Linux,|kuris kalba *lietuviškai*.",
-    "sub": "Laikykite <kbd>Fn</kbd>, kalbėkite, atleiskite. Tekstas atsiranda ten, kur yra žymeklis, bet kurioje programoje. Programa užima 4 MB, o ramybės būsenoje naudoja 60 MB RAM.",
+    "sub": "Laikykite <kbd>Fn</kbd>, kalbėkite, atleiskite. Tekstas atsiranda ten, kur yra žymeklis, bet kurioje programoje. Programa užima 15 MB, o ramybės būsenoje naudoja 80 MB RAM.",
     "dlMac": "Atsisiųsti nemokamai Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 ir 11 bei Linux beta versijos, diegimo programos dar nepasirašytos",
+    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 ir 11 bei Linux beta versijos, diegimo programos dar nepasirašytos",
     "privacy": "Vietiniu režimu paskyros nereikia, o jūsų garsas niekada nepalieka kompiuterio.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -166,7 +166,7 @@
     "ram": {
       "h3": "RAM ramybės būsenoje",
       "p": "Modelis įkeliamas, kai kalbate, ir atlaisvinamas po 3 minučių tylos.",
-      "foot": "Hlas matuota su M1 Pro, programa paslėpta. Kai įkeltas vietinis modelis, naudojama apie 1 GB. Konkurento duomenys iš mūsų pačių palyginimo."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Programos dydis",
@@ -258,16 +258,17 @@
     },
     "cloud": {
       "per": "per metus + PVM",
-      "sub": "Tai 2,92 € per mėnesį, bent 54 % pigiau nei Superwhisper ar Wispr Flow. Neribotas diktavimas per mūsų API.",
+      "sub": "60 valandų per metus · 3 h/dieną",
       "items": [
-        "Neribotas diktavimas, jokių API raktų nustatymo",
-        "Nereikia siųstis 547 MB modelio",
+        "Gemini Transcribe 1 + Smart text",
+        "Nereikia siųstis 574 MB modelio",
         "Modelis niekada neįkeliamas į jūsų RAM, tausoja bateriją",
         "Greitai veikia ir senesniuose bei silpnesniuose kompiuteriuose"
       ],
-      "cta": "Užsisakyti iš anksto už 35 € per metus",
+      "cta": "Prenumeruoti · 35 €",
       "manage": "Jau prenumeruojate? Sąskaitos ir atšaukimas",
-      "vat": "Vartotojai ES moka 42,35 €, įskaitant 21 % Čekijos PVM. ES įmonės su PVM kodu moka 35 € taikant atvirkštinį apmokestinimą."
+      "vat": "Vartotojai ES moka 42,35 €, įskaitant 21 % Čekijos PVM. ES įmonės su PVM kodu moka 35 € taikant atvirkštinį apmokestinimą.",
+      "trial": "5 dienos nemokamai be kortelės · 30 min/dieną"
     },
     "yearly": {
       "title": "Kiek kainuoja metai diktavimo",
@@ -286,7 +287,7 @@
       },
       {
         "q": "Ar Hlas veikia be interneto?",
-        "a": "Taip. Su vietiniu varikliu Whisper veikia jūsų Mac ir, vieną kartą atsisiuntus 547 MB modelį, interneto nebereikia."
+        "a": "Taip. Su vietiniu varikliu Whisper veikia jūsų Mac ir, vieną kartą atsisiuntus 574 MB modelį, interneto nebereikia."
       },
       {
         "q": "Kaip gerai jis supranta lietuviškai?",
@@ -294,7 +295,7 @@
       },
       {
         "q": "Kiek RAM naudoja diktuojant?",
-        "a": "Ramybės būsenoje apie 60 MB. Kai įkeltas vietinis modelis, apie 1 GB, o po 3 minučių tylos modelis atlaisvinamas. Hlas Cloud jokio modelio neįkelia."
+        "a": "Ramybės būsenoje apie 80 MB. Kai įkeltas vietinis modelis, apie 1 GB, o po 3 minučių tylos modelis atlaisvinamas. Hlas Cloud jokio modelio neįkelia."
       },
       {
         "q": "Ar veikia Mac su Intel procesoriumi?",
@@ -309,8 +310,8 @@
         "a": "Po apmokėjimo Stripe atsiųs jums PVM sąskaitą faktūrą nuo Eden Makers s.r.o. ES įmonės apmokėdamos gali nurodyti PVM kodą. Kortelę pakeisite, sąskaitas atsisiųsite ar prenumeratą atšauksite klientų portale; prenumerata tada galioja iki apmokėtų metų pabaigos."
       },
       {
-        "q": "Kiek neribotas yra neribotas?",
-        "a": "Hlas Cloud neturi minučių skaitiklio ir planų lygių. Kad kaina išliktų 35 € per metus, sąžiningas naudojimas yra iki 3 valandų diktavimo per dieną, riba nunulinama UTC vidurnaktį."
+        "q": "Hlas Cloud · 60 valandų per metus?",
+        "a": "60 valandų per metus · 3 h/dieną (UTC). 5 dienos nemokamai be kortelės · 30 min/dieną."
       },
       {
         "q": "Kur keliauja mano garsas?",
@@ -333,7 +334,7 @@
     "press": "Žiniasklaidai",
     "changelog": "Naujienos",
     "languages": "Visos kalbos",
-    "trust": "Versija 0.7.0, 2026 m. gruodžio 11 d. Programa Mac pasirašyta Apple Developer ID ir patvirtinta Apple notarizacijos."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud netrukus startuoja. Kol kas atsisiųskite nemokamą versiją."

@@ -6,9 +6,9 @@
   "meta": {
     "kw": "kõne tekstiks Mac",
     "title": "Hlas: kõne tekstiks eesti keeles, Mac, Windows ja Linux",
-    "description": "Hoia Fn all, räägi, lase lahti. Tekst ilmub kursori kohale igas rakenduses. 4 MB, puhkeolekus 60 MB RAM-i, töötab ka võrguta. Tasuta või Hlas Cloud 35 € aastas.",
+    "description": "Hoia Fn all, räägi, lase lahti. 15 MB rakendus, puhkeolekus 80 MB RAM-i, töötab ka võrguta. Hlas Cloud · 60 tundi aastas · 35 €.",
     "ogTitle": "Hlas: dikteerimine Macile, Windowsile ja Linuxile, mis räägib eesti keelt",
-    "ogDescription": "Hoia Fn all, räägi, lase lahti. 4 MB rakendus, puhkeolekus 60 MB RAM-i, töötab ka võrguta."
+    "ogDescription": "Hoia Fn all, räägi, lase lahti. 15 MB rakendus, puhkeolekus 80 MB RAM-i, töötab ka võrguta."
   },
   "nav": {
     "features": "Funktsioonid",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Uus: Gemini Transcribe 1 ja Hlas Linuxile",
     "h1": "Dikteerimine Macile, Windowsile ja Linuxile,|mis räägib *eesti keelt*.",
-    "sub": "Hoia <kbd>Fn</kbd> all, räägi, lase lahti. Tekst ilmub sinna, kus on kursor, igas rakenduses. Rakendus on 4 MB ja kasutab puhkeolekus 60 MB RAM-i.",
+    "sub": "Hoia <kbd>Fn</kbd> all, räägi, lase lahti. Tekst ilmub sinna, kus on kursor, igas rakenduses. Rakendus on 15 MB ja kasutab puhkeolekus 80 MB RAM-i.",
     "dlMac": "Laadi Macile tasuta",
     "dlWin": "Windows (beeta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 ja 11 ning Linux beetas, paigaldajad pole veel allkirjastatud",
+    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 ja 11 ning Linux beetas, paigaldajad pole veel allkirjastatud",
     "privacy": "Kohalikus režiimis pole kontot vaja ja sinu heli ei lahku kunagi arvutist.",
     "dlLinux": "Linux (beeta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -166,7 +166,7 @@
     "ram": {
       "h3": "RAM-i puhkeolekus",
       "p": "Mudel laaditakse, kui räägid, ja vabastatakse pärast 3 minutit vaikust.",
-      "foot": "Hlas mõõdetud M1 Pro peal peidetud rakendusega. Laaditud kohaliku mudeliga kasutab umbes 1 GB. Konkurendi näitaja pärineb meie enda võrdlusest."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Rakenduse suurus",
@@ -258,16 +258,17 @@
     },
     "cloud": {
       "per": "aastas + käibemaks",
-      "sub": "See teeb 2,92 € kuus, vähemalt 54 % vähem kui Superwhisper või Wispr Flow. Piiramatu dikteerimine meie API kaudu.",
+      "sub": "60 tundi aastas · 3 h/päev",
       "items": [
-        "Piiramatu dikteerimine, ühtegi API-võtit pole vaja seadistada",
-        "Pole vaja alla laadida 547 MB mudelit",
+        "Gemini Transcribe 1 + Smart text",
+        "Pole vaja alla laadida 574 MB mudelit",
         "Mudel ei laadita kunagi sinu RAM-i, säästab akut",
         "Kiire ka vanematel ja nõrgematel arvutitel"
       ],
-      "cta": "Telli ette 35 € eest aastas",
+      "cta": "Telli · 35 €",
       "manage": "Juba tellija? Arved ja tühistamine",
-      "vat": "ELi tarbijad maksavad 42,35 €, mis sisaldab 21 % Tšehhi käibemaksu. Käibemaksukohustuslasena registreeritud ELi ettevõtted maksavad pöördmaksustamisega 35 €."
+      "vat": "ELi tarbijad maksavad 42,35 €, mis sisaldab 21 % Tšehhi käibemaksu. Käibemaksukohustuslasena registreeritud ELi ettevõtted maksavad pöördmaksustamisega 35 €.",
+      "trial": "5 päeva tasuta ilma kaardita · 30 min/päev"
     },
     "yearly": {
       "title": "Mida aasta dikteerimist maksab",
@@ -286,7 +287,7 @@
       },
       {
         "q": "Kas Hlas töötab võrguta?",
-        "a": "Jah. Kohaliku mootoriga töötab Whisper sinu Macis ega vaja pärast 547 MB mudeli ühekordset allalaadimist internetiühendust."
+        "a": "Jah. Kohaliku mootoriga töötab Whisper sinu Macis ega vaja pärast 574 MB mudeli ühekordset allalaadimist internetiühendust."
       },
       {
         "q": "Kui hästi see eesti keelest aru saab?",
@@ -294,7 +295,7 @@
       },
       {
         "q": "Kui palju RAM-i see dikteerides kasutab?",
-        "a": "Puhkeolekus umbes 60 MB. Laaditud kohaliku mudeliga umbes 1 GB ja pärast 3 minutit vaikust mudel vabastatakse. Hlas Cloud ei laadi mudelit üldse."
+        "a": "Puhkeolekus umbes 80 MB. Laaditud kohaliku mudeliga umbes 1 GB ja pärast 3 minutit vaikust mudel vabastatakse. Hlas Cloud ei laadi mudelit üldse."
       },
       {
         "q": "Kas see töötab Inteli protsessoriga Macis?",
@@ -309,8 +310,8 @@
         "a": "Pärast makset saadab Stripe sulle e-postiga käibemaksuarve, mille väljastab Eden Makers s.r.o. ELi ettevõtted saavad maksmisel sisestada oma käibemaksukohustuslase numbri. Kaarti vahetad, arveid laadid alla või tellimuse tühistad kliendiportaalis; tellimus kehtib siis makstud aasta lõpuni."
       },
       {
-        "q": "Kui piiramatu on piiramatu?",
-        "a": "Hlas Cloudil pole minutiloendurit ega pakette. Et hind saaks jääda 35 € aastas, kehtib mõistlik kasutus kuni 3 tundi dikteerimist päevas ja limiit nullitakse UTC keskööl."
+        "q": "Hlas Cloud · 60 tundi aastas?",
+        "a": "60 tundi aastas · 3 h/päev (UTC). 5 päeva tasuta ilma kaardita · 30 min/päev."
       },
       {
         "q": "Kuhu mu heli läheb?",
@@ -333,7 +334,7 @@
     "press": "Meediale",
     "changelog": "Muudatused",
     "languages": "Kõik keeled",
-    "trust": "Versioon 0.7.0, avaldatud 11. detsembril 2026. Maci rakendus on allkirjastatud Apple Developer ID-ga ja Apple'i poolt notariseeritud."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud käivitub peagi. Seni laadi alla tasuta versioon."

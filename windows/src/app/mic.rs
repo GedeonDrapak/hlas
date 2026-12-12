@@ -1,10 +1,6 @@
 //! Microphone capture via cpal (WASAPI).
 //!
-//! The stream stays open ("warm") for a few seconds after a dictation, so the
-//! next one starts instantly instead of losing its first word to device
-//! start-up. Samples are only kept while a dictation is running. The stream is
-//! rebuilt when the chosen device changes, the Windows default changes, or the
-//! device reports an error (unplugged, Bluetooth route switch).
+//! Release the microphone as soon as recording ends.
 //!
 //! `HLAS_FAKE_AUDIO=<file>` replaces the microphone with an audio file, so the
 //! whole pipeline can be tested on machines without one (CI).
@@ -17,15 +13,13 @@ use cpal::{FromSample, Sample, SizedSample, Stream, StreamConfig};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
-
-/// How long the stream stays open after the last dictation.
-pub const KEEP_WARM: Duration = Duration::from_secs(10);
+use std::time::Instant;
 
 struct Shared {
     capturing: AtomicBool,
     buffer: Mutex<Vec<f32>>,
     frames: AtomicUsize,
+    has_signal: AtomicBool,
     limit_frames: AtomicUsize,
     level: AtomicU32,
     broken: AtomicBool,
@@ -42,7 +36,6 @@ struct Active {
 pub struct Mic {
     shared: Arc<Shared>,
     active: Option<Active>,
-    last_used: Instant,
     fake: Option<PathBuf>,
     fake_started: Option<Instant>,
 }
@@ -60,12 +53,12 @@ impl Mic {
                 capturing: AtomicBool::new(false),
                 buffer: Mutex::new(Vec::new()),
                 frames: AtomicUsize::new(0),
+                has_signal: AtomicBool::new(false),
                 limit_frames: AtomicUsize::new(usize::MAX),
                 level: AtomicU32::new(0),
                 broken: AtomicBool::new(false),
             }),
             active: None,
-            last_used: Instant::now(),
             fake: std::env::var_os("HLAS_FAKE_AUDIO").map(PathBuf::from),
             fake_started: None,
         }
@@ -85,18 +78,17 @@ impl Mic {
             buf.clear();
             buf.reserve(active.rate * active.channels * 15);
         }
+        self.shared.has_signal.store(false, Ordering::Relaxed);
         self.shared.frames.store(0, Ordering::SeqCst);
         self.shared
             .limit_frames
             .store(active.rate * 600, Ordering::SeqCst);
         self.shared.capturing.store(true, Ordering::SeqCst);
-        self.last_used = Instant::now();
         Ok(active.device_name.clone())
     }
 
     /// Stops collecting and returns the recording as 16 kHz mono.
     pub fn end(&mut self) -> Result<Vec<f32>> {
-        self.last_used = Instant::now();
         if let Some(path) = &self.fake {
             self.fake_started = None;
             let samples = crate::core::decode::decode_file(path, &AtomicBool::new(false))?;
@@ -108,6 +100,7 @@ impl Mic {
             Some(a) => (a.channels, a.rate),
             None => return Ok(Vec::new()),
         };
+        self.active = None;
         let interleaved = std::mem::take(&mut *self.shared.buffer.lock().unwrap());
         let mut samples = audio::to_whisper(&interleaved, channels, rate)?;
         samples.truncate(MAX_SAMPLES);
@@ -119,17 +112,25 @@ impl Mic {
         self.fake_started = None;
         self.shared.capturing.store(false, Ordering::SeqCst);
         self.shared.level.store(0, Ordering::Relaxed);
-        self.shared.buffer.lock().unwrap().clear();
-        self.last_used = Instant::now();
+        self.active = None;
+        *self.shared.buffer.lock().unwrap() = Vec::new();
     }
 
-    /// Closes the warm stream once it has been idle long enough.
-    pub fn tick(&mut self) {
-        let capturing = self.shared.capturing.load(Ordering::SeqCst);
-        if !capturing && self.active.is_some() && self.last_used.elapsed() > KEEP_WARM {
-            self.active = None;
-            log::info!("microphone closed after idle");
+    /// Move a complete phrase off the real-time thread. The total frame counter
+    /// stays monotonic so a continuous dictation is still bounded to ten minutes.
+    pub fn take_phrase(&self) -> Option<(Vec<f32>, usize, usize)> {
+        let active = self.active.as_ref()?;
+        // Avoid rescanning minutes of silence every 50 ms.
+        if !self.shared.has_signal.load(Ordering::Relaxed) {
+            return None;
         }
+        let mut buf = self.shared.buffer.try_lock().ok()?;
+        let second = active.channels * active.rate;
+        if !audio::phrase_ready(&buf, second) {
+            return None;
+        }
+        self.shared.has_signal.store(false, Ordering::Relaxed);
+        Some((std::mem::take(&mut *buf), active.channels, active.rate))
     }
 
     /// Current input level for the overlay meter, 0.0 to 1.0.
@@ -273,6 +274,9 @@ where
                 let start = buf.len();
                 buf.extend(data.iter().map(|&s| f32::from_sample(s)));
                 level = audio::level(&buf[start..]);
+                if level > 0.02 {
+                    shared.has_signal.store(true, Ordering::Relaxed);
+                }
             }
             shared
                 .frames

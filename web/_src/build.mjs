@@ -34,8 +34,8 @@ const CONSENT_TEXT = {
   sk: { msg: 'Aby sme vedeli, ktoré reklamy fungujú, radi by sme použili Google Analytics a reklamné pixely. Súhlasíš?', yes: 'Povoliť', no: 'Odmietnuť', more: 'Súkromie' },
   en: { msg: 'To see which ads work, we would like to use Google Analytics and ad pixels. Is that OK?', yes: 'Allow', no: 'Decline', more: 'Privacy' },
 };
-const UPDATED = '2026-12-11';
-const VERSION = '0.7.0';
+const UPDATED = '2026-12-12';
+const VERSION = '0.8.0';
 const DMG = 'https://hlas.dev/download/Hlas-mac-arm64.dmg';
 const EXE = 'https://hlas.dev/download/Hlas-windows-x64-setup.exe';
 // Linux packages (built by CI). tools/site-downloads.sh copies them into
@@ -53,9 +53,9 @@ const SEND_LINK = 'https://api.hlas.dev/v1/send-link';
 // Phone visitors can't install Hlas: offer to e-mail the links to their computer.
 // Czech, Slovak and English are tuned; every other language gets English.
 const SENDLINK = {
-  cs: { title: 'Jsi na telefonu? Hlas je pro Mac a Windows.', label: 'Tvůj e-mail', ph: 'jmeno@email.cz', btn: 'Poslat odkaz na počítač', ok: 'Hotovo. Otevři e-mail na počítači.', err: 'Nepovedlo se, zkus to znovu.', note: 'Adresu použijeme jen pro tento jeden e-mail a neukládáme ji.' },
-  sk: { title: 'Si na telefóne? Hlas je pre Mac a Windows.', label: 'Tvoj e-mail', ph: 'meno@email.sk', btn: 'Poslať odkaz do počítača', ok: 'Hotovo. Otvor e-mail v počítači.', err: 'Nepodarilo sa, skús to znova.', note: 'Adresu použijeme len na tento jeden e-mail a neukladáme ju.' },
-  en: { title: 'On your phone? Hlas is for Mac and Windows.', label: 'Your e-mail', ph: 'you@example.com', btn: 'Send the link to my computer', ok: 'Done. Open the e-mail on your computer.', err: 'That did not work, please try again.', note: 'We use your address for this one e-mail only and do not store it.' },
+  cs: { title: 'Jsi na telefonu? Hlas je pro Mac, Windows a Linux.', label: 'Tvůj e-mail', ph: 'jmeno@email.cz', btn: 'Poslat odkaz na počítač', ok: 'Hotovo. Otevři e-mail na počítači.', err: 'Nepovedlo se, zkus to znovu.', note: 'Adresu použijeme jen pro tento jeden e-mail a neukládáme ji.' },
+  sk: { title: 'Si na telefóne? Hlas je pre Mac, Windows a Linux.', label: 'Tvoj e-mail', ph: 'meno@email.sk', btn: 'Poslať odkaz do počítača', ok: 'Hotovo. Otvor e-mail v počítači.', err: 'Nepodarilo sa, skús to znova.', note: 'Adresu použijeme len na tento jeden e-mail a neukladáme ju.' },
+  en: { title: 'On your phone? Hlas is for Mac, Windows and Linux.', label: 'Your e-mail', ph: 'you@example.com', btn: 'Send the link to my computer', ok: 'Done. Open the e-mail on your computer.', err: 'That did not work, please try again.', note: 'We use your address for this one e-mail only and do not store it.' },
 };
 const PORTAL = 'https://billing.stripe.com/p/login/5kQ8wIdAe58W1YB1zI3Je00';
 const GITHUB = 'https://github.com/GedeonDrapak/hlas';
@@ -219,14 +219,14 @@ function softwareLd(t, code) {
     '@id': APP_ID,
     name: 'Hlas',
     applicationCategory: 'UtilitiesApplication',
-    operatingSystem: 'macOS 15 or later (Apple Silicon), Windows 10, Windows 11',
+    operatingSystem: 'macOS 15 or later (Apple Silicon), Windows 10, Windows 11, Linux',
     softwareVersion: VERSION,
     dateModified: UPDATED,
     description: t.meta.description,
     inLanguage: code,
     url: `${SITE}${homePath(code)}`,
     downloadUrl: DMG,
-    fileSize: '4MB',
+    fileSize: '15MB',
     offers: [
       { '@type': 'Offer', name: 'Hlas', price: '0', priceCurrency: 'EUR' },
       { '@type': 'Offer', name: 'Hlas Cloud', price: '35', priceCurrency: 'EUR', description: 'Yearly subscription, price without VAT' },
@@ -236,6 +236,22 @@ function softwareLd(t, code) {
   };
 }
 const faqLd = (items) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items.map((i) => ({ '@type': 'Question', name: strip(i.q), acceptedAnswer: { '@type': 'Answer', text: strip(i.a) } })) });
+
+function proof(cs) {
+  return `<section class="proof wrap" aria-labelledby="proof-title">
+    <div><p class="eyebrow">Gemini Transcribe 1 · Hlas</p>
+      <h2 id="proof-title">${cs ? 'Jak píše názvy, které používáš?' : 'How does it spell your tools?'}</h2>
+      <p>${cs ? 'Přepni slovník a porovnej stejnou českou větu.' : 'Toggle vocabulary to compare the same Czech sentence.'}</p>
+      <a href="${GITHUB}/blob/v0.7.0/docs/benchmarks/gemini-cs.md">${cs ? 'Výsledky a metodika' : 'Results and methodology'} ↗</a>
+    </div>
+    <div class="proof-panel">
+      <button type="button" aria-pressed="false" id="wordToggle" data-ev="demo-words"><span></span>${cs ? 'Vlastní slovník' : 'Personal vocabulary'}</button>
+      <p lang="cs" aria-live="polite">Ten záběr v <mark id="term">jídelně</mark> vypadá dobře…</p>
+      <div class="proof-numbers"><div><b id="score">15/20</b>${cs ? 'správných názvů' : 'terms correct'}</div><div><b>534 ms</b>${cs ? 'medián odezvy API' : 'median API latency'}</div></div>
+      <small>${cs ? '21 syntetických českých diktátů, 6-16 s. Odezva měřená přímo u Gemini bez slovníku. Rychlost v aplikaci se liší.' : '21 synthetic Czech clips, 6-16 s. Latency measured directly with Gemini without vocabulary. In-app times vary.'}</small>
+    </div>
+  </section>`;
+}
 
 function home(t, code, hreflang, dir, locales) {
   const L = siteLinks(code);
@@ -287,7 +303,7 @@ function home(t, code, hreflang, dir, locales) {
     </div>
     ${sendLinkForm(code)}
     <p class="hero-note reveal">${esc(t.hero.note)}</p>
-    <p class="hero-note reveal">${esc(t.hero.linuxNote)} <a href="${DEB}" data-ev="download-linux">.deb</a> · <a href="${APPIMAGE}" data-ev="download-linux">AppImage</a></p>
+    <p class="hero-note reveal linux-help">${esc(t.hero.linuxNote)} <a href="${DEB}" data-ev="download-linux">.deb</a> · <a href="${APPIMAGE}" data-ev="download-linux">AppImage</a></p>
     <p class="hero-privacy reveal"><span class="badge-dot"></span>${esc(t.hero.privacy)}</p>
 
     <div class="demo reveal" id="demo" aria-hidden="true">
@@ -306,9 +322,10 @@ function home(t, code, hreflang, dir, locales) {
   </div>
 </section>
 
+${['cs','en'].includes(code) ? proof(code === 'cs') : ''}
 <section class="stats wrap">
-  <div class="stat reveal"><b><span class="count" data-to="4">4</span> MB</b><span>${esc(t.stats.app)}</span></div>
-  <div class="stat reveal"><b><span class="count" data-to="60">60</span> MB</b><span>${esc(t.stats.ram)}</span></div>
+  <div class="stat reveal"><b><span class="count" data-to="15">15</span> MB</b><span>${esc(t.stats.app)}</span></div>
+  <div class="stat reveal"><b><span class="count" data-to="80">80</span> MB</b><span>${esc(t.stats.ram)}</span></div>
   <div class="stat reveal"><b><span class="count" data-to="1.7" data-dec="1">${n('1.7')}</span> s</b><span>${esc(t.stats.speed)}</span></div>
   <div class="stat reveal"><b><span class="count" data-to="60">60</span>+</b><span>${esc(t.stats.langs)}</span></div>
 </section>
@@ -349,12 +366,12 @@ function home(t, code, hreflang, dir, locales) {
       <div class="cell c-ram spot reveal" id="ram">
         <div class="cell-head"><h3>${esc(p.ram.h3)}</h3><p>${esc(p.ram.p)}</p></div>
         <div class="bars">
-          <div class="bar-row"><span class="bar-name">Hlas</span><div class="bar"><i class="me" style="--w:7.5%"></i></div><b>~60 MB</b></div>
-          <div class="bar-row"><span class="bar-name">Superwhisper</span><div class="bar"><i style="--w:100%"></i></div><b>~800 MB</b></div>
+          <div class="bar-row"><span class="bar-name">Hlas</span><div class="bar"><i class="me" style="--w:8%"></i></div><b>~80 MB</b></div>
+          <div class="bar-row"><span class="bar-name">Hlas + Whisper</span><div class="bar"><i style="--w:100%"></i></div><b>~1 GB</b></div>
         </div>
         <p class="foot">${esc(p.ram.foot)}</p>
       </div>
-      <div class="cell c-size spot reveal"><h3>${esc(p.size.h3)}</h3><div class="size-viz"><div class="size-big"><i></i><span>1 GB+</span></div><div class="size-me"><i></i><span>4 MB</span></div></div><p>${esc(p.size.p)}</p></div>
+      <div class="cell c-size spot reveal"><h3>${esc(p.size.h3)}</h3><div class="size-viz"><div class="size-big"><i></i><span>574 MB</span></div><div class="size-me"><i></i><span>15 MB</span></div></div><p>${esc(p.size.p)}</p></div>
       <div class="cell c-speed spot reveal" id="speed"><h3>${esc(p.speed.h3)}</h3><div class="race"><div class="race-row"><span>${esc(p.speed.speak)}</span><div class="track"><i class="t-speak"></i></div><b>11 s</b></div><div class="race-row"><span>${esc(p.speed.writes)}</span><div class="track"><i class="t-hlas"></i></div><b>${n('1.7')} s</b></div></div><p>${esc(p.speed.p)}</p></div>
       <div class="cell c-fill spot reveal"><h3>${esc(p.fill.h3)}</h3><p class="filler" id="filler">${p.fill.html}</p><p>${esc(p.fill.p)}</p></div>
       <div class="cell c-sym spot reveal"><h3>${esc(p.sym.h3)}</h3><div class="morph" id="morph"><span class="m-say"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="m-get"></span></div><p>${esc(p.sym.p)}</p></div>
@@ -402,7 +419,7 @@ function home(t, code, hreflang, dir, locales) {
       <p class="yearly-title">${esc(pr.yearly.title)}</p>
       <p class="yearly-big">${esc(pr.yearly.big)}</p>
       <div class="bar-row"><span class="bar-name">Hlas Cloud</span><div class="bar"><i class="me" style="--w:26.9%"></i></div><b>35 €</b><em></em></div>
-      <div class="bar-row"><span class="bar-name">Superwhisper</span><div class="bar"><i style="--w:59%"></i></div><b>${n('76.90')} €</b><em>-54 %</em></div>
+      <div class="bar-row"><span class="bar-name">Hlas + Whisper</span><div class="bar"><i style="--w:100%"></i></div><b>~1 GB</b></div>
       <div class="bar-row"><span class="bar-name">Wispr Flow</span><div class="bar"><i style="--w:100%"></i></div><b>${n('130.29')} €</b><em>-73 %</em></div>
       <div class="bar-row"><span class="bar-name">Willow</span><div class="bar"><i style="--w:100%"></i></div><b>${n('130.29')} €</b><em>-73 %</em></div>
       <p class="foot">${esc(pr.yearly.foot)} <a href="${L.compare}">${esc(pr.compareLink)}</a></p>
@@ -495,14 +512,14 @@ Sitemap: ${SITE}/sitemap.xml
   const langList = LANGS.filter(([c]) => locales[c]).map(([c]) => `- [${locales[c].langName} (${locales[c].langNameEn})](${SITE}${homePath(c)})`).join('\n');
   write('/llms.txt', `# Hlas
 
-> Hlas is a small native dictation app for Mac and Windows, made in Prague by Gedeon Drapák and Eden Makers s.r.o. Hold Fn, speak, release, and the text is typed where the cursor is, in any app. Czech, Slovak and English have extra tuning; 60+ other languages work through Whisper large-v3.
+> Hlas is a small native dictation app for Mac, Windows and Linux, made in Prague by Gedeon Drapák and Eden Makers s.r.o. Hold Fn, speak, release, and the text is typed where the cursor is, in any app. Czech, Slovak and English have extra tuning; 60+ other languages work through Whisper large-v3.
 
 Key facts (as of ${UPDATED}):
-- Version ${VERSION}, released 15 November 2026. Mac: Apple Silicon, macOS 15 or later, signed with Apple Developer ID and notarized. Windows 10 and 11 (x64): beta, installer not code-signed yet.
-- App size 4 MB. RAM about 60 MB when idle, about 1 GB while the local model is loaded; the model unloads after 3 minutes of silence.
-- Local transcription with whisper.cpp (Whisper large-v3 turbo, 547 MB download) works offline; audio does not leave the computer.
-- Free forever for local use or with your own API key (Groq, OpenAI, Soniox, Fish Audio).
-- Hlas Cloud: EUR 35 a year without VAT (EUR 42.35 for EU consumers incl. 21 % Czech VAT), unlimited dictation with fair use up to 3 hours a day, Mac and Windows, 7-day free trial without a card in the app. Audio goes through the Hlas server to Groq for transcription and is not stored by Hlas.
+- Version ${VERSION} (release candidate). Mac: Apple Silicon, macOS 15 or later, signed with Apple Developer ID and notarized. Windows 10 and 11 (x64): beta, installer not code-signed yet.
+- App size about 15 MB installed on Mac. Approx. 80 MB idle RSS in a Mac benchmark, about 1 GB while the local model is loaded; the model unloads after 3 minutes of silence.
+- Local transcription with whisper.cpp (Whisper large-v3 turbo, 574 MB download) works offline; audio does not leave the computer.
+- Free forever for local use or with your own API key (Gemini, Groq, OpenAI, Soniox, Fish Audio).
+- Hlas Cloud: EUR 35 a year without VAT (EUR 42.35 for EU consumers incl. 21 % Czech VAT), 60 hours per billing year for new subscriptions, up to 3 hours per day, Mac, Windows and Linux, 5-day free trial without a card in the app. Audio goes through the Hlas server to Gemini Transcribe 1 with Groq as backup and is not stored by Hlas.
 - Source code: ${GITHUB}
 
 ## Pages

@@ -14,6 +14,7 @@ export interface GeminiOptions {
   vocabulary: string[];
   /** Override of INLINE_MAX, for tests. */
   inlineMax?: number;
+  onDeleteFailure?: () => Promise<void>;
 }
 
 export class GeminiError extends Error {
@@ -32,18 +33,20 @@ function base64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-async function upload(o: GeminiOptions, bytes: Uint8Array): Promise<{ name: string; uri: string }> {
+async function upload(o: GeminiOptions, bytes: Uint8Array, remember: (name: string) => void): Promise<{ name: string; uri: string }> {
   const base = o.base || BASE;
   const res = await fetch(`${base}/upload/v1beta/files`, {
-    method: "POST",
+    method: "POST", signal: AbortSignal.timeout(30000),
     headers: { "x-goog-api-key": o.apiKey, "Content-Type": "audio/wav", "X-Goog-Upload-Protocol": "raw" },
     body: bytes,
   });
   if (!res.ok) throw new GeminiError(res.status, `upload ${res.status}: ${(await res.text()).slice(0, 200)}`);
   let file = (await res.json<{ file: { name: string; uri: string; state?: string } }>()).file;
+  const name = file.name;
+  remember(name);
   for (let i = 0; file.state === "PROCESSING" && i < 60; i++) {
     await new Promise((r) => setTimeout(r, 500));
-    const poll = await fetch(`${base}/v1beta/${file.name}`, { headers: { "x-goog-api-key": o.apiKey } });
+    const poll = await fetch(`${base}/v1beta/${name}`, { signal: AbortSignal.timeout(5000), headers: { "x-goog-api-key": o.apiKey } });
     if (!poll.ok) throw new GeminiError(poll.status, `file state ${poll.status}`);
     file = await poll.json();
   }
@@ -55,19 +58,19 @@ async function upload(o: GeminiOptions, bytes: Uint8Array): Promise<{ name: stri
 export async function geminiTranscribe(o: GeminiOptions, wav: Uint8Array, cleanup: (p: Promise<unknown>) => void): Promise<string> {
   const base = o.base || BASE;
   let audio: Record<string, string>;
-  let uploaded: { name: string } | null = null;
-  if (wav.length <= (o.inlineMax || INLINE_MAX)) {
-    audio = { type: "audio", data: base64(wav), mime_type: "audio/wav" };
-  } else {
-    const file = await upload(o, wav);
-    uploaded = file;
-    audio = { type: "audio", uri: file.uri, mime_type: "audio/wav" };
-  }
-  const config: Record<string, unknown> = {};
-  if (o.language) config.language_codes = [o.language];
-  if (o.vocabulary.length) config.custom_vocabulary = o.vocabulary;
+  let uploaded = "";
   try {
+    if (wav.length <= (o.inlineMax || INLINE_MAX)) {
+      audio = { type: "audio", data: base64(wav), mime_type: "audio/wav" };
+    } else {
+      const file = await upload(o, wav, name => { uploaded = name; });
+      audio = { type: "audio", uri: file.uri, mime_type: "audio/wav" };
+    }
+    const config: Record<string, unknown> = {};
+    if (o.language) config.language_codes = [o.language];
+    if (o.vocabulary.length) config.custom_vocabulary = o.vocabulary;
     const res = await fetch(`${base}/v1beta/interactions`, {
+      signal: AbortSignal.timeout(wav.length < 1_000_000 ? 8000 : 60000),
       method: "POST",
       headers: { "x-goog-api-key": o.apiKey, "Content-Type": "application/json" },
       // store: false keeps Google from storing the interaction (55 days by
@@ -84,8 +87,18 @@ export async function geminiTranscribe(o: GeminiOptions, wav: Uint8Array, cleanu
       .join(" ");
   } finally {
     if (uploaded) {
-      cleanup(fetch(`${base}/v1beta/${uploaded.name}`, { method: "DELETE", headers: { "x-goog-api-key": o.apiKey } })
-        .catch((e) => console.error("gemini file delete", e)));
+      const name = uploaded;
+      cleanup((async () => {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const res = await fetch(`${base}/v1beta/${name}`, {
+            method: "DELETE", signal: AbortSignal.timeout(4000), headers: { "x-goog-api-key": o.apiKey }
+          }).catch(() => null);
+          if (res?.ok || res?.status === 404) return;
+          if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)));
+        }
+        console.error("Gemini temporary file cleanup failed after 3 attempts");
+        await o.onDeleteFailure?.();
+      })());
     }
   }
 }

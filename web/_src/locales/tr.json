@@ -6,9 +6,9 @@
   "meta": {
     "kw": "Mac sesle yazma programı",
     "title": "Hlas: Mac, Windows ve Linux için sesle yazma, internetsiz de",
-    "description": "Fn'e basılı tut, konuş, bırak. Yazı imlecin olduğu yere düşer, her uygulamada. 4 MB uygulama, boşta 60 MB RAM, çevrimdışı Whisper. Ücretsiz ya da yılda 35 €.",
+    "description": "Fn'e basılı tut, konuş, bırak. 15 MB uygulama, boştayken 80 MB RAM, internetsiz çalışır. Hlas Cloud · Yılda 60 saat · 35 €.",
     "ogTitle": "Hlas: Mac, Windows ve Linux için Türkçe bilen dikte",
-    "ogDescription": "Fn'e basılı tut, konuş, bırak. 4 MB uygulama, boştayken 60 MB RAM, internetsiz çalışır."
+    "ogDescription": "Fn'e basılı tut, konuş, bırak. 15 MB uygulama, boştayken 80 MB RAM, internetsiz çalışır."
   },
   "nav": {
     "features": "Özellikler",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Yeni: Gemini Transcribe 1 ve Linux için Hlas",
     "h1": "Mac, Windows ve Linux için|*Türkçe* konuşan dikte uygulaması.",
-    "sub": "<kbd>Fn</kbd>'e basılı tut, konuş, bırak. Yazı imlecin olduğu yere düşer, hangi uygulamada olursan ol. Uygulama 4 MB ve boştayken sadece 60 MB RAM kullanır.",
+    "sub": "<kbd>Fn</kbd>'e basılı tut, konuş, bırak. Yazı imlecin olduğu yere düşer, hangi uygulamada olursan ol. Uygulama 15 MB ve boştayken sadece 80 MB RAM kullanır.",
     "dlMac": "Mac için ücretsiz indir",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10, 11 ve Linux beta aşamasında, yükleyiciler henüz imzalı değil",
+    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10, 11 ve Linux beta aşamasında, yükleyiciler henüz imzalı değil",
     "privacy": "Yerel modda hesap gerekmez ve sesin bilgisayarından asla çıkmaz.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -166,7 +166,7 @@
     "ram": {
       "h3": "Boştayken RAM",
       "p": "Model sen konuşurken yüklenir, 3 dakika sessizlikten sonra bellekten çıkar.",
-      "foot": "Hlas, uygulama gizliyken bir M1 Pro üzerinde ölçüldü. Yerel model yüklüyken yaklaşık 1 GB kullanır. Rakip rakamı kendi karşılaştırmamızdan."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Uygulama boyutu",
@@ -258,16 +258,17 @@
     },
     "cloud": {
       "per": "yıllık + KDV",
-      "sub": "Ayda 2,92 €, Superwhisper veya Wispr Flow'dan en az %54 daha ucuz. API'miz üzerinden sınırsız dikte.",
+      "sub": "Yılda 60 saat · 3 h/gün",
       "items": [
-        "Sınırsız dikte, API anahtarı kurmak yok",
-        "547 MB model indirmek yok",
+        "Gemini Transcribe 1 + Smart text",
+        "574 MB model indirmek yok",
         "Model asla RAM'ine yüklenmez, pili yormaz",
         "Eski ve zayıf bilgisayarlarda da hızlı"
       ],
-      "cta": "Yılda 35 € ile ön sipariş ver",
+      "cta": "Abone ol · 35 €",
       "manage": "Zaten abone misin? Faturalar ve iptal",
-      "vat": "AB'deki tüketiciler %21 Çek KDV'si dahil 42,35 € öder. KDV numarası olan AB şirketleri tersine vergilendirme (reverse charge) ile 35 € öder."
+      "vat": "AB'deki tüketiciler %21 Çek KDV'si dahil 42,35 € öder. KDV numarası olan AB şirketleri tersine vergilendirme (reverse charge) ile 35 € öder.",
+      "trial": "Kartsız 5 gün ücretsiz · 30 min/gün"
     },
     "yearly": {
       "title": "Bir yıllık diktenin maliyeti",
@@ -286,7 +287,7 @@
       },
       {
         "q": "Hlas internetsiz çalışır mı?",
-        "a": "Evet. Yerel motorla Whisper Mac'inde çalışır ve 547 MB'lık modeli bir kez indirdikten sonra internete ihtiyaç duymaz."
+        "a": "Evet. Yerel motorla Whisper Mac'inde çalışır ve 574 MB'lık modeli bir kez indirdikten sonra internete ihtiyaç duymaz."
       },
       {
         "q": "Türkçeyi ne kadar iyi anlıyor?",
@@ -294,7 +295,7 @@
       },
       {
         "q": "Dikte sırasında ne kadar RAM kullanır?",
-        "a": "Boştayken yaklaşık 60 MB. Yerel model yüklüyken yaklaşık 1 GB kullanır ve 3 dakika sessizlikten sonra modeli bellekten çıkarır. Hlas Cloud hiç model yüklemez."
+        "a": "Boştayken yaklaşık 80 MB. Yerel model yüklüyken yaklaşık 1 GB kullanır ve 3 dakika sessizlikten sonra modeli bellekten çıkarır. Hlas Cloud hiç model yüklemez."
       },
       {
         "q": "Intel işlemcili Mac'lerde çalışır mı?",
@@ -309,8 +310,8 @@
         "a": "Ödemeden sonra Stripe, Eden Makers s.r.o. tarafından kesilen KDV'li faturayı e-postayla gönderir. AB şirketleri ödeme sırasında KDV numaralarını girebilir. Kartını değiştirmek, faturaları indirmek veya iptal etmek için müşteri portalını kullan; abonelik ödenen yılın sonuna kadar devam eder."
       },
       {
-        "q": "Sınırsız ne kadar sınırsız?",
-        "a": "Hlas Cloud'da dakika sayacı ya da kademe yok. Fiyatı yılda 35 € seviyesinde tutabilmek için adil kullanım sınırı günde 3 saat dikte; sınır UTC'ye göre gece yarısı sıfırlanır."
+        "q": "Hlas Cloud · Yılda 60 saat?",
+        "a": "Yılda 60 saat · 3 h/gün (UTC). Kartsız 5 gün ücretsiz · 30 min/gün."
       },
       {
         "q": "Sesim nereye gidiyor?",
@@ -333,7 +334,7 @@
     "press": "Basın",
     "changelog": "Sürüm notları",
     "languages": "Tüm diller",
-    "trust": "11 Aralık 2026 tarihli 0.7.0 sürümü. Mac uygulaması Apple Developer ID ile imzalı ve Apple tarafından onaylı (notarized)."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud çok yakında. Şimdilik ücretsiz sürümü indir."

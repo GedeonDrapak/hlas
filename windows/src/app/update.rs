@@ -1,5 +1,4 @@
-//! Manual "Check for updates". Hlas never phones home on its own: this runs
-//! only when the user clicks it, and reads one small file from hlas.dev.
+//! Manual check, or on Windows launch after explicit opt-in.
 
 use crate::core::version;
 use crate::platform::{self, message};
@@ -23,7 +22,7 @@ fn latest() -> anyhow::Result<(String, String)> {
     let version = latest["version"]
         .as_str()
         .ok_or_else(|| anyhow::anyhow!("no version in latest.json"))?;
-    let page = latest["page"].as_str().unwrap_or("https://hlas.dev/");
+    let page = "https://hlas.dev/#download";
     Ok((version.to_string(), page.to_string()))
 }
 

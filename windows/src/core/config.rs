@@ -88,6 +88,8 @@ pub struct Config {
     /// Input device name. Empty follows the Windows default microphone.
     pub input_device: String,
     pub has_onboarded: bool,
+    pub check_updates: bool,
+    pub live_phrases: bool,
     /// 0.1.0 stored favourites here; migrated on load, never written back.
     #[serde(skip_serializing)]
     pub languages: Option<Vec<String>>,
@@ -97,7 +99,7 @@ impl Default for Config {
     fn default() -> Self {
         Config {
             engine: Engine::Local,
-            language: "cs".into(),
+            language: "auto".into(),
             favorite_languages: vec!["cs".into(), "en".into()],
             hotkey_vk: 0xA3,
             launch_at_login: false,
@@ -109,6 +111,8 @@ impl Default for Config {
             model_keep_alive_secs: 180,
             input_device: String::new(),
             has_onboarded: false,
+            check_updates: false,
+            live_phrases: false,
             languages: None,
         }
     }

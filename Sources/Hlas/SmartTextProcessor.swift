@@ -9,6 +9,7 @@ struct SmartTextProcessor: Sendable {
 
     @MainActor static func configured() -> Self? {
         let settings = Settings.shared
+        guard !settings.offlineOnly else { return nil }
         if settings.engine == .hlasCloud, !settings.hlasCloudKey.isEmpty {
             return Self(endpoint: HlasCloud.chatEndpoint, apiKey: settings.hlasCloudKey,
                         model: "hlas-cloud", provider: "Hlas Cloud")
@@ -27,7 +28,7 @@ struct SmartTextProcessor: Sendable {
              apiKey: key, model: "openai/gpt-oss-120b", provider: "Groq")
     }
 
-    func process(_ text: String, session: URLSession = .shared) async throws -> String {
+    func process(_ text: String, style: WritingContext = .standard, session: URLSession = .shared) async throws -> String {
         try Task.checkCancellation()
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
@@ -38,6 +39,14 @@ struct SmartTextProcessor: Sendable {
         var body: [String: Any] = ["model": model, "temperature": 0,
             "max_completion_tokens": min(16_000, max(1024, text.utf8.count)),
             "messages": [["role": "system", "content": SmartTextRules.prompt], ["role": "user", "content": text]]]
+        if style != .standard {
+            if provider == "Hlas Cloud" {
+                body["style"] = style.rawValue
+            } else {
+                body["messages"] = [["role": "system", "content": SmartTextRules.prompt + "\n" + style.instruction],
+                                    ["role": "user", "content": text]]
+            }
+        }
         if provider == "Groq" { body["reasoning_effort"] = "low" }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         let data: Data; let response: URLResponse

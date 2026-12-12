@@ -32,6 +32,7 @@ final class HistoryWindow {
 private struct HistoryView: View {
     @ObservedObject private var history = History.shared
     @State private var search = ""
+    @State private var visibleCount = 7
     @State private var confirmClear = false
     @State private var processingID: UUID?
     @State private var processingTask: Task<Void, Never>?
@@ -67,6 +68,7 @@ private struct HistoryView: View {
             .padding(.bottom, 16)
 
             TextField("Search transcripts", text: $search)
+                .onChange(of: search) { visibleCount = 7 }
                 .textFieldStyle(.plain)
                 .font(DS.text(12))
                 .padding(.horizontal, 12)
@@ -85,8 +87,19 @@ private struct HistoryView: View {
             } else {
                 ScrollView {
                     LazyVStack(spacing: 8) {
-                        ForEach(entries) { entry in
+                        ForEach(entries.prefix(visibleCount)) { entry in
                             historyRow(entry)
+                                .contextMenu {
+                                    Button("Remember a correction…") { learnTerm(in: entry.text) }
+                                    Button("Copy") {
+                                        NSPasteboard.general.clearContents()
+                                        NSPasteboard.general.setString(entry.text, forType: .string)
+                                    }
+                                }
+                        }
+                        if entries.count > visibleCount {
+                            Button("Load more") { visibleCount += 7 }
+                                .buttonStyle(.borderless).foregroundStyle(DS.brand).padding(10)
                         }
                     }
                     .padding(.horizontal, 24)
@@ -145,6 +158,7 @@ private struct HistoryView: View {
                     .foregroundStyle(DS.fg3)
             }
             Menu {
+                Button("Remember a correction…") { learnTerm(in: entry.text) }
                 Button("View original") { ResultWindow.shared.show(text: entry.original, original: entry.original, message: "Original transcript") }
                 Button("Make smart text") { makeSmart(entry) }.disabled(processingID != nil)
                 if processingID == entry.id { Button("Cancel") { processingTask?.cancel(); processingID = nil } }

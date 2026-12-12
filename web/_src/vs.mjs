@@ -18,7 +18,7 @@ export const VS = [
     },
     pickHlas: {
       cs: 'Hlas umí diktovat i úplně offline a zdarma, zvuk pak neopustí počítač. Hlas Cloud bez limitu stojí 35 € ročně, tedy asi o 73 % méně než Wispr Flow při roční platbě. Čeština, slovenština a angličtina mají v Hlasu vlastní ladění.',
-      en: 'Hlas can also dictate fully offline and for free, so the audio never leaves your computer. Unlimited Hlas Cloud is €35 a year, about 73 % less than Wispr Flow billed yearly. Czech, Slovak and English get extra tuning in Hlas.',
+      en: 'Hlas can also dictate fully offline and for free, so the audio never leaves your computer. Hlas Cloud is €35 a year, about 73 % less than Wispr Flow billed yearly. Czech, Slovak and English get extra tuning in Hlas.',
     },
   },
   {
@@ -29,8 +29,8 @@ export const VS = [
       en: 'Superwhisper offers a lifetime licence ($249.99), many modes and settings and a long track record on the Mac. If you want to pay once and enjoy tweaking modes, it is a strong pick.',
     },
     pickHlas: {
-      cs: 'Hlas je malý (4 MB, v klidu asi 60 MB RAM) a lokální přepis je zdarma bez limitu. Neomezený cloudový přepis bez klíčů stojí 35 € ročně proti 84,99 $ ročně u Superwhisper Pro, tedy asi o 54 % méně. Hlas běží i na Windows.',
-      en: 'Hlas is tiny (4 MB, about 60 MB of RAM when idle) and local transcription is free with no limit. Unlimited cloud transcription without keys is €35 a year against $84.99 a year for Superwhisper Pro, about 54 % less. Hlas also runs on Windows.',
+      cs: 'Hlas je malý (15 MB, v klidu asi 80 MB RAM) a lokální přepis je zdarma bez limitu. Cloudový přepis bez klíčů stojí 35 € ročně proti 84,99 $ ročně u Superwhisper Pro, tedy asi o 54 % méně. Hlas běží i na Windows.',
+      en: 'Hlas is tiny (15 MB, about 80 MB of RAM when idle) and local transcription is free with no limit. Cloud transcription without keys is €35 a year against $84.99 a year for Superwhisper Pro, about 54 % less. Hlas also runs on Windows.',
     },
   },
   {
@@ -54,7 +54,7 @@ export const VS = [
     },
     pickHlas: {
       cs: 'Hlas Cloud bez limitu slov stojí 35 € ročně, asi o 68 % méně než Aqua Voice Pro při roční platbě. Lokální přepis v Hlasu je zdarma bez limitu.',
-      en: 'Hlas Cloud with no word limit is €35 a year, about 68 % less than Aqua Voice Pro billed yearly. Local transcription in Hlas is free with no limit.',
+      en: 'Hlas Cloud with 60 h/year is €35 a year, about 68 % less than Aqua Voice Pro billed yearly. Local transcription in Hlas is free with no limit.',
     },
   },
   {
@@ -89,8 +89,8 @@ export const VS = [
       en: 'Spokenly runs on Mac, Windows, Linux, iOS and Android and has a one-time Local+ licence for $29. If you also dictate on your phone, it covers more devices.',
     },
     pickHlas: {
-      cs: 'Hlas je lokálně zdarma bez jednorázové platby. Neomezený cloud stojí 35 € ročně proti 144 $ ročně u Spokenly Pro, tedy asi o 73 % méně.',
-      en: 'Hlas is free locally with no one-time fee. Unlimited cloud is €35 a year against $144 a year for Spokenly Pro, about 73 % less.',
+      cs: 'Hlas je lokálně zdarma bez jednorázové platby. Cloud stojí 35 € ročně proti 144 $ ročně u Spokenly Pro, tedy asi o 73 % méně.',
+      en: 'Hlas is free locally with no one-time fee. Cloud is €35 a year against $144 a year for Spokenly Pro, about 73 % less.',
     },
   },
 ];
@@ -136,7 +136,7 @@ ${row(cs ? 'Poznámka' : 'Note', esc(hlas.note[code]), esc(c.note[code]))}
         title: cs ? `Hlas vs ${v.key}: cena a funkce 2026, levnější alternativa | Hlas` : `Hlas vs ${v.key}: price and features 2026, cheaper alternative | Hlas`,
         description: once ? (cs ? `${v.key} za ${c.paid.cs}, nebo Hlas zdarma pro lokální diktování a Hlas Cloud za 35 € ročně. Srovnání ceny, offline režimu a kdy je lepší která aplikace.` : `${v.key} at ${c.paid.en}, or Hlas free for local dictation and Hlas Cloud at €35 a year. Price, offline mode and when each app is the better pick.`) : (cs ? `${v.key} za ${c.year} € ročně, nebo Hlas Cloud za 35 € (o ${save} % méně) a lokální diktování zdarma. Srovnání ceny, offline režimu a kdy je lepší která aplikace.` : `${v.key} at €${c.yearEn} a year, or Hlas Cloud at €35 (${save} % less) plus free local dictation. Price, offline mode and when each app is the better pick.`),
         h1: `Hlas vs ${v.key}`,
-        lead: once ? (cs ? `${esc(v.key)} stojí <b>${esc(c.paid.cs)}</b>. Hlas je pro lokální diktování <b>zdarma</b> a neomezený cloud bez klíčů stojí 35 € ročně. Níž je férové srovnání včetně toho, kdy je lepší ${esc(v.key)}.` : `${esc(v.key)} costs <b>${esc(c.paid.en)}</b>. Hlas is <b>free</b> for local dictation, and unlimited cloud without keys is €35 a year. Below is a fair comparison, including when ${esc(v.key)} is the better pick.`) : cs ? `Hlas Cloud stojí <b>35 € ročně</b>, ${esc(v.key)} vychází na <b>${esc(c.year)} € ročně</b>. To je zhruba o ${save} % méně, a lokální diktování v Hlasu je navíc zdarma. Níž je férové srovnání včetně toho, kdy je lepší ${esc(v.key)}.` : `Hlas Cloud costs <b>€35 a year</b>, ${esc(v.key)} comes to <b>€${esc(c.yearEn)} a year</b>. That is about ${save} % less, and local dictation in Hlas is free on top. Below is a fair comparison, including when ${esc(v.key)} is the better pick.`,
+        lead: once ? (cs ? `${esc(v.key)} stojí <b>${esc(c.paid.cs)}</b>. Hlas je pro lokální diktování <b>zdarma</b> a cloud bez klíčů stojí 35 € ročně. Níž je férové srovnání včetně toho, kdy je lepší ${esc(v.key)}.` : `${esc(v.key)} costs <b>${esc(c.paid.en)}</b>. Hlas is <b>free</b> for local dictation, and cloud without keys is €35 a year. Below is a fair comparison, including when ${esc(v.key)} is the better pick.`) : cs ? `Hlas Cloud stojí <b>35 € ročně</b>, ${esc(v.key)} vychází na <b>${esc(c.year)} € ročně</b>. To je zhruba o ${save} % méně, a lokální diktování v Hlasu je navíc zdarma. Níž je férové srovnání včetně toho, kdy je lepší ${esc(v.key)}.` : `Hlas Cloud costs <b>€35 a year</b>, ${esc(v.key)} comes to <b>€${esc(c.yearEn)} a year</b>. That is about ${save} % less, and local dictation in Hlas is free on top. Below is a fair comparison, including when ${esc(v.key)} is the better pick.`,
         body: (() => {
           const nm = (x) => (typeof x === 'string' ? x : x[code]);
           const rows = [
@@ -204,7 +204,7 @@ ${ctaBand(cs, DMG, EXE)}
         ['Superwhisper', cs ? '249,99 $ doživotně' : '$249.99 lifetime', cs ? '226,19' : '226.19'],
       ]],
       [cs ? 'Předplatné za rok' : 'Subscription per year', [
-        ['Hlas Cloud', cs ? 'Neomezeně (férově 3 h denně), bez klíčů a modelu' : 'Unlimited (fair use 3 h a day), no keys or model', cs ? '35,00' : '35.00'],
+        ['Hlas Cloud', cs ? '60 h ročně (max. 3 h denně), bez klíčů a modelu' : '60 h/year (up to 3 h/day), no keys or model', cs ? '35,00' : '35.00'],
         ['Superwhisper Pro', '84,99 $', cs ? '76,90' : '76.90'],
         ['Aqua Voice Pro', cs ? '10 $ měsíčně ročně' : '$10 a month yearly', cs ? '108,58' : '108.58'],
         ['Wispr Flow', cs ? '12 $ měsíčně ročně' : '$12 a month yearly', cs ? '130,29' : '130.29'],
@@ -214,12 +214,12 @@ ${ctaBand(cs, DMG, EXE)}
     ];
     const tables = groups.map(([label, rows]) => `<h2>${esc(label)}</h2><div class="doc-table"><table><thead><tr><th>${cs ? 'Aplikace' : 'App'}</th><th>${cs ? 'Co dostanete' : 'What you get'}</th><th>${cs ? '€ bez DPH' : '€ without VAT'}</th></tr></thead><tbody>${rows.map(([n, d, p]) => `<tr${n.startsWith('Hlas') ? ' class="me"' : ''}><th scope="row">${esc(n)}</th><td>${esc(d)}</td><td>${esc(p)}</td></tr>`).join('')}</tbody></table></div>`).join('\n');
     const items = cs ? [
-      ['Jaká je nejlevnější aplikace na diktování?', 'Úplně zdarma je lokální diktování: Hlas (Mac a Windows) přepisuje přes Whisper přímo v počítači bez limitu a bez účtu. Nejlevnější neomezené předplatné bez API klíčů je Hlas Cloud za 35 € ročně. Z jednorázových licencí je nejlevnější VoiceInk za 25 $.'],
+      ['Jaká je nejlevnější aplikace na diktování?', 'Úplně zdarma je lokální diktování: Hlas (Mac a Windows) přepisuje přes Whisper přímo v počítači bez limitu a bez účtu. Nejlevnější předplatné bez API klíčů je Hlas Cloud za 35 € ročně. Z jednorázových licencí je nejlevnější VoiceInk za 25 $.'],
       ['Jde diktovat česky zdarma?', 'Ano. Hlas je zdarma a čeština v něm má vlastní ladění: primovací prompty, slovník, mluvené symboly a zalomení řádků. Lokální model funguje i bez internetu.'],
       ['Kolik stojí přepis přes vlastní API klíč?', 'Groq účtuje model whisper-large-v3-turbo asi 0,04 $ za hodinu zvuku. Hodina diktování denně tak vyjde zhruba na 1,20 $ měsíčně. Hlas vlastní klíč Groq i OpenAI podporuje zdarma.'],
       ['Proč je Hlas Cloud tak levný?', 'Hlas je malá nativní aplikace bez vlastní infrastruktury navíc: zvuk jde přes náš server na Cloudflare rovnou ke Groq. Nic neukládáme a neplatíme za drahé vlastní modely, takže cena může zůstat nízko.'],
     ] : [
-      ['What is the cheapest dictation app?', 'Fully free is local dictation: Hlas (Mac and Windows) transcribes with Whisper on your computer, with no limit and no account. The cheapest unlimited subscription without API keys is Hlas Cloud at €35 a year. The cheapest one-time licence is VoiceInk at $25.'],
+      ['What is the cheapest dictation app?', 'Fully free is local dictation: Hlas (Mac and Windows) transcribes with Whisper on your computer, with no limit and no account. The cheapest subscription without API keys is Hlas Cloud at €35 a year. The cheapest one-time licence is VoiceInk at $25.'],
       ['Is there free speech to text for Mac and Windows?', 'Yes. Hlas is free for local use on Mac and Windows and works offline. Czech, Slovak and English get extra tuning; 60+ more languages run through Whisper large-v3.'],
       ['How much does transcription with my own API key cost?', 'Groq charges about $0.04 per hour of audio for whisper-large-v3-turbo. An hour of dictation a day comes to roughly $1.20 a month. Hlas supports your own Groq or OpenAI key for free.'],
       ['Why is Hlas Cloud so cheap?', 'Hlas is a small native app with no extra infrastructure: audio goes through our server on Cloudflare straight to Groq. We store nothing and do not pay for expensive custom models, so the price can stay low.'],
@@ -229,13 +229,13 @@ ${ctaBand(cs, DMG, EXE)}
       path: cs ? '/nejlevnejsi-diktovani/' : '/en/cheapest-dictation-app/',
       alternates: pair('/nejlevnejsi-diktovani/', '/en/cheapest-dictation-app/'),
       title: cs ? 'Nejlevnější aplikace na diktování a přepis hlasu 2026 | Hlas' : 'Cheapest dictation and speech-to-text app 2026 | Hlas',
-      description: cs ? 'Diktování zdarma, jednorázově, nebo předplatné? Srovnání cen Hlas, Superwhisper, Wispr Flow, VoiceInk, MacWhisper a dalších. Nejlevnější neomezený cloud: 35 € ročně.' : 'Free, one-time or subscription? Prices of Hlas, Superwhisper, Wispr Flow, VoiceInk, MacWhisper and others. Cheapest unlimited cloud: €35 a year.',
+      description: cs ? 'Diktování zdarma, jednorázově, nebo předplatné? Srovnání cen Hlas, Superwhisper, Wispr Flow, VoiceInk, MacWhisper a dalších. Nejlevnější cloud: 35 € ročně.' : 'Free, one-time or subscription? Prices of Hlas, Superwhisper, Wispr Flow, VoiceInk, MacWhisper and others. Cheapest cloud: €35 a year.',
       h1: cs ? 'Nejlevnější aplikace na diktování' : 'The cheapest dictation app',
-      lead: cs ? 'Diktovat jde <b>úplně zdarma</b> (lokální Whisper), <b>jednou za licenci</b>, nebo <b>předplatným</b>. Nejlevnější neomezený cloud bez API klíčů je Hlas Cloud za 35 € ročně. Tady jsou všechny možnosti seřazené podle ceny.' : 'You can dictate <b>for free</b> (local Whisper), <b>with a one-time licence</b> or <b>on a subscription</b>. The cheapest unlimited cloud without API keys is Hlas Cloud at €35 a year. Here are all the options, sorted by price.',
+      lead: cs ? 'Diktovat jde <b>úplně zdarma</b> (lokální Whisper), <b>jednou za licenci</b>, nebo <b>předplatným</b>. Nejlevnější cloud bez API klíčů je Hlas Cloud za 35 € ročně. Tady jsou všechny možnosti seřazené podle ceny.' : 'You can dictate <b>for free</b> (local Whisper), <b>with a one-time licence</b> or <b>on a subscription</b>. The cheapest cloud without API keys is Hlas Cloud at €35 a year. Here are all the options, sorted by price.',
       body: `<div class="stats3">
   <div class="st me"><b>0 €</b><span>${cs ? 'Nejlevnější vůbec: lokální diktování v Hlasu, bez limitu' : 'Cheapest of all: local dictation in Hlas, no limit'}</span></div>
   <div class="st"><b>${cs ? '22,62 €' : '€22.62'}</b><span>${cs ? 'Nejlevnější jednorázová licence: VoiceInk (25 $)' : 'Cheapest one-time licence: VoiceInk ($25)'}</span></div>
-  <div class="st me"><b>${cs ? '35 € / rok' : '€35 / year'}</b><span>${cs ? 'Nejlevnější neomezený cloud bez API klíčů: Hlas Cloud' : 'Cheapest unlimited cloud without API keys: Hlas Cloud'}</span></div>
+  <div class="st me"><b>${cs ? '35 € / rok' : '€35 / year'}</b><span>${cs ? 'Nejlevnější cloud bez API klíčů: Hlas Cloud' : 'Cheapest cloud without API keys: Hlas Cloud'}</span></div>
 </div>
 <h2>${cs ? 'Všechny aplikace podle ceny' : 'Every app by price'}</h2>
 ${costChart([
@@ -247,7 +247,7 @@ ${costChart([
 ], cs, { title: cs ? 'Celkové náklady podle aplikace' : 'Total cost by app', start: 3 })}
 ${dlStrip(cs, DMG, EXE)}
 <h2>${cs ? 'Vlastní klíč, nebo Hlas Cloud?' : 'Own key or Hlas Cloud?'}</h2>
-<p>${cs ? 'Vlastní API klíč je při běžném diktování levnější než jakékoli předplatné. Hlas Cloud se vyplatí, když diktuješ hodně (od zhruba 2,7 hodiny denně je levnější) nebo nechceš řešit klíče.' : 'Your own API key is cheaper than any subscription for everyday dictation. Hlas Cloud pays off when you dictate a lot (from about 2.7 hours a day it is cheaper) or do not want to deal with keys.'}</p>
+<p>${cs ? 'Vlastní API klíč je při běžném diktování levnější než jakékoli předplatné. Hlas Cloud se vyplatí, když nechceš řešit klíče.' : 'Your own API key is cheaper than any subscription for everyday dictation. Hlas Cloud pays off when you do not want to deal with keys.'}</p>
 ${keyCalculator(cs)}
 <h2>${cs ? 'Jak Hlas funguje' : 'How Hlas works'}</h2>
 ${howItWorks(cs)}
