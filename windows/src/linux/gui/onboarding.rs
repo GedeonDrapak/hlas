@@ -19,9 +19,9 @@ const PANELS: [&[u8]; 4] = [
 ];
 #[rustfmt::skip]
 const STEPS: [(&str, &str, &str); 4] = [
-    ("Welcome to Hlas", "Your own dictation app. No subscription, no account, no cloud unless you ask for it.", "Continue"),
+    ("Welcome to Hlas", "Hlas Free works offline with Whisper or with your own Gemini, Groq or OpenAI API key.", "Continue"),
     ("Your microphone", "Hlas needs the microphone. Pick the one you speak into and test it.", "Continue"),
-    ("Engine & language", "Free on this PC or Hlas Cloud for 5 days without a card. You can also use your own API key.", "Continue"),
+    ("Engine & language", "Hlas Free: offline Whisper or your own Gemini, Groq or OpenAI key. Hlas Cloud is optional.", "Continue"),
     ("Try it now", "Click into the box, press your shortcut, say something, press it again.", "Start dictating"),
 ];
 const LAST_STEP: usize = 3;
@@ -37,7 +37,7 @@ const FEATURES: [(&str, &str); 4] = [
     ("audio-input-microphone-symbolic", "Press your shortcut, speak, press it again. The text pastes at your cursor in any app."),
     ("input-keyboard-symbolic", "You pick the shortcut in your keyboard settings. The last step shows the command it runs."),
     ("changes-prevent-symbolic", "Local by default: audio never leaves this PC. Cloud engines are opt-in."),
-    ("media-flash-symbolic", "A tiny app. The model loads when you dictate and unloads when you stop."),
+    ("media-flash-symbolic", "No Hlas subscription for your own key. Your API provider may charge for usage."),
 ];
 const MIC_TEST: Duration = Duration::from_secs(5);
 const TEST_FINISHED: &str = "Test finished. If the bar moved, Hlas can hear you.";

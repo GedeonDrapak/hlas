@@ -187,7 +187,8 @@ struct HlasCloudControls: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SecureField("Already subscribed? Paste licence key", text: $draft)
+            SecureField("Licence key", text: $draft, prompt: Text("Already subscribed? Paste licence key"))
+                .labelsHidden()
                 .textFieldStyle(.plain)
                 .padding(8)
                 .background(RoundedRectangle(cornerRadius: DS.radiusSm).fill(DS.surfaceHover))

@@ -77,13 +77,9 @@ fn engine_note(engine: Engine) -> &'static str {
             "Runs on this PC. Private, free and offline after a one-time 574 MB download."
         }
         Engine::HlasCloud => "Hlas Cloud. 5 days free, no card. Audio via Hlas to Google or Groq.",
-        Engine::Groq => "Groq cloud. The fastest, about $3 a month with your own key.",
-        Engine::OpenAI => {
-            "OpenAI cloud. Best accuracy and vocabulary, about $8 a month with your own key."
-        }
-        Engine::Gemini => {
-            "Gemini Transcribe 1 by Google. Strong Czech, about $6 a month with your own key."
-        }
+        Engine::Groq => "Groq Whisper with your API key. Groq may charge for usage.",
+        Engine::OpenAI => "OpenAI with your API key. OpenAI may charge for usage.",
+        Engine::Gemini => "Gemini Transcribe 1 with your key. Google may charge for usage.",
     }
 }
 

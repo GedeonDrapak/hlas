@@ -253,6 +253,21 @@ function proof(cs) {
   </section>`;
 }
 
+function freeProviders(code, plan) {
+  const hints = {
+    cs: ['Bez předplatného Hlasu. Poskytovatel může účtovat použití API.', 'V aplikaci vyber Hlas Free, klikni na název služby a vlož její API klíč.', 'jen na Macu'],
+    en: ['No Hlas subscription. Your provider may charge for API usage.', 'Choose Hlas Free, select the provider and paste its API key in the app.', 'Mac only'],
+    sk: ['Bez predplatného Hlasu. Poskytovateľ môže účtovať použitie API.', 'V aplikácii vyber Hlas Free, klikni na názov služby a vlož jej API kľúč.', 'iba na Macu']
+  }[code];
+  if (!hints) return `<p class="free-mini reveal">Hlas Free · 0 € · ${esc(plan.items[1])} (Soniox + Fish Audio · Mac)</p>`;
+  const providers = [['Gemini', 'Gemini Transcribe 1'], ['Groq', 'Whisper Large v3 Turbo'], ['OpenAI', 'gpt-transcribe'], ['Soniox', 'stt-async-v5'], ['Fish Audio', 'transcribe-1-pro']];
+  return `<div class="free-engines reveal">
+    <div role="group" aria-label="Hlas Free API">${providers.map(([name,model], i) =>
+      `<button type="button" aria-pressed="false" data-provider="${esc(model)}">${esc(name)}${i > 2 ? `<small title="${esc(hints[2])}">Mac</small>` : ''}</button>`).join('')}</div>
+    <p aria-live="polite" data-default="${esc(hints[0])}" data-how="${esc(hints[1])}">${esc(hints[0])}</p>
+  </div>`;
+}
+
 function home(t, code, hreflang, dir, locales) {
   const L = siteLinks(code);
   const alternates = LANGS.filter(([c]) => locales[c]).map(([c, h]) => [h, homePath(c)]).concat([['x-default', '/en/']]);
@@ -293,9 +308,10 @@ function home(t, code, hreflang, dir, locales) {
   <div class="hero-bg" id="heroBg"></div>
   <div class="hero-fade"></div>
   <div class="wrap hero-inner">
-    <a class="badge reveal" href="#pricing"><span class="badge-dot"></span><span>${esc(t.hero.badge)}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></a>
+    <a class="badge reveal" href="#pricing"><span class="badge-dot"></span><span>${esc(['cs','sk','en'].includes(code) ? t.hero.badge : `Hlas Free · 0 € ${pr.free.forever}`)}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></a>
     <h1 class="split">${headline(t.hero.h1)}</h1>
     <p class="hero-sub reveal">${t.hero.sub}</p>
+    ${freeProviders(code, pr.free)}
     <div class="cta-row reveal" id="download">
       <a class="btn btn-light" href="${DMG}" data-ev="download-mac">${apple}<span>${esc(t.hero.dlMac)}</span></a>
       <a class="btn btn-glass" href="${EXE}" data-ev="download-win">${win}<span>${esc(t.hero.dlWin)}</span></a>
@@ -518,7 +534,7 @@ Key facts (as of ${UPDATED}):
 - Version ${VERSION} (release candidate). Mac: Apple Silicon, macOS 15 or later, signed with Apple Developer ID and notarized. Windows 10 and 11 (x64): beta, installer not code-signed yet.
 - App size about 15 MB installed on Mac. Approx. 80 MB idle RSS in a Mac benchmark, about 1 GB while the local model is loaded; the model unloads after 3 minutes of silence.
 - Local transcription with whisper.cpp (Whisper large-v3 turbo, 574 MB download) works offline; audio does not leave the computer.
-- Free forever for local use or with your own API key (Gemini, Groq, OpenAI, Soniox, Fish Audio).
+- Hlas Free requires no subscription. Use local Whisper or your own API key for Gemini, Groq or OpenAI. Mac also supports Soniox and Fish Audio. Providers may charge for API use.
 - Hlas Cloud: EUR 35 a year without VAT (EUR 42.35 for EU consumers incl. 21 % Czech VAT), 60 hours per billing year for new subscriptions, up to 3 hours per day, Mac, Windows and Linux, 5-day free trial without a card in the app. Audio goes through the Hlas server to Gemini Transcribe 1 with Groq as backup and is not stored by Hlas.
 - Source code: ${GITHUB}
 

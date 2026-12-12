@@ -5,7 +5,7 @@
   "dec": ".",
   "meta": {
     "title": "Hlas: offline dictation for Mac, Windows and Linux, 15 MB",
-    "description": "Hold Fn, speak, release. 15 MB app, 80 MB RAM when idle, works offline. Hlas Cloud · 60 hours per year · 35 €.",
+    "description": "Hlas is free with your own API key. Your provider may charge for API usage. Whisper, Gemini, Groq, OpenAI, Soniox, Fish Audio.",
     "ogTitle": "Hlas: dictation for Mac, Windows and Linux",
     "ogDescription": "Hold Fn, speak, release. 15 MB app, 80 MB RAM when idle, works offline."
   },
@@ -18,9 +18,9 @@
     "language": "Language"
   },
   "hero": {
-    "badge": "Hlas Cloud · 5 days free, no card",
+    "badge": "Hlas Free · No subscription needed",
     "h1": "Speak naturally.|Hlas *types for you*.",
-    "sub": "Hold <kbd>Fn</kbd> on Mac and speak. Release to paste at your cursor. Free, even offline.",
+    "sub": "Hold <kbd>Fn</kbd> on Mac and speak. Use Whisper offline or connect your own API key.",
     "dlMac": "Download free for Mac",
     "dlWin": "Windows (beta)",
     "note": "Apple Silicon · macOS 15+ · Windows 10/11 and Linux in beta",
@@ -244,12 +244,12 @@
     "eyebrow": "Pricing",
     "h2": "Free on your own machine.<br>€35 a year if you want it effortless.",
     "free": {
-      "name": "Hlas",
+      "name": "Hlas Free",
       "forever": "forever",
-      "sub": "The full app. Runs on your machine, or on your own API key.",
+      "sub": "Hlas is free with your own API key. Your provider may charge for API usage.",
       "items": [
         "Local Whisper model, works offline",
-        "Or bring your own key: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Gemini, Groq, OpenAI · Soniox, Fish Audio (Mac)",
         "Vocabulary, history and corrections",
         "Mac, Windows and Linux"
       ],

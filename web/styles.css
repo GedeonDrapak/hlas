@@ -749,3 +749,17 @@ body { position:relative; }
   .hero-inner:has(.sendlink:not([hidden])) .hero-note,.hero-inner:has(.sendlink:not([hidden])) .hero-privacy {order:2}
   .hero-inner:has(.sendlink:not([hidden])) .demo {order:3;width:100%}
 }
+
+.free-mini,.free-engines {margin:20px auto 0;max-width:680px}
+.free-engines>div {display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
+.free-engines button {background:rgba(21,24,23,.68);border:1px solid rgba(237,237,237,.25);border-radius:11px;padding:8px 14px;font-size:15px;font-weight:700}
+.free-engines button small {font-size:10px;font-weight:500;vertical-align:middle;letter-spacing:.02em;margin-left:6px;color:#b9c9c1}
+.free-engines button:is(:hover,:focus-visible,[aria-pressed=true]) {border-color:var(--brand);color:var(--brand);background:#192922}
+.free-mini,.free-engines p {font-size:14px;line-height:1.45;color:#d4d9d5;text-wrap:balance}
+.free-engines p {margin-top:11px}
+.hero .cta-row {margin-top:24px}
+@media (max-width:600px) {
+  .free-engines button {padding:8px 12px;font-size:14px}
+  .free-engines {margin-top:16px}
+  .free-engines p {font-size:13px}
+}

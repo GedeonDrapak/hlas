@@ -21,7 +21,7 @@ final class OnboardingWindow {
     func show() {
         if window?.isVisible != true {
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 860, height: 600),
+                contentRect: NSRect(x: 0, y: 0, width: 860, height: 644),
                 styleMask: [.titled, .closable, .fullSizeContentView],
                 backing: .buffered,
                 defer: false
@@ -159,7 +159,7 @@ struct OnboardingView: View {
             rightPanel
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: 860, height: 600)
+        .frame(width: 860, height: 644)
         .background(
             ZStack {
                 VisualEffectBlur(material: .underWindowBackground)
@@ -309,7 +309,7 @@ struct OnboardingView: View {
             ZStack(alignment: .top) {
                 Group {
                     switch step {
-                    case 0: engineStep
+                    case 0: ScrollView { engineStep }.scrollBounceBehavior(.basedOnSize)
                     case 1: permissionsStep
                     default: tryItStep
                     }
@@ -321,8 +321,7 @@ struct OnboardingView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .padding(.horizontal, 34)
-            .padding(.top, 40)
-            .clipped()
+            .padding(.top, 32)
             footer
         }
     }
@@ -398,32 +397,53 @@ struct OnboardingView: View {
 
     private var engineStep: some View {
         VStack(alignment: .leading, spacing: 10) {
-            stepHeader("How do you want to dictate?", "Hold a key, speak, release. Change your choice anytime.")
-            engineCard(.local, "Free on this Mac", "Offline Whisper · 574 MB once · No account")
-            engineCard(.hlasCloud, "Hlas Cloud · Try 5 days free", "No card or model download · €35/year + VAT if you subscribe")
-                .disabled(settings.offlineOnly)
-            if settings.offlineOnly {
-                Text("Offline only is on. Change it in Settings to use cloud services.").font(.caption)
-            } else if settings.engine == .hlasCloud {
+            stepHeader("Choose how you dictate", "Switch anytime in Settings → Transcription.")
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Hlas Free").font(DS.text(18, weight: .bold))
+                    Spacer()
+                    Text("€0 · Forever").font(DS.text(13, weight: .bold)).foregroundStyle(DS.brand)
+                }
+                HStack(spacing: 8) {
+                    Button { selectEngine(.local) } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: settings.engine == .local ? "largecircle.fill.circle" : "circle")
+                                .foregroundStyle(settings.engine == .local ? DS.brand : DS.fg2)
+                            Text("Offline Whisper").font(DS.text(14, weight: .bold))
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityValue(settings.engine == .local ? "Selected" : "Not selected")
+                    Spacer()
+                    if settings.engine == .local && !downloader.downloading && downloader.error == nil {
+                        localModelStatus
+                    } else if settings.engine != .local {
+                        Text("Runs on this Mac").font(.caption).foregroundStyle(DS.fg2)
+                    }
+                }
+                if settings.engine == .local && (downloader.downloading || downloader.error != nil) { localModelStatus }
+                Divider()
+                ProviderPicker(settings: settings, choose: selectEngine)
+                if settings.offlineOnly {
+                    Text("Offline only is on. Change it in Privacy & history.").font(.caption)
+                } else if settings.engine.isOwnKey {
+                    apiKeyEntry.id(settings.engine)
+                }
+            }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 14).fill(DS.surfaceHover))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(settings.engine == .hlasCloud ? DS.border : DS.brand.opacity(0.55)))
+            cloudCard.disabled(settings.offlineOnly)
+            if settings.engine == .hlasCloud {
                 HlasCloudControls(settings: settings, compact: true, ready: $cloudReady)
                 Toggle("Transcribe at pauses while I speak", isOn: $settings.liveSegments)
                     .font(.caption).tint(DS.brand)
-                Text("Completed phrases leave your Mac before you release the key.").font(.caption).foregroundStyle(DS.fg3)
-            }
-            if settings.engine == .local { localModelStatus }
-            if !settings.offlineOnly && settings.engine != .hlasCloud {
-                Picker("Use your own API key", selection: $settings.engine) {
-                    Text("Off").tag(EngineKind.local)
-                    ForEach(EngineKind.allCases.filter { $0 != .local && $0 != .hlasCloud }, id: \.self) { Text($0.shortName).tag($0) }
-                }.font(.caption).onChange(of: settings.engine) { (NSApp.delegate as? AppDelegate)?.rebuildTranscriber() }
-                if settings.engine != .local { apiKeyEntry }
+                Text("Completed phrases leave your Mac before you release the key.").font(.caption).foregroundStyle(DS.fg2)
             }
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("LANGUAGE").font(DS.label(10)).tracking(3).foregroundStyle(DS.fg3)
                 LanguagePicker()
             }
-            if settings.engine == .gemini || settings.engine == .hlasCloud {
+            if settings.engine == .gemini {
                 Text("Gemini · 534 ms median API response in 21 short Czech tests. App speed varies.")
                     .font(.system(size: 11)).foregroundStyle(DS.fg2).fixedSize(horizontal: false, vertical: true)
             }
@@ -431,40 +451,40 @@ struct OnboardingView: View {
         }
     }
 
-    private func engineCard(_ kind: EngineKind, _ title: String, _ detail: String) -> some View {
-        Button {
-            if kind == .hlasCloud && settings.engine != kind {
-                cloudReady = false
-                if UserDefaults.standard.object(forKey: "liveSegments") == nil { settings.liveSegments = true }
-            }
-            settings.engine = kind
-            (NSApp.delegate as? AppDelegate)?.rebuildTranscriber()
+    private func selectEngine(_ kind: EngineKind) {
+        guard settings.engine != kind, !settings.offlineOnly || kind == .local else { return }
+        if kind == .hlasCloud {
+            cloudReady = false
+            if UserDefaults.standard.object(forKey: "liveSegments") == nil { settings.liveSegments = true }
+        }
+        settings.engine = kind
+        (NSApp.delegate as? AppDelegate)?.rebuildTranscriber()
+    }
+
+    private var cloudCard: some View {
+        let selected = settings.engine == .hlasCloud
+        return Button {
+            selectEngine(.hlasCloud)
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: settings.engine == kind ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(settings.engine == kind ? DS.brand : DS.fg3)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(DS.fg)
-                    Text(detail).font(.system(size: 11)).foregroundStyle(DS.fg3)
+                Image(systemName: selected ? "largecircle.fill.circle" : "circle")
+                    .foregroundStyle(selected ? DS.brand : DS.fg2)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Hlas Cloud · Try 5 days free").font(DS.text(15, weight: .bold)).foregroundStyle(DS.fg)
+                    Text("No card, key or model download. €35/year + VAT if you subscribe.").font(.system(size: 12)).foregroundStyle(DS.fg2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 72)
+            .padding(.horizontal, 14).padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: DS.radiusSm)
-                    .fill(Color.white.opacity(settings.engine == kind ? 0.07 : 0.04))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: DS.radiusSm)
-                            .strokeBorder(settings.engine == kind ? DS.brand.opacity(0.4) : DS.border, lineWidth: 1)
-                    )
-            )
+            .background(RoundedRectangle(cornerRadius: 12).fill(selected ? DS.brand.opacity(0.055) : DS.surfaceHover))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? DS.brand.opacity(0.6) : DS.border))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(settings.engine == kind ? "Selected" : "Not selected")
+        .accessibilityValue(selected ? "Selected" : "Not selected")
     }
 
     @ViewBuilder
@@ -491,7 +511,7 @@ struct OnboardingView: View {
                         .font(.caption)
                         .foregroundStyle(DS.destructive)
                 }
-                Button("Download model (574 MB)") { downloader.start() }
+                Button("Download · 574 MB") { downloader.start() }
                     .buttonStyle(.borderedProminent)
                     .tint(DS.brand.opacity(0.9))
             }
@@ -501,15 +521,16 @@ struct OnboardingView: View {
     @ViewBuilder
     private var apiKeyEntry: some View {
         if let path = settings.engine.apiKeyPath {
-            SecureField("Paste API key…", text: $settings[dynamicMember: path])
+            SecureField("Paste \(settings.engine.shortName) API key…", text: $settings[dynamicMember: path])
                 .textFieldStyle(.plain)
                 .padding(10)
                 .background(RoundedRectangle(cornerRadius: DS.radiusSm).fill(Color.white.opacity(0.06)))
-                .onChange(of: settings.groqAPIKey) { (NSApp.delegate as? AppDelegate)?.rebuildTranscriber() }
-                .onChange(of: settings.openaiAPIKey) { (NSApp.delegate as? AppDelegate)?.rebuildTranscriber() }
-                .onChange(of: settings.geminiAPIKey) { (NSApp.delegate as? AppDelegate)?.rebuildTranscriber() }
-            Text("Audio is sent directly to \(settings.engine.shortName) for transcription. Your key stays in your macOS Keychain.")
-                .font(.system(size: 10)).foregroundStyle(DS.fg3)
+            Text("\(settings.engine.modelName) · Audio goes to \(settings.engine.shortName). Key saved in Keychain.")
+                .font(.system(size: 11)).foregroundStyle(DS.fg2)
+            if settings.engine == .gemini {
+                Text("Google may use audio from free-tier API keys to improve its products.")
+                    .font(.system(size: 11)).foregroundStyle(DS.fg2)
+            }
         }
     }
 

@@ -147,7 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls where HlasCloud.handle(url) {
             rebuildTranscriber()
-            SettingsWindow.shared.show(appDelegate: self)
+            SettingsWindow.shared.show(appDelegate: self, pane: .engine)
             return
         }
     }

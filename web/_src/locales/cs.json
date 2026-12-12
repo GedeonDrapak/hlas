@@ -5,7 +5,7 @@
   "dec": ",",
   "meta": {
     "title": "Hlas: diktování česky pro Mac, Windows a Linux, i offline",
-    "description": "Podrž Fn, mluv, pusť. 15 MB aplikace, 80 MB RAM v klidu, laděná na češtinu. Hlas Cloud · 60 hodin ročně · 35 €.",
+    "description": "Za Hlas neplatíš ani s vlastním API klíčem. Použití API ti může účtovat přímo poskytovatel. Whisper, Gemini, Groq, OpenAI, Soniox, Fish Audio.",
     "ogTitle": "Hlas: diktování pro Mac, Windows a Linux, které umí česky",
     "ogDescription": "Podrž Fn, mluv, pusť. 15 MB aplikace, 80 MB RAM v klidu, laděná na češtinu."
   },
@@ -18,9 +18,9 @@
     "language": "Jazyk"
   },
   "hero": {
-    "badge": "Hlas Cloud · 5 dní zdarma bez karty",
+    "badge": "Hlas Free · Zdarma bez předplatného",
     "h1": "Řekni to. Hlas to|napíše *česky*.",
-    "sub": "Na Macu podrž <kbd>Fn</kbd> a mluv. Po uvolnění klávesy se text vloží ke kurzoru. Zdarma i bez internetu.",
+    "sub": "Na Macu podrž <kbd>Fn</kbd> a mluv. Diktuj offline přes Whisper nebo připoj vlastní API klíč.",
     "dlMac": "Stáhnout zdarma pro Mac",
     "dlWin": "Windows (beta)",
     "note": "Apple Silicon · macOS 15+ · Windows 10/11 a Linux v betě",
@@ -244,12 +244,12 @@
     "eyebrow": "Ceník",
     "h2": "Zdarma na vlastním stroji.<br>35 € ročně, když to chceš bez starostí.",
     "free": {
-      "name": "Hlas",
+      "name": "Hlas Free",
       "forever": "navždy",
-      "sub": "Celá aplikace. Běží na tvém stroji, nebo na tvém vlastním API klíči.",
+      "sub": "Za Hlas neplatíš ani s vlastním API klíčem. Použití API ti může účtovat přímo poskytovatel.",
       "items": [
         "Lokální model Whisper, funguje offline",
-        "Nebo vlastní klíč: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Gemini, Groq, OpenAI · Soniox, Fish Audio (Mac)",
         "Slovník, historie a vlastní opravy",
         "Mac, Windows i Linux"
       ],

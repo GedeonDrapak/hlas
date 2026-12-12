@@ -286,3 +286,17 @@ if (/Windows/.test(navigator.userAgent)) {
   if (cap) cap.textContent = 'Ctrl';
   window.HLAS.idle = window.HLAS.idle.replace(/Fn/i, 'Right Ctrl');
 }
+
+// Selecting an engine shows setup instructions. Keys only go into the desktop app.
+const providerChoices = document.querySelector('.free-engines');
+if (providerChoices) {
+  const caption = providerChoices.querySelector('p');
+  const buttons = providerChoices.querySelectorAll('button[data-provider]');
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-pressed') !== 'true';
+      for (const other of buttons) other.setAttribute('aria-pressed', String(open && other === button));
+      caption.textContent = open ? button.dataset.provider + ' · ' + caption.dataset.how : caption.dataset.default;
+    });
+  }
+}

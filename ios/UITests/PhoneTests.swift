@@ -6,15 +6,23 @@ final class PhoneTests: XCTestCase {
     app.launchArguments = ["-AppleLanguages", "(cs)"]
     app.launch()
     XCTAssertTrue(app.buttons["Diktovat"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["Mám vlastní klíč Gemini"].exists)
+    capture(app, "01-start")
     app.buttons["Vyzkoušet Hlas Cloud na 5 dní"].tap()
     XCTAssertTrue(app.secureTextFields["CloudKey"].waitForExistence(timeout: 4))
-    let shot = XCTAttachment(screenshot: app.screenshot())
-    shot.name = "Consent before trial"
-    shot.lifetime = .keepAlways
-    add(shot)
+    capture(app, "02-cloud")
     app.buttons["Gemini"].tap()
     XCTAssertTrue(app.secureTextFields["GeminiKey"].waitForExistence(timeout: 3))
+    capture(app, "03-gemini")
     app.buttons["iPhone"].tap()
     XCTAssertEqual(app.secureTextFields.count, 0)
+    capture(app, "04-local")
+  }
+
+  @MainActor private func capture(_ app: XCUIApplication, _ name: String) {
+    let shot = XCTAttachment(screenshot: app.screenshot())
+    shot.name = name
+    shot.lifetime = .keepAlways
+    add(shot)
   }
 }

@@ -5,7 +5,7 @@
   "dec": ",",
   "meta": {
     "title": "Hlas: diktovanie po slovensky pre Mac, Windows a Linux, aj offline",
-    "description": "Podrž Fn, hovor, pusť. 15 MB aplikácia, 80 MB RAM v pokoji, vyladená na slovenčinu. Hlas Cloud · 60 hodín ročne · 35 €.",
+    "description": "S vlastným API kľúčom je Hlas zadarmo. Použitie API ti môže účtovať poskytovateľ. Whisper, Gemini, Groq, OpenAI, Soniox, Fish Audio.",
     "ogTitle": "Hlas: diktovanie pre Mac, Windows a Linux, ktoré vie po slovensky",
     "ogDescription": "Podrž Fn, hovor, pusť. 15 MB aplikácia, 80 MB RAM v pokoji, vyladená na slovenčinu.",
     "kw": "diktovanie po slovensky na Macu"
@@ -19,9 +19,9 @@
     "language": "Jazyk"
   },
   "hero": {
-    "badge": "Novinka: Gemini Transcribe 1 a Hlas pre Linux",
+    "badge": "Hlas Free · Zadarmo bez predplatného",
     "h1": "Diktovanie pre Mac, Windows a Linux,|ktoré vie *po slovensky*.",
-    "sub": "Podrž <kbd>Fn</kbd>, hovor, pusť. Text pristane tam, kde máš kurzor, v akejkoľvek aplikácii. Appka má 15 MB a v pokoji berie 80 MB RAM.",
+    "sub": "Podrž <kbd>Fn</kbd> a hovor. Diktuj offline cez Whisper alebo pripoj vlastný API kľúč.",
     "dlMac": "Stiahnuť zadarmo pre Mac",
     "dlWin": "Windows (beta)",
     "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 a 11 a Linux v bete, inštalátory zatiaľ bez podpisu",
@@ -245,12 +245,12 @@
     "eyebrow": "Cenník",
     "h2": "Zadarmo na vlastnom stroji.<br>35 € ročne, keď to chceš bez starostí.",
     "free": {
-      "name": "Hlas",
+      "name": "Hlas Free",
       "forever": "navždy",
-      "sub": "Celá aplikácia. Beží na tvojom stroji, alebo na tvojom vlastnom API kľúči.",
+      "sub": "S vlastným API kľúčom je Hlas zadarmo. Použitie API ti môže účtovať poskytovateľ.",
       "items": [
         "Lokálny model Whisper, funguje offline",
-        "Alebo vlastný kľúč: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Gemini, Groq, OpenAI · Soniox, Fish Audio (Mac)",
         "Slovník, história, čistenie textu, zvukové súbory",
         "Mac, Windows aj Linux"
       ],

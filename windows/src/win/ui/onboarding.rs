@@ -114,12 +114,10 @@ fn panel_bitmaps() -> Vec<nwg::Bitmap> {
 fn engine_note(engine: Engine) -> &'static str {
     match engine {
         Engine::Local => "Runs on this PC. Private, free and offline after a one-time download.",
-        Engine::Groq => "Groq cloud. The fastest, about $3 a month with your own key.",
-        Engine::OpenAI => "OpenAI cloud. Best accuracy, about $8 a month with your own key.",
+        Engine::Groq => "Groq Whisper with your API key. Groq may charge for usage.",
+        Engine::OpenAI => "OpenAI with your API key. OpenAI may charge for usage.",
         Engine::HlasCloud => "Hlas Cloud. 5 days free, no card. Audio via Hlas to Google or Groq.",
-        Engine::Gemini => {
-            "Gemini Transcribe 1 by Google. Strong Czech, about $6 a month with your own key."
-        }
+        Engine::Gemini => "Gemini Transcribe 1 with your key. Google may charge for usage.",
     }
 }
 
@@ -179,7 +177,7 @@ impl Onboarding {
             ),
             (
                 '\u{E945}',
-                "A tiny app. The model loads when you dictate and unloads when you stop."
+                "No Hlas subscription for your own key. Your API provider may charge for usage."
                     .to_string(),
             ),
         ];
@@ -471,9 +469,9 @@ impl Onboarding {
         self.title.set_text(TITLES[step]);
         let key = hotkeys::name(state::config().hotkey_vk);
         let subtitle = match step {
-            0 => "Your own dictation app. No subscription, no account, no cloud unless you ask for it.".to_string(),
+            0 => "Hlas Free works offline with Whisper or with your own Gemini, Groq or OpenAI API key.".to_string(),
             1 => "Hlas needs the microphone. Windows controls it under Privacy & security.".to_string(),
-            2 => "Free on this PC or Hlas Cloud for 5 days without a card. You can also use your own API key.".to_string(),
+            2 => "Hlas Free: offline Whisper or your own Gemini, Groq or OpenAI key. Hlas Cloud is optional.".to_string(),
             _ => format!("Click into the box, hold {key}, say something, release."),
         };
         self.subtitle.set_text(&subtitle);

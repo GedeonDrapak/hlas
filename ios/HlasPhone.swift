@@ -90,6 +90,10 @@ struct PhoneView: View {
           }.disabled(model.busy).accessibilityLabel(model.recording ? "Zastavit" : "Diktovat")
         }
         if mode == "local" && !model.recording && model.pending.isEmpty {
+          Button("Mám vlastní klíč Gemini") {
+            mode = "gemini"
+            settings = true
+          }.font(.subheadline.weight(.medium))
           Button("Vyzkoušet Hlas Cloud na 5 dní") {
             mode = "cloud"
             settings = true
@@ -132,7 +136,7 @@ struct PhoneView: View {
           Text(
             mode == "cloud"
               ? "Zvuk přes Hlas Cloud přepíše Google, záložně Groq. Použij stejnou licenci jako na počítači."
-              : "Zvuk jde přímo do Gemini přes tvůj API klíč.")
+              : "Vlastní klíč Gemini funguje i v Hlas Free. Zvuk jde přímo Googlu, který může účtovat použití API.")
           SecureField(mode == "cloud" ? "Licenční klíč" : "Gemini API klíč", text: $key)
             .accessibilityIdentifier(mode == "cloud" ? "CloudKey" : "GeminiKey")
             .textInputAutocapitalization(.never).autocorrectionDisabled().disabled(trial)
