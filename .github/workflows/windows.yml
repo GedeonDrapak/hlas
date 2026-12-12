@@ -88,7 +88,7 @@ jobs:
       # Jammy has libvulkan-dev but no glslc package. Use the SDK's compiler
       # and headers; this SDK's Linux binaries support glibc 2.31 and newer.
       - name: Install Vulkan SDK (glslc)
-        uses: jakoch/install-vulkan-sdk-action@v1
+        uses: jakoch/install-vulkan-sdk-action@7fe84289ddbf750f7eff9f8e4588e600e1dd06c8 # v1.8.1
         with:
           vulkan_version: 1.4.328.1
           cache: true
@@ -365,7 +365,7 @@ jobs:
       - name: Point bindgen at libclang
         run: echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" >> $env:GITHUB_ENV
       - name: Install Vulkan SDK
-        uses: jakoch/install-vulkan-sdk-action@v1
+        uses: jakoch/install-vulkan-sdk-action@7fe84289ddbf750f7eff9f8e4588e600e1dd06c8 # v1.8.1
         with:
           install_runtime: true
           cache: true
