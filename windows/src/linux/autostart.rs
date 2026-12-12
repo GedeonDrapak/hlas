@@ -32,12 +32,16 @@ pub fn set(enabled: bool) -> Result<()> {
             _ => Ok(()),
         };
     }
-    let exe = select_executable(
+    let exe = executable()?;
+    write_entry(&path, &exe)
+}
+
+pub(super) fn executable() -> Result<PathBuf> {
+    select_executable(
         std::env::var_os("APPIMAGE").as_deref().map(Path::new),
         std::env::var_os("APPDIR").as_deref().map(Path::new),
         std::env::current_exe().context("own executable path")?,
-    )?;
-    write_entry(&path, &exe)
+    )
 }
 
 fn trusted(path: &Path) -> bool {

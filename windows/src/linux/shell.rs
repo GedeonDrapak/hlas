@@ -11,7 +11,7 @@ pub fn open(target: &str) {
         log::warn!("refusing to open an empty or dash-prefixed target");
         return;
     }
-    let child = Command::new("xdg-open")
+    let child = Command::new("/usr/bin/xdg-open")
         .arg(target)
         .stdin(Stdio::null())
         .stdout(Stdio::null())

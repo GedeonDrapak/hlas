@@ -3,12 +3,13 @@
 //!
 //! Who calls what across modules (keep these signatures stable):
 //! - `app` (startup) calls `single_instance`, `overlay::start`, `tray::run`;
-//! - `ui` calls `clipboard::set_text` for results that could not be pasted;
+//! - `ui` opens GTK windows, with clipboard/notification fallbacks;
 //! - `tray` and `single_instance` send `coordinator::Event::Toggle`/`Cancel`.
 
 mod app;
 pub mod autostart;
 pub mod clipboard;
+pub mod gui;
 pub mod hotkey;
 pub mod inject;
 pub mod overlay;

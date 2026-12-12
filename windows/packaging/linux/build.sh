@@ -49,6 +49,10 @@ else
             libc.so.6|libm.so.6|libdl.so.2|libpthread.so.0|librt.so.1|libresolv.so.2|ld-linux-x86-64.so.2)
                 dependency="libc6${glibc:+ (>= $glibc)}" ;;
             libasound.so.2) dependency='libasound2t64 | libasound2' ;;
+            libgtk-4.so.1) dependency='libgtk-4-1 (>= 4.6)' ;;
+            libpango-1.0.so.0) dependency=libpango-1.0-0 ;;
+            libgio-2.0.so.0|libgobject-2.0.so.0|libglib-2.0.so.0)
+                dependency='libglib2.0-0t64 | libglib2.0-0' ;;
             libgcc_s.so.1) dependency=libgcc-s1 ;;
             libstdc++.so.6) dependency=libstdc++6 ;;
             libgomp.so.1) dependency=libgomp1 ;;

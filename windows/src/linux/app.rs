@@ -20,6 +20,7 @@ use super::{autostart, tray};
 use crate::app::coordinator::{self, Event};
 use crate::app::{cli, engine, keystore, logging, state};
 use crate::core::config::{Config, Engine};
+use crate::platform::ui::{self, Command as UiCommand};
 use std::io::{IsTerminal, Read};
 use std::time::Duration;
 
@@ -178,6 +179,9 @@ fn run_desktop(mut instance: Instance, toggle: bool) -> i32 {
 
     overlay::start();
     coordinator::start(config.hotkey_vk);
+    if !config.has_onboarded {
+        ui::send(UiCommand::OpenOnboarding(0));
+    }
     // Queue the launching --toggle before the socket serves anything, so a
     // --cancel sent meanwhile lands after it instead of being dropped as idle.
     if toggle {
@@ -217,7 +221,11 @@ fn on_command(command: Command) {
             // tray host shows the menu.
             tray::cancel_download();
         }
-        Command::Show => notify("Hlas is already running."),
+        Command::Show => {
+            if !ui::send(UiCommand::OpenSettings) {
+                notify("Hlas is already running.");
+            }
+        }
         // Says only that a link stored a licence; it changes no setting, so
         // another local process gains nothing by sending it.
         Command::Activated => {
@@ -257,7 +265,7 @@ fn activated_notice(engine: Engine) -> &'static str {
     if engine == Engine::HlasCloud {
         "Hlas Cloud is active."
     } else {
-        "Hlas Cloud licence saved. To use it, choose Engine, then Hlas Cloud in the tray menu."
+        "Hlas Cloud licence saved. To use it, choose Hlas Cloud on the Engine page in Settings."
     }
 }
 
@@ -422,7 +430,7 @@ mod tests {
     fn a_link_never_switches_the_engine() {
         assert_eq!(activated_notice(Engine::HlasCloud), "Hlas Cloud is active.");
         for engine in [Engine::Local, Engine::Groq, Engine::OpenAI, Engine::Gemini] {
-            assert!(activated_notice(engine).contains("choose Engine"));
+            assert_eq!(activated_notice(engine), "Hlas Cloud licence saved. To use it, choose Hlas Cloud on the Engine page in Settings.");
         }
     }
 

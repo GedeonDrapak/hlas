@@ -108,13 +108,16 @@ then press Enter and Ctrl+D. Keys live in Secret Service (GNOME Keyring or
 KWallet); run inside your desktop session with the keyring unlocked. Use the
 AppImage path in place of `hlas` if applicable.
 
-The AppImage uses system ALSA, glibc and C++ runtime libraries, just like the
-.deb. If FUSE is unavailable, use `./Hlas-linux-x64.AppImage --appimage-extract`
+The AppImage requires system GTK 4.6 or newer, plus ALSA, glibc and the C++
+runtime. Ubuntu 22.04+, Debian 12+ and Fedora 36+ provide compatible GTK
+packages. If GTK is missing on your desktop, install `libgtk-4-1` on Ubuntu
+or Debian, or `gtk4` on Fedora.
+If FUSE is unavailable, use `./Hlas-linux-x64.AppImage --appimage-extract`
 and run `./squashfs-root/AppRun`. Config and models live in
 `${XDG_DATA_HOME:-~/.local/share}/Hlas`. File transcription remains available:
 `hlas --transcribe recording.wav --out transcript.txt --engine local --language cs`.
 
-Build from `windows/` with `libasound2-dev libclang-dev cmake` installed:
+Build from `windows/` with `libasound2-dev libgtk-4-dev libclang-dev cmake` installed:
 `cargo build --release --locked`. Package an existing binary without downloads:
 `bash packaging/linux/build.sh target/release/hlas dist`. AppImage packaging
 requires `APPIMAGETOOL` and `APPIMAGE_RUNTIME` pointing to the pinned files
