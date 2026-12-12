@@ -70,10 +70,8 @@ final class Settings: ObservableObject {
     @Published var engine: EngineKind {
         didSet { d.set(engine.rawValue, forKey: "engine") }
     }
-    /// ISO 639-1 code, or "auto".
-    @Published var language: String {
-        didSet { d.set(language, forKey: "language") }
-    }
+    var languagePreferences: PreferredLanguages { PreferredLanguages(preferredLanguages) }
+
     /// Hlas Cloud license key (hlas_XXXXX-...), the bearer credential for our API.
     @Published var hlasCloudKey: String {
         didSet {
@@ -125,9 +123,8 @@ final class Settings: ObservableObject {
     @Published var vocabulary: [String] {
         didSet { d.set(vocabulary, forKey: "vocabulary") }
     }
-    /// Quick-switch language chips ("auto" is implicit, always shown).
-    @Published var favoriteLanguages: [String] {
-        didSet { d.set(favoriteLanguages, forKey: "favoriteLanguages") }
+    @Published var preferredLanguages: [String] {
+        didSet { d.set(preferredLanguages, forKey: "preferredLanguages") }
     }
     /// Input device UID. "" = follow system default, "builtin" = always the
     /// built-in mic (ignores AirPods auto-switch), else a specific device UID.
@@ -184,8 +181,13 @@ final class Settings: ObservableObject {
         labsSpokenSymbols = d.object(forKey: "labsSpokenSymbols") as? Bool ?? false
 
         engine = EngineKind(rawValue: d.string(forKey: "engine") ?? "") ?? .local
-        let system = Locale.preferredLanguages.first.map { Locale(identifier: $0).language.languageCode?.identifier ?? "auto" } ?? "auto"
-        language = d.string(forKey: "language") ?? (Languages.all.contains { $0.code == system } ? system : "auto")
+        let saved = d.stringArray(forKey: "preferredLanguages")
+        let oldPrimary = d.string(forKey: "language").map { [$0] } ?? []
+        let defaults = oldPrimary == ["auto"] ? [] : Locale.preferredLanguages + ["en"]
+        let initial = oldPrimary + (d.stringArray(forKey: "favoriteLanguages") ?? defaults)
+        preferredLanguages = PreferredLanguages(saved ?? initial).codes.filter { code in
+            Languages.all.contains { $0.code == code }
+        }
         hlasCloudKey = KeychainStore.string(for: "hlascloud") ?? ""
         groqAPIKey = Self.loadAPIKey(account: "groq", legacyKey: "groqAPIKey", defaults: d)
         openaiAPIKey = Self.loadAPIKey(account: "openai", legacyKey: "openaiAPIKey", defaults: d)
@@ -194,7 +196,6 @@ final class Settings: ObservableObject {
         geminiAPIKey = KeychainStore.string(for: "gemini") ?? ""
         modelKeepAliveSeconds = d.object(forKey: "modelKeepAlive") as? Double ?? 180
         vocabulary = d.stringArray(forKey: "vocabulary") ?? []
-        favoriteLanguages = d.stringArray(forKey: "favoriteLanguages") ?? (system == "cs" ? ["cs", "en"] : ["en", "cs"])
         inputDeviceUID = d.string(forKey: "inputDeviceUID") ?? "builtin"
         if offlineOnly { engine = .local; outputMode = .transcript; instantMicOff = true }
     }

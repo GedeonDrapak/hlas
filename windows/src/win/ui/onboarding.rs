@@ -72,6 +72,7 @@ pub struct Onboarding {
     key_label: Text,
     key: nwg::TextInput,
     language: Dropdown,
+    preferred: nwg::TextInput,
     // Step 3
     try_box: nwg::TextBox,
     last: Text,
@@ -281,8 +282,8 @@ impl Onboarding {
         let key_input = s.input(CLOUD, (X + 18, 222 + 38, WIDE - 36, 34), true)?;
         s.label(
             3,
-            "Language",
-            (X, 322, 100, 34),
+            "Add language",
+            (X, 322, 130, 34),
             &t.body,
             ds::FG2,
             skin::LINE,
@@ -291,7 +292,24 @@ impl Onboarding {
             .chain(languages::ALL.iter().copied())
             .map(|(code, name)| format!("{name} ({code})"))
             .collect();
-        let language = s.combo(3, lang_items, (X + 110, 322, WIDE - 110))?;
+        let language = s.combo(3, lang_items, (X + 155, 322, WIDE - 155))?;
+        s.label(
+            3,
+            "Preferred languages",
+            (X, 366, 155, 34),
+            &t.body,
+            ds::FG2,
+            skin::LINE,
+        );
+        let preferred = s.input(3, (X + 155, 366, WIDE - 155, 34), false)?;
+        s.label(
+            3,
+            "Use codes like cs, en, sk. Multiple languages switch automatically.",
+            (X, 406, WIDE, 32),
+            &t.small,
+            ds::FG2,
+            skin::WRAP,
+        );
 
         // Step 3: try it.
         let try_box = s.text_box(4, (X, 134, WIDE, 108), false)?;
@@ -364,6 +382,7 @@ impl Onboarding {
             key_label,
             key: key_input,
             language,
+            preferred,
             try_box,
             last,
             launch,
@@ -512,13 +531,8 @@ impl Onboarding {
                     &self.engine,
                     ENGINES.iter().position(|e| *e == cfg.engine).unwrap_or(0),
                 );
-                self.language.set_selection(Some(
-                    languages::ALL
-                        .iter()
-                        .position(|(code, _)| *code == cfg.language)
-                        .map(|i| i + 1)
-                        .unwrap_or(0),
-                ));
+                self.language.set_selection(Some(0));
+                self.preferred.set_text(&cfg.preferred().join(", "));
             }
             3 => {
                 self.skin
@@ -583,12 +597,10 @@ impl Onboarding {
                         .map(|(c, _)| c.to_string())
                         .unwrap_or_else(|| "auto".into())
                 };
+                let codes = languages::parse_list(&self.preferred.text());
                 state::update_config(|cfg| {
                     cfg.engine = engine;
-                    if language != "auto" && !cfg.favorite_languages.contains(&language) {
-                        cfg.favorite_languages.insert(0, language.clone());
-                    }
-                    cfg.language = language;
+                    cfg.set_preferred(codes, language);
                 });
             }
             3 => {

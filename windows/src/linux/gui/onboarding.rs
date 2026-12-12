@@ -100,6 +100,7 @@ struct Onboarding {
     trial: gtk::Button,
     trial_note: gtk::Label,
     language: gtk::DropDown,
+    preferred: gtk::Entry,
     shortcut: Shortcut,
     try_view: gtk::TextView,
     last: gtk::Label,
@@ -215,10 +216,21 @@ fn build() -> Rc<Onboarding> {
     keys[3].widget.append(&trial_note);
     let language = common::language_choice();
     language.set_hexpand(true);
-    let language_row = line(12, &[&dim("Language"), &language]);
+    let language_row = line(12, &[&dim("Add language"), &language]);
+    let preferred = gtk::Entry::new();
+    preferred.set_hexpand(true);
+    preferred.set_placeholder_text(Some("cs, en, sk"));
+    let preferences = line(12, &[&dim("Preferred languages"), &preferred]);
     let page2 = column(
         12,
-        &[&engines.widget, &model.widget, &key_card, &language_row],
+        &[
+            &engines.widget,
+            &model.widget,
+            &key_card,
+            &language_row,
+            &preferences,
+            &dim("Use codes like cs, en, sk. Multiple languages switch automatically."),
+        ],
     );
     let shortcut = Shortcut::new(
         "Set your shortcut",
@@ -267,6 +279,7 @@ fn build() -> Rc<Onboarding> {
         trial,
         trial_note,
         language,
+        preferred,
         shortcut,
         try_view,
         last,
@@ -391,7 +404,8 @@ impl Onboarding {
                 self.syncing.set(true);
                 self.engines.select(cfg.engine);
                 self.syncing.set(false);
-                self.language.set_selected(language_index(&cfg.language));
+                self.language.set_selected(0);
+                self.preferred.set_text(&cfg.preferred().join(", "));
             }
             3 => {
                 self.syncing.set(true);
@@ -487,6 +501,7 @@ impl Onboarding {
                 .filter(|field| !field.entry.text().trim().is_empty());
                 let engine = self.engines.selected();
                 let language = language_at(self.language.selected());
+                let codes = languages::parse_list(&self.preferred.text());
                 let generation = state::generation();
                 let ui = self.clone();
                 common::save_secrets(field.into_iter().collect(), move |saved| {
@@ -497,12 +512,7 @@ impl Onboarding {
                     if saved {
                         state::update_config(|cfg| {
                             cfg.engine = engine;
-                            if language != languages::AUTO.0
-                                && !cfg.favorite_languages.contains(&language)
-                            {
-                                cfg.favorite_languages.insert(0, language.clone());
-                            }
-                            cfg.language = language;
+                            cfg.set_preferred(codes, language);
                         });
                     }
                     done(saved);

@@ -104,6 +104,7 @@ struct OpenAICompatibleTranscriber: Transcriber {
 /// upload, create, poll, fetch, then delete both so no audio stays on their side.
 struct SonioxTranscriber: Transcriber {
     let apiKey: String
+    var preferred: [String] = []
     private let base = URL(string: "https://api.soniox.com/v1")!
     private let provider = "Soniox"
 
@@ -122,7 +123,8 @@ struct SonioxTranscriber: Transcriber {
         defer { cleanUp(fileID: fileID, transcriptionID: transcriptionID) }
 
         var body: [String: Any] = ["model": "stt-async-v5", "file_id": fileID]
-        if let language { body["language_hints"] = [language] }
+        let hints = preferred.isEmpty ? language.map { [$0] } ?? [] : preferred
+        if !hints.isEmpty { body["language_hints"] = hints }
         if let prompt {
             body["context"] = ["terms": prompt.components(separatedBy: ", ")]
         }
@@ -306,7 +308,7 @@ enum TranscriberFactory {
                 providerName: "OpenAI"
             )
         case .soniox:
-            return SonioxTranscriber(apiKey: s.sonioxAPIKey)
+            return SonioxTranscriber(apiKey: s.sonioxAPIKey, preferred: s.preferredLanguages)
         case .fish:
             return FishAudioTranscriber(apiKey: s.fishAPIKey)
         case .gemini:

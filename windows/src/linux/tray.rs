@@ -341,11 +341,30 @@ impl ksni::Tray for HlasTray {
             Some(Action::Cancel),
         );
 
-        let codes = language_codes(&cfg);
-        let selected = codes.iter().position(|c| *c == cfg.language).unwrap_or(0);
+        let mut codes = language_codes(&cfg);
+        let preferred = cfg.preferred();
+        for code in ["cs", "en", "sk"] {
+            if !codes.iter().any(|c| c == code) {
+                codes.push(code.into());
+            }
+        }
         let langs = codes
             .into_iter()
-            .map(|c| (languages::name(&c), c))
+            .map(|code| {
+                CheckmarkItem {
+                    label: languages::name(&code),
+                    checked: if code == "auto" {
+                        preferred.is_empty()
+                    } else {
+                        preferred.contains(&code)
+                    },
+                    activate: Box::new(move |tray: &mut Self| {
+                        tray.send(Action::Language(code.clone()))
+                    }),
+                    ..Default::default()
+                }
+                .into()
+            })
             .collect();
         let outputs = OUTPUTS
             .iter()
@@ -384,7 +403,12 @@ impl ksni::Tray for HlasTray {
             item("Transcribe audio file…", true, Some(Action::PickAudioFile)),
             item("Welcome tour", true, Some(Action::WelcomeTour)),
             MenuItem::Separator,
-            radio("Language", langs, selected, Action::Language),
+            SubMenu {
+                label: "Preferred languages".into(),
+                submenu: langs,
+                ..Default::default()
+            }
+            .into(),
             radio(
                 "Output mode",
                 outputs,
@@ -524,7 +548,7 @@ fn perform(action: Action, handle: &Handle<HlasTray>) {
             coordinator::send(Event::Cancel);
             cancel_download();
         }
-        Action::Language(code) => state::update_config(|c| c.language = code),
+        Action::Language(code) => state::update_config(|c| c.toggle_preferred(code)),
         Action::Output(mode) => state::update_config(|c| c.output_mode = mode),
         Action::Engine(choice) => {
             state::update_config(|c| c.engine = choice);

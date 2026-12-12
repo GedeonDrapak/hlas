@@ -83,36 +83,42 @@ enum Languages {
     }
 }
 
-/// Favorite-language chips + searchable add/remove popover.
-/// Selecting a chip sets the active dictation language.
+/// Every displayed language is preferred. The picker never makes one chip
+/// exclusive just because it was added last.
 struct LanguagePicker: View {
     @ObservedObject var settings = Settings.shared
     @State private var showEditor = false
     @State private var search = ""
 
     var body: some View {
-        // Wrapping chip row: favorites + Auto + edit button
-        FlowChips(spacing: 6) {
-            ForEach(settings.favoriteLanguages, id: \.self) { code in
-                LangChip(code: code, removable: true) { removed in
-                    settings.favoriteLanguages.removeAll { $0 == removed }
-                    if settings.language == removed {
-                        settings.language = settings.favoriteLanguages.first ?? "auto"
+        VStack(alignment: .leading, spacing: 7) {
+            FlowChips(spacing: 6) {
+                ForEach(settings.preferredLanguages, id: \.self) { code in
+                    HStack(spacing: 7) {
+                        Text(Languages.name(for: code)).font(DS.text(12, weight: .bold))
+                        Button { toggle(code, isFav: true) } label: {
+                            Image(systemName: "xmark.circle.fill").font(.system(size: 12))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Remove \(Languages.name(for: code))")
                     }
+                    .foregroundStyle(DS.brand)
+                    .padding(.horizontal, 11).frame(height: 28)
+                    .background(DS.brand.opacity(0.13), in: Capsule())
                 }
+                Button { showEditor.toggle() } label: {
+                    Label("Add", systemImage: "plus").font(DS.text(12, weight: .medium))
+                        .padding(.horizontal, 11).frame(height: 28)
+                        .background(DS.surfaceHover, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Add preferred languages")
+                .popover(isPresented: $showEditor, arrowEdge: .bottom) { editor }
             }
-            LangChip(code: "auto", removable: false, onRemove: { _ in })
-            Button { showEditor.toggle() } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(DS.fg2)
-                    .frame(width: 26, height: 26)
-                    .background(Circle().fill(Color.white.opacity(0.07)))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Add languages")
-            .accessibilityHint("Opens the searchable language list")
-            .popover(isPresented: $showEditor, arrowEdge: .bottom) { editor }
+            Text(settings.preferredLanguages.isEmpty ? "Auto-detect any language." :
+                settings.preferredLanguages.count == 1 ? "Add another language for automatic switching." :
+                "Auto-detect as you speak. Switching within a sentence depends on the model.")
+                .font(.system(size: 11)).foregroundStyle(DS.fg2)
         }
     }
 
@@ -128,7 +134,7 @@ struct LanguagePicker: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(filtered) { lang in
-                        let isFav = settings.favoriteLanguages.contains(lang.code)
+                        let isFav = settings.preferredLanguages.contains(lang.code)
                         Button { toggle(lang.code, isFav: isFav) } label: {
                             HStack {
                                 Text(lang.name).font(.system(size: 12)).foregroundStyle(DS.fg)
@@ -144,7 +150,7 @@ struct LanguagePicker: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(
-                            isFav ? "Remove \(lang.name) from favorites" : "Add \(lang.name) to favorites"
+                            isFav ? "Remove \(lang.name) from preferred languages" : "Add \(lang.name) to preferred languages"
                         )
                     }
                 }
@@ -164,67 +170,8 @@ struct LanguagePicker: View {
     }
 
     private func toggle(_ code: String, isFav: Bool) {
-        if isFav {
-            settings.favoriteLanguages.removeAll { $0 == code }
-            // Active language must stay valid
-            if settings.language == code {
-                settings.language = settings.favoriteLanguages.first ?? "auto"
-            }
-        } else {
-            settings.favoriteLanguages.append(code)
-            settings.language = code
-        }
-    }
-}
-
-/// One language chip: select the language or remove it from favorites.
-private struct LangChip: View {
-    let code: String
-    let removable: Bool
-    let onRemove: (String) -> Void
-
-    @ObservedObject private var settings = Settings.shared
-    @State private var hovering = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
-
-    var body: some View {
-        let active = settings.language == code
-        HStack(spacing: 0) {
-            Button { settings.language = code } label: {
-                HStack(spacing: 4) {
-                    if active && differentiateWithoutColor {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 8, weight: .bold))
-                    }
-                    Text(Languages.name(for: code))
-                        .font(.system(size: 11, weight: active ? .semibold : .regular))
-                }
-                .foregroundStyle(active ? Color(hex: 0x0F0F0F) : DS.fg2)
-                .padding(.leading, 11)
-                .padding(.trailing, removable ? 6 : 11)
-                .frame(height: 26)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Use \(Languages.name(for: code))")
-            .accessibilityValue(active ? "Selected" : "Not selected")
-
-            if removable {
-                Button { onRemove(code) } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 11))
-                        .foregroundStyle(active ? Color(hex: 0x0F0F0F).opacity(0.65) : DS.fg3)
-                        .frame(width: 22, height: 26)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Remove \(Languages.name(for: code)) from favorites")
-            }
-        }
-        .background(
-            Capsule().fill(active ? DS.brand : Color.white.opacity(hovering ? 0.11 : 0.07))
-        )
-        .onHover { hovering = $0 }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovering)
+        if isFav { settings.preferredLanguages.removeAll { $0 == code } }
+        else { settings.preferredLanguages.append(code) }
     }
 }
 

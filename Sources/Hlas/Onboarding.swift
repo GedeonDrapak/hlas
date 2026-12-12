@@ -440,7 +440,7 @@ struct OnboardingView: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("LANGUAGE").font(DS.label(10)).tracking(3).foregroundStyle(DS.fg3)
+                Text("PREFERRED LANGUAGES").font(DS.label(10)).tracking(3).foregroundStyle(DS.fg3)
                 LanguagePicker()
             }
             if settings.engine == .gemini {

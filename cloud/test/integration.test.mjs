@@ -110,11 +110,11 @@ function wav(seconds) {
   return new Blob([bytes], { type: "audio/wav" });
 }
 
-async function transcribe(key, seconds = 3, device, prompt) {
+async function transcribe(key, seconds = 3, device, prompt, language = "cs") {
   const form = new FormData();
   form.set("file", wav(seconds), "audio.wav");
   form.set("model", "whatever-the-client-says");
-  form.set("language", "cs");
+  if (language) form.set("language", language);
   if (prompt) form.set("prompt", prompt);
   return fetch(`${W}/v1/audio/transcriptions`, { method: "POST", body: form, headers: { ...(key ? { Authorization: `Bearer ${key}` } : {}), ...(device ? { "X-Hlas-Device": device } : {}) } });
 }
@@ -156,6 +156,18 @@ test("transcription goes to Gemini with the vocabulary as terms", async () => {
   assert.equal(sent.input[0].mime_type, "audio/wav");
   assert.ok(sent.input[0].data.length > 1000, "audio inline");
   assert.deepEqual(sent.generation_config.transcription_config, { language_codes: ["cs"], custom_vocabulary: ["Seedance", "Kling", "Tomáš Hubálek"] });
+});
+
+test("mixed dictation leaves language detection enabled through fallback", async () => {
+  const request = () => transcribe(key, 1, undefined, "Seedance, Kling", null);
+  assert.equal((await request()).status, 200);
+  const sent = JSON.parse(state.geminiCalls.at(-1).body);
+  assert.deepEqual(sent.generation_config.transcription_config, { custom_vocabulary: ["Seedance", "Kling"] });
+  state.geminiFail = true;
+  try {
+    assert.equal((await request()).status, 200);
+    assert.doesNotMatch(state.groqCalls.at(-1).body, /name="language"/);
+  } finally { state.geminiFail = false; }
 });
 
 test("a long recording goes through the Files API and is deleted", async () => {

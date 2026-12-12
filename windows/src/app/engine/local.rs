@@ -175,7 +175,27 @@ pub fn transcribe(
 ) -> Result<String> {
     let mut holder = HOLDER.lock().unwrap();
     holder.generation += 1;
-    let result = run(&mut holder, samples, language, prompt, cancel);
+    let result = if language.is_none() {
+        let mut text = String::new();
+        crate::core::audio::speech_ranges(samples)
+            .into_iter()
+            .try_for_each(|range| -> Result<()> {
+                if cancel.load(Ordering::Relaxed) {
+                    return Err(LocalError::Cancelled.into());
+                }
+                let part = run(&mut holder, &samples[range], None, prompt, cancel)?;
+                if !part.trim().is_empty() {
+                    if !text.is_empty() {
+                        text.push(' ');
+                    }
+                    text.push_str(part.trim());
+                }
+                Ok(())
+            })
+            .map(|_| text)
+    } else {
+        run(&mut holder, samples, language, prompt, cancel)
+    };
     schedule_unload(&mut holder, keep_alive);
     result
 }

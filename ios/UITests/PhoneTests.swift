@@ -13,7 +13,14 @@ final class PhoneTests: XCTestCase {
     capture(app, "02-cloud")
     app.buttons["Gemini"].tap()
     XCTAssertTrue(app.secureTextFields["GeminiKey"].waitForExistence(timeout: 3))
+    let sk = app.buttons["Slovenčina"]
+    XCTAssertTrue(sk.exists)
+    let original = sk.isSelected
+    sk.tap()
+    XCTAssertNotEqual(sk.isSelected, original)
     capture(app, "03-gemini")
+    sk.tap()
+    XCTAssertEqual(sk.isSelected, original)
     app.buttons["iPhone"].tap()
     XCTAssertEqual(app.secureTextFields.count, 0)
     capture(app, "04-local")

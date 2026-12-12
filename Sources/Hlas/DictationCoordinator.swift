@@ -155,7 +155,7 @@ import HlasCore
             for: NSWorkspace.shared.frontmostApplication?.bundleIdentifier, preferred: settings.outputMode)
         let segmented = settings.liveSegments && !settings.offlineOnly && [.gemini, .hlasCloud].contains(settings.engine)
         let snap = Snapshot(id: sessionID, transcriber: TranscriberFactory.make(), engine: settings.engine.rawValue,
-            language: settings.language == "auto" ? nil : settings.language, prompt: settings.vocabularyPrompt,
+            language: settings.languagePreferences.singleHint, prompt: settings.vocabularyPrompt,
             keepAlive: settings.modelKeepAliveSeconds, mode: mode, processor: SmartTextProcessor.configured(),
             replacements: settings.allReplacements, cleanup: settings.cleanupOptions, target: TextInjector.Target.capture(),
             saveHistory: settings.historyEnabled, isImport: false,
@@ -299,7 +299,7 @@ import HlasCore
         let settings = Settings.shared
         sessionID = UUID()
         let snap = Snapshot(id: sessionID, transcriber: TranscriberFactory.make(), engine: settings.engine.rawValue,
-            language: settings.language == "auto" ? nil : settings.language, prompt: settings.vocabularyPrompt,
+            language: settings.languagePreferences.singleHint, prompt: settings.vocabularyPrompt,
             keepAlive: settings.modelKeepAliveSeconds, mode: settings.outputMode, processor: SmartTextProcessor.configured(),
             replacements: settings.allReplacements, cleanup: settings.cleanupOptions, target: nil,
             saveHistory: settings.historyEnabled, isImport: true)

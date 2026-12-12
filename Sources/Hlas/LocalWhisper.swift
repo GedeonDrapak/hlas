@@ -69,7 +69,16 @@ final class LocalWhisper: Transcriber, @unchecked Sendable {
                         monitorMemoryPressure()
                         let began = ContinuousClock.now
                         let cold = ctx == nil
-                        let text = try run(samples: samples, language: language, prompt: prompt, priming: priming, token: token)
+                        let ranges = language == nil ? PreferredLanguages.speechRanges(samples) : [samples.indices]
+                        var parts: [String] = []
+                        for range in ranges {
+                            try token.check()
+                            let part = try run(samples: ranges.count == 1 ? samples : Array(samples[range]),
+                                               language: language, prompt: prompt, priming: priming, token: token)
+                            let value = part.trimmingCharacters(in: .whitespacesAndNewlines)
+                            if !value.isEmpty { parts.append(value) }
+                        }
+                        let text = parts.joined(separator: " ")
                         try token.check()
                         Log.write("local inference: cold=\(cold) elapsed=\(began.duration(to: .now))")
                         scheduleUnload(after: keepAlive)
@@ -98,7 +107,7 @@ final class LocalWhisper: Transcriber, @unchecked Sendable {
         }
 
         // Beam search: measurably better Czech than greedy, near-zero cost on
-        // Metal (benchmarked ~1.1–1.5s for 11s audio on M1 Pro either way).
+        // Metal (benchmarked ~1.1-1.5s for 11s audio on M1 Pro either way).
         var params = whisper_full_default_params(WHISPER_SAMPLING_BEAM_SEARCH)
         params.beam_search.beam_size = 5
         params.print_progress = false
@@ -106,6 +115,7 @@ final class LocalWhisper: Transcriber, @unchecked Sendable {
         params.print_special = false
         params.print_timestamps = false
         params.no_timestamps = true
+        params.translate = false
         params.suppress_blank = true
         params.temperature = 0
         params.n_threads = Int32(max(2, min(6, ProcessInfo.processInfo.activeProcessorCount - 2)))

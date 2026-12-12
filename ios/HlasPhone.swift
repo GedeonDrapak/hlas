@@ -10,6 +10,21 @@ struct PhoneView: View {
   @StateObject private var model = Dictation()
   @AppStorage("mode") private var mode = "local"
   @AppStorage("lang") private var language = "cs-CZ"
+  @AppStorage("preferredSpeech") private var preferredSpeech = ""
+  private let languages = ["cs-CZ", "en-US", "sk-SK"]
+  private var preferred: [String] {
+    if preferredSpeech == "" {
+      return language == "en-US" ? ["en-US", "cs-CZ"] : [language, "en-US"]
+    }
+    return preferredSpeech.split(separator: ",").map(String.init)
+  }
+  private func languageName(_ code: String) -> String {
+    switch code {
+    case "cs-CZ": return "Čeština"
+    case "sk-SK": return "Slovenčina"
+    default: return "English"
+    }
+  }
   @AppStorage("words") private var words = ""
   @State private var key = ""
   @State private var feedback = ""
@@ -38,7 +53,9 @@ struct PhoneView: View {
         HStack {
           Label(label, systemImage: mode == "local" ? "lock" : "cloud")
           Spacer()
-          Text(language.prefix(2).uppercased())
+          Text(
+            mode == "local"
+              ? language.prefix(2).uppercased() : PreferredLanguages(preferred).summary)
         }.font(.subheadline).foregroundStyle(.secondary)
         if model.text.isEmpty {
           Spacer()
@@ -107,16 +124,22 @@ struct PhoneView: View {
         owner.onReady = { [weak owner] in
           guard let model = owner else { return }
           let d = UserDefaults.standard
+          let primary = d.string(forKey: "lang") ?? "cs-CZ"
+          let chosen = (d.string(forKey: "preferredSpeech") ?? "").split(separator: ",").map(
+            String.init)
+          let hints = chosen.isEmpty ? [primary, primary == "en-US" ? "cs-CZ" : "en-US"] : chosen
           model.transcribe(
-            mode: d.string(forKey: "mode") ?? "local",
-            language: d.string(forKey: "lang") ?? "cs-CZ", words: d.string(forKey: "words") ?? "")
+            mode: d.string(forKey: "mode") ?? "local", language: primary, preferred: hints,
+            words: d.string(forKey: "words") ?? "")
         }
       }
       .onChange(of: phase) { if phase == .background { model.stop(keepForReview: true) } }
       .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification))
     { _ in model.stop(keepForReview: true) }
   }
-  func send() { model.transcribe(mode: mode, language: language, words: words) }
+  func send() {
+    model.transcribe(mode: mode, language: language, preferred: preferred, words: words)
+  }
   var options: some View {
     Form {
       Section("Přepis") {
@@ -125,18 +148,45 @@ struct PhoneView: View {
           Text("Cloud").tag("cloud")
           Text("Gemini").tag("gemini")
         }.pickerStyle(.segmented).disabled(trial)
-        Picker("Jazyk", selection: $language) {
-          Text("Čeština").tag("cs-CZ")
-          Text("Slovenčina").tag("sk-SK")
-          Text("English").tag("en-US")
-        }
         if mode == "local" {
-          Text("Rozpoznávání Apple pouze na zařízení. Dostupnost závisí na jazyku a iPhonu.")
+          Picker("Preferovaný jazyk", selection: $language) {
+            ForEach(languages, id: \.self) { code in Text(languageName(code)).tag(code) }
+          }
+          Text(
+            "Apple přepisuje přímo na zařízení vždy v jednom jazyce. Pro střídání jazyků vyber Gemini nebo Hlas Cloud."
+          ).font(.footnote)
         } else {
+          VStack(alignment: .leading, spacing: 9) {
+            Text("Preferované jazyky").font(.headline)
+            HStack(spacing: 6) {
+              ForEach(languages, id: \.self) { code in
+                let selected = preferred.contains(code)
+                Button {
+                  var values = preferred
+                  if selected { values.removeAll { $0 == code } } else { values.append(code) }
+                  if !values.isEmpty { preferredSpeech = values.joined(separator: ",") }
+                } label: {
+                  Text(languageName(code)).font(.subheadline.weight(.medium)).lineLimit(1)
+                    .minimumScaleFactor(0.78)
+                    .padding(.horizontal, 9).padding(.vertical, 8).foregroundStyle(
+                      selected ? green : Color(white: 0.8)
+                    )
+                    .background(selected ? green.opacity(0.14) : Color(white: 0.19), in: Capsule())
+                }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+                  .accessibilityValue(selected ? "Vybráno" : "Nevybráno")
+              }
+            }
+            Text(
+              preferred.count > 1
+                ? "Jazyky se rozpoznají automaticky během diktování."
+                : "Přidej další jazyk pro automatické přepínání."
+            ).font(.caption).foregroundStyle(.secondary)
+          }
           Text(
             mode == "cloud"
               ? "Zvuk přes Hlas Cloud přepíše Google, záložně Groq. Použij stejnou licenci jako na počítači."
-              : "Vlastní klíč Gemini funguje i v Hlas Free. Zvuk jde přímo Googlu, který může účtovat použití API.")
+              : "Vlastní klíč Gemini funguje i v Hlas Free. Zvuk jde přímo Googlu, který může účtovat použití API."
+          )
           SecureField(mode == "cloud" ? "Licenční klíč" : "Gemini API klíč", text: $key)
             .accessibilityIdentifier(mode == "cloud" ? "CloudKey" : "GeminiKey")
             .textInputAutocapitalization(.never).autocorrectionDisabled().disabled(trial)

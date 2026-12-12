@@ -141,9 +141,9 @@ fn build() -> Rc<SettingsWindow> {
     let microphone = Microphones::new();
     microphone.choice.set_size_request(CONTROL_WIDTH, -1);
     let speech = section(&[
-        &row("Language", "", &language),
+        &row("Add language", "", &language),
         &separator(),
-        &row("Tray languages", "", &favorites),
+        &row("Preferred languages", "", &favorites),
         &separator(),
         &row("Microphone", "", &microphone.choice),
     ]);
@@ -366,8 +366,8 @@ impl SettingsWindow {
         self.requests.begin();
         let cfg = state::config();
         self.shortcut.refresh();
-        self.language.set_selected(language_index(&cfg.language));
-        self.favorites.set_text(&cfg.favorite_languages.join(", "));
+        self.language.set_selected(language_index("auto"));
+        self.favorites.set_text(&cfg.preferred().join(", "));
         if cfg.output_mode == OutputMode::Smart {
             self.smart.set_active(true);
         } else {
@@ -563,10 +563,7 @@ impl SettingsWindow {
         let (launch, launch_failed) = self.apply_launch(self.launch.is_active());
         state::update_config(|cfg| {
             cfg.engine = engine;
-            cfg.language = language_at(self.language.selected());
-            if !favorites.is_empty() {
-                cfg.favorite_languages = favorites;
-            }
+            cfg.set_preferred(favorites, language_at(self.language.selected()));
             cfg.output_mode = if self.smart.is_active() {
                 OutputMode::Smart
             } else {
@@ -581,7 +578,7 @@ impl SettingsWindow {
             cfg.launch_at_login = launch;
         });
         self.favorites
-            .set_text(&state::config().favorite_languages.join(", "));
+            .set_text(&state::config().preferred().join(", "));
         show(&self.status, "Saving...", Tone::Plain);
         let ui = self.clone();
         common::save_secrets(

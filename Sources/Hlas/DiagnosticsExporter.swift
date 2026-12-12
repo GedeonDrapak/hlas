@@ -53,7 +53,7 @@ enum DiagnosticsExporter {
         Engine: \(settings.engine.displayName)
         Output: \(settings.outputMode.title)
         History enabled: \(settings.historyEnabled)
-        Language: \(Languages.name(for: settings.language))
+        Preferred languages: \(settings.languagePreferences.summary)
         Microphone preference: \(microphone)
         Microphone permission: \(microphonePermission ? "granted" : "missing")
         Accessibility permission: \(accessibilityPermission ? "granted" : "missing")

@@ -124,7 +124,7 @@ struct PhoneError: LocalizedError {
     busy = false
     note = ""
   }
-  func transcribe(mode: String, language: String, words: String) {
+  func transcribe(mode: String, language: String, preferred: [String], words: String) {
     guard !busy, !pending.isEmpty else { return }
     let id = UUID()
     session = id
@@ -190,7 +190,8 @@ struct PhoneError: LocalizedError {
         }
         let prompt = WordList.merged([], with: words).joined(separator: ", ")
         let value = try await engine.transcribe(
-          samples: audio, language: String(language.prefix(2)), prompt: prompt, keepAlive: 0)
+          samples: audio, language: PreferredLanguages(preferred).singleHint, prompt: prompt,
+          keepAlive: 0)
         guard session == id else { return }
         finish(value)
       } catch { if session == id { fail(error.localizedDescription) } }

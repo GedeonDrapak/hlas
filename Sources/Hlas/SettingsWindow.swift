@@ -185,7 +185,7 @@ struct SettingsView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(settings.engine == .local ? "Local Whisper" : settings.engine.displayName)
                                     .font(DS.text(13, weight: .bold)).lineLimit(1)
-                                Text(Languages.name(for: settings.language)).font(DS.text(11)).foregroundStyle(DS.fg2)
+                                Text(settings.languagePreferences.summary).font(DS.text(11)).foregroundStyle(DS.fg2)
                             }
                             Spacer()
                             Image(systemName: "chevron.right").font(.caption).foregroundStyle(DS.fg3)
@@ -257,7 +257,7 @@ struct SettingsView: View {
                 }.accessibilityElement(children: .ignore).accessibilityLabel("Control Option V")
             }
         }
-        Section("Language") { LanguagePicker() }
+        Section("Preferred languages") { LanguagePicker() }
         Section("Microphone") {
             InputDevicePicker()
             toggle("Turn off immediately", detail: "Otherwise the microphone stays ready for 8 or 30 seconds after each dictation.", isOn: $settings.instantMicOff)

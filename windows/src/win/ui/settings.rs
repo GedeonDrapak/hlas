@@ -130,7 +130,7 @@ pub struct SettingsWindow {
 }
 
 fn language_items() -> Vec<String> {
-    std::iter::once(languages::AUTO)
+    std::iter::once(("auto", "Auto-detect"))
         .chain(languages::ALL.iter().copied())
         .map(|(code, name)| format!("{name} ({code})"))
         .collect()
@@ -244,8 +244,8 @@ impl SettingsWindow {
         s.card(g, (X0, 84, CW, 4 * ROW));
         for (i, name) in [
             "Push-to-talk key",
-            "Language",
-            "Tray languages",
+            "Add language",
+            "Preferred languages",
             "Microphone",
         ]
         .iter()
@@ -670,9 +670,8 @@ impl SettingsWindow {
                 .position(|k| k.to_vk() == cfg.hotkey_vk)
                 .or(Some(0)),
         );
-        self.language
-            .set_selection(Some(language_index(&cfg.language)));
-        self.favorites.set_text(&cfg.favorite_languages.join(", "));
+        self.language.set_selection(Some(language_index("auto")));
+        self.favorites.set_text(&cfg.preferred().join(", "));
         self.skin.select(
             &self.output,
             if cfg.output_mode == OutputMode::Smart {
@@ -932,10 +931,7 @@ impl SettingsWindow {
         state::update_config(|cfg| {
             cfg.engine = engine;
             cfg.hotkey_vk = hotkey;
-            cfg.language = language;
-            if !favorites.is_empty() {
-                cfg.favorite_languages = favorites;
-            }
+            cfg.set_preferred(favorites, language);
             cfg.output_mode = output;
             cfg.input_device = device;
             cfg.model_keep_alive_secs = memory;
@@ -976,6 +972,6 @@ impl SettingsWindow {
 
     fn load_favorites_only(&self) {
         let cfg = state::config();
-        self.favorites.set_text(&cfg.favorite_languages.join(", "));
+        self.favorites.set_text(&cfg.preferred().join(", "));
     }
 }

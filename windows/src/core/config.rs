@@ -67,9 +67,9 @@ impl OutputMode {
 #[serde(default)]
 pub struct Config {
     pub engine: Engine,
-    /// Active language code, or "auto".
+    /// Legacy primary preference. Multiple preferences enable automatic detection.
     pub language: String,
-    /// Quick-switch languages shown in the tray.
+    /// Preferred spoken languages, also available in the tray.
     pub favorite_languages: Vec<String>,
     /// Virtual-key code of the push-to-talk key. Default: Right Ctrl (0xA3).
     /// Windows has no Fn scancode, so the Mac "hold Fn" gesture maps here.
@@ -136,12 +136,44 @@ impl Config {
         Ok(Self::dir()?.join("models"))
     }
 
-    /// The active language for Whisper, `None` meaning auto-detect.
+    /// A single-language API must not pin mixed speech to the last selection.
     pub fn whisper_language(&self) -> Option<&str> {
-        match self.language.as_str() {
-            "" | "auto" => None,
-            code => Some(code),
+        let mut codes = self
+            .favorite_languages
+            .iter()
+            .map(String::as_str)
+            .chain(std::iter::once(self.language.as_str()))
+            .filter(|code| !code.is_empty() && *code != "auto");
+        let first = codes.next()?;
+        codes.all(|code| code == first).then_some(first)
+    }
+
+    pub fn preferred(&self) -> Vec<String> {
+        let mut codes = self.favorite_languages.clone();
+        if self.language != "auto" && !self.language.is_empty() && !codes.contains(&self.language) {
+            codes.push(self.language.clone());
         }
+        codes
+    }
+
+    pub fn set_preferred(&mut self, mut codes: Vec<String>, add: String) {
+        if add != "auto" && !codes.contains(&add) {
+            codes.push(add);
+        }
+        self.language = codes.first().cloned().unwrap_or_else(|| "auto".into());
+        self.favorite_languages = codes;
+    }
+
+    pub fn toggle_preferred(&mut self, code: String) {
+        let mut codes = self.preferred();
+        if code == "auto" {
+            codes.clear();
+        } else if codes.contains(&code) {
+            codes.retain(|c| c != &code);
+        } else {
+            codes.push(code);
+        }
+        self.set_preferred(codes, "auto".into());
     }
 
     pub fn from_json(text: &str) -> Config {
@@ -268,6 +300,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn mixed_languages_are_detected_and_cli_can_override() {
+        let mut c = Config::from_json(r#"{"language":"cs","favorite_languages":["cs","en"]}"#);
+        assert_eq!(c.whisper_language(), None);
+        c.toggle_preferred("en".into());
+        assert_eq!(c.whisper_language(), Some("cs"));
+        c.toggle_preferred("sk".into());
+        assert_eq!(c.preferred(), ["cs", "sk"]);
+        assert_eq!(c.whisper_language(), None);
+        c.toggle_preferred("auto".into());
+        assert!(c.preferred().is_empty());
+        assert_eq!(c.whisper_language(), None);
+        c.language = "en".into();
+        assert_eq!(c.whisper_language(), Some("en"));
+    }
+
+    #[test]
     fn migrates_the_0_1_config() {
         let old = r#"{"engine":"Groq","languages":["en","cs"],"hotkey_vk":163,"launch_at_login":true,"vocabulary":["Hlas"]}"#;
         let cfg = Config::from_json(old);
@@ -318,7 +366,7 @@ mod tests {
             r#"{"language":"","favorite_languages":["auto","","de"],"hotkey_vk":0}"#,
         );
         assert_eq!(cfg.language, "auto");
-        assert_eq!(cfg.whisper_language(), None);
+        assert_eq!(cfg.whisper_language(), Some("de"));
         assert_eq!(cfg.favorite_languages, vec!["de"]);
         assert_eq!(cfg.hotkey_vk, 0xA3);
     }

@@ -65,6 +65,10 @@ Prices without VAT, as listed by each vendor. Side-by-side pages for [Wispr Flow
 | ![Hlas for Mac, welcome tour](docs/assets/mac-welcome.png) | ![Hlas for Windows, welcome tour](docs/assets/windows-welcome.png) |
 | ![Hlas for Mac, Transcript or Smart text](docs/assets/mac-your-text.png) | ![Hlas for Windows, settings](docs/assets/windows-settings.png) |
 
+## Preferred languages
+
+Choose the languages you speak together. For example, select Czech and English on Mac, or use `cs, en` in the Windows or Linux preferred languages field. With multiple languages, Hlas lets Gemini detect language changes, sends language hints to Soniox and avoids forcing a single language on other engines. Local Whisper checks the language again after sustained pauses. Accuracy within a sentence depends on the model. The iPhone pilot supports mixed dictation through Hlas Cloud and Gemini. Apple on-device speech recognition uses one locale.
+
 ## Transcript or Smart text
 
 Choose **Transcript** to insert exactly what you said, with punctuation, or **Smart text** to clean up the dictation and pick readable paragraphs or lists. No style presets to manage. Smart text sends the text to OpenAI or Groq with your key, or runs through Hlas Cloud. Hold Option (Shift on Windows) when you start to get a plain transcript once.

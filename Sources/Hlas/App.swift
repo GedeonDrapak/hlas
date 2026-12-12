@@ -352,7 +352,7 @@ extension AppDelegate: NSMenuDelegate {
             return
         }
         let engine = Settings.shared.engine.displayName
-        let language = Languages.name(for: Settings.shared.language)
+        let language = Settings.shared.languagePreferences.summary
         statusSummaryItem?.title = "Hlas · \(engine) · \(language)"
     }
 }

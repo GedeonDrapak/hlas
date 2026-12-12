@@ -52,15 +52,23 @@ fn build_menu() -> Result<Items> {
     let menu = Menu::new();
     let header = MenuItem::new(format!("Hold {key} to dictate"), false, None);
 
-    let lang_menu = Submenu::new("Language", true);
+    let lang_menu = Submenu::new("Preferred languages", true);
     let mut langs = Vec::new();
-    let mut codes: Vec<String> = vec!["auto".into()];
-    codes.extend(cfg.favorite_languages.iter().cloned());
-    if !codes.contains(&cfg.language) {
-        codes.push(cfg.language.clone());
+    let preferred = cfg.preferred();
+    let mut codes = vec!["auto".to_string()];
+    codes.extend(preferred.iter().cloned());
+    for code in ["cs", "en", "sk"] {
+        if !codes.iter().any(|c| c == code) {
+            codes.push(code.into());
+        }
     }
     for code in codes {
-        let item = CheckMenuItem::new(languages::name(&code), true, code == cfg.language, None);
+        let checked = if code == "auto" {
+            preferred.is_empty()
+        } else {
+            preferred.contains(&code)
+        };
+        let item = CheckMenuItem::new(languages::name(&code), true, checked, None);
         lang_menu.append(&item)?;
         langs.push((item, code));
     }
@@ -162,7 +170,7 @@ fn on_click(items: &Items, id: &MenuId) -> bool {
     }
     if let Some((_, code)) = items.languages.iter().find(|(i, _)| i.id() == id) {
         let code = code.clone();
-        state::update_config(|c| c.language = code);
+        state::update_config(|c| c.toggle_preferred(code));
     } else if let Some((_, mode)) = items.outputs.iter().find(|(i, _)| i.id() == id) {
         let mode = *mode;
         state::update_config(|c| c.output_mode = mode);

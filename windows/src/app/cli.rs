@@ -89,6 +89,7 @@ pub fn run(args: &[String]) -> i32 {
         };
     }
     if let Some(l) = value(args, "--language") {
+        cfg.favorite_languages.clear();
         cfg.language = l;
     }
     let smart = args.iter().any(|a| a == "--smart");

@@ -50,6 +50,29 @@ pub fn phrase_ready(input: &[f32], second: usize) -> bool {
         && input[..cut].iter().any(|v| v.abs() > PEAK_GATE)
 }
 
+/// Match the Swift client's language re-detection at a sustained pause.
+pub fn speech_ranges(samples: &[f32]) -> Vec<std::ops::Range<usize>> {
+    let (mut start, mut voice) = (0, 0);
+    let mut ranges = Vec::new();
+    if samples.len() >= 5 * SAMPLE_RATE {
+        for (i, frame) in samples.chunks(320).enumerate() {
+            if !frame.iter().any(|s| s.abs() > PEAK_GATE) {
+                continue;
+            }
+            let offset = i * 320;
+            if voice - start >= 40000 && offset - voice >= 10400 && samples.len() - offset >= 19200
+            {
+                let split = voice + (offset - voice) / 2;
+                ranges.push(start..split);
+                start = split;
+            }
+            voice = offset + frame.len();
+        }
+    }
+    ranges.push(start..samples.len());
+    ranges
+}
+
 /// Averages interleaved channels into one.
 pub fn downmix(interleaved: &[f32], channels: usize) -> Vec<f32> {
     if channels <= 1 {
@@ -120,6 +143,14 @@ pub fn level(block: &[f32]) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn redetect_only_after_pause() {
+        let mut audio = vec![0.1; 112000];
+        assert_eq!(speech_ranges(&audio).len(), 1);
+        audio[48000..64000].fill(0.0);
+        assert_eq!(speech_ranges(&audio), [0..56000, 56000..112000]);
+    }
 
     #[test]
     fn only_cut_at_a_pause() {
