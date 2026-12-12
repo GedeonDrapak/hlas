@@ -18,6 +18,7 @@ use crate::app::coordinator::{self, Event, Phase};
 use crate::app::{engine, state};
 use crate::core::config::{Config, Engine, OutputMode};
 use crate::core::errors::{user_message, LocalError};
+use crate::core::hotkeys::Key;
 use crate::core::languages;
 use crate::platform::ui::{self, Command};
 use anyhow::Result;
@@ -32,6 +33,14 @@ use std::time::Duration;
 const IDLE: &[u8] = include_bytes!("../../assets/tray-idle.rgba");
 const RECORDING: &[u8] = include_bytes!("../../assets/tray-recording.rgba");
 const ICON_SIZE: i32 = 32;
+
+fn dictation_hint(vk: u32) -> String {
+    let toggle = "hlas --toggle from a keyboard shortcut";
+    match Key::from_vk(vk) {
+        Some(key) => format!("On X11 hold {}, or run {toggle}", key.name()),
+        None => format!("Run {toggle}"),
+    }
+}
 
 /// What the icon and tooltip show. Derived from the coordinator's phase, with
 /// the wording from the last dictation pill (see `status_for`).
@@ -288,7 +297,7 @@ impl ksni::Tray for HlasTray {
         };
         ksni::ToolTip {
             title: format!("Hlas - {label}"),
-            description: "Run hlas --toggle from a keyboard shortcut".into(),
+            description: dictation_hint(state::config().hotkey_vk),
             ..Default::default()
         }
     }
@@ -304,7 +313,7 @@ impl ksni::Tray for HlasTray {
         if !WARNED_OFFLINE.swap(true, Ordering::SeqCst) {
             overlay::show_for(
                 Pill::Message {
-                    text: "Hlas runs without a tray icon. On GNOME, turn on the AppIndicator extension. Dictation still works with hlas --toggle.".into(),
+                    text: format!("Hlas runs without a tray icon. On GNOME, turn on the AppIndicator extension. {}.", dictation_hint(state::config().hotkey_vk)),
                     error: false,
                 },
                 Duration::from_secs(10),
@@ -357,7 +366,7 @@ impl ksni::Tray for HlasTray {
         };
 
         vec![
-            item("Run hlas --toggle from a keyboard shortcut", false, None),
+            item(&dictation_hint(cfg.hotkey_vk), false, None),
             MenuItem::Separator,
             toggle,
             cancel,
@@ -659,6 +668,19 @@ mod tests {
             assert_eq!(original, if raw.is_empty() { &text } else { raw });
             assert_eq!(message, "Your last dictation");
         }
+    }
+
+    #[test]
+    fn dictation_hint_uses_the_configured_key() {
+        for key in crate::core::hotkeys::KEYS {
+            let hint = dictation_hint(key.to_vk());
+            assert!(hint.starts_with(&format!("On X11 hold {},", key.name())));
+            assert!(hint.contains("hlas --toggle from a keyboard shortcut"));
+        }
+        assert_eq!(
+            dictation_hint(0x41),
+            "Run hlas --toggle from a keyboard shortcut"
+        );
     }
 
     #[test]
