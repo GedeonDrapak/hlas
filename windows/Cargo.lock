@@ -1668,6 +1668,7 @@ dependencies = [
  "gtk4",
  "keyring",
  "ksni",
+ "libc",
  "log",
  "native-windows-gui",
  "notify-rust",
