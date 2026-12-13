@@ -220,12 +220,24 @@ fn build() -> Rc<Onboarding> {
     keys[3].widget.append(&trial_note);
     let language = common::language_choice();
     language.set_hexpand(true);
-    let language_row = line(12, &[&dim("Add language"), &language]);
+    let add_title = dim("Add language");
+    let preferred_title = dim("Preferred languages");
+    for title in [&add_title, &preferred_title] {
+        title.set_width_chars(20);
+        title.set_wrap(false);
+    }
+    let language_row = line(12, &[&add_title, &language]);
     let preferred = gtk::Entry::new();
     preferred.set_hexpand(true);
     preferred.set_placeholder_text(Some("cs, en, sk"));
-    let preferences = line(12, &[&dim("Preferred languages"), &preferred]);
-    let engine_error = label("", "error");
+    let preferences = line(12, &[&preferred_title, &preferred]);
+    let engine_error = label("", "hlas-validation");
+    for field in &keys {
+        let message = engine_error.clone();
+        field
+            .entry
+            .connect_changed(move |_| message.set_visible(false));
+    }
     engine_error.set_visible(false);
     let page2 = column(
         12,
@@ -464,6 +476,12 @@ impl Onboarding {
                 Engine::HlasCloud => Some(&self.keys[3]),
                 Engine::Local => None,
             };
+            // The field already explains a busy or unavailable keyring. Asking
+            // for input while it is disabled would be contradictory.
+            if key.is_some_and(|field| !field.available()) {
+                self.engine_error.set_visible(false);
+                return;
+            }
             if let Some(message) = engine_requirement(
                 engine,
                 crate::app::engine::model::present(),
