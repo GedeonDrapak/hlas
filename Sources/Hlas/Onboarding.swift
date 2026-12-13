@@ -511,7 +511,7 @@ struct OnboardingView: View {
                         .font(.caption)
                         .foregroundStyle(DS.destructive)
                 }
-                Button("Download · 574 MB") { downloader.start() }
+                Button("Download · \(OfflineModel.selected.size)") { downloader.start() }
                     .buttonStyle(.borderedProminent)
                     .tint(DS.brand.opacity(0.9))
             }

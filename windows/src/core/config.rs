@@ -90,6 +90,8 @@ pub struct Config {
     pub has_onboarded: bool,
     pub check_updates: bool,
     pub live_phrases: bool,
+    pub large_model: bool,
+    pub wayland_paste: bool,
     /// 0.1.0 stored favourites here; migrated on load, never written back.
     #[serde(skip_serializing)]
     pub languages: Option<Vec<String>>,
@@ -113,6 +115,8 @@ impl Default for Config {
             has_onboarded: false,
             check_updates: false,
             live_phrases: false,
+            large_model: false,
+            wayland_paste: false,
             languages: None,
         }
     }

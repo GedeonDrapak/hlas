@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private let hotkey = Hotkey()
     private let recorder = AudioRecorder()
+    private var watchTask: Task<Void, Never>?
     private let overlay = OverlayPanel()
     private lazy var coordinator = DictationCoordinator(recorder: recorder, overlay: overlay) { [weak self] recording in
         self?.setIcon(recording: recording)
@@ -157,7 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    func applicationWillTerminate(_ notification: Notification) { coordinator.shutdown() }
+    func applicationWillTerminate(_ notification: Notification) { watchTask?.cancel(); coordinator.shutdown() }
 
     /// LSUIElement apps have no menu bar, but Cmd-C/V/X/A key equivalents
     /// route through the main menu - without one, paste doesn't work in our
@@ -226,7 +227,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let pasteLast = menu.addItem(withTitle: "Paste Last Dictation", action: #selector(pasteLastText), keyEquivalent: "v")
         pasteLast.keyEquivalentModifierMask = [.control, .option]
         menu.addItem(withTitle: "Show Last Dictation…", action: #selector(showLastText), keyEquivalent: "")
-        menu.addItem(withTitle: "Transcribe Audio File…", action: #selector(importAudio), keyEquivalent: "")
+        let audio = NSMenu()
+        audio.addItem(withTitle: "Transcribe Audio File…", action: #selector(importAudio), keyEquivalent: "o").target = self
+        audio.addItem(withTitle: "Watch Folder Offline…", action: #selector(watchFolder), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Recordings", action: nil, keyEquivalent: "").submenu = audio
         menu.addItem(.separator())
         menu.addItem(withTitle: "History…", action: #selector(openHistory), keyEquivalent: "")
         menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
@@ -273,12 +277,65 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func retryFailed() { coordinator.retry(local: false) }
     @objc private func retryLocal() { coordinator.retry(local: true) }
     @objc private func discardFailed() { coordinator.discardRecovery() }
+    @objc private func watchFolder() {
+        if let watchTask {
+            watchTask.cancel()
+            self.watchTask = nil
+            return
+        }
+        guard LocalWhisper.modelExists else {
+            openSettings()
+            let alert = NSAlert()
+            alert.messageText = "Download Whisper in Transcription before watching a folder."
+            alert.runModal()
+            return
+        }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.prompt = "Watch until quit"
+        panel.message = "Whisper will transcribe existing and new recordings locally. Text files are saved beside the audio. A sync app may share both."
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let languages = Settings.shared.languagePreferences
+        let prompt = Settings.shared.vocabularyPrompt
+        let replacements = Settings.shared.allReplacements
+        watchTask = Task.detached(priority: .utility) { [weak self] in
+            var inbox = RecordingInbox()
+            let whisper = PreferredWhisper(codes: languages.codes)
+            while !Task.isCancelled {
+                do {
+                    try await inbox.scan(url) { file in
+                        try Task.checkCancellation()
+                        let (raw, _) = try await AudioFileImporter.transcribe(file, with: whisper,
+                            language: languages.singleHint, prompt: prompt, keepAlive: 30)
+                        return TextReplacement.apply(replacements, to: Hallucinations.filter(raw))
+                    }
+                    try await Task.sleep(for: .seconds(8))
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    await self?.watchFailed(error.localizedDescription)
+                    return
+                }
+            }
+        }
+    }
+
+    private func watchFailed(_ message: String) {
+        guard !Task.isCancelled else { return }
+        watchTask = nil
+        let alert = NSAlert()
+        alert.messageText = "Stopped watching recordings"
+        alert.informativeText = message
+        alert.runModal()
+    }
+
     @objc private func importAudio() {
         guard coordinator.state == .idle else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.audio]
         panel.allowsMultipleSelection = false
-        panel.message = "Transcribe up to 10 minutes of audio using your current engine and output mode."
+        panel.message = "Uses your current engine. Long files are processed in parts. Smart text is skipped over 10 minutes."
         panel.prompt = "Transcribe"
         // A menu bar app is never active on its own: without this the panel
         // opens behind the frontmost app and the click seems to do nothing.
@@ -336,6 +393,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppDelegate: NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
         for item in menu.items {
+            if let watch = item.submenu?.items.first(where: { $0.action == #selector(watchFolder) }) {
+                watch.title = watchTask == nil ? "Watch Folder Offline…" : "Stop Watching Folder"
+            }
             if item.action == #selector(retryFailed) || item.action == #selector(discardFailed) {
                 item.isHidden = !coordinator.canRetry
                 item.toolTip = coordinator.recoveryReason

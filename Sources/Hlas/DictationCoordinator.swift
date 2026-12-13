@@ -65,7 +65,7 @@ import HlasCore
         discardRecovery()
         hideTask?.cancel()
         sessionID = UUID()
-        let snap = Snapshot(id: sessionID, transcriber: local ? LocalTranscriberHolder.shared : prior.transcriber,
+        let snap = Snapshot(id: sessionID, transcriber: local ? PreferredWhisper(codes: prior.preferred) : prior.transcriber, preferred: prior.preferred,
             engine: local ? "local" : prior.engine, language: prior.language, prompt: prior.prompt,
             keepAlive: prior.keepAlive, mode: local ? .transcript : prior.mode,
             processor: local ? nil : prior.processor, replacements: prior.replacements, cleanup: prior.cleanup,
@@ -81,6 +81,7 @@ import HlasCore
     private struct Snapshot {
         let id: UUID
         let transcriber: Transcriber
+        let preferred: [String]
         let engine: String
         let language: String?
         let prompt: String?
@@ -154,7 +155,7 @@ import HlasCore
         let mode: OutputMode = optionHeld || settings.offlineOnly ? .transcript : WritingContext.mode(
             for: NSWorkspace.shared.frontmostApplication?.bundleIdentifier, preferred: settings.outputMode)
         let segmented = settings.liveSegments && !settings.offlineOnly && [.gemini, .hlasCloud].contains(settings.engine)
-        let snap = Snapshot(id: sessionID, transcriber: TranscriberFactory.make(), engine: settings.engine.rawValue,
+        let snap = Snapshot(id: sessionID, transcriber: TranscriberFactory.make(), preferred: settings.languagePreferences.codes, engine: settings.engine.rawValue,
             language: settings.languagePreferences.singleHint, prompt: settings.vocabularyPrompt,
             keepAlive: settings.modelKeepAliveSeconds, mode: mode, processor: SmartTextProcessor.configured(),
             replacements: settings.allReplacements, cleanup: settings.cleanupOptions, target: TextInjector.Target.capture(),
@@ -224,58 +225,15 @@ import HlasCore
                     let tail = try await snap.transcriber.transcribeRecovering(samples: prepared, language: snap.language,
                         prompt: snap.prompt, keepAlive: snap.keepAlive)
                     retried = tail.retried
+                    if hasPrefix && tail.text.isEmpty {
+                        throw NSError(domain: "Hlas", code: 422, userInfo: [NSLocalizedDescriptionKey: "No text for the last phrase. Retry from the Hlas menu."])
+                    }
                     if !tail.text.isEmpty { raw += (raw.isEmpty ? "" : " ") + tail.text }
                 }
                 try Task.checkCancellation()
                 guard sessionID == snap.id else { return }
                 Log.write("session=\(snap.id) phase=stt_done elapsed=\(stoppedAt.duration(to: .now)) chars=\(raw.count) retried_unprimed=\(retried)")
-                guard !raw.isEmpty else { finish(.hidden); return }
-                lastResult = (raw, raw)
-                let filtered = Hallucinations.filter(raw)
-                guard !filtered.isEmpty else {
-                    if snap.saveHistory { History.shared.add(raw, raw: raw, mode: .transcript, engine: snap.engine, duration: duration) }
-                    finish(.hidden)
-                    ResultWindow.shared.show(text: raw, original: raw, message: "This may be background audio. Review before copying.")
-                    return
-                }
-                let cleaned = TextCleanup.apply(filtered, options: snap.cleanup)
-                guard !cleaned.isEmpty else { finish(.hidden); return }
-                var text = TextReplacement.apply(snap.replacements, to: cleaned)
-                var recoveryMessage: String?
-                if snap.mode == .smart {
-                    state = .formatting
-                    overlay.show(.formatting)
-                    do {
-                        guard let processor = snap.processor else { throw SmartTextError.missingKey }
-                        let began = ContinuousClock.now
-                        text = TextReplacement.apply(snap.replacements, to: try await processor.process(text, style: snap.style))
-                        if WritingContext.needsReview(text, original: cleaned) {
-                            recoveryMessage = "Check numbers, links and meaning before copying. Compare with Original."
-                        }
-                        Log.write("session=\(snap.id) phase=smart_done provider=\(processor.provider) elapsed=\(began.duration(to: .now))")
-                    } catch {
-                        if Task.isCancelled || error is CancellationError { return }
-                        recoveryMessage = error.localizedDescription
-                    }
-                }
-                try Task.checkCancellation()
-                guard sessionID == snap.id else { return }
-                lastResult = (text, raw)
-                if snap.saveHistory {
-                    History.shared.add(text, raw: raw, mode: recoveryMessage == nil ? snap.mode : .transcript,
-                                       engine: snap.engine, duration: duration)
-                }
-                finish(.hidden)
-                if let recoveryMessage {
-                    ResultWindow.shared.show(text: text, original: raw, message: recoveryMessage)
-                } else if let target = snap.target, TextInjector.insert(text, target: target) {
-                    Log.write("session=\(snap.id) phase=paste_posted elapsed=\(stoppedAt.duration(to: .now))")
-                } else {
-                    ResultWindow.shared.show(text: text, original: raw,
-                        message: snap.isImport ? "Transcription ready. Copy your text below."
-                            : "You switched applications. Your text is ready to copy.")
-                    Log.write("session=\(snap.id) phase=delivery_review")
-                }
+                try await deliver(raw, duration: duration, snap: snap, stoppedAt: stoppedAt)
             } catch {
                 guard sessionID == snap.id, !Task.isCancelled else { return }
                 Log.write("session=\(snap.id) phase=failed")
@@ -293,12 +251,64 @@ import HlasCore
             }
     }
 
+    private func deliver(_ raw: String, duration: Double, snap: Snapshot, stoppedAt: ContinuousClock.Instant) async throws {
+        guard !raw.isEmpty else { finish(.hidden); return }
+        lastResult = (raw, raw)
+        let filtered = Hallucinations.filter(raw)
+        guard !filtered.isEmpty else {
+            if snap.saveHistory && Settings.shared.historyEnabled { History.shared.add(raw, raw: raw, mode: .transcript, engine: snap.engine, duration: duration) }
+            finish(.hidden)
+            ResultWindow.shared.show(text: raw, original: raw, message: "This may be background audio. Review before copying.")
+            return
+        }
+        let cleaned = TextCleanup.apply(filtered, options: snap.cleanup)
+        guard !cleaned.isEmpty else { finish(.hidden); return }
+        var text = TextReplacement.apply(snap.replacements, to: cleaned)
+        var recoveryMessage: String?
+        if snap.mode == .smart && snap.isImport && duration > 600 {
+            recoveryMessage = "Long recording ready. Smart text skipped to preserve the full transcript."
+        } else if snap.mode == .smart {
+            state = .formatting
+            overlay.show(.formatting)
+            do {
+                guard let processor = snap.processor else { throw SmartTextError.missingKey }
+                let began = ContinuousClock.now
+                text = TextReplacement.apply(snap.replacements, to: try await processor.process(text, style: snap.style))
+                if WritingContext.needsReview(text, original: cleaned) {
+                    recoveryMessage = "Check numbers, links and meaning before copying. Compare with Original."
+                }
+                Log.write("session=\(snap.id) phase=smart_done provider=\(processor.provider) elapsed=\(began.duration(to: .now))")
+            } catch {
+                if Task.isCancelled || error is CancellationError { return }
+                recoveryMessage = error.localizedDescription
+            }
+        }
+        try Task.checkCancellation()
+        guard sessionID == snap.id else { return }
+        lastResult = (text, raw)
+        if snap.saveHistory && Settings.shared.historyEnabled {
+            History.shared.add(text, raw: raw, mode: recoveryMessage == nil ? snap.mode : .transcript,
+                               engine: snap.engine, duration: duration)
+        }
+        finish(.hidden)
+        if let recoveryMessage {
+            ResultWindow.shared.show(text: text, original: raw, message: recoveryMessage)
+        } else if let target = snap.target, TextInjector.insert(text, target: target) {
+            Log.write("session=\(snap.id) phase=paste_posted elapsed=\(stoppedAt.duration(to: .now))")
+        } else {
+            ResultWindow.shared.show(text: text, original: raw,
+                message: snap.isImport ? "Transcription ready. Copy your text below."
+                    : "You switched applications. Your text is ready to copy.")
+            Log.write("session=\(snap.id) phase=delivery_review")
+        }
+    }
+
     func importAudio(_ url: URL) {
         guard state == .idle else { return }
         hideTask?.cancel()
         let settings = Settings.shared
         sessionID = UUID()
-        let snap = Snapshot(id: sessionID, transcriber: TranscriberFactory.make(), engine: settings.engine.rawValue,
+        let snap = Snapshot(id: sessionID, transcriber: TranscriberFactory.make(), preferred: settings.languagePreferences.codes, engine: settings.engine.rawValue,
             language: settings.languagePreferences.singleHint, prompt: settings.vocabularyPrompt,
             keepAlive: settings.modelKeepAliveSeconds, mode: settings.outputMode, processor: SmartTextProcessor.configured(),
             replacements: settings.allReplacements, cleanup: settings.cleanupOptions, target: nil,
@@ -308,13 +318,18 @@ import HlasCore
         overlay.show(.transcribing)
         task = Task {
             do {
-                let token = CancellationToken()
-                let samples = try await withTaskCancellationHandler {
-                    try await Task.detached(priority: .userInitiated) { try AudioFileImporter.read(url, token: token) }.value
-                } onCancel: { token.cancel() }
+                let began = ContinuousClock.now
+                let transcriber = snap.transcriber, language = snap.language, prompt = snap.prompt
+                let keepAlive = max(30, snap.keepAlive)
+                let worker = Task.detached(priority: .userInitiated) {
+                    try await AudioFileImporter.transcribe(url, with: transcriber, language: language, prompt: prompt, keepAlive: keepAlive)
+                }
+                let (raw, duration) = try await withTaskCancellationHandler {
+                    try await worker.value
+                } onCancel: { worker.cancel() }
                 try Task.checkCancellation()
                 guard sessionID == snap.id else { return }
-                await process(samples: samples, snap: snap)
+                try await deliver(raw, duration: duration, snap: snap, stoppedAt: began)
             } catch {
                 guard sessionID == snap.id, !Task.isCancelled else { return }
                 finish(.error(error.localizedDescription), after: 4)

@@ -34,6 +34,7 @@ struct Items {
     retry: MenuItem,
     discard: MenuItem,
     live: CheckMenuItem,
+    large: CheckMenuItem,
     last: MenuItem,
     history: MenuItem,
     import: MenuItem,
@@ -98,6 +99,14 @@ fn build_menu() -> Result<Items> {
         engines.push((item, engine));
     }
 
+    let large = CheckMenuItem::new(
+        "Use Whisper Large v3 (1.08 GB)",
+        !crate::app::engine::model::status().active,
+        cfg.large_model,
+        None,
+    );
+    engine_menu.append(&PredefinedMenuItem::separator())?;
+    engine_menu.append(&large)?;
     let retry = MenuItem::new("Recover locally (Whisper)", true, None);
     let discard = MenuItem::new("Discard recording", true, None);
     let live = CheckMenuItem::new(
@@ -147,6 +156,7 @@ fn build_menu() -> Result<Items> {
         more_languages,
         outputs,
         engines,
+        large,
         live,
         retry,
         discard,
@@ -178,6 +188,11 @@ fn on_click(items: &Items, id: &MenuId) -> bool {
         let engine = *engine;
         state::update_config(|c| c.engine = engine);
         if engine == Engine::Local && !crate::app::engine::model::present() {
+            ui::send(Command::OpenSettings);
+        }
+    } else if id == items.large.id() {
+        state::update_config(|c| c.large_model = !c.large_model);
+        if !crate::app::engine::model::present() {
             ui::send(Command::OpenSettings);
         }
     } else if id == items.more_languages.id() || id == items.settings.id() {

@@ -296,6 +296,25 @@ pub fn validate_smart(text: &str, original: &str) -> Result<String, SmartTextErr
         .replace('\u{2013}', "-"))
 }
 
+/// Match macOS. A changed fact must go to review before any automatic paste.
+pub fn needs_review(original: &str, edited: &str) -> bool {
+    static FACT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"https?://[^\s]+|[\w.+-]+@[\w.-]+|[-+]?\d+(?:[.,:/]\d+)*%?|\b(?:ne|nikdy|nechci|nesmí|not|never|no)\b").unwrap()
+    });
+    let (a, b) = (original.to_lowercase(), edited.to_lowercase());
+    FACT.find_iter(&a)
+        .map(|m| m.as_str())
+        .ne(FACT.find_iter(&b).map(|m| m.as_str()))
+}
+
+#[test]
+fn smart_text_reviews_facts() {
+    assert!(!needs_review("Nikdy 50 %", "nikdy 50 %, díky."));
+    assert!(needs_review("Ne, 50 %", "50 %"));
+    assert!(needs_review("do 10:30", "do 11:30"));
+    assert!(needs_review("https://hlas.dev", "https://hlas.com"));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

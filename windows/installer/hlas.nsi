@@ -50,10 +50,19 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPNAME}"
 
+!macro EnsureClosed
+  ; A forced exit can lose a recording. The same per-session mutex guards the app.
+  checkRunning:
+    System::Call 'kernel32::OpenMutexW(i 0x100000, i 0, w "Local\HlasForWindows.SingleInstance") p .r0'
+    StrCmp $0 0 appClosed
+    System::Call 'kernel32::CloseHandle(p r0)'
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Finish your dictation and quit Hlas from the tray, then click Retry." /SD IDCANCEL IDRETRY checkRunning
+    Abort
+  appClosed:
+!macroend
+
 Section "Install"
-  ; A running Hlas holds the exe open; stop it before replacing it.
-  nsExec::Exec 'taskkill /F /IM hlas.exe'
-  Sleep 400
+  !insertmacro EnsureClosed
 
   ; 0.1.0 installed into the data folder. Remove its program files only;
   ; config, history and the model stay where they are.
@@ -102,8 +111,7 @@ Section "Install"
 SectionEnd
 
 Section "Uninstall"
-  nsExec::Exec 'taskkill /F /IM hlas.exe'
-  Sleep 400
+  !insertmacro EnsureClosed
 
   Delete "$INSTDIR\hlas.exe"
   Delete "$INSTDIR\hlas.ico"
@@ -119,7 +127,7 @@ Section "Uninstall"
   DeleteRegKey HKCU "Software\${APPNAME}"
   DeleteRegKey HKCU "Software\Classes\hlas"
 
-  MessageBox MB_YESNO|MB_ICONQUESTION "Also remove your Hlas settings, dictation history, saved API keys and the downloaded model (about 550 MB)?" /SD IDNO IDNO keep_data
+  MessageBox MB_YESNO|MB_ICONQUESTION "Also remove your Hlas settings, dictation history, saved API keys and downloaded models?" /SD IDNO IDNO keep_data
     RMDir /r "$LOCALAPPDATA\${APPNAME}"
     RMDir /r "$APPDATA\${APPNAME}"
     nsExec::Exec 'cmdkey /delete:groq-api-key.com.gedeon.hlas'

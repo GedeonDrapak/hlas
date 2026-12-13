@@ -101,6 +101,11 @@ fn select_executable(image: Option<&Path>, appdir: Option<&Path>, exe: PathBuf) 
     if let Some(image) = appimage_file(image, appdir, &exe) {
         return Ok(image);
     }
+    if (exe == Path::new("/usr/lib/hlas/hlas-cpu") || exe == Path::new("/usr/lib/hlas/hlas-vulkan"))
+        && trusted(Path::new("/usr/bin/hlas"))
+    {
+        return Ok(PathBuf::from("/usr/bin/hlas"));
+    }
     if trusted(&exe) {
         return Ok(exe);
     }

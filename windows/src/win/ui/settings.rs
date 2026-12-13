@@ -74,7 +74,7 @@ const PAGES: [(char, &str, &str); 6] = [
 fn engine_note(engine: Engine) -> &'static str {
     match engine {
         Engine::Local => {
-            "Runs on this PC. Private, free and offline after a one-time 574 MB download."
+            "Free offline transcription. Turbo uses less memory. Large v3 takes longer."
         }
         Engine::HlasCloud => "Hlas Cloud. 5 days free, no card. Audio via Hlas to Google or Groq.",
         Engine::Groq => "Groq Whisper with your API key. Groq may charge for usage.",
@@ -96,9 +96,11 @@ pub struct SettingsWindow {
     engine: Segmented,
     engine_note: Text,
     model_status: Text,
+    local_choice: Dropdown,
     model_button: nwg::Button,
     model_meter: Meter,
     memory: Dropdown,
+    initial_keys: RefCell<[String; 4]>,
     groq_key: nwg::TextInput,
     openai_key: nwg::TextInput,
     gemini_key: nwg::TextInput,
@@ -313,18 +315,18 @@ impl SettingsWindow {
         // 10 px between the cards (14 elsewhere) to fit three key rows.
         let m = 194;
         s.card(g, (X0, m, CW, 144));
-        s.label(
+        let local_choice = s.combo(
             g,
-            "Local model",
-            (X0 + PAD, m + 14, 260, 22),
-            &t.medium,
-            ds::FG,
-            skin::LINE,
-        );
+            vec![
+                "Whisper Turbo · 574 MB".into(),
+                "Whisper Large v3 · 1.08 GB".into(),
+            ],
+            (X0 + PAD, m + 8, CW - 2 * PAD - 140),
+        )?;
         let model_status = s.label(
             g,
             "",
-            (X0 + PAD, m + 38, CW - 2 * PAD - 140, 34),
+            (X0 + PAD, m + 43, CW - 2 * PAD - 140, 32),
             &t.small,
             ds::FG2,
             skin::WRAP,
@@ -553,9 +555,11 @@ impl SettingsWindow {
             engine,
             engine_note,
             model_status,
+            local_choice,
             model_button,
             model_meter,
             memory,
+            initial_keys: RefCell::default(),
             groq_key,
             openai_key,
             gemini_key,
@@ -608,6 +612,13 @@ impl SettingsWindow {
                 E::OnButtonClick if handle == ui.cloud_buy.handle => shell::open(cloud::BUY_URL),
                 E::OnButtonClick if handle == ui.cloud_trial.handle => ui.start_trial(),
                 E::OnButtonClick if handle == ui.cloud_manage.handle => ui.manage_cloud(),
+                E::OnButtonClick if handle == ui.local_choice.button.handle => {
+                    let large = ui.local_choice.selection() == Some(1);
+                    if !model::status().active {
+                        state::update_config(|c| c.large_model = large);
+                    }
+                    ui.refresh_model();
+                }
                 E::OnButtonClick if handle == ui.model_button.handle => {
                     if model::status().active {
                         model::cancel();
@@ -727,6 +738,12 @@ impl SettingsWindow {
         self.cloud_key
             .set_text(cloud_key.as_deref().unwrap_or_default());
         // Enable/disable only: set_visible would show it on every Settings page.
+        *self.initial_keys.borrow_mut() = [
+            self.groq_key.text(),
+            self.openai_key.text(),
+            self.gemini_key.text(),
+            self.cloud_key.text(),
+        ];
         self.cloud_trial.set_enabled(cloud_key.is_none());
         self.cloud_status.set_color(ds::FG2);
         if cloud_key.is_some() {
@@ -786,10 +803,17 @@ impl SettingsWindow {
     /// Starts the free trial in the background; the timer stores the key.
     fn start_trial(&self) {
         self.cloud_status.set_color(ds::FG2);
+        self.cloud_trial.set_enabled(false);
         self.cloud_status.set_text("Starting your free trial...");
         let slot = self.trial_result.clone();
         std::thread::spawn(move || {
-            let result = crate::app::engine::cloud::start_trial().map(|(key, _)| key);
+            let result = crate::app::engine::cloud::start_trial().and_then(|(key, active)| {
+                if active {
+                    Ok(key)
+                } else {
+                    Err("Your free trial has ended. Your engine has not changed.".to_string())
+                }
+            });
             *slot.lock().unwrap() = Some(result);
         });
     }
@@ -810,6 +834,8 @@ impl SettingsWindow {
                     self.check_cloud();
                 }
                 Err(message) => {
+                    self.cloud_trial
+                        .set_enabled(self.cloud_key.text().trim().is_empty());
                     self.cloud_status.set_color(ds::DANGER);
                     self.cloud_status.set_text(&message);
                 }
@@ -838,6 +864,11 @@ impl SettingsWindow {
 
     fn refresh_model(&self) {
         let s = model::status();
+        let selected = Some(usize::from(model::large_selected()));
+        if self.local_choice.selection() != selected {
+            self.local_choice.set_selection(selected);
+        }
+        self.local_choice.button.set_enabled(!s.active);
         if !crate::app::engine::local::cpu_supported() {
             self.model_status.set_text(
                 "This processor cannot run the local engine. Use Hlas Cloud, Groq, OpenAI or Gemini.",
@@ -846,8 +877,10 @@ impl SettingsWindow {
             self.model_button.set_enabled(false);
             self.model_meter.set(0.0);
         } else if model::present() {
-            self.model_status
-                .set_text("Ready. large-v3-turbo, 574 MB, works offline.");
+            self.model_status.set_text(&format!(
+                "Ready. Whisper {}, works offline.",
+                model::label()
+            ));
             self.model_button.set_text("Ready");
             self.model_button.set_enabled(false);
             self.model_meter.set(1.0);
@@ -864,7 +897,7 @@ impl SettingsWindow {
         } else {
             let text = s
                 .error
-                .unwrap_or_else(|| "The local engine needs a one-time 574 MB download.".into());
+                .unwrap_or_else(|| format!("Download Whisper {} to work offline.", model::label()));
             self.model_status.set_text(&text);
             self.model_button.set_text("Download");
             self.model_button.set_enabled(true);
@@ -913,14 +946,38 @@ impl SettingsWindow {
         let history_on = self.skin.is_on(&self.history_on.handle);
         let launch = self.skin.is_on(&self.launch.handle);
 
-        keystore::persist(keystore::GROQ, &self.groq_key.text());
-        keystore::persist(keystore::OPENAI, &self.openai_key.text());
-        keystore::persist(keystore::GEMINI, &self.gemini_key.text());
+        // A locked vault or an edit in another window must not clear a saved key.
+        let mut baseline = self.initial_keys.borrow_mut();
+        let mut store = |i: usize, account: &str, value: &str| {
+            if baseline[i] == value {
+                return true;
+            }
+            let result = if value.trim().is_empty() {
+                keystore::delete_key(account)
+            } else {
+                keystore::set_key(account, value.trim())
+            };
+            if result.is_err() {
+                self.status
+                    .set_text("Cannot save the key. Check Credential Manager and try again.");
+                return false;
+            }
+            baseline[i] = value.to_owned();
+            true
+        };
+        if !store(0, keystore::GROQ, &self.groq_key.text())
+            || !store(1, keystore::OPENAI, &self.openai_key.text())
+            || !store(2, keystore::GEMINI, &self.gemini_key.text())
+        {
+            return;
+        }
         let cloud_text = self.cloud_key.text();
         let cloud_key = cloud::normalize_key(&cloud_text);
         let cloud_typo = cloud_key.is_none() && !cloud_text.trim().is_empty();
         if !cloud_typo {
-            keystore::persist(keystore::HLAS_CLOUD, cloud_key.as_deref().unwrap_or(""));
+            if !store(3, keystore::HLAS_CLOUD, cloud_key.as_deref().unwrap_or("")) {
+                return;
+            }
             if let Some(k) = &cloud_key {
                 self.cloud_key.set_text(k);
             }

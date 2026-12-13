@@ -746,8 +746,9 @@ impl Onboarding {
                         (t, "Cancel", s.percent as u32)
                     } else {
                         (
-                            s.error
-                                .unwrap_or_else(|| "One-time 574 MB download.".into()),
+                            s.error.unwrap_or_else(|| {
+                                format!("One-time download. Whisper {}.", model::label())
+                            }),
                             "Download",
                             0,
                         )

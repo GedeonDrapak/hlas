@@ -64,6 +64,9 @@ struct SettingsWindow {
     engines: EnginePicker,
     model: ModelCard,
     memory: gtk::DropDown,
+    wayland_paste: gtk::Switch,
+    local_choice: gtk::DropDown,
+    live: gtk::Switch,
     api_keys: [Rc<SecretField>; 3],
     cloud_key: Rc<SecretField>,
     cloud_note: gtk::Label,
@@ -97,6 +100,10 @@ pub(super) fn present() {
         |ui| (&ui.window, &ui.timer),
         |ui| {
             ui.model.refresh();
+            ui.local_choice.set_sensitive(!model::status().active);
+            ui.local_choice
+                .set_selected(u32::from(model::large_selected()));
+            ui.live.set_active(state::config().live_phrases);
             ui.refresh_trial();
         },
     );
@@ -155,6 +162,15 @@ fn build() -> Rc<SettingsWindow> {
     ]);
     let (system, launch, launch_error) = launch_control();
     system.append(&separator());
+    let wayland_paste = gtk::Switch::new();
+    if std::env::var_os("WAYLAND_DISPLAY").is_some() {
+        system.append(&row(
+            "Auto-paste on Wayland",
+            "May insert into another window if you switch apps. Off shows text for review.",
+            &wayland_paste,
+        ));
+        system.append(&separator());
+    }
     let forget_paste = button("Forget", "");
     system.append(&row(
         "Paste permission",
@@ -167,8 +183,32 @@ fn build() -> Rc<SettingsWindow> {
         &[&shortcut.widget, &speech, &output_card, &system],
     );
     let engines = EnginePicker::new(&Engine::ALL);
-    let engine_card = section(&[&engines.widget]);
+    let live = gtk::Switch::new();
+    live.set_active(state::config().live_phrases);
+    live.connect_active_notify(|toggle| {
+        if toggle.is_active() != state::config().live_phrases {
+            state::update_config(|c| c.live_phrases = toggle.is_active());
+        }
+    });
+    let live_row = row(
+        "Send phrases while speaking",
+        "Esc cannot recall audio already sent.",
+        &live,
+    );
+    let engine_card = section(&[&engines.widget, &live_row]);
     let model = ModelCard::new();
+    model.widget.append(&separator());
+    let local_choice = dropdown(&["Turbo · 574 MB", "Large v3 · 1.08 GB"]);
+    local_choice.set_selected(u32::from(model::large_selected()));
+    local_choice.connect_selected_notify(|choice| {
+        let large = choice.selected() == 1;
+        if large != model::large_selected() && !model::status().active {
+            state::update_config(|c| c.large_model = large);
+        }
+    });
+    model
+        .widget
+        .append(&row("Whisper model", "", &local_choice));
     model.widget.append(&separator());
     let memory_names: Vec<&str> = MEMORY.iter().map(|(_, name)| *name).collect();
     let memory = dropdown(&memory_names);
@@ -176,14 +216,51 @@ fn build() -> Rc<SettingsWindow> {
     let groq_key = SecretField::new(keystore::GROQ, CONTROL_WIDTH);
     let openai_key = SecretField::new(keystore::OPENAI, CONTROL_WIDTH);
     let gemini_key = SecretField::new(keystore::GEMINI, CONTROL_WIDTH);
-    let keys_card = section(&[
-        &row("Groq API key", "", &groq_key.widget),
-        &separator(),
-        &row("OpenAI API key", "", &openai_key.widget),
-        &separator(),
-        &row("Gemini API key", "", &gemini_key.widget),
-    ]);
-    page(&stack, 1, &[&engine_card, &model.widget, &keys_card]);
+    let api_rows = [
+        row("Groq API key", "", &groq_key.widget),
+        row("OpenAI API key", "", &openai_key.widget),
+        row(
+            "Gemini API key",
+            "Free-tier audio may be used to improve Google products.",
+            &gemini_key.widget,
+        ),
+    ];
+    let keys_card = section(&[&api_rows[0], &api_rows[1], &api_rows[2]]);
+    let cloud_hint = dim("Open Hlas Cloud in the sidebar for a trial or licence.");
+    let show_engine = {
+        let local = model.widget.clone();
+        let keys = keys_card.clone();
+        let cloud = cloud_hint.clone();
+        move |engine: Engine| {
+            live_row.set_visible(matches!(engine, Engine::Gemini | Engine::HlasCloud));
+            local.set_visible(engine == Engine::Local);
+            keys.set_visible(matches!(
+                engine,
+                Engine::Groq | Engine::OpenAI | Engine::Gemini
+            ));
+            cloud.set_visible(engine == Engine::HlasCloud);
+            for (provider, field) in [Engine::Groq, Engine::OpenAI, Engine::Gemini]
+                .iter()
+                .zip(&api_rows)
+            {
+                field.set_visible(engine == *provider);
+            }
+        }
+    };
+    show_engine(engines.selected());
+    for (button, engine) in engines.buttons.iter().zip(Engine::ALL) {
+        let show = show_engine.clone();
+        button.connect_toggled(move |b| {
+            if b.is_active() {
+                show(engine);
+            }
+        });
+    }
+    page(
+        &stack,
+        1,
+        &[&engine_card, &model.widget, &keys_card, &cloud_hint],
+    );
     let cloud_key = SecretField::new(keystore::HLAS_CLOUD, CONTROL_WIDTH);
     let cloud_note = dim("");
     cloud_note.set_hexpand(true);
@@ -235,7 +312,15 @@ fn build() -> Rc<SettingsWindow> {
     let clear_history = button("Clear history", "hlas-danger");
     let history_buttons = line(10, &[&open_history, &clear_history]);
     page(&stack, 4, &[&history_card, &history_buttons]);
-    let logo = gtk::Image::from_icon_name("hlas");
+    // Also works in an unpacked AppImage, without a desktop icon cache.
+    let mark = gtk::gdk::MemoryTexture::new(
+        32,
+        32,
+        gtk::gdk::MemoryFormat::R8g8b8a8,
+        &gtk::glib::Bytes::from_static(include_bytes!("../../../assets/tray-idle.rgba")),
+        128,
+    );
+    let logo = gtk::Image::from_paintable(Some(&mark));
     logo.set_pixel_size(40);
     logo.set_valign(gtk::Align::Start);
     let about_text = column(
@@ -255,13 +340,13 @@ fn build() -> Rc<SettingsWindow> {
     let sidebar = vbox(6);
     sidebar.add_css_class("hlas-sidebar");
     sidebar.set_size_request(200, -1);
-    let brand_logo = gtk::Image::from_icon_name("hlas");
+    let brand_logo = gtk::Image::from_paintable(Some(&mark));
     brand_logo.set_pixel_size(26);
     let brand = line(10, &[&brand_logo, &label("HLAS", "hlas-title")]);
     brand.set_margin_top(20);
     brand.set_margin_start(20);
     sidebar.append(&brand);
-    let tagline = label("DICTATION. NOT TYPING.", "hlas-section");
+    let tagline = label("Dictation. Not typing.", "");
     tagline.add_css_class("hlas-ok");
     tagline.set_margin_start(20);
     tagline.set_margin_bottom(12);
@@ -312,6 +397,9 @@ fn build() -> Rc<SettingsWindow> {
         engines,
         model,
         memory,
+        wayland_paste,
+        local_choice,
+        live,
         api_keys: [groq_key, openai_key, gemini_key],
         cloud_key,
         cloud_note,
@@ -385,6 +473,9 @@ impl SettingsWindow {
         self.forget_paste
             .set_sensitive(inject::paste_permission_saved());
         self.engines.select(cfg.engine);
+        self.local_choice
+            .set_selected(u32::from(model::large_selected()));
+        self.live.set_active(cfg.live_phrases);
         self.memory
             .set_selected(index_of(&MEMORY, cfg.model_keep_alive_secs, 1));
         for key in &self.api_keys {
@@ -406,6 +497,7 @@ impl SettingsWindow {
         self.replacements
             .set_text(&format_replacements(&cfg.replacements));
         self.history_on.set_active(cfg.history_enabled);
+        self.wayland_paste.set_active(cfg.wayland_paste);
         self.retention
             .set_selected(index_of(&RETENTION, cfg.history_retention_days, 0));
         self.clear_armed.set(false);
@@ -575,6 +667,7 @@ impl SettingsWindow {
             cfg.replacements = parse_replacements(&buffer_text(&self.replacements));
             cfg.history_retention_days = value_at(&RETENTION, self.retention.selected(), 0);
             cfg.history_enabled = self.history_on.is_active();
+            cfg.wayland_paste = self.wayland_paste.is_active();
             cfg.launch_at_login = launch;
         });
         self.favorites

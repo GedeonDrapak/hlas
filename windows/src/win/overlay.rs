@@ -144,7 +144,13 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         return LRESULT(0);
     }
     if msg == *ACTIVATED_MESSAGE {
-        crate::app::state::update_config(|c| c.engine = crate::core::config::Engine::HlasCloud);
+        use crate::app::keystore;
+        if keystore::get_key(keystore::HLAS_CLOUD)
+            .and_then(|key| crate::core::cloud::normalize_key(&key))
+            .is_some()
+        {
+            crate::app::state::update_config(|c| c.engine = crate::core::config::Engine::HlasCloud);
+        }
         super::ui::send(super::ui::Command::OpenSettings);
         return LRESULT(0);
     }

@@ -67,6 +67,13 @@ else
     depends=$(printf '%s, ' "${dependencies[@]}")
     depends=${depends%, }
 fi
+# Inspect dependencies of the portable CPU binary only. Vulkan is optional.
+if [[ -n ${HLAS_VULKAN_BINARY:-} ]]; then
+    install -d -m 0755 "$deb/usr/lib/hlas"
+    mv "$deb/usr/bin/hlas" "$deb/usr/lib/hlas/hlas-cpu"
+    install -m 0755 "$HLAS_VULKAN_BINARY" "$deb/usr/lib/hlas/hlas-vulkan"
+    install -m 0755 "$root/windows/packaging/linux/launcher.sh" "$deb/usr/bin/hlas"
+fi
 cat <<EOF | gzip -n -9 > "$deb/usr/share/doc/hlas/changelog.gz"
 hlas ($version) unstable; urgency=medium
 
@@ -82,7 +89,7 @@ Architecture: amd64
 Maintainer: $maintainer
 Installed-Size: $installed_size
 Depends: $depends
-Suggests: gnome-shell-extension-appindicator | gnome-shell-extension-ubuntu-appindicators
+Suggests: libvulkan1, gnome-shell-extension-appindicator | gnome-shell-extension-ubuntu-appindicators
 Section: utils
 Priority: optional
 Homepage: https://hlas.dev

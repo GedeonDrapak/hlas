@@ -88,6 +88,7 @@ fn wait_accepted(
 #[derive(Debug, Clone)]
 enum Backend {
     Wayland(Arc<portal::Preparation>),
+    Review,
     /// The window focused when recording started, when X11 can tell it.
     X11(Option<u32>),
     Unsupported,
@@ -124,6 +125,7 @@ impl Target {
             std::env::var("WAYLAND_DISPLAY").ok().as_deref(),
             std::env::var("DISPLAY").ok().as_deref(),
         ) {
+            SessionType::Wayland if !crate::app::state::config().wayland_paste => Backend::Review,
             SessionType::Wayland => {
                 Backend::Wayland(Arc::new(portal::Preparation::start(cancellation.clone())))
             }
@@ -146,6 +148,7 @@ impl Target {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Blocked {
+    Review,
     PortalDenied,
     PortalUnavailable,
     Clipboard,
@@ -159,6 +162,7 @@ pub enum Blocked {
 impl Blocked {
     pub fn message(self) -> &'static str {
         match self {
+            Self::Review => "Wayland cannot verify the active window. Copy your text below.",
             Self::PortalDenied => "Remote Desktop permission was denied or cancelled. Your text is ready to copy.",
             Self::PortalUnavailable => "The Remote Desktop portal is unavailable or the session was closed. Your text is ready to copy.",
             Self::Clipboard => "Could not access the clipboard. Your text is ready to copy.",
@@ -173,6 +177,12 @@ impl Blocked {
 
 pub fn insert(text: &str, target: Option<&Target>) -> Result<(), Blocked> {
     let backend = target.map(|t| &t.backend);
+    if matches!(backend, Some(Backend::Review)) {
+        return Err(Blocked::Review);
+    }
+    if matches!(backend, Some(Backend::X11(None))) {
+        return Err(Blocked::WindowChanged);
+    }
     let preparation = match backend {
         Some(Backend::Wayland(preparation)) => Some(preparation),
         _ => None,
@@ -212,7 +222,7 @@ pub fn insert(text: &str, target: Option<&Target>) -> Result<(), Blocked> {
                         if !same_window(*started_in, x11::active_window()) {
                             return Err(Blocked::WindowChanged);
                         }
-                        x11::paste(paste_deadline, cancellation.clone())
+                        x11::paste(paste_deadline, cancellation.clone(), *started_in)
                     }
                     _ => Err(Blocked::Unsupported),
                 }
@@ -281,12 +291,11 @@ pub fn shift_held() -> bool {
     false
 }
 
-/// A window recorded at the start must still have the focus. If none could be
-/// recorded there is nothing to compare, as on X11 without a window manager.
+/// An unknown focus must go to review.
 fn same_window(started_in: Option<u32>, now: Option<u32>) -> bool {
     match started_in {
         Some(window) => now == Some(window),
-        None => true,
+        None => false,
     }
 }
 
@@ -387,7 +396,8 @@ mod tests {
         assert!(same_window(Some(7), Some(7)));
         assert!(!same_window(Some(7), Some(8)));
         assert!(!same_window(Some(7), None));
-        assert!(same_window(None, Some(8)));
+        assert!(!same_window(None, Some(8)));
+        assert!(!same_window(None, None));
     }
 
     #[test]

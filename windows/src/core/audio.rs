@@ -5,7 +5,7 @@ use anyhow::Result;
 use rubato::{FftFixedIn, Resampler};
 
 pub const SAMPLE_RATE: usize = 16_000;
-/// Recordings and imports are bounded to 10 minutes, as on macOS.
+/// Microphone recordings are bounded to 10 minutes, as on macOS.
 pub const MAX_SAMPLES: usize = SAMPLE_RATE * 10 * 60;
 
 /// Shorter than 0.3 s is an accidental tap or warm-up noise.

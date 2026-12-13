@@ -120,7 +120,7 @@ fn set_phase(slot: &mut Phase, phase: Phase) {
 
 static RECOVERABLE: AtomicBool = AtomicBool::new(false);
 pub fn can_recover() -> bool {
-    RECOVERABLE.load(Ordering::Acquire)
+    phase() == Phase::Idle && RECOVERABLE.load(Ordering::Acquire)
 }
 
 struct Phrase {
@@ -234,7 +234,7 @@ impl Coordinator {
             let level = self.mic.level();
             overlay::set_level(level);
             if self.mic.at_limit() {
-                log::info!("recording reached the 10-minute limit");
+                log::info!("recording reached the time limit or lost the input device");
                 self.stop();
                 return;
             }
@@ -487,8 +487,8 @@ impl Coordinator {
         overlay::show(Pill::Transcribing);
         let (cfg, mode, cancel) = (s.cfg.clone(), s.mode, s.cancel.clone());
         std::thread::spawn(move || {
-            let outcome = match crate::core::decode::decode_file(&path, &cancel) {
-                Ok(samples) => process(samples, &cfg, mode, None, &cancel, true, String::new()),
+            let outcome = match engine::transcribe_file(&cfg, &path, &cancel) {
+                Ok((raw, duration)) => deliver(raw, duration, &cfg, mode, None, &cancel, true),
                 Err(e) => Outcome::Error(user_message(&e)),
             };
             send(Event::Done {
@@ -668,6 +668,22 @@ fn process(
         began.elapsed().as_millis(),
         raw.chars().count()
     );
+    deliver(raw, duration, cfg, mode, target, cancel, is_import)
+}
+
+fn deliver(
+    raw: String,
+    duration: f64,
+    cfg: &Config,
+    mode: OutputMode,
+    target: Option<&Target>,
+    cancel: &Arc<AtomicBool>,
+    is_import: bool,
+) -> Outcome {
+    let cancelled = || cancel.load(Ordering::SeqCst);
+    if cancelled() {
+        return Outcome::Cancelled;
+    }
     if raw.is_empty() {
         return Outcome::Hidden;
     }
@@ -690,12 +706,22 @@ fn process(
 
     let mut text_out = text::apply_replacements(&cfg.replacements, &filtered);
     let mut recovery: Option<String> = None;
-    if mode == OutputMode::Smart {
+    if mode == OutputMode::Smart && is_import && duration > 600.0 {
+        recovery = Some(
+            "Long recording ready. Smart text skipped to preserve the full transcript.".into(),
+        );
+    } else if mode == OutputMode::Smart {
         overlay::show(Pill::Formatting);
         match engine::smart_provider(cfg) {
             None => recovery = Some(SmartTextError::MissingKey.to_string()),
             Some((provider, key)) => match engine::smart::process(provider, &key, &text_out) {
-                Ok(smart) => text_out = text::apply_replacements(&cfg.replacements, &smart),
+                Ok(smart) => {
+                    let edited = text::apply_replacements(&cfg.replacements, &smart);
+                    if text::needs_review(&text_out, &edited) {
+                        recovery = Some("Check numbers, links and meaning before copying. Compare with Original.".into());
+                    }
+                    text_out = edited;
+                }
                 Err(_) if cancelled() => return Outcome::Cancelled,
                 Err(e) => recovery = Some(user_message(&e)),
             },

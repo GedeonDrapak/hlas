@@ -12,7 +12,7 @@
 use super::engine;
 use crate::core::config::{Config, Engine};
 use crate::core::errors::user_message;
-use crate::core::{audio, decode, text};
+use crate::core::text;
 use std::io::Write;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -21,7 +21,7 @@ pub fn wants_cli(args: &[String]) -> bool {
     args.iter().any(|a| {
         matches!(
             a.as_str(),
-            "--transcribe" | "--download-model" | "--version" | "--help"
+            "--transcribe" | "--watch" | "--download-model" | "--version" | "--help"
         )
     })
 }
@@ -34,6 +34,16 @@ fn value(args: &[String], flag: &str) -> Option<String> {
 }
 
 pub fn run(args: &[String]) -> i32 {
+    let large = match value(args, "--model").as_deref() {
+        Some("large-v3") => true,
+        Some("turbo") => false,
+        None => Config::load().large_model,
+        _ => {
+            eprintln!("Use --model turbo or large-v3");
+            return 2;
+        }
+    };
+    engine::model::select(large);
     if args.iter().any(|a| a == "--version") {
         println!(
             "Hlas for {} {}",
@@ -45,7 +55,8 @@ pub fn run(args: &[String]) -> i32 {
     if args.iter().any(|a| a == "--help") {
         let executable = if cfg!(windows) { "hlas.exe" } else { "hlas" };
         println!("{executable} --transcribe <audio> [--out <file>] [--engine local|hlascloud|groq|openai|gemini] [--language <code>|auto] [--smart]");
-        println!("{executable} --download-model");
+        println!("{executable} --watch <folder> [--model turbo|large-v3]    offline only, writes .txt next to stable audio files");
+        println!("{executable} --download-model [--model turbo|large-v3]");
         #[cfg(target_os = "linux")]
         println!("{executable} --version\n{executable} --help");
         #[cfg(target_os = "linux")]
@@ -74,10 +85,6 @@ pub fn run(args: &[String]) -> i32 {
         };
     }
 
-    let Some(input) = value(args, "--transcribe") else {
-        eprintln!("--transcribe needs a file");
-        return 2;
-    };
     let mut cfg = Config::load();
     if let Some(e) = value(args, "--engine") {
         cfg.engine = match e.as_str() {
@@ -94,11 +101,47 @@ pub fn run(args: &[String]) -> i32 {
     }
     let smart = args.iter().any(|a| a == "--smart");
 
+    if args.iter().any(|a| a == "--watch") {
+        let Some(dir) = value(args, "--watch") else {
+            eprintln!("--watch needs a folder");
+            return 2;
+        };
+        if smart
+            || args
+                .iter()
+                .any(|a| matches!(a.as_str(), "--engine" | "--out" | "--transcribe"))
+        {
+            eprintln!("--watch uses only local Whisper and writes a .txt beside each recording");
+            return 2;
+        }
+        if !engine::model::present() {
+            eprintln!("Download Whisper first with --download-model");
+            return 1;
+        }
+        cfg.engine = Engine::Local;
+        let cancel = Arc::new(AtomicBool::new(false));
+        let mut inbox = crate::core::inbox::Inbox::default();
+        eprintln!("Watching {dir} locally. Existing and new recordings get a .txt file here. Synced folders may share that text.");
+        loop {
+            if let Err(e) = inbox.scan(std::path::Path::new(&dir), |path| {
+                let (raw, _) = engine::transcribe_file(&cfg, path, &cancel)?;
+                let cleaned = text::prepare_transcript(&raw)
+                    .ok_or_else(|| anyhow::anyhow!("No clear speech detected"))?;
+                Ok(text::apply_replacements(&cfg.replacements, &cleaned))
+            }) {
+                eprintln!("Cannot watch folder: {e}");
+                return 1;
+            }
+            std::thread::sleep(std::time::Duration::from_secs(8));
+        }
+    }
+    let Some(input) = value(args, "--transcribe") else {
+        eprintln!("--transcribe needs a file");
+        return 2;
+    };
+
     let result = (|| -> anyhow::Result<String> {
         let cancel = Arc::new(AtomicBool::new(false));
-        let samples = decode::decode_file(std::path::Path::new(&input), &cancel)?;
-        let prepared = audio::padded(&samples)
-            .ok_or_else(|| anyhow::anyhow!("audio is too short or silent"))?;
         if cfg.engine == Engine::Local {
             eprintln!("whisper.cpp: {}", engine::local::system_info().trim());
             eprintln!(
@@ -109,10 +152,11 @@ pub fn run(args: &[String]) -> i32 {
             );
         }
         let began = std::time::Instant::now();
-        let raw = engine::transcribe(&cfg, &prepared, &cancel)?;
+        let (raw, duration) = engine::transcribe_file(&cfg, std::path::Path::new(&input), &cancel)?;
+        anyhow::ensure!(!raw.is_empty(), "audio is too short or silent");
         eprintln!(
             "transcribed {:.1} s of audio in {} ms with {}",
-            samples.len() as f32 / 16_000.0,
+            duration,
             began.elapsed().as_millis(),
             cfg.engine.id()
         );
@@ -124,7 +168,9 @@ pub fn run(args: &[String]) -> i32 {
             raw
         });
         let mut out = text::apply_replacements(&cfg.replacements, &filtered);
-        if smart {
+        if smart && duration > 600.0 {
+            eprintln!("Smart text skipped to preserve the full transcript.");
+        } else if smart {
             let (provider, key) = engine::smart_provider(&cfg)
                 .ok_or(crate::core::errors::SmartTextError::MissingKey)?;
             out = engine::smart::process(provider, &key, &out)?;
@@ -135,7 +181,18 @@ pub fn run(args: &[String]) -> i32 {
     match result {
         Ok(out) => {
             if let Some(path) = value(args, "--out") {
-                if let Err(e) = std::fs::write(&path, out.as_bytes()) {
+                let dest = std::path::Path::new(&path);
+                if dest
+                    .canonicalize()
+                    .is_ok_and(|p| Some(p) == std::path::Path::new(&input).canonicalize().ok())
+                {
+                    eprintln!("Choose a different file for --out");
+                    return 2;
+                }
+                let tmp = dest.with_extension(format!("tmp.{}", std::process::id()));
+                if let Err(e) =
+                    crate::core::config::write_private_atomic(&tmp, dest, out.as_bytes())
+                {
                     eprintln!("could not write {path}: {e}");
                     return 1;
                 }

@@ -1,5 +1,5 @@
 //! Audio file import: decodes wav, mp3, m4a/aac, flac and ogg to Whisper's
-//! 16 kHz mono. Files over 10 minutes are rejected, never silently cut.
+//! 16 kHz mono. File imports are streamed. Only the microphone fixture helper has a cap.
 
 use super::audio::{self, MAX_SAMPLES};
 use super::errors::LocalError;
@@ -15,6 +15,35 @@ use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
 
 pub fn decode_file(path: &Path, cancel: &AtomicBool) -> Result<Vec<f32>> {
+    let mut samples = Vec::new();
+    stream_file(path, cancel, |block| {
+        if samples.len() + block.len() > MAX_SAMPLES {
+            return Err(LocalError::TooLong.into());
+        }
+        samples.extend(block);
+        Ok(())
+    })?;
+    Ok(samples)
+}
+
+/// Backpressure is intentional. Finish each request before decoding the next.
+/// Look for the quietest 200 ms in the final 8 s, leaving room for a short tail.
+fn boundary(pcm: &[f32]) -> usize {
+    let end = 120 * audio::SAMPLE_RATE;
+    let start = end - 8 * audio::SAMPLE_RATE;
+    let quiet = pcm[start..end]
+        .chunks(3200)
+        .enumerate()
+        .min_by_key(|(_, frame)| frame.iter().filter(|v| v.abs() > 0.01).count())
+        .map_or(0, |(i, _)| i);
+    start + quiet * 3200 + 1600
+}
+
+pub fn stream_file(
+    path: &Path,
+    cancel: &AtomicBool,
+    mut consume: impl FnMut(Vec<f32>) -> Result<()>,
+) -> Result<()> {
     let file = std::fs::File::open(path)?;
     let stream = MediaSourceStream::new(Box::new(file), Default::default());
     let mut hint = Hint::new();
@@ -36,18 +65,13 @@ pub fn decode_file(path: &Path, cancel: &AtomicBool) -> Result<Vec<f32>> {
         .find(|t| t.codec_params.codec != CODEC_TYPE_NULL)
         .ok_or(LocalError::UnsupportedAudio)?;
     let track_id = track.id;
-    let mut rate = track.codec_params.sample_rate.unwrap_or(0) as usize;
-    let mut channels = track.codec_params.channels.map(|c| c.count()).unwrap_or(1);
-    if let (Some(frames), true) = (track.codec_params.n_frames, rate > 0) {
-        if frames as usize / rate > 600 {
-            return Err(LocalError::TooLong.into());
-        }
-    }
+    let mut rate = 0;
+    let mut pcm = Vec::new();
     let mut decoder = symphonia::default::get_codecs()
         .make(&track.codec_params, &DecoderOptions::default())
         .map_err(|_| LocalError::UnsupportedAudio)?;
 
-    let mut interleaved: Vec<f32> = Vec::new();
+    let mut mono: Vec<f32> = Vec::new();
     loop {
         if cancel.load(Ordering::Relaxed) {
             return Err(LocalError::Cancelled.into());
@@ -55,7 +79,6 @@ pub fn decode_file(path: &Path, cancel: &AtomicBool) -> Result<Vec<f32>> {
         let packet = match format.next_packet() {
             Ok(p) => p,
             Err(SymError::IoError(e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => break,
-            Err(SymError::ResetRequired) => break,
             Err(_) => return Err(LocalError::UnsupportedAudio.into()),
         };
         if packet.track_id() != track_id {
@@ -64,13 +87,27 @@ pub fn decode_file(path: &Path, cancel: &AtomicBool) -> Result<Vec<f32>> {
         match decoder.decode(&packet) {
             Ok(decoded) => {
                 let spec = *decoded.spec();
+                if !(8000..=384000).contains(&spec.rate)
+                    || (rate != 0 && rate != spec.rate as usize)
+                {
+                    return Err(LocalError::UnsupportedAudio.into());
+                }
                 rate = spec.rate as usize;
-                channels = spec.channels.count();
                 let mut buf = SampleBuffer::<f32>::new(decoded.capacity() as u64, spec);
                 buf.copy_interleaved_ref(decoded);
-                interleaved.extend_from_slice(buf.samples());
-                if rate > 0 && interleaved.len() / channels.max(1) > rate * 600 {
-                    return Err(LocalError::TooLong.into());
+                mono.extend(audio::downmix(buf.samples(), spec.channels.count()));
+                // Whole seconds avoid cumulative sample rounding across packets.
+                while mono.len() >= rate * 4 {
+                    pcm.extend(audio::resample(
+                        &mono[..rate * 4],
+                        rate,
+                        audio::SAMPLE_RATE,
+                    )?);
+                    mono.drain(..rate * 4);
+                    if pcm.len() >= 120 * audio::SAMPLE_RATE {
+                        let rest = pcm.split_off(boundary(&pcm));
+                        consume(std::mem::replace(&mut pcm, rest))?;
+                    }
                 }
             }
             // A corrupt packet is skipped, like every media player does.
@@ -81,11 +118,14 @@ pub fn decode_file(path: &Path, cancel: &AtomicBool) -> Result<Vec<f32>> {
     if rate == 0 {
         return Err(LocalError::UnsupportedAudio.into());
     }
-    let samples = audio::to_whisper(&interleaved, channels, rate)?;
-    if samples.len() > MAX_SAMPLES {
-        return Err(LocalError::TooLong.into());
+    pcm.extend(audio::resample(&mono, rate, audio::SAMPLE_RATE)?);
+    if cancel.load(Ordering::Relaxed) {
+        return Err(LocalError::Cancelled.into());
     }
-    Ok(samples)
+    if !pcm.is_empty() {
+        consume(pcm)?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -118,6 +158,46 @@ mod tests {
         wav.extend_from_slice(&(data.len() as u32).to_le_bytes());
         wav.extend_from_slice(&data);
         std::fs::write(path, wav).unwrap();
+    }
+
+    #[test]
+    fn streams_over_ten_minutes_without_losing_the_tail() {
+        let path = std::env::temp_dir().join(format!("long-{}.wav", std::process::id()));
+        stereo_wav(&path, 8000, 615.5);
+        let cancel = AtomicBool::new(false);
+        let mut count = 0;
+        stream_file(&path, &cancel, |pcm| {
+            assert!(pcm.len() <= 120 * 16_000);
+            count += pcm.len();
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(count, 615 * 16_000 + 8000);
+        let mut calls = 0;
+        assert!(stream_file(&path, &cancel, |_| {
+            calls += 1;
+            cancel.store(true, Ordering::SeqCst);
+            Ok(())
+        })
+        .is_err());
+        assert_eq!(calls, 1);
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn android_recording_if_provided() {
+        let Some(path) = std::env::var_os("HLAS_ANDROID_FILE") else {
+            return;
+        };
+        let mut frames = 0;
+        stream_file(Path::new(&path), &AtomicBool::new(false), |pcm| {
+            assert!(pcm.len() <= 120 * 16_000);
+            frames += pcm.len();
+            Ok(())
+        })
+        .unwrap();
+        println!("Android recording {:.3} s", frames as f64 / 16000.0);
+        assert!(frames > 600 * 16_000);
     }
 
     #[test]

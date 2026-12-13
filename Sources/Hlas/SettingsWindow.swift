@@ -117,6 +117,7 @@ struct SettingsView: View {
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var history = History.shared
     @ObservedObject private var updater = Updater.shared
+    @AppStorage("offlineModel") private var offlineModel = OfflineModel.turbo.rawValue
     @StateObject private var downloader = ModelDownloader()
     @State private var newWord = ""
     @State private var replaceFrom = ""
@@ -431,6 +432,12 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var localEngineControls: some View {
+        Picker("Whisper model", selection: $offlineModel) {
+            Text("Turbo · 574 MB").tag(OfflineModel.turbo.rawValue)
+            Text("Large v3 · 1.08 GB").tag(OfflineModel.large.rawValue)
+        }
+        .disabled(downloader.downloading)
+        .onChange(of: offlineModel) { _, _ in LocalTranscriberHolder.shared.unload() }
         Picker("Model memory", selection: $settings.modelKeepAliveSeconds) {
             Text("Save memory").tag(0.0)
             Text("Balanced · 3 min").tag(180.0)
@@ -440,7 +447,7 @@ struct SettingsView: View {
         if LocalWhisper.modelExists {
             HStack(spacing: 6) {
                 Circle().fill(DS.brand).frame(width: 6, height: 6)
-                Text("large-v3-turbo (quantized, 574 MB) ready")
+                Text("Whisper ready · \(OfflineModel.selected.size)")
                     .font(.system(size: 11)).foregroundStyle(DS.fg2)
             }
         } else if downloader.downloading {
@@ -455,7 +462,7 @@ struct SettingsView: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Needs a one-time 574 MB model download.")
+                Text("One-time download · \(OfflineModel.selected.size)")
                     .font(.system(size: 11)).foregroundStyle(DS.fg3)
                 if let error = downloader.error {
                     Text(error).font(.system(size: 11)).foregroundStyle(DS.destructive)

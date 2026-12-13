@@ -87,7 +87,7 @@ fn pick_audio_file() {
     AUDIO_PICKER.with_borrow_mut(|slot| {
         let picker = slot.get_or_insert_with(|| {
             let picker = gtk::FileChooserNative::new(
-                Some("Transcribe an audio file (up to 10 minutes)"),
+                Some("Transcribe an audio file"),
                 None::<&gtk::Window>,
                 gtk::FileChooserAction::Open,
                 Some("Transcribe"),

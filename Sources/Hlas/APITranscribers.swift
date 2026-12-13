@@ -281,7 +281,7 @@ struct GeminiTranscriber: Transcriber {
 enum TranscriberFactory {
     static func make() -> Transcriber {
         let s = Settings.shared
-        if s.offlineOnly { return LocalTranscriberHolder.shared }
+        if s.offlineOnly { return PreferredWhisper(codes: s.languagePreferences.codes) }
         switch s.engine {
         case .hlasCloud:
             // Our Worker speaks the OpenAI protocol and picks the model itself.
@@ -314,7 +314,7 @@ enum TranscriberFactory {
         case .gemini:
             return GeminiTranscriber(apiKey: s.geminiAPIKey)
         case .local:
-            return LocalTranscriberHolder.shared
+            return PreferredWhisper(codes: s.languagePreferences.codes)
         }
     }
 }

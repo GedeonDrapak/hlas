@@ -31,6 +31,7 @@ pub fn now_unix() -> i64 {
 }
 
 pub fn init(config: Config) {
+    super::engine::model::select(config.large_model);
     let path = Config::dir()
         .map(|d| d.join("history.json"))
         .unwrap_or_else(|_| "history.json".into());
@@ -53,6 +54,7 @@ pub fn update_config(f: impl FnOnce(&mut Config)) {
     let vk = {
         let mut cfg = state().config.lock().unwrap();
         f(&mut cfg);
+        super::engine::model::select(cfg.large_model);
         if let Err(e) = cfg.save() {
             log::error!("config save failed: {e}");
         }

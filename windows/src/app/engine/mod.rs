@@ -23,6 +23,7 @@ pub fn transcribe(cfg: &Config, samples: &[f32], cancel: &Arc<AtomicBool>) -> Re
             local::transcribe(
                 samples,
                 language,
+                &cfg.preferred(),
                 prompt.as_deref(),
                 cancel,
                 cfg.model_keep_alive_secs,
@@ -95,4 +96,51 @@ pub fn smart_provider(cfg: &Config) -> Option<(SmartProvider, String)> {
         SmartProvider::OpenAI => openai?,
     };
     Some((provider, key))
+}
+
+/// Reuse one model across file blocks, including in Save memory mode.
+pub fn transcribe_file(
+    cfg: &Config,
+    path: &std::path::Path,
+    cancel: &Arc<AtomicBool>,
+) -> Result<(String, f64)> {
+    let mut cfg = cfg.clone();
+    let unload = cfg.engine == Engine::Local && cfg.model_keep_alive_secs == 0;
+    if unload {
+        cfg.model_keep_alive_secs = 30;
+    }
+    let mut raw = String::new();
+    let mut frames = 0;
+    let result = crate::core::decode::stream_file(path, cancel, |block| {
+        frames += block.len();
+        let Some(first) = block.iter().position(|v| v.abs() > 0.01) else {
+            return Ok(());
+        };
+        let mut speech = block;
+        speech.drain(..first.saturating_sub(9600));
+        if speech.len() <= 4800 {
+            speech.resize(4801, 0.0);
+        }
+        if let Some(pcm) = crate::core::audio::padded(&speech) {
+            if cfg.engine == Engine::Local && !model::present() {
+                model::ensure(|_| {}, cancel)?;
+            }
+            if cancel.load(std::sync::atomic::Ordering::SeqCst) {
+                return Err(crate::core::errors::LocalError::Cancelled.into());
+            }
+            let part = transcribe(&cfg, &pcm, cancel)?;
+            if !part.trim().is_empty() {
+                if !raw.is_empty() {
+                    raw.push(' ');
+                }
+                raw.push_str(part.trim());
+            }
+        }
+        Ok(())
+    });
+    if unload {
+        local::unload_now();
+    }
+    result?;
+    Ok((raw, frames as f64 / 16000.0))
 }

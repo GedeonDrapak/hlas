@@ -25,7 +25,7 @@ defaults:
     working-directory: windows
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   core:
@@ -65,7 +65,7 @@ jobs:
           retention-days: 7
 
   linux-vulkan:
-    name: Experimental Linux GPU build (Vulkan)
+    name: Linux GPU build (Vulkan)
     runs-on: ubuntu-22.04
     permissions:
       contents: read
@@ -116,9 +116,6 @@ jobs:
     name: Linux Debian package and AppImage
     runs-on: ubuntu-22.04
     concurrency: linux-packages-${{ github.event.release.tag_name || inputs.release_tag || github.run_id }}
-    # Job permissions cannot be narrowed per step. Only release upload uses GH_TOKEN.
-    permissions:
-      contents: write
     needs: linux-vulkan
     # A failed experimental GPU build must not prevent CPU packages.
     if: ${{ !cancelled() }}
@@ -150,14 +147,19 @@ jobs:
           chmod 0755 appimagetool
           echo "APPIMAGETOOL=$PWD/appimagetool" >> "$GITHUB_ENV"
           echo "APPIMAGE_RUNTIME=$PWD/runtime-x86_64" >> "$GITHUB_ENV"
-      - name: Build Debian package and AppImage
-        run: bash packaging/linux/build.sh target/release/hlas dist
       - name: Collect optional Vulkan build
         if: needs.linux-vulkan.outputs.artifact_id != ''
         uses: actions/download-artifact@v4
         with:
           name: hlas-linux-vulkan
           path: windows/dist
+      - name: Package with automatic Vulkan selection and CPU fallback
+        run: |
+          if [[ -f dist/Hlas-linux-x64-vulkan.tar.gz ]]; then
+            tar -xzf dist/Hlas-linux-x64-vulkan.tar.gz -C "$RUNNER_TEMP" hlas-linux-x64-vulkan/hlas
+            export HLAS_VULKAN_BINARY="$RUNNER_TEMP/hlas-linux-x64-vulkan/hlas"
+          fi
+          bash packaging/linux/build.sh target/release/hlas dist
       - name: Checksums for all available Linux packages
         run: |
           cd dist
@@ -176,40 +178,9 @@ jobs:
           name: hlas-linux-packages
           path: windows/dist/Hlas-linux-*
           if-no-files-found: warn
-      - name: Attach Linux packages to the release
-        if: github.event_name == 'release' || inputs.release_tag != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
-        run: |
-          if ! git check-ref-format "refs/tags/$RELEASE_TAG" ||
-             ! tag_commit=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}"); then
-            echo "Cannot resolve release tag '$RELEASE_TAG' to a commit." >&2
-            exit 1
-          fi
-          built_commit=$(git rev-parse HEAD)
-          if [[ "$built_commit" != "$tag_commit" ]]; then
-            echo "Built $built_commit but '$RELEASE_TAG' points to $tag_commit. Select the release tag as the workflow ref." >&2
-            exit 1
-          fi
-
-          assets=$(gh release view --json assets --jq '.assets[].name' -- "$RELEASE_TAG")
-          while IFS= read -r asset; do
-            case "$asset" in
-              Hlas-linux-*) [[ -f "dist/$asset" ]] && continue ;;
-              hlas-linux-x64-vulkan.tar.gz) ;;
-              *) continue ;;
-            esac
-            gh release delete-asset --yes -- "$RELEASE_TAG" "$asset"
-          done <<< "$assets"
-          gh release upload --clobber -- "$RELEASE_TAG" dist/Hlas-linux-*
-
   windows:
     name: Build, test and package
     runs-on: windows-latest
-    permissions:
-      contents: write
-      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -231,29 +202,6 @@ jobs:
       - name: Unit tests on Windows
         run: cargo test --release --locked
 
-      # Signing runs only once Azure Artifact Signing is configured
-      # (see docs/SIGNING.md). Without it the build is unsigned.
-      - name: Azure login (signing)
-        if: ${{ vars.AZURE_SIGNING_ACCOUNT != '' }}
-        uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-      - name: Sign hlas.exe
-        if: ${{ vars.AZURE_SIGNING_ACCOUNT != '' }}
-        uses: azure/artifact-signing-action@v2
-        with:
-          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
-          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
-          certificate-profile-name: ${{ vars.AZURE_CERTIFICATE_PROFILE }}
-          files-folder: ${{ github.workspace }}\windows\target\release
-          files-folder-filter: exe
-          files-folder-depth: 1
-          file-digest: SHA256
-          timestamp-rfc3161: http://timestamp.acs.microsoft.com
-          timestamp-digest: SHA256
-
       - name: Install NSIS
         run: choco install nsis --no-progress -y
       - name: Build installer
@@ -262,20 +210,6 @@ jobs:
           $metadata = cargo metadata --no-deps --format-version 1 | ConvertFrom-Json
           $version = $metadata.packages[0].version
           & "C:\Program Files (x86)\NSIS\makensis.exe" "/DVERSION=$version" hlas.nsi
-      - name: Sign installer
-        if: ${{ vars.AZURE_SIGNING_ACCOUNT != '' }}
-        uses: azure/artifact-signing-action@v2
-        with:
-          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
-          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
-          certificate-profile-name: ${{ vars.AZURE_CERTIFICATE_PROFILE }}
-          files-folder: ${{ github.workspace }}\windows\installer
-          files-folder-filter: exe
-          files-folder-depth: 1
-          file-digest: SHA256
-          timestamp-rfc3161: http://timestamp.acs.microsoft.com
-          timestamp-digest: SHA256
-
       - name: Upload exe
         uses: actions/upload-artifact@v4
         with:
@@ -332,19 +266,6 @@ jobs:
           name: qa-screenshots
           path: windows/screenshots/
 
-      # Stable names so README links to releases/latest/download/... never go stale.
-      - name: Attach to the release
-        if: github.event_name == 'release' || inputs.release_tag != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          Copy-Item installer\Hlas-setup.exe Hlas-windows-x64-setup.exe
-          Copy-Item target\release\hlas.exe Hlas-windows-x64.exe
-          $sums = Get-FileHash Hlas-windows-x64-setup.exe, Hlas-windows-x64.exe -Algorithm SHA256 |
-            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
-          Set-Content -Encoding ascii Hlas-windows-SHA256SUMS.txt $sums
-          gh release upload "${{ github.event.release.tag_name || inputs.release_tag }}" Hlas-windows-x64-setup.exe Hlas-windows-x64.exe Hlas-windows-SHA256SUMS.txt --clobber
-
   vulkan:
     name: Experimental GPU build (Vulkan)
     runs-on: windows-latest
@@ -383,14 +304,6 @@ jobs:
         with:
           name: hlas-vulkan-exe
           path: windows/hlas-vulkan.exe
-      - name: Attach to the release
-        if: github.event_name == 'release' || inputs.release_tag != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          Copy-Item hlas-vulkan.exe Hlas-windows-x64-vulkan.exe
-          gh release upload "${{ github.event.release.tag_name || inputs.release_tag }}" Hlas-windows-x64-vulkan.exe --clobber
-
   clang:
     name: Local engine built with clang (speed comparison)
     # Experiment, run by hand: the runner's MSVC STL now wants a newer clang
@@ -445,3 +358,157 @@ jobs:
         with:
           name: hlas-exe-clang
           path: C:\c\release\hlas.exe
+
+  publish-linux:
+    runs-on: ubuntu-latest
+    needs: [core, linux-release]
+    permissions:
+      contents: write
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && github.ref_type == 'tag')
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the selected release and commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == "refs/tags/$RELEASE_TAG" ]]
+          git check-ref-format "refs/tags/$RELEASE_TAG"
+          [[ "$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")" == "$(git rev-parse HEAD)" ]]
+      - uses: actions/download-artifact@v4
+        with:
+          name: hlas-linux-packages
+          path: windows/dist
+      - name: Attach Linux packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum --check Hlas-linux-SHA256SUMS.txt)
+          assets=$(gh release view --json assets --jq '.assets[].name' -- "$RELEASE_TAG")
+          while IFS= read -r asset; do
+            case "$asset" in
+              Hlas-linux-*) [[ -f "dist/$asset" ]] && continue ;;
+              hlas-linux-x64-vulkan.tar.gz) ;;
+              *) continue ;;
+            esac
+            gh release delete-asset --yes -- "$RELEASE_TAG" "$asset"
+          done <<< "$assets"
+          gh release upload --clobber -- "$RELEASE_TAG" dist/Hlas-linux-*
+
+  publish-windows:
+    runs-on: windows-latest
+    needs: [core, windows]
+    permissions:
+      contents: write
+      id-token: write
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && github.ref_type == 'tag')
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the selected release and commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == "refs/tags/$RELEASE_TAG" ]]
+          git check-ref-format "refs/tags/$RELEASE_TAG"
+          [[ "$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")" == "$(git rev-parse HEAD)" ]]
+      - uses: actions/download-artifact@v4
+        with:
+          name: hlas-exe
+          path: windows/target/release
+      # Signing runs only once Azure Artifact Signing is configured
+      # (see docs/SIGNING.md). Without it the build is unsigned.
+      - name: Azure login (signing)
+        if: ${{ vars.AZURE_SIGNING_ACCOUNT != '' }}
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign hlas.exe
+        if: ${{ vars.AZURE_SIGNING_ACCOUNT != '' }}
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_CERTIFICATE_PROFILE }}
+          files-folder: ${{ github.workspace }}\windows\target\release
+          files-folder-filter: exe
+          files-folder-depth: 1
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Install NSIS
+        run: choco install nsis --no-progress -y
+      - name: Build installer
+        working-directory: windows/installer
+        run: |
+          $metadata = cargo metadata --no-deps --format-version 1 | ConvertFrom-Json
+          $version = $metadata.packages[0].version
+          & "C:\Program Files (x86)\NSIS\makensis.exe" "/DVERSION=$version" hlas.nsi
+      - name: Sign installer
+        if: ${{ vars.AZURE_SIGNING_ACCOUNT != '' }}
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_CERTIFICATE_PROFILE }}
+          files-folder: ${{ github.workspace }}\windows\installer
+          files-folder-filter: exe
+          files-folder-depth: 1
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Attach tested Windows build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Copy-Item installer\Hlas-setup.exe Hlas-windows-x64-setup.exe
+          Copy-Item target\release\hlas.exe Hlas-windows-x64.exe
+          $sums = Get-FileHash Hlas-windows-x64-setup.exe, Hlas-windows-x64.exe -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
+          Set-Content -Encoding ascii Hlas-windows-SHA256SUMS.txt $sums
+          gh release upload --clobber -- "$env:RELEASE_TAG" Hlas-windows-x64-setup.exe Hlas-windows-x64.exe Hlas-windows-SHA256SUMS.txt
+
+  publish-windows-gpu:
+    runs-on: windows-latest
+    needs: [publish-windows, vulkan]
+    permissions:
+      contents: write
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && github.ref_type == 'tag')
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the selected release and commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == "refs/tags/$RELEASE_TAG" ]]
+          git check-ref-format "refs/tags/$RELEASE_TAG"
+          [[ "$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")" == "$(git rev-parse HEAD)" ]]
+      - uses: actions/download-artifact@v4
+        with:
+          name: hlas-vulkan-exe
+          path: windows
+      - name: Attach Vulkan build and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Move-Item hlas-vulkan.exe Hlas-windows-x64-vulkan.exe
+          $hash = (Get-FileHash Hlas-windows-x64-vulkan.exe -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Encoding ascii Hlas-windows-vulkan-SHA256SUMS.txt "$hash  Hlas-windows-x64-vulkan.exe"
+          gh release upload --clobber -- "$env:RELEASE_TAG" Hlas-windows-x64-vulkan.exe Hlas-windows-vulkan-SHA256SUMS.txt

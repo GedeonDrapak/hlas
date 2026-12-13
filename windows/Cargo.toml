@@ -23,7 +23,7 @@ default = []
 # Experimental GPU build: whisper.cpp on Vulkan (NVIDIA, AMD and Intel,
 # including integrated graphics). Needs the Vulkan SDK at build time and
 # a Vulkan loader at run time, so it ships as a separate executable.
-vulkan = ["whisper-rs/vulkan"]
+vulkan = ["whisper-rs/vulkan", "whisper-rs/raw-api"]
 
 # Platform-independent core: audio preparation, text rules, history, config.
 # Everything here is unit-tested on any OS with `cargo test`.

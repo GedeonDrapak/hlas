@@ -142,11 +142,12 @@ impl Mic {
         f32::from_bits(self.shared.level.load(Ordering::Relaxed))
     }
 
-    /// True once the 10-minute limit is reached; the coordinator then stops.
+    /// True on device loss or once the 10-minute limit is reached; the coordinator then stops.
     pub fn at_limit(&self) -> bool {
         let limit = self.shared.limit_frames.load(Ordering::SeqCst);
         self.shared.capturing.load(Ordering::SeqCst)
-            && self.shared.frames.load(Ordering::SeqCst) >= limit
+            && (self.shared.frames.load(Ordering::SeqCst) >= limit
+                || self.shared.broken.load(Ordering::SeqCst))
     }
 
     fn ensure_stream(&mut self, wanted: &str) -> Result<()> {

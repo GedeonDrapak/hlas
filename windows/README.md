@@ -50,6 +50,31 @@ engine and download the local model, and gives you a box to try it in.
 prose, real lists become bullets, procedures become numbered steps. It uses
 Groq or OpenAI with the same prompt and safeguards as the macOS app.
 
+## Recordings in the 0.8 preview
+
+Whisper Turbo is the default. Choose Large v3 in Engine settings or use
+`--model large-v3` for the full quantized model (1.08 GB). Each model has its
+own file and SHA-256. With several preferred languages, local Whisper scores
+only those choices after pauses. Upgrading from a primary language and several
+favorites enables this behavior. Leave a single preference for fixed dictation.
+
+File imports run in blocks of up to two minutes, with a cut near a pause.
+The ten-minute microphone limit still applies to live dictation. Files longer
+than that skip Smart text. Manual imports use your selected engine, so a cloud
+choice can send multiple requests and consume your quota.
+
+```sh
+hlas --download-model --model turbo
+hlas --watch "/path/to/recordings" --model turbo
+```
+
+The watcher uses only local Whisper. It handles existing and incoming recordings
+in that folder, waits for a stable size and modification date, and creates
+`recording.m4a.txt` alongside the original. Existing transcripts are skipped.
+A sync client may transfer both files. Use an inbox you control, transfer
+complete files with a final rename, and restart the watcher to retry a failure.
+The folder needs hard-link support. Stop the process to stop watching.
+
 ## Privacy
 
 - Local engine: audio is processed on this PC and discarded.
@@ -102,7 +127,10 @@ then release it to transcribe and paste. The key cannot be picked in a window
 yet. If you made a `hlas --toggle` shortcut on the same key, remove it on X11.
 On Wayland, create a custom keyboard shortcut that runs
 `hlas --toggle` (for AppImage, use its absolute path followed by `--toggle`).
-Press once to record, again to transcribe and paste. On GNOME, install and enable
+Press once to record and again to transcribe. Wayland opens the result for
+review by default. Enable automatic pasting in Dictation only if you accept
+that switching windows can send the result to the newly focused app.
+On GNOME, install and enable
 `gnome-shell-extension-appindicator` for the tray. On the first Wayland portal
 dialog, enable **Remember This Selection** to remember paste permission.
 
@@ -124,8 +152,9 @@ Build from `windows/` with `libasound2-dev libgtk-4-dev libclang-dev cmake` inst
 `cargo build --release --locked`. Package an existing binary without downloads:
 `bash packaging/linux/build.sh target/release/hlas dist`. AppImage packaging
 requires `APPIMAGETOOL` and `APPIMAGE_RUNTIME` pointing to the pinned files
-downloaded by CI and verified by `build.sh`. The optional GPU tarball includes
-[Vulkan instructions](packaging/linux/VULKAN.md); its CI job is experimental.
+downloaded by CI and verified by `build.sh`. Pass `HLAS_VULKAN_BINARY`
+with a second build compiled using `--features vulkan` for packages that
+automatically select the GPU. See [Vulkan instructions](packaging/linux/VULKAN.md).
 
 ## License
 

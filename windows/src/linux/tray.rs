@@ -72,6 +72,7 @@ enum Action {
     OpenSettings,
     OpenHistory,
     Live,
+    Large,
     Recover,
     Discard,
     ShowLastResult,
@@ -427,6 +428,14 @@ impl ksni::Tray for HlasTray {
                     .unwrap_or(0),
                 Action::Engine,
             ),
+            CheckmarkItem {
+                label: "Use Whisper Large v3 (1.08 GB)".into(),
+                checked: cfg.large_model,
+                enabled: !downloading,
+                activate: Box::new(|tray: &mut Self| tray.send(Action::Large)),
+                ..Default::default()
+            }
+            .into(),
             download,
             CheckmarkItem {
                 label: "Send phrases while speaking (Cloud / Gemini)".into(),
@@ -521,6 +530,7 @@ pub fn run() -> Result<()> {
 
 fn perform(action: Action, handle: &Handle<HlasTray>) {
     match action {
+        Action::Large => state::update_config(|c| c.large_model = !c.large_model),
         Action::Live => {
             state::update_config(|c| c.live_phrases = !c.live_phrases);
         }

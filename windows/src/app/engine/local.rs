@@ -15,12 +15,14 @@ use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextPar
 
 struct Holder {
     ctx: Option<WhisperContext>,
+    path: Option<std::path::PathBuf>,
     generation: u64,
 }
 
 static HOLDER: Lazy<Mutex<Holder>> = Lazy::new(|| {
     Mutex::new(Holder {
         ctx: None,
+        path: None,
         generation: 0,
     })
 });
@@ -100,7 +102,8 @@ pub fn thread_count() -> i32 {
 }
 
 fn load(holder: &mut Holder) -> Result<()> {
-    if holder.ctx.is_some() {
+    let path = model::path()?;
+    if holder.ctx.is_some() && holder.path.as_ref() == Some(&path) {
         return Ok(());
     }
     if !cpu_supported() {
@@ -109,18 +112,26 @@ fn load(holder: &mut Holder) -> Result<()> {
     if !model::present() {
         return Err(LocalError::ModelMissing.into());
     }
-    let path = model::path()?;
+    holder.ctx = None;
+    holder.path = Some(path.clone());
     let began = Instant::now();
     log::info!("whisper.cpp: {}", system_info().trim());
-    let mut params = WhisperContextParameters::default();
-    // Flash attention pays off on a GPU (macOS uses it with Metal) but halves
-    // CPU speed, and far worse in MSVC builds; enable it only for Vulkan.
-    params.use_gpu(GPU_BUILD).flash_attn(GPU_BUILD);
-    let ctx = WhisperContext::new_with_params(
-        path.to_str()
-            .ok_or_else(|| anyhow!("non-UTF-8 model path"))?,
-        params,
-    )
+    let file = path
+        .to_str()
+        .ok_or_else(|| anyhow!("non-UTF-8 model path"))?;
+    let open = |gpu| {
+        let mut params = WhisperContextParameters::default();
+        params.use_gpu(gpu).flash_attn(gpu);
+        WhisperContext::new_with_params(file, params)
+    };
+    let ctx = if GPU_BUILD && std::env::var("HLAS_CPU_ONLY").as_deref() != Ok("1") {
+        open(true).or_else(|_| {
+            log::warn!("GPU initialization failed, retrying on CPU");
+            open(false)
+        })
+    } else {
+        open(false)
+    }
     .map_err(|e| {
         log::error!("model load failed: {e}");
         LocalError::ModelLoad
@@ -169,6 +180,7 @@ pub fn unload_now() {
 pub fn transcribe(
     samples: &[f32],
     language: Option<&str>,
+    preferred: &[String],
     prompt: Option<&str>,
     cancel: &Arc<AtomicBool>,
     keep_alive: u64,
@@ -183,7 +195,14 @@ pub fn transcribe(
                 if cancel.load(Ordering::Relaxed) {
                     return Err(LocalError::Cancelled.into());
                 }
-                let part = run(&mut holder, &samples[range], None, prompt, cancel)?;
+                let part = run(
+                    &mut holder,
+                    &samples[range],
+                    None,
+                    preferred,
+                    prompt,
+                    cancel,
+                )?;
                 if !part.trim().is_empty() {
                     if !text.is_empty() {
                         text.push(' ');
@@ -194,7 +213,7 @@ pub fn transcribe(
             })
             .map(|_| text)
     } else {
-        run(&mut holder, samples, language, prompt, cancel)
+        run(&mut holder, samples, language, preferred, prompt, cancel)
     };
     schedule_unload(&mut holder, keep_alive);
     result
@@ -204,6 +223,7 @@ fn run(
     holder: &mut Holder,
     samples: &[f32],
     language: Option<&str>,
+    preferred: &[String],
     prompt: Option<&str>,
     cancel: &Arc<AtomicBool>,
 ) -> Result<String> {
@@ -211,6 +231,23 @@ fn run(
     load(holder)?;
     let ctx = holder.ctx.as_ref().expect("loaded");
     let mut state = ctx.create_state()?;
+    let language = if language.is_none() && preferred.len() > 1 {
+        let n = threads() as usize;
+        state.pcm_to_mel(&samples[..samples.len().min(30 * 16000)], n)?;
+        let (_, scores) = state.lang_detect(0, n)?;
+        if cancel.load(Ordering::Relaxed) {
+            return Err(LocalError::Cancelled.into());
+        }
+        preferred
+            .iter()
+            .filter(|code| code.bytes().all(|b| b.is_ascii_lowercase()))
+            .filter_map(|code| whisper_rs::get_lang_id(code).map(|id| (code.as_str(), id as usize)))
+            .filter_map(|(code, id)| scores.get(id).map(|score| (code, score)))
+            .max_by(|a, b| a.1.total_cmp(b.1))
+            .map(|pair| pair.0)
+    } else {
+        language
+    };
 
     // Beam search decodes Czech measurably better than greedy (macOS benchmark).
     // QA/benchmark override: HLAS_GREEDY=1 decodes greedily.

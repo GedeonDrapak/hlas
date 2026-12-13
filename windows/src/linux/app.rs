@@ -30,6 +30,20 @@ const MAX_KEY: usize = 4096;
 
 pub fn main() -> i32 {
     let args: Vec<String> = std::env::args().collect();
+    #[cfg(feature = "vulkan")]
+    if args.get(1).map(String::as_str) == Some("--probe-gpu") {
+        use whisper_rs::whisper_rs_sys as sys;
+        // The probe runs in its own short-lived process, without a model or user data.
+        let available = unsafe {
+            [
+                sys::ggml_backend_dev_type_GGML_BACKEND_DEVICE_TYPE_GPU,
+                sys::ggml_backend_dev_type_GGML_BACKEND_DEVICE_TYPE_IGPU,
+            ]
+            .iter()
+            .any(|kind| !sys::ggml_backend_dev_by_type(*kind).is_null())
+        };
+        return i32::from(!available);
+    }
     if cli::wants_cli(&args) {
         return cli::run(&args);
     }

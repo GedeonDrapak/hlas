@@ -184,7 +184,7 @@ impl EnginePicker {
 pub(super) fn engine_note(engine: Engine) -> &'static str {
     match engine {
         Engine::Local => {
-            "Runs on this PC. Private, free and offline after a one-time 574 MB download."
+            "Free offline transcription. Turbo uses less memory. Large v3 takes longer."
         }
         Engine::HlasCloud => "Hlas Cloud. 5 days free, no card. Audio via Hlas to Google or Groq.",
         Engine::Groq => "Groq Whisper with your API key. Groq may charge for usage.",
@@ -358,7 +358,7 @@ fn model_view(
     let text = if !cpu {
         "This processor cannot run the local engine. Use Hlas Cloud, Groq, OpenAI or Gemini.".into()
     } else if present {
-        "Ready. large-v3-turbo, 574 MB, works offline.".into()
+        format!("Ready. Whisper {}, works offline.", model::label())
     } else if status.active && status.verifying {
         "Verifying download...".into()
     } else if status.active {
@@ -367,7 +367,7 @@ fn model_view(
         status
             .error
             .clone()
-            .unwrap_or_else(|| "The local engine needs a one-time 574 MB download.".into())
+            .unwrap_or_else(|| format!("Download Whisper {} to work offline.", model::label()))
     };
     let (button, enabled, fraction) = match (cpu, present, status.active) {
         (false, _, _) => ("Unavailable", false, 0.0),

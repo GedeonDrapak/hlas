@@ -62,6 +62,12 @@ def main() -> int:
         "priming_prompts": priming,
         "hallucination_patterns": patterns,
         "hallucination_ratio": 0.3,
+        "large_model": {
+            "file": "ggml-large-v3-q5_0.bin",
+            "url": url.group(1).replace(name, "ggml-large-v3-q5_0.bin"),
+            "bytes": int(re.search(r"bytes: Int64 .*?\? ([\d_]+)", whisper).group(1).replace("_", "")),
+            "sha256": re.search(r'largeSHA256 = "([0-9a-f]{64})"', whisper).group(1),
+        },
         "model": {"file": name, "url": url.group(1), "bytes": size, "sha256": sha},
     }
     text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"

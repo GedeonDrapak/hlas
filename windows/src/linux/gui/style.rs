@@ -5,6 +5,7 @@ button.hlas-primary:hover { background: #2BF295; }
 button.hlas-primary:active { background: #00C46B; }
 button.hlas-primary:disabled { background: alpha(#00E67E, 0.4); color: alpha(#0F0F0F, 0.6); }
 button.hlas-danger { color: #E05252; }
+.hlas-sidebar row:selected, button.toggle:checked { box-shadow: inset 3px 0 #00C46B; background: alpha(#00C46B, 0.13); color: @theme_fg_color; }
 switch:checked { background: #00E67E; }
 progressbar > trough > progress { background: #00E67E; }
 .hlas-title { font-size: 20pt; font-weight: bold; }

@@ -15,7 +15,7 @@ func offlineCzechAndEnglish() async throws {
     for first in [true,false] {
         let mixed = (first ? cz : en) + [Float](repeating: 0, count: 17_600) + (first ? en : cz)
         let audio = try #require(AudioPreparation.padded(mixed))
-        let text = try await engine.transcribe(samples: audio, language: preferred.singleHint, prompt: nil, keepAlive: 10)
+        let text = try await PreferredWhisper(codes: preferred.codes, engine: engine).transcribe(samples: audio, language: preferred.singleHint, prompt: nil, keepAlive: 10)
         print("Mixed speech fixture: \(text)")
         let czech = try #require(text.localizedLowercase.range(of: "nabídku"))
         let english = try #require(text.localizedLowercase.range(of: "country"))
