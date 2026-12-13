@@ -456,13 +456,7 @@ impl SettingsWindow {
         self.requests.begin();
         let cfg = state::config();
         self.shortcut.refresh();
-        self.language.set_selected(language_index("auto"));
-        self.favorites.set_text(&cfg.preferred().join(", "));
-        if cfg.output_mode == OutputMode::Smart {
-            self.smart.set_active(true);
-        } else {
-            self.transcript.set_active(true);
-        }
+        self.sync_tray_choices(&cfg);
         let ui = self.clone();
         self.microphone
             .scan(&self.window, &cfg.input_device, move |result| {
@@ -474,7 +468,6 @@ impl SettingsWindow {
         self.launch_error.set_visible(false);
         self.forget_paste
             .set_sensitive(inject::paste_permission_saved());
-        self.engines.select(cfg.engine);
         self.local_choice
             .set_selected(u32::from(model::large_selected()));
         self.live.set_active(cfg.live_phrases);
@@ -507,6 +500,16 @@ impl SettingsWindow {
         show(&self.status, "", Tone::Plain);
         self.model.refresh();
         *self.baseline.borrow_mut() = self.form_config();
+    }
+    fn sync_tray_choices(&self, cfg: &Config) {
+        self.engines.select(cfg.engine);
+        self.language.set_selected(language_index("auto"));
+        self.favorites.set_text(&cfg.preferred().join(", "));
+        if cfg.output_mode == OutputMode::Smart {
+            self.smart.set_active(true);
+        } else {
+            self.transcript.set_active(true);
+        }
     }
     fn form_config(&self) -> Config {
         let mut cfg = Config {
@@ -691,7 +694,7 @@ impl SettingsWindow {
         });
         let saved = state::config();
         let engine = saved.engine;
-        self.favorites.set_text(&saved.preferred().join(", "));
+        self.sync_tray_choices(&saved);
         *self.baseline.borrow_mut() = self.form_config();
         show(&self.status, "Saving...", Tone::Plain);
         let ui = self.clone();

@@ -450,6 +450,11 @@ impl Onboarding {
         if !self.next.is_sensitive() {
             return;
         }
+        if !forward && self.step.get() == 2 {
+            // Keep the text fields in memory, but do not activate an unconfirmed provider.
+            self.go(1);
+            return;
+        }
         if forward && self.step.get() == 2 {
             let engine = self.engines.selected();
             let key = match engine {

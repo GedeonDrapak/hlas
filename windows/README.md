@@ -134,6 +134,11 @@ On GNOME, install and enable
 `gnome-shell-extension-appindicator` for the tray. On the first Wayland portal
 dialog, enable **Remember This Selection** to remember paste permission.
 
+After a failed dictation, use `hlas --recover` within five minutes to retry
+with local Whisper, even without a tray icon. The running process holds the
+audio in memory. Esc cancels the retry. Recovery keeps the original language
+and vocabulary and only saves history if enabled both then and now.
+
 Run `hlas --set-key groq` (or `openai`, `gemini` or `hlascloud`), paste the key on stdin,
 then press Enter and Ctrl+D. Keys live in Secret Service (GNOME Keyring or
 KWallet); run inside your desktop session with the keyring unlocked. Use the

@@ -685,17 +685,7 @@ impl SettingsWindow {
                 .position(|k| k.to_vk() == cfg.hotkey_vk)
                 .or(Some(0)),
         );
-        self.language.set_selection(Some(language_index("auto")));
-        self.favorites.set_text(&cfg.preferred().join(", "));
-        self.skin.select(
-            &self.output,
-            if cfg.output_mode == OutputMode::Smart {
-                1
-            } else {
-                0
-            },
-        );
-
+        self.sync_tray_choices(&cfg);
         let mut names = vec![String::new()];
         names.extend(mic::device_names());
         if !cfg.input_device.is_empty() && !names.contains(&cfg.input_device) {
@@ -720,12 +710,6 @@ impl SettingsWindow {
         );
         *self.mic_names.borrow_mut() = names;
 
-        self.skin
-            .set_on(&self.launch.handle, autostart::is_enabled());
-        self.skin.select(
-            &self.engine,
-            ENGINES.iter().position(|e| *e == cfg.engine).unwrap_or(0),
-        );
         self.memory.set_selection(Some(
             MEMORY
                 .iter()
@@ -768,7 +752,6 @@ impl SettingsWindow {
         self.clear_armed.set(false);
         self.clear_history.set_text("Clear history");
         self.status.set_text("");
-        self.refresh_engine();
         self.refresh_model();
         *self.baseline.borrow_mut() = self.form_config();
     }
@@ -1014,7 +997,8 @@ impl SettingsWindow {
         state::update_config(|cfg| {
             state::apply_settings_changes(cfg, &self.baseline.borrow(), &edited);
         });
-        let engine = state::config().engine;
+        let saved = state::config();
+        let engine = saved.engine;
         let (warning, color) = match engine {
             _ if cloud_typo => (
                 "Saved, but the Hlas Cloud licence key looks wrong. Paste it again.",
@@ -1041,12 +1025,30 @@ impl SettingsWindow {
         };
         self.status.set_color(color);
         self.status.set_text(warning);
-        self.load_favorites_only();
+        self.sync_tray_choices(&saved);
         *self.baseline.borrow_mut() = self.form_config();
     }
 
-    fn load_favorites_only(&self) {
-        let cfg = state::config();
+    // A concurrent tray change can win the merge. Show the effective choices
+    // before taking the next baseline, without reloading keys or drafts.
+    fn sync_tray_choices(&self, cfg: &Config) {
+        self.language.set_selection(Some(language_index("auto")));
         self.favorites.set_text(&cfg.preferred().join(", "));
+        self.skin.select(
+            &self.output,
+            if cfg.output_mode == OutputMode::Smart {
+                1
+            } else {
+                0
+            },
+        );
+
+        self.skin
+            .set_on(&self.launch.handle, autostart::is_enabled());
+        self.skin.select(
+            &self.engine,
+            ENGINES.iter().position(|e| *e == cfg.engine).unwrap_or(0),
+        );
+        self.refresh_engine();
     }
 }

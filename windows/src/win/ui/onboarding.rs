@@ -82,10 +82,9 @@ pub struct Onboarding {
     next: nwg::Button,
     timer: nwg::AnimationTimer,
     step: Cell<usize>,
-    /// Credential Manager account of the key shown in the key field. The
-    /// field is saved to this account, not to the engine selected now: a click
-    /// on another engine changes the selection before the step is saved.
+    // Switching tabs changes only a draft. Continue commits the selected provider.
     key_account: Cell<Option<&'static str>>,
+    drafts: RefCell<std::collections::HashMap<&'static str, String>>,
     mic_names: RefCell<Vec<String>>,
     tester: RefCell<Option<(Mic, Instant)>>,
     ticks: Cell<u32>,
@@ -393,6 +392,7 @@ impl Onboarding {
             timer,
             step: Cell::new(0),
             key_account: Cell::new(None),
+            drafts: RefCell::default(),
             mic_names: RefCell::new(Vec::new()),
             tester: RefCell::new(None),
             ticks: Cell::new(0),
@@ -440,6 +440,24 @@ impl Onboarding {
                                 .set_text("Enter a key or try Hlas Cloud free for 5 days.");
                             return;
                         }
+                        if let Some((account, _)) = engine_key(ui.engine()) {
+                            let input = ui.key.text();
+                            let key = input.trim();
+                            let stored = keystore::read_key(account);
+                            let saved = match stored {
+                                Ok(value) => {
+                                    value.as_deref() == Some(key)
+                                        || keystore::set_key(account, key).is_ok()
+                                }
+                                Err(_) => false,
+                            };
+                            if !saved {
+                                ui.engine_note.set_text(
+                                    "Cannot save this key. Check Credential Manager and try again.",
+                                );
+                                return;
+                            }
+                        }
                     }
                     ui.commit_step();
                     if ui.step.get() == 3 {
@@ -449,7 +467,11 @@ impl Onboarding {
                     }
                 }
                 E::OnButtonClick if handle == ui.back.handle => {
-                    ui.commit_step();
+                    if ui.step.get() == 2 {
+                        ui.remember_key();
+                    } else {
+                        ui.commit_step();
+                    }
                     ui.go(ui.step.get().saturating_sub(1));
                 }
                 E::OnButtonClick if handle == ui.mic_privacy.handle => {
@@ -464,7 +486,7 @@ impl Onboarding {
                     }
                 }
                 E::OnButtonClick if ui.engine.index_of(&handle).is_some() => {
-                    ui.commit_step();
+                    ui.remember_key();
                     ui.layout_engine();
                 }
                 E::OnTimerTick if handle == ui.timer.handle => ui.tick(),
@@ -548,6 +570,12 @@ impl Onboarding {
         self.tick();
     }
 
+    fn remember_key(&self) {
+        if let Some(account) = self.key_account.get() {
+            self.drafts.borrow_mut().insert(account, self.key.text());
+        }
+    }
+
     /// Shows the current step; on the engine step, the model download for
     /// Local or the key field for a cloud engine.
     fn layout_engine(&self) {
@@ -563,9 +591,18 @@ impl Onboarding {
         }
         self.skin.set_visible(mask);
         self.key_account.set(None);
+        self.key.set_text("");
+        if step != 2 {
+            return;
+        }
         if let Some((account, label)) = engine_key(self.engine()) {
-            self.key
-                .set_text(&keystore::get_key(account).unwrap_or_default());
+            let value = self
+                .drafts
+                .borrow()
+                .get(account)
+                .cloned()
+                .or_else(|| keystore::get_key(account));
+            self.key.set_text(value.as_deref().unwrap_or_default());
             self.key_label.set_text(label);
             self.key_account.set(Some(account));
         }
@@ -585,11 +622,7 @@ impl Onboarding {
             }
             2 => {
                 let engine = self.engine();
-                if let Some(account) = self.key_account.get() {
-                    if !self.key.text().trim().is_empty() {
-                        keystore::persist(account, &self.key.text());
-                    }
-                }
+                self.drafts.borrow_mut().clear();
                 let index = self.language.selection().unwrap_or(0);
                 let language = if index == 0 {
                     "auto".to_string()
@@ -625,6 +658,9 @@ impl Onboarding {
             self.commit_step();
         }
         self.stop_mic_test();
+        self.drafts.borrow_mut().clear();
+        self.key.set_text("");
+        self.key_account.set(None);
         state::update_config(|cfg| cfg.has_onboarded = true);
         self.window.set_visible(false);
     }

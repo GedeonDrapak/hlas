@@ -47,25 +47,11 @@ pub fn has_key(account: &str) -> bool {
     get_key(account).is_some()
 }
 
-pub fn clear_key(account: &str) {
-    let _ = delete_key(account);
-}
-
 /// Deletes a key. Deleting a missing key is not an error; an unreachable
 /// store is (`hlas --clear-key` reports it).
 pub fn delete_key(account: &str) -> Result<()> {
     match entry(account)?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
         Err(e) => Err(e.into()),
-    }
-}
-
-/// Stores a key, or removes it when the field was cleared.
-pub fn persist(account: &str, value: &str) {
-    let value = value.trim();
-    if value.is_empty() {
-        clear_key(account);
-    } else if let Err(e) = set_key(account, value) {
-        log::error!("credential store write failed for {account}: {e}");
     }
 }
