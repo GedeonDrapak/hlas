@@ -267,7 +267,7 @@ impl ksni::Tray for HlasTray {
     const MENU_ON_ACTIVATE: bool = true;
 
     fn id(&self) -> String {
-        "hlas".into()
+        "dev.hlas.Hlas".into()
     }
 
     fn title(&self) -> String {
@@ -275,11 +275,11 @@ impl ksni::Tray for HlasTray {
     }
 
     // GNOME's AppIndicator extension prefers a themed icon and falls back to
-    // the pixmap when the name is not in the theme. Until packaging installs
-    // `hlas` and `hlas-recording` icons, the bundled pixmaps show.
+    // the pixmap when the name is not in the theme. The .deb installs
+    // `dev.hlas.Hlas`; the AppImage and `hlas-recording` use the pixmaps.
     fn icon_name(&self) -> String {
         match self.status {
-            TrayStatus::Idle => "hlas".into(),
+            TrayStatus::Idle => "dev.hlas.Hlas".into(),
             _ => "hlas-recording".into(),
         }
     }

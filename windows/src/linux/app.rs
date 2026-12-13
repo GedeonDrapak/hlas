@@ -244,6 +244,7 @@ fn run_desktop(mut instance: Instance, toggle: bool) -> i32 {
     state::init(config.clone());
     // No `engine::model::migrate_legacy` here: it moves the model out of the
     // Windows roaming profile, where 0.1.0 kept it. Linux never had that.
+    autostart::migrate();
     // Repair missing autostart targets; preserve an existing working copy.
     if let Err(e) = autostart::refresh() {
         log::warn!("could not refresh launch at login: {e}");

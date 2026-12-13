@@ -19,9 +19,9 @@ use std::time::{Duration, Instant};
 
 pub use crate::app::events::Pill;
 
-/// Matches `packaging/linux/hlas.desktop`, so GNOME groups the notifications
+/// Matches `packaging/linux/dev.hlas.Hlas.desktop`, so GNOME groups the notifications
 /// under the app once it is installed.
-pub(super) const DESKTOP_ENTRY: &str = "hlas";
+pub(super) const DESKTOP_ENTRY: &str = "dev.hlas.Hlas";
 pub(super) const NOTIFICATION_ICON: &str = "audio-input-microphone";
 
 static TX: OnceCell<Sender<(Pill, Option<Duration>)>> = OnceCell::new();

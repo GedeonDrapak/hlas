@@ -45,14 +45,14 @@ fn start() -> Option<glib::MainContext> {
                     return;
                 }
             };
-            glib::set_prgname(Some("hlas"));
+            glib::set_prgname(Some("dev.hlas.Hlas"));
             if let Err(e) = gtk::init() {
                 log::warn!("GTK UI unavailable: {e}");
                 let _ = ready.send(None);
                 return;
             }
             // gtk-rs requires initialization before this Window API.
-            gtk::Window::set_default_icon_name("hlas");
+            gtk::Window::set_default_icon_name("dev.hlas.Hlas");
             style::load();
             if ready.send(Some(context.clone())).is_ok() {
                 glib::MainLoop::new(None, false).run();

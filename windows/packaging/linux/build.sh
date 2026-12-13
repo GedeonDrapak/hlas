@@ -30,8 +30,8 @@ deb="$work/debian/hlas"
 install -d -m 0755 "$deb/DEBIAN" "$deb/usr/bin" "$deb/usr/share/applications" \
     "$deb/usr/share/icons/hicolor/scalable/apps" "$deb/usr/share/doc/hlas"
 install -m 0755 "$binary" "$deb/usr/bin/hlas"
-install -m 0644 "$root/windows/packaging/linux/hlas.desktop" "$deb/usr/share/applications/hlas.desktop"
-install -m 0644 "$root/brand/logo/hlas-icon-app.svg" "$deb/usr/share/icons/hicolor/scalable/apps/hlas.svg"
+install -m 0644 "$root/windows/packaging/linux/dev.hlas.Hlas.desktop" "$deb/usr/share/applications/dev.hlas.Hlas.desktop"
+install -m 0644 "$root/brand/logo/hlas-icon-app.svg" "$deb/usr/share/icons/hicolor/scalable/apps/dev.hlas.Hlas.svg"
 install -m 0644 "$root/windows/packaging/linux/copyright" "$deb/usr/share/doc/hlas/copyright"
 if command -v dpkg-shlibdeps >/dev/null 2>&1; then
     # dpkg-shlibdeps requires source control metadata, even for an existing ELF.
@@ -118,8 +118,8 @@ else
     appdir="$work/Hlas.AppDir"
     install -d -m 0755 "$appdir"
     cp -a "$deb/usr" "$appdir/usr"
-    install -m 0644 "$deb/usr/share/applications/hlas.desktop" "$appdir/hlas.desktop"
-    install -m 0644 "$deb/usr/share/icons/hicolor/scalable/apps/hlas.svg" "$appdir/hlas.svg"
+    install -m 0644 "$deb/usr/share/applications/dev.hlas.Hlas.desktop" "$appdir/dev.hlas.Hlas.desktop"
+    install -m 0644 "$deb/usr/share/icons/hicolor/scalable/apps/dev.hlas.Hlas.svg" "$appdir/dev.hlas.Hlas.svg"
     ln -s usr/bin/hlas "$appdir/AppRun"
     # Extract the tool into scratch space; FUSE is not required on CI runners.
     (cd "$work" && "$appimagetool" --appimage-extract >/dev/null)

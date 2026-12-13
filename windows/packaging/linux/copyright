@@ -15,7 +15,7 @@ License: Hlas-brand
  and windows/assets/. Forks must use their own name and logo.
 Comment: The Linux executable embeds tray-idle.rgba and tray-recording.rgba
  from windows/assets/. The Debian package and AppImage also install the H logo
- from brand/logo/hlas-icon-app.svg as hlas.svg.
+ from brand/logo/hlas-icon-app.svg as dev.hlas.Hlas.svg.
 
 Files: windows/vendor/whisper-rs-sys/whisper.cpp/*
 Copyright: 2023-2024 The ggml authors
