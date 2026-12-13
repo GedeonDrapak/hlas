@@ -132,6 +132,7 @@ Section "Uninstall"
     RMDir /r "$APPDATA\${APPNAME}"
     nsExec::Exec 'cmdkey /delete:groq-api-key.com.gedeon.hlas'
     nsExec::Exec 'cmdkey /delete:openai-api-key.com.gedeon.hlas'
+    nsExec::Exec 'cmdkey /delete:gemini-api-key.com.gedeon.hlas'
     nsExec::Exec 'cmdkey /delete:hlascloud-license.com.gedeon.hlas'
   keep_data:
 SectionEnd

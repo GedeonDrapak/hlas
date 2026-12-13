@@ -6,9 +6,9 @@
 //! - `lock` is held with `flock` for the life of the instance. A socket left
 //!   behind by a crash is replaced only by whoever holds the lock.
 //! - `hlas.sock` (mode 0600) takes one ASCII line per connection: `toggle`,
-//!   `cancel`, `show` or `activated`. The answer is `ok` or `err <reason>`.
+//!   `cancel`, `recover`, `show` or `activated`. The answer is `ok` or `err <reason>`.
 //!
-//! Only those four words are ever acted on, and a rejected line is never
+//! Only those five words are ever acted on, and a rejected line is never
 //! logged. Keys never travel over the socket: `--set-key` and activation
 //! links write the keyring themselves.
 
@@ -38,6 +38,7 @@ const REPLY_TIMEOUT: Duration = Duration::from_secs(10);
 pub enum Command {
     Toggle,
     Cancel,
+    Recover,
     Show,
     Activated,
 }
@@ -47,6 +48,7 @@ impl Command {
         match self {
             Command::Toggle => "toggle",
             Command::Cancel => "cancel",
+            Command::Recover => "recover",
             Command::Show => "show",
             Command::Activated => "activated",
         }
@@ -57,6 +59,7 @@ impl Command {
         match word {
             b"toggle" => Some(Command::Toggle),
             b"cancel" => Some(Command::Cancel),
+            b"recover" => Some(Command::Recover),
             b"show" => Some(Command::Show),
             b"activated" => Some(Command::Activated),
             _ => None,
@@ -336,10 +339,11 @@ mod tests {
     }
 
     #[test]
-    fn parses_only_the_four_commands() {
+    fn parses_only_the_five_commands() {
         for c in [
             Command::Toggle,
             Command::Cancel,
+            Command::Recover,
             Command::Show,
             Command::Activated,
         ] {
@@ -452,7 +456,7 @@ mod tests {
         let dir = private_dir(&tmp);
         let (_instance, rx) = serving(&dir);
 
-        for c in [Command::Show, Command::Activated] {
+        for c in [Command::Show, Command::Activated, Command::Recover] {
             send_in(&dir, c, Duration::from_secs(1)).unwrap();
             assert_eq!(rx.recv_timeout(Duration::from_secs(5)), Ok(c));
         }

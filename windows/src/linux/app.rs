@@ -2,7 +2,7 @@
 //! desktop app (blocks 2A and 2C).
 //!
 //! - `hlas` starts the desktop app, or asks a running one to show itself.
-//! - `hlas --toggle` / `--cancel` go to the running instance over its socket.
+//! - `hlas --toggle` / `--cancel` / `--recover` go to the running instance over its socket.
 //!   With none running, `--toggle` starts the app and then starts dictating,
 //!   so the first press of the desktop shortcut launches Hlas.
 //! - `hlas --set-key <account>` reads a key from stdin (never argv, which
@@ -96,6 +96,8 @@ pub fn main() -> i32 {
         Some(Command::Toggle)
     } else if has(&args, "--cancel") {
         Some(Command::Cancel)
+    } else if has(&args, "--recover") {
+        Some(Command::Recover)
     } else {
         None
     };
@@ -123,10 +125,14 @@ pub fn main() -> i32 {
             return 1;
         }
     };
-    if request == Some(Command::Cancel) {
-        // Nothing records, so there is nothing to cancel. Starting the app
-        // from a cancel shortcut would only surprise.
-        eprintln!("hlas: Hlas is not running, nothing to cancel");
+    if matches!(request, Some(Command::Cancel | Command::Recover)) {
+        // Recovery audio exists only in the running process, not on disk.
+        let action = if request == Some(Command::Recover) {
+            "recover"
+        } else {
+            "cancel"
+        };
+        eprintln!("hlas: Hlas is not running, nothing to {action}");
         return 0;
     }
     if args.iter().skip(1).any(|a| is_link(a)) {
@@ -281,6 +287,7 @@ fn run_desktop(mut instance: Instance, toggle: bool) -> i32 {
 fn on_command(command: Command) {
     match command {
         Command::Toggle => coordinator::send(Event::Toggle),
+        Command::Recover => coordinator::send(Event::RecoverLocal),
         Command::Cancel => {
             coordinator::send(Event::Cancel);
             // The download notice offers hlas --cancel too, also when no
@@ -366,7 +373,7 @@ fn unknown_option(args: &[String]) -> Option<&str> {
     args.iter()
         .skip(1)
         .map(String::as_str)
-        .find(|a| a.starts_with('-') && !matches!(*a, "--toggle" | "--cancel"))
+        .find(|a| a.starts_with('-') && !matches!(*a, "--toggle" | "--cancel" | "--recover"))
 }
 
 fn has(args: &[String], flag: &str) -> bool {
@@ -557,6 +564,7 @@ mod tests {
         assert_eq!(unknown_option(&args(&[])), None);
         assert_eq!(unknown_option(&args(&["--toggle"])), None);
         assert_eq!(unknown_option(&args(&["--cancel"])), None);
+        assert_eq!(unknown_option(&args(&["--recover"])), None);
         assert_eq!(unknown_option(&args(&["hlas://activate?key=x"])), None);
         assert_eq!(unknown_option(&args(&["--togle"])), Some("--togle"));
         assert_eq!(unknown_option(&args(&["-t"])), Some("-t"));

@@ -8,10 +8,10 @@ pub mod smart;
 
 use super::keystore;
 use crate::core::config::{Config, Engine};
-use crate::core::errors::NetError;
+use crate::core::errors::{LocalError, NetError};
 use crate::core::text::{self, SmartProvider};
 use anyhow::Result;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 /// Transcribes 16 kHz mono audio (already padded) with the configured engine.
@@ -30,8 +30,7 @@ pub fn transcribe(cfg: &Config, samples: &[f32], cancel: &Arc<AtomicBool>) -> Re
             )
         }
         Engine::Groq => {
-            let key = keystore::get_key(keystore::GROQ)
-                .ok_or(NetError::MissingKey { provider: "Groq" })?;
+            let key = checked_key(keystore::get_key(keystore::GROQ), "Groq", cancel)?;
             let prompt = text::vocabulary_prompt(&cfg.vocabulary);
             cloud::transcribe(
                 cloud::Provider::Groq,
@@ -42,9 +41,11 @@ pub fn transcribe(cfg: &Config, samples: &[f32], cancel: &Arc<AtomicBool>) -> Re
             )
         }
         Engine::HlasCloud => {
-            let key = keystore::get_key(keystore::HLAS_CLOUD).ok_or(NetError::MissingKey {
-                provider: "Hlas Cloud",
-            })?;
+            let key = checked_key(
+                keystore::get_key(keystore::HLAS_CLOUD),
+                "Hlas Cloud",
+                cancel,
+            )?;
             let prompt = text::vocabulary_prompt(&cfg.vocabulary);
             cloud::transcribe(
                 cloud::Provider::HlasCloud,
@@ -55,8 +56,7 @@ pub fn transcribe(cfg: &Config, samples: &[f32], cancel: &Arc<AtomicBool>) -> Re
             )
         }
         Engine::OpenAI => {
-            let key = keystore::get_key(keystore::OPENAI)
-                .ok_or(NetError::MissingKey { provider: "OpenAI" })?;
+            let key = checked_key(keystore::get_key(keystore::OPENAI), "OpenAI", cancel)?;
             let prompt = text::vocabulary_prompt(&cfg.vocabulary);
             cloud::transcribe(
                 cloud::Provider::OpenAI,
@@ -143,4 +143,38 @@ pub fn transcribe_file(
     }
     result?;
     Ok((raw, frames as f64 / 16000.0))
+}
+
+/// Keyring access can wait for an unlock dialog. Check Esc after it returns.
+fn checked_key(key: Option<String>, provider: &'static str, cancel: &AtomicBool) -> Result<String> {
+    if cancel.load(Ordering::SeqCst) {
+        return Err(LocalError::Cancelled.into());
+    }
+    key.ok_or_else(|| NetError::MissingKey { provider }.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cancellation_after_keyring_unlock_prevents_cloud_transcription() {
+        let cancel = AtomicBool::new(true);
+        for key in [Some("key".into()), None] {
+            let error = checked_key(key, "Groq", &cancel).unwrap_err();
+            assert_eq!(
+                error.downcast_ref::<LocalError>(),
+                Some(&LocalError::Cancelled)
+            );
+        }
+        cancel.store(false, Ordering::SeqCst);
+        assert_eq!(
+            checked_key(Some("key".into()), "Groq", &cancel).unwrap(),
+            "key"
+        );
+        assert!(checked_key(None, "Groq", &cancel)
+            .unwrap_err()
+            .downcast_ref::<NetError>()
+            .is_some());
+    }
 }

@@ -118,7 +118,9 @@ fn engine_note(engine: Engine) -> &'static str {
         Engine::Groq => "Groq Whisper with your API key. Groq may charge for usage.",
         Engine::OpenAI => "OpenAI with your API key. OpenAI may charge for usage.",
         Engine::HlasCloud => "Hlas Cloud. 5 days free, no card. Audio via Hlas to Google or Groq.",
-        Engine::Gemini => "Gemini Transcribe 1 with your key. Google may charge for usage.",
+        Engine::Gemini => {
+            "Gemini with your key. Google may charge or use free-tier audio for its products."
+        }
     }
 }
 
@@ -430,7 +432,7 @@ impl Onboarding {
                     if ui.step.get() == 2 {
                         if ui.engine() == Engine::Local && !model::present() {
                             ui.engine_note
-                                .set_text("Download Whisper first or choose Hlas Cloud.");
+                                .set_text("Download Whisper first, use your own API key or choose Hlas Cloud.");
                             return;
                         }
                         if ui.engine() != Engine::Local && ui.key.text().trim().is_empty() {

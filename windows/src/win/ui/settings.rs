@@ -7,7 +7,7 @@ use super::skin::{self, ds, Dropdown, Kind, Meter, Segmented, Skin, Text};
 use crate::app::engine::model;
 use crate::app::{keystore, mic, state};
 use crate::core::cloud;
-use crate::core::config::{Engine, OutputMode};
+use crate::core::config::{Config, Engine, OutputMode};
 use crate::core::text::{format_replacements, parse_replacements};
 use crate::core::{hotkeys, languages};
 use crate::win::{autostart, shell};
@@ -79,7 +79,9 @@ fn engine_note(engine: Engine) -> &'static str {
         Engine::HlasCloud => "Hlas Cloud. 5 days free, no card. Audio via Hlas to Google or Groq.",
         Engine::Groq => "Groq Whisper with your API key. Groq may charge for usage.",
         Engine::OpenAI => "OpenAI with your API key. OpenAI may charge for usage.",
-        Engine::Gemini => "Gemini Transcribe 1 with your key. Google may charge for usage.",
+        Engine::Gemini => {
+            "Gemini with your key. Google may charge or use free-tier audio for its products."
+        }
     }
 }
 
@@ -129,6 +131,7 @@ pub struct SettingsWindow {
     mic_names: RefCell<Vec<String>>,
     clear_armed: Cell<bool>,
     handler: RefCell<Option<nwg::EventHandler>>,
+    baseline: RefCell<Config>,
 }
 
 fn language_items() -> Vec<String> {
@@ -278,7 +281,7 @@ impl SettingsWindow {
         )?;
         s.label(
             g,
-            "Smart text cleans up punctuation and turns spoken lists into bullets. Hold Shift when you start for a plain transcript once.",
+            "Smart text sends text to OpenAI, Groq or Hlas Cloud, even with Local. Hold Shift for plain text.",
             (X0 + PAD, 306 + ROW, CW - 2 * PAD, 36),
             &t.small,
             ds::FG3,
@@ -586,6 +589,7 @@ impl SettingsWindow {
             mic_names: RefCell::new(Vec::new()),
             clear_armed: Cell::new(false),
             handler: RefCell::new(None),
+            baseline: RefCell::new(Config::default()),
         });
         ui.show_page(0);
 
@@ -766,6 +770,7 @@ impl SettingsWindow {
         self.status.set_text("");
         self.refresh_engine();
         self.refresh_model();
+        *self.baseline.borrow_mut() = self.form_config();
     }
 
     fn engine(&self) -> Engine {
@@ -905,7 +910,7 @@ impl SettingsWindow {
         }
     }
 
-    fn save(&self) {
+    fn form_config(&self) -> Config {
         let engine = self.engine();
         let hotkey = self
             .hotkey
@@ -946,6 +951,25 @@ impl SettingsWindow {
         let history_on = self.skin.is_on(&self.history_on.handle);
         let launch = self.skin.is_on(&self.launch.handle);
 
+        let mut cfg = Config {
+            engine,
+            hotkey_vk: hotkey,
+            output_mode: output,
+            input_device: device,
+            model_keep_alive_secs: memory,
+            vocabulary,
+            replacements,
+            history_retention_days: retention,
+            history_enabled: history_on,
+            launch_at_login: launch,
+            ..Config::default()
+        };
+        cfg.set_preferred(favorites, language);
+        cfg
+    }
+
+    fn save(&self) {
+        let edited = self.form_config();
         // A locked vault or an edit in another window must not clear a saved key.
         let mut baseline = self.initial_keys.borrow_mut();
         let mut store = |i: usize, account: &str, value: &str| {
@@ -982,22 +1006,15 @@ impl SettingsWindow {
                 self.cloud_key.set_text(k);
             }
         }
-        if let Err(e) = autostart::set(launch) {
-            log::error!("autostart change failed: {e}");
+        if edited.launch_at_login != self.baseline.borrow().launch_at_login {
+            if let Err(e) = autostart::set(edited.launch_at_login) {
+                log::error!("autostart change failed: {e}");
+            }
         }
         state::update_config(|cfg| {
-            cfg.engine = engine;
-            cfg.hotkey_vk = hotkey;
-            cfg.set_preferred(favorites, language);
-            cfg.output_mode = output;
-            cfg.input_device = device;
-            cfg.model_keep_alive_secs = memory;
-            cfg.vocabulary = vocabulary;
-            cfg.replacements = replacements;
-            cfg.history_retention_days = retention;
-            cfg.history_enabled = history_on;
-            cfg.launch_at_login = launch;
+            state::apply_settings_changes(cfg, &self.baseline.borrow(), &edited);
         });
+        let engine = state::config().engine;
         let (warning, color) = match engine {
             _ if cloud_typo => (
                 "Saved, but the Hlas Cloud licence key looks wrong. Paste it again.",
@@ -1025,6 +1042,7 @@ impl SettingsWindow {
         self.status.set_color(color);
         self.status.set_text(warning);
         self.load_favorites_only();
+        *self.baseline.borrow_mut() = self.form_config();
     }
 
     fn load_favorites_only(&self) {

@@ -25,6 +25,13 @@ fn cancel_without_a_running_instance_does_not_start_one() {
 }
 
 #[test]
+fn recover_without_a_running_instance_does_not_start_one() {
+    let output = hlas(&["--recover"]);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("nothing to recover"));
+}
+
+#[test]
 fn set_key_reads_stdin_and_refuses_an_empty_key() {
     // stdin is /dev/null here, so nothing reaches the keyring.
     let output = hlas(&["--set-key", "groq"]);
@@ -63,6 +70,7 @@ fn help_lists_the_headless_commands() {
         "--help",
         "--toggle",
         "--cancel",
+        "--recover",
         "--set-key",
         "--clear-key",
     ] {

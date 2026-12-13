@@ -84,6 +84,7 @@ struct SettingsWindow {
     status: gtk::Label,
     clear_armed: Cell<bool>,
     timer: VisibleTimer,
+    baseline: RefCell<Config>,
 }
 thread_local! {
     static WINDOW: RefCell<Option<Rc<SettingsWindow>>> = const { RefCell::new(None) };
@@ -158,7 +159,7 @@ fn build() -> Rc<SettingsWindow> {
     output.set_size_request(CONTROL_WIDTH, -1);
     let output_card = section(&[
         &row("Output", "", &output),
-        &dim("Smart text cleans up punctuation and turns spoken lists into bullets."),
+        &dim("Smart text cleans up punctuation and turns spoken lists into bullets. Smart text sends the transcript to your OpenAI, Groq or Hlas Cloud account - also with Local."),
     ]);
     let (system, launch, launch_error) = launch_control();
     system.append(&separator());
@@ -221,7 +222,7 @@ fn build() -> Rc<SettingsWindow> {
         row("OpenAI API key", "", &openai_key.widget),
         row(
             "Gemini API key",
-            "Free-tier audio may be used to improve Google products.",
+            "Google may use audio from free-tier API keys to improve its products.",
             &gemini_key.widget,
         ),
     ];
@@ -417,6 +418,7 @@ fn build() -> Rc<SettingsWindow> {
         status,
         clear_armed: Cell::new(false),
         timer: VisibleTimer::default(),
+        baseline: RefCell::new(Config::default()),
     });
     let on = |button: &gtk::Button, action: fn(&Rc<SettingsWindow>)| {
         common::on_click(&ui, button, action)
@@ -504,6 +506,31 @@ impl SettingsWindow {
         self.clear_history.set_label("Clear history");
         show(&self.status, "", Tone::Plain);
         self.model.refresh();
+        *self.baseline.borrow_mut() = self.form_config();
+    }
+    fn form_config(&self) -> Config {
+        let mut cfg = Config {
+            engine: self.engines.selected(),
+            output_mode: if self.smart.is_active() {
+                OutputMode::Smart
+            } else {
+                OutputMode::Transcript
+            },
+            input_device: self.microphone.selected(),
+            model_keep_alive_secs: value_at(&MEMORY, self.memory.selected(), 180),
+            vocabulary: parse_vocabulary(&buffer_text(&self.vocabulary)),
+            replacements: parse_replacements(&buffer_text(&self.replacements)),
+            history_retention_days: value_at(&RETENTION, self.retention.selected(), 0),
+            history_enabled: self.history_on.is_active(),
+            wayland_paste: self.wayland_paste.is_active(),
+            launch_at_login: self.launch.is_active(),
+            ..Config::default()
+        };
+        cfg.set_preferred(
+            languages::parse_list(&self.favorites.text()),
+            language_at(self.language.selected()),
+        );
+        cfg
     }
     fn forget_paste(&self) {
         let (text, tone) = match inject::forget_paste_permission() {
@@ -609,6 +636,7 @@ impl SettingsWindow {
                             cfg.engine = Engine::HlasCloud;
                         });
                         ui.engines.select(Engine::HlasCloud);
+                        ui.baseline.borrow_mut().engine = Engine::HlasCloud;
                     }
                     ui.check_cloud();
                 } else {
@@ -647,31 +675,24 @@ impl SettingsWindow {
         }
         self.save_button.set_sensitive(false);
         self.refresh_trial();
-        let engine = self.engines.selected();
-        let favorites = languages::parse_list(&self.favorites.text());
+        let mut edited = self.form_config();
         let cloud_text = self.cloud_key.entry.text();
         let cloud_typo =
             cloud::normalize_key(&cloud_text).is_none() && !cloud_text.trim().is_empty();
-        let (launch, launch_failed) = self.apply_launch(self.launch.is_active());
+        let launch_failed = if edited.launch_at_login != self.baseline.borrow().launch_at_login {
+            let (actual, failed) = self.apply_launch(edited.launch_at_login);
+            edited.launch_at_login = actual;
+            failed
+        } else {
+            false
+        };
         state::update_config(|cfg| {
-            cfg.engine = engine;
-            cfg.set_preferred(favorites, language_at(self.language.selected()));
-            cfg.output_mode = if self.smart.is_active() {
-                OutputMode::Smart
-            } else {
-                OutputMode::Transcript
-            };
-            cfg.input_device = self.microphone.selected();
-            cfg.model_keep_alive_secs = value_at(&MEMORY, self.memory.selected(), 180);
-            cfg.vocabulary = parse_vocabulary(&buffer_text(&self.vocabulary));
-            cfg.replacements = parse_replacements(&buffer_text(&self.replacements));
-            cfg.history_retention_days = value_at(&RETENTION, self.retention.selected(), 0);
-            cfg.history_enabled = self.history_on.is_active();
-            cfg.wayland_paste = self.wayland_paste.is_active();
-            cfg.launch_at_login = launch;
+            state::apply_settings_changes(cfg, &self.baseline.borrow(), &edited);
         });
-        self.favorites
-            .set_text(&state::config().preferred().join(", "));
+        let saved = state::config();
+        let engine = saved.engine;
+        self.favorites.set_text(&saved.preferred().join(", "));
+        *self.baseline.borrow_mut() = self.form_config();
         show(&self.status, "Saving...", Tone::Plain);
         let ui = self.clone();
         common::save_secrets(

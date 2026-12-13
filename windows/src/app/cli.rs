@@ -64,6 +64,7 @@ pub fn run(args: &[String]) -> i32 {
             "{executable}             start the desktop app, or show the running one\n\
              {executable} --toggle    start or stop dictation, starting the app if needed\n\
              {executable} --cancel    cancel recording or processing\n\
+             {executable} --recover   recover the last failed recording locally within 5 min\n\
              {executable} --set-key groq|openai|gemini|hlascloud    read a key from stdin into the keyring\n\
              {executable} --clear-key groq|openai|gemini|hlascloud  remove a key from the keyring"
         );

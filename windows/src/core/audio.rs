@@ -40,6 +40,18 @@ pub fn padded(samples: &[f32]) -> Option<Vec<f32>> {
     Some(out)
 }
 
+/// An empty tail transcript is suspicious only after more than 0.3 s above
+/// the existing silence gate. Count active samples so a click followed by a
+/// long pause does not qualify as sustained speech.
+pub fn has_sustained_signal(samples: &[f32]) -> bool {
+    samples
+        .iter()
+        .filter(|s| s.abs() > PEAK_GATE)
+        .take(MIN_SAMPLES + 1)
+        .count()
+        > MIN_SAMPLES
+}
+
 /// Require speech and a quiet boundary. A noisy room degrades to a single pass.
 pub fn phrase_ready(input: &[f32], second: usize) -> bool {
     if second < 2 || input.len() < second * 4 {
@@ -150,6 +162,17 @@ mod tests {
         assert_eq!(speech_ranges(&audio).len(), 1);
         audio[48000..64000].fill(0.0);
         assert_eq!(speech_ranges(&audio), [0..56000, 56000..112000]);
+    }
+
+    #[test]
+    fn sustained_signal_requires_more_than_a_click_or_subthreshold_noise() {
+        assert!(!has_sustained_signal(&[]));
+        assert!(!has_sustained_signal(&vec![0.01; 16000]));
+        assert!(!has_sustained_signal(&vec![0.1; 4800]));
+        assert!(has_sustained_signal(&vec![-0.02; 4801]));
+        let mut click = vec![0.0; 32000];
+        click[16000] = 1.0;
+        assert!(!has_sustained_signal(&click));
     }
 
     #[test]

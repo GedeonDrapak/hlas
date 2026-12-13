@@ -189,7 +189,7 @@ struct Coordinator {
     mic: Mic,
     prefetched: bool,
     phrases: Phrases,
-    recovery: Option<(Instant, Vec<f32>, String)>,
+    recovery: Option<(Instant, Vec<f32>, String, Config)>,
 }
 
 impl Coordinator {
@@ -226,7 +226,7 @@ impl Coordinator {
         if self
             .recovery
             .as_ref()
-            .is_some_and(|(at, _, _)| at.elapsed() >= Duration::from_secs(300))
+            .is_some_and(|(at, _, _, _)| at.elapsed() >= Duration::from_secs(300))
         {
             self.clear_recovery();
         }
@@ -303,15 +303,23 @@ impl Coordinator {
                 if self.phase != Phase::Idle {
                     return;
                 }
-                let Some((_, samples, prefix)) = self.recovery.take() else {
+                let Some((_, samples, prefix, original)) = self.recovery.take() else {
+                    overlay::show_for(
+                        Pill::Message {
+                            text: "Nothing to recover.".into(),
+                            error: false,
+                        },
+                        Duration::from_secs(3),
+                    );
                     return;
                 };
                 self.clear_recovery();
                 let id = self.new_session(None, OutputMode::Transcript);
-                let mut cfg = state::config();
-                cfg.engine = Engine::Local;
+                let cfg = recovery_config(original, &state::config());
+                self.session.as_mut().unwrap().cfg = cfg.clone();
                 let cancel = self.session.as_ref().unwrap().cancel.clone();
                 set_phase(&mut self.phase, Phase::Processing);
+                hotkey::set_active(true);
                 overlay::show(Pill::Transcribing);
                 std::thread::spawn(move || {
                     let outcome = process(
@@ -320,7 +328,7 @@ impl Coordinator {
                         OutputMode::Transcript,
                         None,
                         &cancel,
-                        true,
+                        ProcessSource::Recovery,
                         prefix,
                     );
                     send(Event::Done {
@@ -442,7 +450,7 @@ impl Coordinator {
                 mode,
                 target.as_ref(),
                 &cancel,
-                false,
+                ProcessSource::Dictation,
                 phrases.prefix,
             );
             send(Event::Done {
@@ -488,7 +496,15 @@ impl Coordinator {
         let (cfg, mode, cancel) = (s.cfg.clone(), s.mode, s.cancel.clone());
         std::thread::spawn(move || {
             let outcome = match engine::transcribe_file(&cfg, &path, &cancel) {
-                Ok((raw, duration)) => deliver(raw, duration, &cfg, mode, None, &cancel, true),
+                Ok((raw, duration)) => deliver(
+                    raw,
+                    duration,
+                    &cfg,
+                    mode,
+                    None,
+                    &cancel,
+                    ProcessSource::Import,
+                ),
                 Err(e) => Outcome::Error(user_message(&e)),
             };
             send(Event::Done {
@@ -515,6 +531,7 @@ impl Coordinator {
                     original: raw,
                     message: SmartTextError::MissingKey.to_string(),
                 },
+                Some(_) if cancel.load(Ordering::SeqCst) => Outcome::Cancelled,
                 Some((provider, key)) => match engine::smart::process(provider, &key, &raw) {
                     _ if cancel.load(Ordering::SeqCst) => Outcome::Cancelled,
                     Ok(smart) => {
@@ -523,13 +540,7 @@ impl Coordinator {
                         match history_id {
                             Some(h) => state::update_history(h, &text, OutputMode::Smart),
                             None => {
-                                state::add_history(
-                                    &text,
-                                    &raw,
-                                    OutputMode::Smart,
-                                    cfg.engine.id(),
-                                    None,
-                                );
+                                state::add_history(&cfg, &text, &raw, OutputMode::Smart, None);
                             }
                         }
                         Outcome::Review {
@@ -553,19 +564,20 @@ impl Coordinator {
     }
 
     fn finish(&mut self, outcome: Outcome) {
-        self.session = None;
+        let session = self.session.take();
         set_phase(&mut self.phase, Phase::Idle);
         self.press.reset();
         hotkey::set_active(false);
         self.phrases = Phrases::default();
         match outcome {
             Outcome::Recoverable(reason, samples, prefix) => {
-                self.recovery = Some((Instant::now(), samples, prefix));
+                let Some(session) = session else { return };
+                self.recovery = Some((Instant::now(), samples, prefix, session.cfg));
                 RECOVERABLE.store(true, Ordering::Release);
                 state::bump();
                 overlay::show_for(
                     Pill::Message {
-                        text: format!("{reason} Recover locally from tray within 5 min."),
+                        text: recovery_message(&reason),
                         error: true,
                     },
                     Duration::from_secs(7),
@@ -595,6 +607,13 @@ impl Coordinator {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ProcessSource {
+    Dictation,
+    Import,
+    Recovery,
+}
+
 /// The pipeline after recording: pad, transcribe, filter, replace, Smart
 /// text, history, then paste or show for review. Mirrors macOS step by step.
 fn process(
@@ -603,19 +622,12 @@ fn process(
     mode: OutputMode,
     target: Option<&Target>,
     cancel: &Arc<AtomicBool>,
-    is_import: bool,
+    source: ProcessSource,
     prefix: String,
 ) -> Outcome {
     let cancelled = || cancel.load(Ordering::SeqCst);
     let duration = samples.len() as f64 / audio::SAMPLE_RATE as f64;
-    let prepared =
-        if !prefix.is_empty() && samples.len() <= 4800 && samples.iter().any(|v| v.abs() > 0.01) {
-            let mut tail = samples.clone();
-            tail.resize(4801, 0.0);
-            audio::padded(&tail)
-        } else {
-            audio::padded(&samples)
-        };
+    let prepared = prepare_tail(&samples, !prefix.is_empty());
     if prepared.is_none() && prefix.is_empty() {
         log::info!("recording too short or silent ({duration:.1} s)");
         return Outcome::Hidden;
@@ -654,21 +666,20 @@ fn process(
             return Outcome::Recoverable(user_message(&e), samples, prefix);
         }
     };
-    let raw = if prefix.is_empty() {
-        tail
-    } else {
-        format!("{prefix}{tail}").trim().to_string()
-    };
     if cancelled() {
         return Outcome::Cancelled;
     }
+    let raw = match merge_transcript(samples, prefix, tail, source) {
+        Ok(raw) => raw,
+        Err(outcome) => return outcome,
+    };
     log::info!(
         "stt done: engine={} audio_s={duration:.1} elapsed_ms={} chars={}",
         cfg.engine.id(),
         began.elapsed().as_millis(),
         raw.chars().count()
     );
-    deliver(raw, duration, cfg, mode, target, cancel, is_import)
+    deliver(raw, duration, cfg, mode, target, cancel, source)
 }
 
 fn deliver(
@@ -678,7 +689,7 @@ fn deliver(
     mode: OutputMode,
     target: Option<&Target>,
     cancel: &Arc<AtomicBool>,
-    is_import: bool,
+    source: ProcessSource,
 ) -> Outcome {
     let cancelled = || cancel.load(Ordering::SeqCst);
     if cancelled() {
@@ -690,13 +701,7 @@ fn deliver(
     state::set_last(&raw, &raw);
 
     let Some(filtered) = text::prepare_transcript(&raw) else {
-        state::add_history(
-            &raw,
-            &raw,
-            OutputMode::Transcript,
-            cfg.engine.id(),
-            Some(duration),
-        );
+        state::add_history(cfg, &raw, &raw, OutputMode::Transcript, Some(duration));
         return Outcome::Review {
             text: raw.clone(),
             original: raw,
@@ -706,7 +711,7 @@ fn deliver(
 
     let mut text_out = text::apply_replacements(&cfg.replacements, &filtered);
     let mut recovery: Option<String> = None;
-    if mode == OutputMode::Smart && is_import && duration > 600.0 {
+    if mode == OutputMode::Smart && source == ProcessSource::Import && duration > 600.0 {
         recovery = Some(
             "Long recording ready. Smart text skipped to preserve the full transcript.".into(),
         );
@@ -714,6 +719,7 @@ fn deliver(
         overlay::show(Pill::Formatting);
         match engine::smart_provider(cfg) {
             None => recovery = Some(SmartTextError::MissingKey.to_string()),
+            Some(_) if cancelled() => return Outcome::Cancelled,
             Some((provider, key)) => match engine::smart::process(provider, &key, &text_out) {
                 Ok(smart) => {
                     let edited = text::apply_replacements(&cfg.replacements, &smart);
@@ -737,7 +743,7 @@ fn deliver(
     } else {
         OutputMode::Transcript
     };
-    state::add_history(&text_out, &raw, saved_mode, cfg.engine.id(), Some(duration));
+    state::add_history(cfg, &text_out, &raw, saved_mode, Some(duration));
 
     if let Some(message) = recovery {
         return Outcome::Review {
@@ -746,7 +752,7 @@ fn deliver(
             message,
         };
     }
-    if is_import {
+    if source != ProcessSource::Dictation {
         return Outcome::Review {
             text: text_out,
             original: raw,
@@ -768,5 +774,194 @@ fn deliver(
                 message: blocked.message().into(),
             }
         }
+    }
+}
+
+fn recovery_config(mut original: Config, current: &Config) -> Config {
+    original.engine = Engine::Local;
+    original.history_enabled &= current.history_enabled;
+    original
+}
+
+fn recovery_message(reason: &str) -> String {
+    if cfg!(target_os = "linux") {
+        format!(
+            "{reason} Recover locally from the tray menu or run hlas --recover within 5 minutes."
+        )
+    } else {
+        format!("{reason} Recover locally from tray within 5 min.")
+    }
+}
+
+fn prepare_tail(samples: &[f32], has_prefix: bool) -> Option<Vec<f32>> {
+    // Keep even a very short last word after a phrase boundary (as on macOS).
+    if has_prefix && samples.len() <= 4800 && samples.iter().any(|v| v.abs() > 0.01) {
+        let mut tail = samples.to_vec();
+        tail.resize(4801, 0.0);
+        audio::padded(&tail)
+    } else {
+        audio::padded(samples)
+    }
+}
+
+fn merge_transcript(
+    samples: Vec<f32>,
+    prefix: String,
+    tail: String,
+    source: ProcessSource,
+) -> Result<String, Outcome> {
+    if source != ProcessSource::Recovery
+        && !prefix.is_empty()
+        && tail.is_empty()
+        && audio::has_sustained_signal(&samples)
+    {
+        return Err(Outcome::Recoverable(
+            "No transcript returned for the final audio segment.".into(),
+            samples,
+            prefix,
+        ));
+    }
+    Ok(format!("{prefix}{tail}").trim().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recovery_uses_original_preferences_and_requires_both_history_permissions() {
+        for original_history in [false, true] {
+            for current_history in [false, true] {
+                let mut original = Config {
+                    engine: Engine::Groq,
+                    language: "cs".into(),
+                    favorite_languages: vec!["cs".into()],
+                    vocabulary: vec!["Hlas".into()],
+                    replacements: text::parse_replacements("hlas => Hlas"),
+                    history_enabled: original_history,
+                    ..Config::default()
+                };
+                let current = Config {
+                    engine: Engine::Gemini,
+                    history_enabled: current_history,
+                    ..Config::default()
+                };
+                let recovered = recovery_config(original.clone(), &current);
+                original.engine = Engine::Local;
+                original.history_enabled = original_history && current_history;
+                assert_eq!(recovered, original);
+            }
+        }
+    }
+
+    #[test]
+    fn short_final_word_is_forwarded_after_a_phrase_boundary() {
+        let mut word = vec![0.0; 3200];
+        word[1000..3000].fill(0.2);
+        let prepared = prepare_tail(&word, true).expect("short final word");
+        assert!(prepared.windows(word.len()).any(|window| window == word));
+        assert!(prepare_tail(&word, false).is_none());
+        assert!(prepare_tail(&[0.0; 3200], true).is_none());
+    }
+
+    #[test]
+    fn an_empty_final_transcript_keeps_speech_and_prefix_for_recovery() {
+        for samples in [vec![0.02; 5000], vec![-0.02; 16000]] {
+            let result = merge_transcript(
+                samples.clone(),
+                "First phrase. ".into(),
+                String::new(),
+                ProcessSource::Dictation,
+            );
+            match result {
+                Err(Outcome::Recoverable(_, audio, prefix)) => {
+                    assert_eq!(audio, samples);
+                    assert_eq!(prefix, "First phrase. ");
+                }
+                _ => panic!("speech with an empty final transcript must be recoverable"),
+            }
+        }
+    }
+
+    #[test]
+    fn clicks_and_short_noises_with_an_empty_tail_deliver_the_prefix() {
+        let mut click_after_pause = vec![0.0; 32000];
+        click_after_pause[24000] = 1.0;
+        for samples in [vec![1.0], click_after_pause, vec![0.1; 4800]] {
+            assert_eq!(
+                merge_transcript(
+                    samples,
+                    "First. ".into(),
+                    String::new(),
+                    ProcessSource::Dictation,
+                )
+                .ok()
+                .as_deref(),
+                Some("First.")
+            );
+        }
+    }
+
+    #[test]
+    fn recovery_with_an_empty_tail_delivers_the_prefix_even_with_speech() {
+        assert_eq!(
+            merge_transcript(
+                vec![0.02; 16000],
+                "First. ".into(),
+                String::new(),
+                ProcessSource::Recovery,
+            )
+            .ok()
+            .as_deref(),
+            Some("First.")
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_recovery_hint_works_with_and_without_a_tray() {
+        assert_eq!(
+            recovery_message("Request failed."),
+            "Request failed. Recover locally from the tray menu or run hlas --recover within 5 minutes."
+        );
+    }
+
+    #[test]
+    fn silent_tails_and_complete_transcripts_are_delivered() {
+        for samples in [vec![], vec![0.0; 5000], vec![-0.01, 0.01]] {
+            assert_eq!(
+                merge_transcript(
+                    samples,
+                    "First. ".into(),
+                    String::new(),
+                    ProcessSource::Dictation,
+                )
+                .ok()
+                .as_deref(),
+                Some("First.")
+            );
+        }
+        assert_eq!(
+            merge_transcript(
+                vec![0.1],
+                "First. ".into(),
+                "Last.".into(),
+                ProcessSource::Dictation,
+            )
+            .ok()
+            .as_deref(),
+            Some("First. Last.")
+        );
+        assert_eq!(
+            merge_transcript(
+                vec![0.1],
+                String::new(),
+                String::new(),
+                ProcessSource::Dictation,
+            )
+            .ok()
+            .as_deref(),
+            Some("")
+        );
     }
 }

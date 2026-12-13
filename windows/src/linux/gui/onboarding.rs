@@ -99,6 +99,7 @@ struct Onboarding {
     keys: [Rc<SecretField>; 4],
     trial: gtk::Button,
     trial_note: gtk::Label,
+    engine_error: gtk::Label,
     language: gtk::DropDown,
     preferred: gtk::Entry,
     shortcut: Shortcut,
@@ -210,6 +211,9 @@ fn build() -> Rc<Onboarding> {
         key.widget.prepend(&dim(name));
         key_card.append(&key.widget);
     }
+    keys[2].widget.append(&dim(
+        "Google may use audio from free-tier API keys to improve its products.",
+    ));
     let trial = button("Try 5 days free", "hlas-primary");
     let trial_note = dim("30 min/day. Then EUR 35 + VAT for 60 h/year.");
     keys[3].widget.append(&trial);
@@ -221,12 +225,15 @@ fn build() -> Rc<Onboarding> {
     preferred.set_hexpand(true);
     preferred.set_placeholder_text(Some("cs, en, sk"));
     let preferences = line(12, &[&dim("Preferred languages"), &preferred]);
+    let engine_error = label("", "error");
+    engine_error.set_visible(false);
     let page2 = column(
         12,
         &[
             &engines.widget,
             &model.widget,
             &key_card,
+            &engine_error,
             &language_row,
             &preferences,
             &dim("Use codes like cs, en, sk. Multiple languages switch automatically."),
@@ -278,6 +285,7 @@ fn build() -> Rc<Onboarding> {
         keys,
         trial,
         trial_note,
+        engine_error,
         language,
         preferred,
         shortcut,
@@ -424,6 +432,8 @@ impl Onboarding {
         if self.step.get() != 2 {
             return;
         }
+        self.engine_error.set_visible(false);
+        self.engine_error.set_label("");
         let engine = self.engines.selected();
         self.model.widget.set_visible(engine == Engine::Local);
         self.key_card.set_visible(matches!(
@@ -442,17 +452,20 @@ impl Onboarding {
         }
         if forward && self.step.get() == 2 {
             let engine = self.engines.selected();
-            if engine == Engine::Local && !crate::app::engine::model::present() {
-                return;
-            }
-            if engine != Engine::Local
-                && self
-                    .keys
-                    .iter()
-                    .any(|k| k.widget.is_visible() && k.entry.text().trim().is_empty())
-            {
-                self.trial_note
-                    .set_label("Start the trial or enter your licence.");
+            let key = match engine {
+                Engine::Groq => Some(&self.keys[0]),
+                Engine::OpenAI => Some(&self.keys[1]),
+                Engine::Gemini => Some(&self.keys[2]),
+                Engine::HlasCloud => Some(&self.keys[3]),
+                Engine::Local => None,
+            };
+            if let Some(message) = engine_requirement(
+                engine,
+                crate::app::engine::model::present(),
+                key.is_some_and(|k| !k.entry.text().trim().is_empty()),
+            ) {
+                self.engine_error.set_label(message);
+                self.engine_error.set_visible(true);
                 return;
             }
         }
@@ -607,9 +620,47 @@ impl Onboarding {
         }
     }
 }
+fn engine_requirement(engine: Engine, model_present: bool, has_key: bool) -> Option<&'static str> {
+    match engine {
+        Engine::Local if !model_present => {
+            Some("Download the Whisper model first, or choose another engine.")
+        }
+        Engine::Groq if !has_key => Some("Enter your Groq API key to continue."),
+        Engine::OpenAI if !has_key => Some("Enter your OpenAI API key to continue."),
+        Engine::Gemini if !has_key => Some("Enter your Gemini API key to continue."),
+        Engine::HlasCloud if !has_key => Some("Start the trial or enter your licence."),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn engine_validation_explains_the_missing_requirement() {
+        assert_eq!(
+            engine_requirement(Engine::Local, false, true),
+            Some("Download the Whisper model first, or choose another engine.")
+        );
+        assert_eq!(engine_requirement(Engine::Local, true, false), None);
+        for (engine, name) in [
+            (Engine::Groq, "Groq"),
+            (Engine::OpenAI, "OpenAI"),
+            (Engine::Gemini, "Gemini"),
+        ] {
+            assert_eq!(
+                engine_requirement(engine, true, false),
+                Some(format!("Enter your {name} API key to continue.").as_str())
+            );
+            assert_eq!(engine_requirement(engine, false, true), None);
+        }
+        assert_eq!(
+            engine_requirement(Engine::HlasCloud, true, false),
+            Some("Start the trial or enter your licence.")
+        );
+        assert_eq!(engine_requirement(Engine::HlasCloud, false, true), None);
+    }
     #[test]
     fn steps_images_and_unicode_preview() {
         assert_eq!(STEPS.len(), LAST_STEP + 1);
