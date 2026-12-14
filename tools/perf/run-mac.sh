@@ -42,6 +42,8 @@ b=s.index("    var body: some View {",a)+len("    var body: some View {")
 p.write_text(s[:b]+"\n        let _ = OverlayBench.countBody()"+s[b:])
 p=Path("Sources/Hlas/KeychainStore.swift")
 p.write_text("""enum KeychainStore {
+    enum Read { case found(String), missing, unavailable }
+    static func read(_ account: String) -> Read { .missing }
     static func string(for account: String) -> String? { nil }
     @discardableResult static func set(_ value: String, for account: String) -> Bool { false }
 }

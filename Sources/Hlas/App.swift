@@ -8,6 +8,9 @@ import UniformTypeIdentifiers
 @main
 enum Main {
     static func main() {
+        if CommandLine.arguments.dropFirst().first == "--verify-upgrade" {
+            exit(Settings.shared.verifyUpgrade() ? 0 : 1)
+        }
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
@@ -31,6 +34,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotkeyCancellable: AnyCancellable?
     private var inputDeviceCancellable: AnyCancellable?
     private var audioEnvironmentCancellable: AnyCancellable?
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        Settings.shared.retryKeychain()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         FontRegistrar.register()
@@ -99,7 +106,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in if !Settings.shared.instantMicOff { self?.recorder.prewarm() } }
+            Task { @MainActor in
+                Settings.shared.retryKeychain()
+                if !Settings.shared.instantMicOff { self?.recorder.prewarm() }
+            }
         }
     }
 

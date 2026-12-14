@@ -207,6 +207,14 @@ struct SettingsView: View {
             .toolbar(removing: .sidebarToggle)
         } detail: {
             Form {
+                if !settings.unavailableKeys.isEmpty {
+                    Section {
+                        Text("Keychain unavailable. Your saved keys have not been removed.")
+                        Button("Try Keychain again") { settings.retryKeychain() }
+                    }
+                } else if !settings.unsavedKeys.isEmpty {
+                    Text("Keychain could not save your change. Check access and enter the key again.")
+                }
                 switch navigation.current {
                 case .dictation: dictation
                 case .engine: transcription

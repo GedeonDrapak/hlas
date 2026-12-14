@@ -15,6 +15,7 @@ app:
 		-derivedDataPath .xcbuild -allowProvisioningUpdates build | grep -E "error|SUCCEEDED|FAILED"
 
 install: app
+	bash tools/check-upgrade.sh "$(APP)"
 	pkill -x Hlas || true
 	@i=0; while pgrep -x Hlas >/dev/null && [ $$i -lt 30 ]; do sleep 0.1; i=$$((i + 1)); done
 	rm -rf /Applications/Hlas.app
