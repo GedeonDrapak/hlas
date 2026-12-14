@@ -17,7 +17,16 @@ targets:
     platform: iOS
     sources:
       - HlasPhone.swift
+      - Welcome.swift
       - Recorder.swift
+      - KeyboardSession.swift
+      - PhonePreferences.swift
+      - Recordings.swift
+      - PhoneSpeech.swift
+      - Icons.xcassets
+      - ../Sources/Hlas/AudioFileImporter.swift
+      - PhoneShortcuts.swift
+      - Shared/KeyboardBridge.swift
       - ../Sources/Hlas/KeychainStore.swift
       - ../Sources/Hlas/Transcriber.swift
       - ../Sources/Hlas/APITranscribers.swift
@@ -27,19 +36,68 @@ targets:
       - ../Resources/Fonts/Satoshi-Regular.otf
     dependencies:
       - target: HlasCore
+      - target: HlasKeyboard
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.hlas.HlasPhone
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_ENTITLEMENTS: Shared/Hlas.entitlements
         MARKETING_VERSION: 0.8.0
         CURRENT_PROJECT_VERSION: 15
     info:
       path: Info.plist
       properties:
         CFBundleDisplayName: Hlas
-        UILaunchScreen: {}
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UIUserInterfaceStyle: Dark
+        UILaunchScreen:
+          UIColorName: LaunchInk
+        UIBackgroundModes: [audio]
         UIAppFonts: [Satoshi-Bold.otf, Satoshi-Regular.otf]
-        NSMicrophoneUsageDescription: Hlas používá mikrofon, když spustíte diktování.
+        NSMicrophoneUsageDescription: Mikrofon slouží k diktování. Když zapneš režim klávesnice, zůstane aktivní nejvýš 5 minut. Zvuk mezi diktáty Hlas zahazuje.
         NSSpeechRecognitionUsageDescription: Přepis na iPhonu používá jen rozpoznávání dostupné přímo v zařízení.
+  HlasKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Keyboard/KeyboardController.swift
+      - Keyboard/KeyGrid.swift
+      - Shared/KeyLayout.swift
+      - Shared/KeyboardBridge.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hlas.HlasPhone.keyboard
+        CODE_SIGN_ENTITLEMENTS: Shared/Hlas.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        MARKETING_VERSION: 0.8.0
+        CURRENT_PROJECT_VERSION: 15
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: Hlas
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).KeyboardController"
+          NSExtensionAttributes:
+            IsASCIICapable: true
+            PrefersRightToLeft: false
+            PrimaryLanguage: cs-CZ
+            RequestsOpenAccess: true
+  HlasPhoneTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests, Shared/KeyLayout.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hlas.HlasPhoneTests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: HlasPhone
   HlasPhoneUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -57,4 +115,4 @@ schemes:
       targets:
         HlasPhone: all
     test:
-      targets: [HlasPhoneUITests]
+      targets: [HlasPhoneTests, HlasPhoneUITests]

@@ -16,13 +16,15 @@ enum AudioFileImporter {
     }
 
     static func transcribe(_ url: URL, with transcriber: Transcriber, language: String?,
-                           prompt: String?, keepAlive: Double) async throws -> (String, Double) {
+                           prompt: String?, keepAlive: Double, blockSeconds: Int = 120,
+                           progress: (@Sendable (Double) -> Void)? = nil) async throws -> (String, Double) {
         let token = CancellationToken()
         return try await withTaskCancellationHandler {
-            let reader = try AudioFileImporter.Reader(url)
+            let reader = try AudioFileImporter.Reader(url, blockSeconds: blockSeconds)
             var parts = [String](), frames = 0
             while let samples = try reader.next(token: token) {
                 frames += samples.count
+                defer { progress?(min(1, Double(frames) / max(1, reader.duration * 16_000))) }
                 guard let audio = AudioPreparation.fileInput(samples) else { continue }
                 try Task.checkCancellation()
                 let part = try await transcriber.transcribeRecovering(samples: audio, language: language,
@@ -89,18 +91,23 @@ enum AudioFileImporter {
     /// Consumed serially on a worker task, including while awaiting an engine.
     final class Reader {
         private let file: AVAudioFile
+        let duration: Double
+        private let limit: Int
         private let converter: AVAudioConverter
         private let input: AVAudioPCMBuffer
         private let output: AVAudioPCMBuffer
         private var pending = [Float]()
         private var eof = false
 
-        init(_ url: URL) throws {
+        init(_ url: URL, blockSeconds: Int = 120) throws {
             try checkContainer(url)
             file = try AVAudioFile(forReading: url)
-            guard let converter = AVAudioConverter(from: file.processingFormat, to: AudioRecorder.targetFormat),
+            duration = Double(file.length) / file.processingFormat.sampleRate
+            limit = min(120, max(10, blockSeconds)) * 16_000
+            guard let target = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1),
+                  let converter = AVAudioConverter(from: file.processingFormat, to: target),
                   let input = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 8192),
-                  let output = AVAudioPCMBuffer(pcmFormat: AudioRecorder.targetFormat, frameCapacity: 8192) else {
+                  let output = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: 8192) else {
                 throw NSError(domain: "Hlas", code: 1, userInfo: [NSLocalizedDescriptionKey: "Unsupported audio format."])
             }
             self.converter = converter
@@ -109,7 +116,6 @@ enum AudioFileImporter {
         }
 
         func next(token: CancellationToken) throws -> [Float]? {
-            let limit = 120 * 16_000
             let file = self.file, input = self.input
             try token.check()
             while !eof && pending.count < limit {
@@ -156,6 +162,7 @@ enum AudioFileImporter {
     }
 }
 
+#if os(macOS)
 /// Only runs while explicitly enabled, with local Whisper, outside history.
 struct RecordingInbox {
     private struct Stamp: Equatable {
@@ -215,3 +222,4 @@ struct RecordingInbox {
         ]) }
     }
 }
+#endif
