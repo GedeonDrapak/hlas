@@ -61,6 +61,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         _ = coordinator
+        LocalControl.shared.handler = { [weak self] command in
+            guard let self else { throw LocalControl.Failure("Hlas is closing.") }
+            return try await self.localCommand(command)
+        }
+        if env["HLAS_OPEN"] == nil && UserDefaults.standard.bool(forKey: "enableLocalMCP") {
+            LocalControl.shared.setEnabled(true)
+        }
         if env["HLAS_OPEN"] == nil, env["HLAS_STEP"] == nil, let highlights {
             WhatsNewWindow.shared.schedule(highlights) { [weak self] in
                 self?.coordinator.state == .idle && !MacMeetings.shared.busy && !OnboardingWindow.shared.visible
@@ -426,6 +433,129 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func showLastText() { coordinator.showLast() }
     @objc private func pasteLastText() { coordinator.pasteLast() }
     @objc private func checkForUpdates() { Updater.shared.checkForUpdates() }
+
+    private func localCommand(_ command: LocalControl.Command) async throws -> Any {
+        typealias Failure = LocalControl.Failure
+        let meetings = MacMeetings.shared
+        let settings = Settings.shared
+        let offset = max(0, min(1_000_000, command.offset ?? 0))
+        let limit = min(50, max(1, command.limit ?? 15))
+        func page(_ items: [[String: Any]]) -> [String: Any] {
+            ["items": Array(items.dropFirst(offset).prefix(limit)), "total": items.count,
+             "has_more": items.count > offset + limit, "next_offset": offset + limit]
+        }
+        func allow(_ title: String, _ detail: String) throws {
+            guard NSApp.modalWindow == nil else { throw Failure("Close the current dialog in Hlas first.") }
+            let alert = NSAlert()
+            alert.messageText = title
+            alert.informativeText = detail
+            alert.addButton(withTitle: "Cancel")
+            alert.addButton(withTitle: "Allow once")
+            NSApp.activate(ignoringOtherApps: true)
+            guard alert.runModal() == .alertSecondButtonReturn, LocalControl.shared.enabled else {
+                throw Failure("Not approved in Hlas.")
+            }
+        }
+        func checkTextAccess() throws {
+            guard UserDefaults.standard.bool(forKey: "mcpAllowText") else {
+                throw Failure("Text access is off. Enable it in Hlas > Settings > General.")
+            }
+        }
+        func textPage(_ text: String) -> [String: Any] {
+            let slice = text.dropFirst(offset).prefix(12000)
+            return ["text": String(slice), "next_offset": offset + slice.count, "has_more": slice.endIndex < text.endIndex]
+        }
+        switch command.action {
+        case "status":
+            return ["provider": meetings.provider, "languages": settings.preferredLanguages,
+                    "offline_only": settings.offlineOnly, "dictation": String(describing: coordinator.state),
+                    "recording": meetings.started != nil, "meeting_busy": meetings.busy,
+                    "progress": meetings.progress ?? -1, "can_retry": coordinator.canRetry,
+                    "text_access": UserDefaults.standard.bool(forKey: "mcpAllowText")] as [String: Any]
+        case "open":
+            switch command.value {
+            case "history": openHistory()
+            case "settings": openSettings()
+            case "meetings": meetings.show()
+            case "notes": meetings.show(.notes)
+            case "stats": meetings.show(.stats)
+            case "news": openWhatsNew()
+            default: throw Failure("Unknown Hlas view.")
+            }
+        case "recordings":
+            return page(meetings.savedAudio().map { ["id": $0.lastPathComponent, "label": RecordingList.title($0)] })
+        case "transcribe", "play":
+            guard !meetings.busy, coordinator.state == .idle,
+                  let file = meetings.savedAudio().first(where: { $0.lastPathComponent == command.id })
+            else { throw Failure("Recording unavailable or Hlas is busy.") }
+            if command.action == "play" {
+                try allow("Play a recording?", RecordingList.title(file))
+                meetings.play(file)
+            } else {
+                let provider = meetings.providerID
+                if !meetings.offline {
+                    try allow("Send audio to " + meetings.provider + "?", RecordingList.title(file) + ". The entire recording will be sent for transcription. Charges may apply.")
+                }
+                guard provider == meetings.providerID, !meetings.busy else { throw Failure("Provider changed or Hlas is busy.") }
+                meetings.transcribe(file, localOnly: meetings.offline)
+                guard meetings.progress != nil else { throw Failure("Transcription did not start.") }
+            }
+        case "start_meeting":
+            guard !meetings.busy, coordinator.state == .idle, ["mic","mac_and_mic"].contains(command.value ?? "") else {
+                throw Failure("Choose mic or mac_and_mic while Hlas is idle.")
+            }
+            let system = command.value == "mac_and_mic"
+            try allow("Start recording a meeting?", (system ? "Microphone and all Mac audio." : "Microphone only.") +
+                      " Get permission from everyone first. Your automatic transcription settings apply.")
+            await meetings.quickStart(system: system)
+            guard meetings.started != nil else { throw Failure("Meeting did not start. Check Hlas.") }
+        case "stop_meeting":
+            guard meetings.started != nil, !meetings.configuring else { throw Failure("No active meeting.") }
+            await meetings.stop()
+        case "cancel_transcription":
+            guard meetings.progress != nil else { throw Failure("No transcription in progress.") }
+            meetings.cancelTranscription()
+        case "start_dictation":
+            guard !meetings.busy, coordinator.state == .idle else { throw Failure("Hlas is busy.") }
+            try allow("Start a dictation?", "Uses " + meetings.provider + " and your current text settings. The result will open for review.")
+            guard !meetings.busy, coordinator.state == .idle else { throw Failure("Hlas is busy.") }
+            coordinator.startForReview()
+        case "stop_dictation":
+            guard coordinator.state == .recording || coordinator.state == .starting else { throw Failure("No active dictation.") }
+            coordinator.finishForReview()
+        case "retry_local":
+            guard coordinator.canRetry, LocalWhisper.modelExists else { throw Failure("No pending audio or local model.") }
+            coordinator.retry(local: true)
+        case "history", "dictation":
+            try checkTextAccess()
+            let items = History.shared.entries
+            if command.action == "history" {
+                return page(items.map { ["id": $0.id.uuidString, "date": $0.date.ISO8601Format(), "preview": String($0.text.prefix(120))] })
+            }
+            guard let item = items.first(where: { $0.id.uuidString == command.id }) else { throw Failure("Unknown dictation.") }
+            return textPage(item.text)
+        case "meetings", "notes":
+            try checkTextAccess()
+            await meetings.book.load()
+            try checkTextAccess()
+            let items = meetings.book.meetings
+            if command.action == "meetings" {
+                return page(items.map { ["id": $0.id.uuidString, "date": $0.date.ISO8601Format(), "title": $0.title,
+                                          "folder": $0.folder, "recording": $0.recordingName ?? ""] })
+            }
+            guard let item = items.first(where: { $0.id.uuidString == command.id }) else { throw Failure("Unknown meeting.") }
+            return textPage(item.markdown(czech: false))
+        case "add_word":
+            let word = (command.value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !word.isEmpty, word.count <= 100, !word.contains(where: { $0.isNewline }) else { throw Failure("Invalid word.") }
+            try allow("Add to Hlas vocabulary?", word)
+            if !settings.vocabulary.contains(word) { settings.vocabulary.append(word) }
+        case "stats":
+            return SpeechStats.shared.week.map { ["date": $0.date.ISO8601Format(), "words": $0.words, "count": $0.count, "seconds": $0.seconds] as [String: Any] }
+        default: throw Failure("Unsupported Hlas action.")
+        }
+        return ["ok": true]
+    }
 
     @objc private func openSettings() {
         SettingsWindow.shared.show(appDelegate: self)

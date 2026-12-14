@@ -18,6 +18,22 @@ import SwiftUI
         defaults.object(forKey: "meetingIncludeSystem") as? Bool ?? true
     }
     private var recordingSource: Bool?
+    private var automaticProvider: String?
+    @Published var automaticRemote = UserDefaults.standard.string(forKey: "autoMeetingProvider") ?? "" {
+        didSet { UserDefaults.standard.set(automaticRemote, forKey: "autoMeetingProvider") }
+    }
+    var providerID: String { offline ? "local" : Settings.shared.engine.rawValue }
+
+    func requestAutomaticRemote() {
+        let id = providerID
+        guard !offline else { return }
+        let alert = NSAlert()
+        alert.messageText = "Automatically transcribe future meetings with " + provider + "?"
+        alert.informativeText = "When you stop a meeting, Hlas will send the full audio to this provider and save the notes on this Mac. Usage limits and charges may apply. You can turn this off in Meetings."
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Enable Automatic Transcription")
+        if alert.runModal() == .alertSecondButtonReturn, id == providerID { automaticRemote = id }
+    }
     var sourceLabel: String { (recordingSource ?? includeSystem) ? "Mac + Mic" : "Mic only" }
     @Published var folder = ""
     @Published var selected: Meeting?
@@ -54,9 +70,7 @@ import SwiftUI
             w.contentView = NSHostingView(rootView: MeetingsView(model: self, book: book))
             w.center()
             window = w
-            privacy = Settings.shared.$offlineOnly.dropFirst().filter { $0 }.sink { [weak self] _ in
-                self?.cancelTranscription()
-            }
+
         }
         if !ownsMic { refresh() }
         Task { await book.load() }
@@ -66,8 +80,12 @@ import SwiftUI
 
     private var playback: RecordingPlayer?
 
+    func savedAudio() -> [URL] {
+        RecordingList.files(in: root, excluding: current)
+    }
+
     private func refresh() {
-        audio = RecordingList.files(in: root, excluding: current)
+        audio = savedAudio()
     }
 
     func recentRecordings() -> [URL] {
@@ -108,6 +126,8 @@ import SwiftUI
         guard mayRecord?() == true else { message = "Finish your current dictation first."; return }
         playback?.close()
         let useSystem = system ?? includeSystem
+        automaticProvider = offline ? (UserDefaults.standard.bool(forKey: "skipLocalMeetingNotes") ? nil : "local")
+            : (automaticRemote == providerID ? providerID : nil)
         configuring = true
         defer { configuring = false }
         let id = UUID()
@@ -195,8 +215,32 @@ import SwiftUI
         refresh()
         guard issue == nil else { message = issue ?? ""; return }
         message = "Saved on this Mac."
-        if !onQuit && offline && LocalWhisper.modelExists && !UserDefaults.standard.bool(forKey: "skipLocalMeetingNotes") {
-            transcribe(file, localOnly: true)
+        guard !onQuit else { return }
+        // Directory enumeration can canonicalize /var and /tmp. Resolve
+        // the completed file through the same list used for manual picks.
+        guard let savedFile = RecordingList.completed(file, in: audio) else {
+            message = "Could not locate the saved recording. Check the Recordings folder."
+            return
+        }
+        if let automaticProvider, automaticProvider == providerID,
+           offline ? LocalWhisper.modelExists : automaticRemote == providerID {
+            transcribe(savedFile, localOnly: offline)
+        } else if !offline && automaticRemote.isEmpty {
+            // The first stop also covers recordings started in the menu bar.
+            let id = providerID
+            let alert = NSAlert()
+            alert.messageText = "Transcribe with " + provider + "?"
+            alert.informativeText = "Your recording is saved. Transcription sends the entire audio to this provider. Usage limits and charges may apply."
+            alert.showsSuppressionButton = true
+            alert.suppressionButton?.title = "Automatically send future meetings to this provider when I stop"
+            alert.addButton(withTitle: "Keep Audio Only")
+            alert.addButton(withTitle: "Transcribe and Save")
+            NSApp.activate(ignoringOtherApps: true)
+            let choice = alert.runModal()
+            guard providerID == id else { return }
+            guard choice == .alertSecondButtonReturn else { automaticRemote = "manual"; return }
+            if alert.suppressionButton?.state == .on { automaticRemote = id }
+            transcribe(savedFile, localOnly: false)
         }
     }
 
@@ -216,7 +260,12 @@ import SwiftUI
     }
 
     func transcribe(_ file: URL, localOnly: Bool) {
-        guard !busy, audio.contains(file), !localOnly || offline else { return }
+        guard !busy, savedAudio().contains(file), !localOnly || offline else { return }
+        if privacy == nil {
+            privacy = Settings.shared.$offlineOnly.dropFirst().filter { $0 }.sink { [weak self] _ in
+                self?.cancelTranscription()
+            }
+        }
         let settings = Settings.shared
         let isLocal = offline
         let engine = TranscriberFactory.make()
@@ -241,10 +290,12 @@ import SwiftUI
                 try Task.checkCancellation()
                 let clean = Hallucinations.filter(result.0)
                 guard !clean.isEmpty else { message = "No speech found. Your recording is saved."; return }
-                let item = await book.create(clean, duration: result.1, folder: folder)
+                var item = await book.create(clean, duration: result.1, folder: folder)
+                item.recordingName = file.lastPathComponent
                 try Task.checkCancellation()
                 guard request == id else { return }
                 if book.save(item) {
+                    message = "Transcript saved in Notes."
                     page = .notes
                     selected = item
                 } else {
@@ -312,6 +363,11 @@ private struct MeetingsView: View {
         }
     }
 
+    private func choose(_ file: URL) {
+        if model.offline { model.transcribe(file, localOnly: true) }
+        else { selectedProvider = model.provider; selectedFile = file }
+    }
+
     @ViewBuilder private var recorder: some View {
         VStack(alignment: .leading, spacing: 15) {
             if let start = model.started {
@@ -337,9 +393,15 @@ private struct MeetingsView: View {
                 TextField("Folder for notes", text: $model.folder).textFieldStyle(.roundedBorder)
                 if model.offline && LocalWhisper.modelExists {
                     Toggle("Create notes with local Whisper when I stop", isOn: Binding(get: { !skip }, set: { skip = !$0 }))
+                } else if model.offline {
+                    Text("Download Whisper in Settings to transcribe locally.").foregroundStyle(DS.fg2)
                 } else {
-                    Text(model.offline ? "Download Whisper in Settings to transcribe locally." :
-                        "Transcription with " + model.provider + " requires confirmation after recording.")
+                    Toggle("Transcribe and save notes when I stop", isOn: Binding(
+                        get: { model.automaticRemote == model.providerID },
+                        set: { if $0 { model.requestAutomaticRemote() } else { model.automaticRemote = "manual" } }
+                    )).disabled(model.configuring)
+                    Text(model.automaticRemote == model.providerID ? "Full audio will go to " + model.provider + "." :
+                        "Audio stays on this Mac unless you approve transcription with " + model.provider + ".")
                         .font(.callout).foregroundStyle(DS.fg2)
                 }
                 Button { Task { await model.start() } } label: {
@@ -362,9 +424,11 @@ private struct MeetingsView: View {
                         Spacer()
                         Button("Play") { model.play(file) }
                         Button("Show") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
-                        Button("Transcribe") {
-                            if model.offline { model.transcribe(file, localOnly: true) }
-                            else { selectedProvider = model.provider; selectedFile = file }
+                        if let saved = book.meetings.first(where: { $0.recordingName == file.lastPathComponent }) {
+                            Button("Open notes") { model.page = .notes; model.selected = saved }
+                                .contextMenu { Button("Transcribe again…") { choose(file) } }
+                        } else {
+                            Button("Transcribe") { choose(file) }
                         }
                         Button { model.trash(file) } label: { Image(systemName: "trash") }.help("Move recording to Trash")
                     }.padding(12).background(DS.surface, in: RoundedRectangle(cornerRadius: 13))
@@ -375,6 +439,10 @@ private struct MeetingsView: View {
 }
 
 enum RecordingList {
+    static func completed(_ file: URL, in recordings: [URL]) -> URL? {
+        recordings.first { $0.lastPathComponent == file.lastPathComponent }
+    }
+
     static func files(in root: URL, excluding current: URL?) -> [URL] {
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .creationDateKey]
         let urls = (try? FileManager.default.contentsOfDirectory(at: root,

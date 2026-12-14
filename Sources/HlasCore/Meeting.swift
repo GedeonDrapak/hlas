@@ -6,6 +6,7 @@ public struct Meeting: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
     public var title: String
     public var folder: String
+    public var recordingName: String?
     public let date: Date
     public let duration: Double
     public let transcript: String

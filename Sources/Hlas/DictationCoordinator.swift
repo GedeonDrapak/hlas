@@ -142,7 +142,10 @@ import HlasCore
         stop()
     }
 
-    private func start() {
+    func startForReview() { start(reviewOnly: true) }
+    func finishForReview() { stop() }
+
+    private func start(reviewOnly: Bool = false) {
         guard state == .idle else { pressedAt = nil; NSSound.beep(); return }
         clearPhrases()
         hideTask?.cancel()
@@ -158,7 +161,7 @@ import HlasCore
         let snap = Snapshot(id: sessionID, transcriber: TranscriberFactory.make(), preferred: settings.languagePreferences.codes, engine: settings.engine.rawValue,
             language: settings.languagePreferences.singleHint, prompt: settings.vocabularyPrompt,
             keepAlive: settings.modelKeepAliveSeconds, mode: mode, processor: SmartTextProcessor.configured(),
-            replacements: settings.allReplacements, cleanup: settings.cleanupOptions, target: TextInjector.Target.capture(),
+            replacements: settings.allReplacements, cleanup: settings.cleanupOptions, target: reviewOnly ? nil : TextInjector.Target.capture(),
             saveHistory: settings.historyEnabled, isImport: false,
             style: WritingContext.style(for: NSWorkspace.shared.frontmostApplication?.bundleIdentifier))
         snapshot = snap

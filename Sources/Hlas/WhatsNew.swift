@@ -138,7 +138,6 @@ private struct ReleaseView: View {
                 .opacity(entered || reduced ? 1 : 0)
                 .offset(y: entered || reduced ? 0 : 6)
                 .animation(reduced ? nil : .smooth(duration: 0.28).delay(Double(i)*0.055), value: entered)
-                if i < notes.highlights.count - 1 { Divider().padding(.leading, 53) }
             }
             Button(action: close) {
                 Text("Got it").font(DS.text(15, weight: .bold)).foregroundStyle(DS.bg)

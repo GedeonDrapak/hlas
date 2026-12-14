@@ -237,13 +237,56 @@ struct MeetingShelf: View {
     }
 }
 
+/// Compare four and five lines at the actual available width. This keeps
+/// the control off short entries without laying out a whole meeting twice.
+struct TranscriptPreview: View {
+    let text: String
+    @State private var expanded = false
+    @State private var clippedHeight: CGFloat = 0
+    @State private var sampleHeight: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    private var truncated: Bool { sampleHeight > clippedHeight + 1 }
+    private var sample: Text { Text(verbatim: String(text.prefix(2048))) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Group {
+                if expanded {
+                    Text(verbatim: text).textSelection(.enabled)
+                } else {
+                    sample.lineLimit(4)
+                        .mask(LinearGradient(stops: [
+                            .init(color: .primary, location: 0.54),
+                            .init(color: .primary.opacity(truncated ? 0.06 : 1), location: 1)
+                        ], startPoint: .top, endPoint: .bottom))
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                ZStack {
+                    sample.lineLimit(4).fixedSize(horizontal: false, vertical: true)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { clippedHeight = $0 }
+                    sample.lineLimit(5).fixedSize(horizontal: false, vertical: true)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sampleHeight = $0 }
+                }.hidden().accessibilityHidden(true)
+            }
+            if truncated || expanded || text.prefix(2049).count > 2048 {
+                Button(expanded ? tr("Zobrazit méně", "View less") : tr("Zobrazit více", "View more")) {
+                    withAnimation(reduced ? nil : .easeOut(duration: 0.18)) { expanded.toggle() }
+                }.buttonStyle(.borderless).font(.callout.weight(.medium)).foregroundStyle(Color(hue: 153 / 360, saturation: 1, brightness: 0.90))
+            }
+        }
+    }
+
+}
+
 struct MeetingDetail: View {
     @ObservedObject var book: MeetingBook
     @State var item: Meeting
     @State private var newTask = ""
     @State private var changed = false
-    @State private var saved = false
-    @State private var expanded = false
+    @State private var pendingSave: Task<Void, Never>?
     private var czech: Bool { tr("cs", "en") == "cs" }
 
     var body: some View {
@@ -261,8 +304,13 @@ struct MeetingDetail: View {
                 }
                 .padding(12).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
                 HStack {
-                    Button(saved ? tr("Uloženo", "Saved") : tr("Uložit", "Save")) { save() }
-                        .buttonStyle(.borderedProminent).foregroundStyle(Color(white: 0.09))
+                    if changed && !book.warning.isEmpty {
+                        Button(tr("Uložit znovu", "Retry save")) { save() }
+                    } else {
+                        Label(changed ? tr("Ukládám…", "Saving…") : tr("Uloženo", "Saved"),
+                              systemImage: changed ? "clock" : "checkmark.circle")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
                     Spacer()
                     ShareLink(item: item.markdown(czech: czech)) {
                         Label(tr("Sdílet zápis", "Share notes"), systemImage: "square.and.arrow.up")
@@ -296,19 +344,25 @@ struct MeetingDetail: View {
                 Text(tr("Hlavní body a návrhy úkolů jsou vybrané věty z přepisu. Před sdílením je zkontroluj.",
                         "Highlights and suggested tasks are extracted sentences. Review them before sharing."))
                     .font(.footnote).foregroundStyle(.secondary)
-                DisclosureGroup(tr("Celý přepis", "Full transcript"), isExpanded: $expanded) {
-                    if expanded { Text(item.transcript).textSelection(.enabled).padding(.top, 8) }
-                }
+                Text(tr("Celý přepis", "Full transcript")).font(.headline)
+                TranscriptPreview(text: item.transcript)
             }.frame(maxWidth: 650, alignment: .leading).padding(20)
         }
-        .onChange(of: item) { changed = true; saved = false }
-        .onDisappear { if changed { save() } }
+        .onChange(of: item) {
+            changed = true
+            pendingSave?.cancel()
+            pendingSave = Task { @MainActor in
+                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+                save()
+            }
+        }
+        .onDisappear { pendingSave?.cancel(); if changed { save() } }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
     }
 
-    private func save() { saved = book.save(item); changed = !saved }
+    private func save() { changed = !book.save(item) }
     private func appendTask() {
         let value = newTask.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else { return }

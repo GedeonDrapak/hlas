@@ -24,6 +24,9 @@ final class RecordingListTests: XCTestCase {
             try Data().write(to: url)
         }
         try fm.createSymbolicLink(at: folder.appendingPathComponent("alias.m4a"), withDestinationURL: saved)
-        XCTAssertEqual(RecordingList.files(in: folder, excluding: active).map(\.lastPathComponent), [saved.lastPathComponent])
+        let visible = RecordingList.files(in: folder, excluding: active)
+        XCTAssertEqual(visible.map(\.lastPathComponent), [saved.lastPathComponent])
+        XCTAssertEqual(RecordingList.completed(saved, in: visible), visible.first)
+        XCTAssertNil(RecordingList.completed(active, in: visible))
     }
 }
