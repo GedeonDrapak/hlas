@@ -38,7 +38,7 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Hlas needs the microphone to transcribe your speech.</string>
+	<string>Hlas uses the microphone for dictation and meetings you choose to record.</string>
 	<key>SUFeedURL</key>
 	<string>https://hlas.dev/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>

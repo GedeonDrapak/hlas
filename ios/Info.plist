@@ -18,12 +18,25 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>dev.hlas.HlasPhone</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>hlasphone</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Mikrofon slouží k diktování. Když zapneš režim klávesnice, zůstane aktivní nejvýš 5 minut. Zvuk mezi diktáty Hlas zahazuje.</string>
+	<string>Mikrofon slouží k diktování a záznamu schůzek i při zamčeném displeji. Když zapneš režim klávesnice, zůstane aktivní nejvýš 5 minut. Zvuk mezi diktáty Hlas zahazuje.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Přepis na iPhonu používá jen rozpoznávání dostupné přímo v zařízení.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Satoshi-Bold.otf</string>
@@ -38,6 +51,19 @@
 		<key>UIColorName</key>
 		<string>LaunchInk</string>
 	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
 	<key>UIUserInterfaceStyle</key>
 	<string>Dark</string>
 </dict>

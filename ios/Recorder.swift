@@ -118,6 +118,7 @@ final class Capture: @unchecked Sendable {
 
 @MainActor final class Dictation: ObservableObject {
     @Published var text = ""
+    @Published var original = ""
     @Published var note = ""
     @Published private(set) var recording = false
     @Published private(set) var busy = false
@@ -137,7 +138,15 @@ final class Capture: @unchecked Sendable {
     private var keyboard: KeyboardSession?
     private var keyboardRequest: UUID?
     var keyboardActive: Bool { keyboardUntil != nil }
-    var level: Float { mic?.level ?? 0 }
+    var level: Float {
+        #if DEBUG && targetEnvironment(simulator)
+        if simulated && recording {
+            let time = Date().timeIntervalSinceReferenceDate
+            return Float(0.18 + 0.73 * abs(sin(time * 3.2) * sin(time * 7.5)))
+        }
+        #endif
+        return mic?.level ?? 0
+    }
 
     #if DEBUG && targetEnvironment(simulator)
     let simulated = ProcessInfo.processInfo.arguments.contains("-HlasSimulatedCapture")
@@ -167,8 +176,11 @@ final class Capture: @unchecked Sendable {
                 needsPermissions = true
                 throw PhoneError("Povol rozpoznávání řeči v nastavení iPhonu.")
             }
-            guard SFSpeechRecognizer(locale: Locale(identifier: settings.language))?.supportsOnDeviceRecognition == true
-            else { throw PhoneError("Tento jazyk nemá v telefonu offline přepis. Zkus jiný jazyk nebo vlastní API klíč.") }
+            if SFSpeechRecognizer(locale: Locale(identifier: settings.language))?.supportsOnDeviceRecognition != true {
+                guard #available(iOS 26, *), await InstalledSpeech.available(settings.language) != nil else {
+                    throw PhoneError("Tento jazyk nemá v telefonu offline přepis. Zkus jiný jazyk nebo vlastní API klíč.")
+                }
+            }
         }
         needsPermissions = false
     }
@@ -253,6 +265,7 @@ final class Capture: @unchecked Sendable {
     }
 
     func deleteText() {
+        original = ""
         text = ""
         note = ""
         if !busy && !recording && !hasPending { keyboard?.update(.ready) }
@@ -331,7 +344,18 @@ final class Capture: @unchecked Sendable {
                 let value = try await engine.transcribe(samples: audio, language: config.preferred.singleHint,
                     prompt: config.words.joined(separator: ", "), keepAlive: 0)
                 guard operation == id else { return }
-                finish(value)
+                let raw = Hallucinations.filter(value)
+                guard !raw.isEmpty else { fail("Nepodařilo se rozpoznat řeč."); return }
+                let cleaned = config.cleanup ? TextCleanup.apply(raw, options: .init()) : raw
+                var output = cleaned.isEmpty ? raw : cleaned
+                if let style = config.style, let formatter = SmartTextProcessor.phone(config) {
+                    note = "Upravuju text…"
+                    do { output = try await formatter.process(output, style: style) }
+                    catch { output = raw }
+                }
+                guard operation == id, !Task.isCancelled else { return }
+                original = raw == output ? "" : raw
+                finish(output)
             } catch { if operation == id { fail(error.localizedDescription) } }
         }
     }
@@ -349,6 +373,7 @@ final class Capture: @unchecked Sendable {
         let output = Hallucinations.filter(value)
         guard !output.isEmpty else { fail("Nepodařilo se rozpoznat řeč."); return }
         let request = keyboardRequest
+        SpeechStats.shared.add(words: Meeting.words(output), seconds: Double(pending.count) / 16_000)
         text = output
         discard(resetKeyboard: false)
         if let request { keyboard?.update(.result, request: request, text: output) }

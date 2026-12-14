@@ -56,7 +56,7 @@ targets:
         CFBundleVersion: "15"
         LSMinimumSystemVersion: "15.0"
         LSUIElement: true
-        NSMicrophoneUsageDescription: Hlas needs the microphone to transcribe your speech.
+        NSMicrophoneUsageDescription: Hlas uses the microphone for dictation and meetings you choose to record.
         NSHighResolutionCapable: true
         # hlas://activate?key=... opens Hlas from the Hlas Cloud welcome page.
         CFBundleURLTypes:
@@ -88,6 +88,8 @@ targets:
           CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
     dependencies:
       - target: HlasCore
+      - target: HlasWidgets
+        embed: true
       - package: Sparkle
       - package: LibrariesDev
         product: ThinkingOrbsKit
@@ -97,3 +99,29 @@ targets:
       - sdk: AppKit.framework
       - sdk: Security.framework
       - sdk: CoreText.framework
+  HlasWidgets:
+    type: app-extension
+    platform: macOS
+    sources: [Widgets/Shortcuts.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gedeon.hlas.widgets
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: true
+        ARCHS: arm64
+        CODE_SIGN_ENTITLEMENTS: Widgets/Mac.entitlements
+      configs:
+        Distribution:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Developer ID Application"
+          ENABLE_HARDENED_RUNTIME: true
+          OTHER_CODE_SIGN_FLAGS: "--timestamp"
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+    info:
+      path: Widgets/Mac-Info.plist
+      properties:
+        CFBundleDisplayName: Hlas
+        CFBundleShortVersionString: 0.8.0
+        CFBundleVersion: "15"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

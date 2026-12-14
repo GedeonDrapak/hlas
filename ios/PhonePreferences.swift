@@ -20,7 +20,7 @@ enum PhoneEngine: String, CaseIterable, Identifiable {
     var details: String {
         switch self {
         case .local:
-            "Apple přepisuje přímo v telefonu v jednom jazyce. Funguje jen pro jazyky s dostupným offline rozpoznáváním."
+            "Bez odesílání zvuku. Hlas použije nainstalovaný přepis Apple pro vybraný jazyk. Dostupnost závisí na iPhonu."
         case .cloud:
             "Zvuk přes Hlas Cloud přepíše Google, záložně Groq. Můžeš použít stejnou licenci jako na počítači."
         case .gemini:
@@ -35,6 +35,8 @@ enum PhoneEngine: String, CaseIterable, Identifiable {
             "Přepis zpracuje Fish Audio. Tento režim nepoužívá slovník."
         }
     }
+
+    var supportsSmart: Bool { self == .groq || self == .openai || self == .cloud }
 
     var ownKey: Bool { self != .local && self != .cloud }
 
@@ -62,9 +64,13 @@ struct PhonePreferences {
     let language: String
     let preferred: PreferredLanguages
     let words: [String]
+    let cleanup: Bool
+    let style: WritingContext?
 
     init(defaults: UserDefaults = .standard) {
         mode = PhoneEngine(rawValue: defaults.string(forKey: "mode") ?? "") ?? .local
+        cleanup = defaults.object(forKey: "phoneCleanup") as? Bool ?? true
+        style = mode.supportsSmart ? WritingContext(rawValue: defaults.string(forKey: "phoneStyle") ?? "") : nil
         language = defaults.string(forKey: "lang") ?? "cs-CZ"
         let chosen = (defaults.string(forKey: "preferredSpeech") ?? "").split(separator: ",").map(String.init)
         preferred = PreferredLanguages(chosen.isEmpty ? [language, language == "en-US" ? "cs-CZ" : "en-US"] : chosen)

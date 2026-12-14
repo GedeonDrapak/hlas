@@ -18,6 +18,8 @@ targets:
     sources:
       - HlasPhone.swift
       - Welcome.swift
+      - Aurora.swift
+      - ../Sources/Hlas/MeetingViews.swift
       - Recorder.swift
       - KeyboardSession.swift
       - PhonePreferences.swift
@@ -26,9 +28,11 @@ targets:
       - Icons.xcassets
       - ../Sources/Hlas/AudioFileImporter.swift
       - PhoneShortcuts.swift
+      - ../Widgets/SessionActivity.swift
       - Shared/KeyboardBridge.swift
       - ../Sources/Hlas/KeychainStore.swift
       - ../Sources/Hlas/Transcriber.swift
+      - ../Sources/Hlas/SmartTextProcessor.swift
       - ../Sources/Hlas/APITranscribers.swift
       - ../Sources/Hlas/HlasCloud.swift
       - ../Sources/Hlas/HlasMark.swift
@@ -37,6 +41,8 @@ targets:
     dependencies:
       - target: HlasCore
       - target: HlasKeyboard
+        embed: true
+      - target: HlasWidgets
         embed: true
     settings:
       base:
@@ -52,12 +58,42 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         UILaunchScreen:
           UIColorName: LaunchInk
         UIBackgroundModes: [audio]
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.hlas.HlasPhone
+            CFBundleURLSchemes: [hlasphone]
         UIAppFonts: [Satoshi-Bold.otf, Satoshi-Regular.otf]
-        NSMicrophoneUsageDescription: Mikrofon slouží k diktování. Když zapneš režim klávesnice, zůstane aktivní nejvýš 5 minut. Zvuk mezi diktáty Hlas zahazuje.
+        NSMicrophoneUsageDescription: Mikrofon slouží k diktování a záznamu schůzek i při zamčeném displeji. Když zapneš režim klávesnice, zůstane aktivní nejvýš 5 minut. Zvuk mezi diktáty Hlas zahazuje.
         NSSpeechRecognitionUsageDescription: Přepis na iPhonu používá jen rozpoznávání dostupné přímo v zařízení.
+  HlasWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [../Widgets/Shortcuts.swift, ../Widgets/SessionActivity.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hlas.HlasPhone.widgets
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: true
+    info:
+      path: ../Widgets/Phone-Info.plist
+      properties:
+        CFBundleDisplayName: Hlas
+        CFBundleShortVersionString: 0.8.0
+        CFBundleVersion: "15"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
   HlasKeyboard:
     type: app-extension
     platform: iOS

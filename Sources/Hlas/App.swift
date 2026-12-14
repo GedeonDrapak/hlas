@@ -60,7 +60,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Visual QA: HLAS_OPEN=settings opens Settings at launch, HLAS_OPEN=onboarding
         // the welcome tour (with HLAS_STEP), both without the hotkey.
         if ProcessInfo.processInfo.environment["HLAS_OPEN"] == "settings" { openSettings() }
-        hotkey.onPress = { [weak self] in self?.coordinator.press() }
+        MacMeetings.shared.mayRecord = { [weak self] in self?.coordinator.state == .idle }
+        MacMeetings.shared.stateChanged = { [weak self] active in self?.setIcon(recording: active) }
+        hotkey.onPress = { [weak self] in
+            guard !MacMeetings.shared.ownsMic else { return }
+            self?.coordinator.press()
+        }
         hotkey.onRelease = { [weak self] in self?.coordinator.release() }
         hotkey.onEscape = { [weak self] in self?.coordinator.cancel() }
         hotkey.onChord = { [weak self] in self?.coordinator.cancel() }
@@ -146,6 +151,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// hlas://activate?key=... from the Hlas Cloud welcome page.
     func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls where url.scheme == "hlas" {
+            switch url.host {
+            case "meetings": MacMeetings.shared.show(); return
+            case "notes": MacMeetings.shared.show(.notes); return
+            case "stats": MacMeetings.shared.show(.stats); return
+            case "history": openHistory(); return
+            case "settings": openSettings(); return
+            default: break
+            }
+        }
         for url in urls where HlasCloud.handle(url) {
             rebuildTranscriber()
             SettingsWindow.shared.show(appDelegate: self, pane: .engine)
@@ -156,6 +171,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag { SettingsWindow.shared.show(appDelegate: self) }
         return true
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let meetings = MacMeetings.shared
+        guard !meetings.configuring else { return .terminateCancel }
+        meetings.cancelTranscription()
+        guard meetings.started != nil else { return .terminateNow }
+        Task {
+            await meetings.stop(onQuit: true)
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 
     func applicationWillTerminate(_ notification: Notification) { watchTask?.cancel(); coordinator.shutdown() }
@@ -227,6 +254,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let pasteLast = menu.addItem(withTitle: "Paste Last Dictation", action: #selector(pasteLastText), keyEquivalent: "v")
         pasteLast.keyEquivalentModifierMask = [.control, .option]
         menu.addItem(withTitle: "Show Last Dictation…", action: #selector(showLastText), keyEquivalent: "")
+        menu.addItem(withTitle: "Meetings…", action: #selector(openMeetings), keyEquivalent: "")
+        menu.addItem(withTitle: "Stop and Save Meeting", action: #selector(stopMeeting), keyEquivalent: "").isHidden = true
         let audio = NSMenu()
         audio.addItem(withTitle: "Transcribe Audio File…", action: #selector(importAudio), keyEquivalent: "o").target = self
         audio.addItem(withTitle: "Watch Folder Offline…", action: #selector(watchFolder), keyEquivalent: "").target = self
@@ -261,7 +290,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func setIcon(recording: Bool) {
-        statusItem.button?.image = HlasMarkImage.menuBar
+        let meeting = MacMeetings.shared.started != nil
+        let recording = recording || meeting
+        statusItem.button?.image = meeting ? NSImage(systemSymbolName: "record.circle.fill", accessibilityDescription: "Recording meeting") : HlasMarkImage.menuBar
         statusItem.button?.contentTintColor = recording
             ? NSColor(red: 0, green: 0.9, blue: 0.5, alpha: 1)
             : nil
@@ -274,6 +305,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !Settings.shared.offlineOnly else { return }
         if let raw = sender.representedObject as? String, let mode = OutputMode(rawValue: raw) { Settings.shared.outputMode = mode }
     }
+    @objc private func openMeetings() { MacMeetings.shared.show() }
+    @objc private func stopMeeting() { Task { await MacMeetings.shared.stop() } }
     @objc private func retryFailed() { coordinator.retry(local: false) }
     @objc private func retryLocal() { coordinator.retry(local: true) }
     @objc private func discardFailed() { coordinator.discardRecovery() }
@@ -393,6 +426,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppDelegate: NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
         for item in menu.items {
+            if item.action == #selector(stopMeeting) { item.isHidden = MacMeetings.shared.started == nil }
             if let watch = item.submenu?.items.first(where: { $0.action == #selector(watchFolder) }) {
                 watch.title = watchTask == nil ? "Watch Folder Offline…" : "Stop Watching Folder"
             }
@@ -404,6 +438,10 @@ extension AppDelegate: NSMenuDelegate {
             if let mode = item.representedObject as? String {
                 item.state = mode == Settings.shared.outputMode.rawValue ? .on : .off
             }
+        }
+        if MacMeetings.shared.started != nil {
+            statusSummaryItem?.title = "Hlas · Recording meeting"
+            return
         }
         let mic = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
         let accessibility = Hotkey.hasAccessibilityPermission(prompt: false)

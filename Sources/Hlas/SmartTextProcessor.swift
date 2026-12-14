@@ -7,6 +7,7 @@ struct SmartTextProcessor: Sendable {
     let model: String
     let provider: String
 
+    #if os(macOS)
     @MainActor static func configured() -> Self? {
         let settings = Settings.shared
         guard !settings.offlineOnly else { return nil }
@@ -23,6 +24,19 @@ struct SmartTextProcessor: Sendable {
         }
         return settings.groqAPIKey.isEmpty ? nil : groq(settings.groqAPIKey)
     }
+    #else
+    static func phone(_ config: PhonePreferences) -> Self? {
+        guard config.style != nil, let key = KeychainStore.string(for: config.mode.rawValue), !key.isEmpty else { return nil }
+        switch config.mode {
+        case .cloud: return Self(endpoint: HlasCloud.chatEndpoint, apiKey: key, model: "hlas-cloud", provider: "Hlas Cloud")
+        case .openai: return Self(endpoint: URL(string: "https://api.openai.com/v1/chat/completions")!,
+                                  apiKey: key, model: "gpt-4.1-mini", provider: "OpenAI")
+        case .groq: return groq(key)
+        default: return nil
+        }
+    }
+    #endif
+
     private static func groq(_ key: String) -> Self {
         Self(endpoint: URL(string: "https://api.groq.com/openai/v1/chat/completions")!,
              apiKey: key, model: "openai/gpt-oss-120b", provider: "Groq")

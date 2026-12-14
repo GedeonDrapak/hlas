@@ -286,6 +286,7 @@ import HlasCore
         try Task.checkCancellation()
         guard sessionID == snap.id else { return }
         lastResult = (text, raw)
+        if !snap.isImport { SpeechStats.shared.add(words: Meeting.words(text), seconds: duration) }
         if snap.saveHistory && Settings.shared.historyEnabled {
             History.shared.add(text, raw: raw, mode: recoveryMessage == nil ? snap.mode : .transcript,
                                engine: snap.engine, duration: duration)

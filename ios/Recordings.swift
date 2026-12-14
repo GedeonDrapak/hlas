@@ -1,4 +1,5 @@
 import AVFoundation
+import ActivityKit
 import HlasCore
 import SwiftUI
 import UniformTypeIdentifiers
@@ -13,6 +14,9 @@ import UniformTypeIdentifiers
     @Published private(set) var transcript = ""
     @Published private(set) var engineName = ""
     @Published var note = ""
+    @Published var completedURL: URL?
+    @Published private(set) var lastMeeting: UUID?
+    private var activity: Activity<SessionActivity>?
     private var recorder: AVAudioRecorder?
     private var task: Task<Void, Never>?
     private var request = UUID()
@@ -23,7 +27,14 @@ import UniformTypeIdentifiers
         self.folder = folder
         super.init()
         refresh()
+        if folder.lastPathComponent == "Nahravky" {
+            for stale in Activity<SessionActivity>.activities {
+                Task { await stale.end(nil, dismissalPolicy: .immediate) }
+            }
+        }
     }
+
+    func reload() { refresh() }
 
     private func refresh() {
         let urls = (try? FileManager.default.contentsOfDirectory(at: folder,
@@ -67,30 +78,44 @@ import UniformTypeIdentifiers
                                                  ofItemAtPath: url.path)
             guard device.record() else { throw PhoneError("Nahrávání se nepodařilo spustit.") }
             recorder = device
-            activeSince = Date()
+            let began = Date()
+            activeSince = began
+            lastMeeting = nil
+            transcript = ""
+            if ActivityAuthorizationInfo().areActivitiesEnabled {
+                let content = ActivityContent(state: SessionActivity.ContentState(since: began), staleDate: nil)
+                activity = try? Activity.request(attributes: SessionActivity(id: id), content: content, pushType: nil)
+            }
         } catch {
             releaseMic()
             note = error.localizedDescription
         }
     }
 
-    func stop() {
-        guard let device = recorder else { return }
+    func stop(session: String? = nil, interrupted: Bool = false) {
+        guard session == nil || session == request.uuidString, let device = recorder else { return }
         device.delegate = nil
         device.stop()
-        complete(device.url)
+        complete(device.url, interrupted: interrupted)
     }
 
     private func releaseMic() {
+        if let activity {
+            Task { await activity.end(nil, dismissalPolicy: .immediate) }
+            self.activity = nil
+        }
         recorder = nil
         activeSince = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
-    private func complete(_ url: URL) {
+    private func complete(_ url: URL, interrupted: Bool = false) {
         releaseMic()
         refresh()
-        if let file = try? AVAudioFile(forReading: url), file.length > 0 {
+        if interrupted {
+            note = "Nahrávání se přerušilo. Zkontroluj uložený soubor."
+        } else if !UIApplication.shared.isProtectedDataAvailable || ((try? AVAudioFile(forReading: url).length) ?? 0) > 0 {
+            completedURL = url
             note = "Uloženo v telefonu."
         } else {
             note = "Nahrávku se nepodařilo dokončit. Zkontroluj volné místo."
@@ -100,7 +125,7 @@ import UniformTypeIdentifiers
     nonisolated func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
         Task { @MainActor in
             guard self.recorder === recorder else { return }
-            self.complete(recorder.url)
+            self.complete(recorder.url, interrupted: !flag)
             if !flag { self.note = "Nahrávání skončilo předčasně. Zkontroluj soubor." }
         }
     }
@@ -108,7 +133,7 @@ import UniformTypeIdentifiers
     nonisolated func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: Error?) {
         Task { @MainActor in
             guard self.recorder === recorder else { return }
-            self.stop()
+            self.stop(interrupted: true)
             self.note = "Chyba ukládání zvuku. Zkontroluj soubor."
         }
     }
@@ -130,9 +155,11 @@ import UniformTypeIdentifiers
         if activeSince != nil { stop() }
     }
 
-    func transcribe(_ file: URL) {
+    func transcribe(_ file: URL, book: MeetingBook, folder: String, localOnly: Bool = false) {
         guard idle else { return }
         let config = PhonePreferences()
+        guard !localOnly || config.mode == .local else { return }
+        lastMeeting = nil
         let id = UUID()
         request = id
         engineName = config.display
@@ -161,7 +188,15 @@ import UniformTypeIdentifiers
                 try Task.checkCancellation()
                 guard request == id else { return }
                 transcript = Hallucinations.filter(result.0)
-                if transcript.isEmpty { note = "Nerozpoznal jsem řeč. Původní soubor zůstává u tebe." }
+                guard !transcript.isEmpty else { note = "Nerozpoznal jsem řeč. Původní soubor zůstává u tebe."; return }
+                let item = await book.create(transcript, duration: result.1, folder: folder)
+                try Task.checkCancellation()
+                guard request == id else { return }
+                if book.save(item) {
+                    lastMeeting = item.id
+                    note = "Zápis je uložený v telefonu."
+                    transcript = ""
+                }
             } catch {
                 if request == id { note = error.localizedDescription }
             }
@@ -169,77 +204,69 @@ import UniformTypeIdentifiers
     }
 }
 
+enum MeetingPage: String, CaseIterable {
+    case recordings, library, stats
+    var name: String {
+        switch self {
+        case .recordings: "Nahrávky"
+        case .library: "Zápisy"
+        case .stats: "Přehled"
+        }
+    }
+}
+
 struct RecordingsView: View {
-    @StateObject private var model = AudioNotes()
+    @ObservedObject var model: AudioNotes
+    @ObservedObject var book: MeetingBook
+    @State var page: MeetingPage
     @State private var remove: URL?
     @State private var importing = false
     @State private var chosen: URL?
+    @State private var selected: Meeting?
+    @State private var folder = ""
+    @AppStorage("meetingAutoLocal") private var auto = true
     @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduced
 
     var body: some View {
-        List {
-            Section {
-                if let time = model.activeSince {
-                    HStack {
-                        Image(systemName: "record.circle.fill").foregroundStyle(Palette.green)
-                        Text("Nahrávám")
-                        Spacer()
-                        Text(time, style: .timer).monospacedDigit()
-                    }.font(.headline)
-                    Button("Zastavit a uložit") { model.stop() }.buttonStyle(PrimaryButton())
-                } else if let progress = model.progress {
-                    ProgressView(value: progress) { Text("Přepisuju · " + model.engineName) }
-                    Button("Zrušit přepis") { model.cancel() }
-                } else {
-                    Button { Task { await model.start() } } label: {
-                        Label("Nahrát do telefonu", systemImage: "record.circle")
-                    }.buttonStyle(PrimaryButton()).disabled(model.preparing)
-                    Button { importing = true } label: {
-                        Label("Přepsat ze Souborů", systemImage: "folder").frame(minHeight: 44)
-                    }.disabled(model.preparing)
-                }
-                if !model.note.isEmpty { Text(model.note).font(.footnote) }
-            } footer: {
-                Text("Dlouhé nahrávky se ukládají do Hlasu jako M4A i se zamčeným displejem. Zvuk můžeš sdílet s počítačem nebo přepsat tady. Běžné diktáty se sem neukládají.")
+        VStack(spacing: 0) {
+            if model.idle {
+                Picker("Sekce", selection: $page) {
+                    ForEach(MeetingPage.allCases, id: \.self) { Text($0.name).tag($0) }
+                }.pickerStyle(.segmented).padding(.horizontal, 18)
             }
-            if !model.transcript.isEmpty {
-                Section("Přepis") {
-                    Text(model.transcript).textSelection(.enabled)
-                    ShareLink(item: model.transcript) { Label("Sdílet text", systemImage: "square.and.arrow.up") }
+            ScrollView {
+                VStack(spacing: 16) {
+                    switch page {
+                    case .recordings: recorder
+                    case .library: MeetingShelf(book: book, selected: $selected)
+                    case .stats: StatsPanel(book: book)
+                    }
                 }
-            }
-            if !model.notes.isEmpty {
-                Section("V telefonu") {
-                    ForEach(model.notes, id: \.self) { url in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(String(url.deletingPathExtension().lastPathComponent.dropLast(7)))
-                                .font(.subheadline.weight(.medium))
-                            HStack {
-                                ShareLink(item: url) { Label("Sdílet", systemImage: "square.and.arrow.up") }
-                                Spacer()
-                                Button("Přepsat") { chosen = url }
-                                Button { remove = url } label: {
-                                    Image(systemName: "trash").frame(width: 44, height: 44)
-                                }.accessibilityLabel("Smazat nahrávku")
-                            }.buttonStyle(.borderless)
-                        }
-                    }.disabled(!model.idle)
-                }
+                .id(page)
+                .transition(.opacity)
+                .frame(maxWidth: 620).padding(18)
+            }.animation(reduced ? nil : .smooth(duration: 0.26), value: page)
+        }
+        .background { Palette.ink.ignoresSafeArea(); Aurora(active: model.activeSince != nil || model.progress != nil).ignoresSafeArea() }
+        .navigationTitle(page == .stats ? "Přehled" : "Schůzky")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(!model.idle)
+        .navigationDestination(isPresented: Binding(get: { selected != nil }, set: { if !$0 { selected = nil } })) {
+            if let selected {
+                MeetingDetail(book: book, item: selected).background(Palette.ink.ignoresSafeArea())
             }
         }
-        .navigationTitle("Diktafon")
-        .navigationBarBackButtonHidden(!model.idle)
-        .scrollContentBackground(.hidden).background(Palette.ink.ignoresSafeArea())
         .alert("Smazat nahrávku z telefonu?", isPresented: Binding(
             get: { remove != nil }, set: { if !$0 { remove = nil } }
         ), presenting: remove) { url in
             Button("Smazat", role: .destructive) { model.remove(url) }
             Button("Ponechat", role: .cancel) {}
-        }
+        } message: { _ in Text("Uložené zápisy zůstanou v knihovně.") }
         .confirmationDialog("Přepis · " + PhonePreferences().display,
             isPresented: Binding(get: { chosen != nil }, set: { if !$0 { chosen = nil } }),
             titleVisibility: .visible, presenting: chosen) { url in
-                Button("Přepsat") { model.transcribe(url) }
+                Button("Přepsat a uložit zápis") { model.transcribe(url, book: book, folder: folder) }
                 Button("Zrušit", role: .cancel) {}
             } message: { _ in
                 Text(PhonePreferences().mode.details + " " + (PhonePreferences().mode == .local ?
@@ -251,16 +278,104 @@ struct RecordingsView: View {
             case .failure(let error): model.note = error.localizedDescription
             }
         }
-        .onDisappear { model.cancel() }
+        .task { await book.load() }
+        .onReceive(NotificationCenter.default.publisher(for: .stopHlasSession)) { event in
+            if let id = event.object as? String { model.stop(session: id) }
+        }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { event in
             if (event.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue {
-                model.stop()
+                model.stop(interrupted: true)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.mediaServicesWereResetNotification)) { _ in
+            model.stop(interrupted: true)
+        }
+        .onChange(of: model.completedURL) { runLocalIfNeeded() }
         .onChange(of: phase) {
+            if phase == .active { model.reload(); runLocalIfNeeded() }
             if phase == .background && model.progress != nil {
                 model.cancel()
                 model.note = "Přepis přerušen. Zkus ho znovu s otevřeným Hlasem."
+            }
+        }
+    }
+
+    private func runLocalIfNeeded() {
+        guard phase == .active, let url = model.completedURL, model.idle else { return }
+        model.completedURL = nil
+        guard auto, PhonePreferences().mode == .local else { return }
+        model.transcribe(url, book: book, folder: folder, localOnly: true)
+    }
+
+    @ViewBuilder private var recorder: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if let time = model.activeSince {
+                VStack(spacing: 18) {
+                    Image(systemName: "waveform").font(.largeTitle).symbolEffect(.variableColor, isActive: !reduced)
+                    Text("Nahrávám schůzku").font(.headline)
+                    Text(time, style: .timer).monospacedDigit().font(.system(size: 48, weight: .medium))
+                    Text("Nahrávání pokračuje i po zamknutí.").font(.subheadline)
+                    Button("Zastavit a uložit") { model.stop() }.buttonStyle(PrimaryButton())
+                }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 30)
+            } else if let progress = model.progress {
+                Text("Připravuju zápis").font(.title2.bold())
+                ProgressView(value: progress) { Text(model.engineName) }
+                Text("Nech Hlas otevřený, dokud přepis neskončí.").font(.subheadline)
+                Button("Zrušit přepis") { model.cancel() }.frame(minHeight: 44)
+            } else {
+                Text("Nová schůzka").font(.custom("Satoshi-Bold", size: 29, relativeTo: .title))
+                Text("Mikrofon zaznamená zvuk v místnosti i se zamčeným displejem. Nejdřív se domluv s ostatními, že můžeš nahrávat.")
+                    .font(.subheadline).foregroundStyle(Palette.text.opacity(0.82))
+                HStack {
+                    Image(systemName: "folder")
+                    TextField("Složka zápisu", text: $folder)
+                    if !book.folders.isEmpty {
+                        Menu {
+                            ForEach(book.folders, id: \.self) { name in Button(name) { folder = name } }
+                        } label: { Image(systemName: "chevron.down") }
+                    }
+                }.padding(13).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                if PhonePreferences().mode == .local {
+                    Toggle("Po uložení přepsat na iPhonu", isOn: $auto).font(.subheadline)
+                } else {
+                    Text("Před odesláním zvuku k přepisu si vyžádám potvrzení.").font(.footnote)
+                }
+                Button { Task { await model.start() } } label: {
+                    Label("Nahrát do telefonu", systemImage: "record.circle")
+                }.buttonStyle(PrimaryButton()).disabled(model.preparing)
+                Button { importing = true } label: {
+                    Label("Přepsat ze Souborů", systemImage: "folder").frame(maxWidth: .infinity, minHeight: 44)
+                }.disabled(model.preparing)
+            }
+            if !model.note.isEmpty { Text(model.note).font(.subheadline) }
+            if !book.warning.isEmpty { Text(book.warning).foregroundStyle(.orange) }
+            if let last = model.lastMeeting, let item = book.meetings.first(where: { $0.id == last }) {
+                Button { selected = item } label: {
+                    Label("Otevřít zápis a úkoly", systemImage: "checklist").frame(minHeight: 44)
+                }.disabled(!model.idle)
+            } else if !model.transcript.isEmpty, !book.warning.isEmpty {
+                ShareLink(item: model.transcript) { Label("Zachránit text", systemImage: "square.and.arrow.up") }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26))
+        if !model.notes.isEmpty && model.idle {
+            Text("V telefonu").font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+            LazyVStack(spacing: 12) {
+                ForEach(model.notes, id: \.self) { url in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(String(url.deletingPathExtension().lastPathComponent.dropLast(7)))
+                            .font(.subheadline.weight(.medium))
+                        HStack {
+                            ShareLink(item: url) { Label("Sdílet", systemImage: "square.and.arrow.up") }
+                            Spacer()
+                            Button("Přepsat") { chosen = url }
+                            Button { remove = url } label: {
+                                Image(systemName: "trash").frame(width: 44, height: 44)
+                            }.accessibilityLabel("Smazat nahrávku")
+                        }
+                    }.padding(15).background(Palette.panel, in: RoundedRectangle(cornerRadius: 18))
+                }
             }
         }
     }

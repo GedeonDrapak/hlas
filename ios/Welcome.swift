@@ -15,7 +15,7 @@ struct Welcome: View {
     @Environment(\.dynamicTypeSize) private var type
     @AccessibilityFocusState private var titleFocused: Bool
     private var transition: AnyTransition {
-        reduced ? .opacity : .opacity.combined(with: .offset(y: 16))
+        reduced ? .opacity : .modifier(active: IntroBlur(radius: 9), identity: IntroBlur(radius: 0)).combined(with: .opacity)
     }
 
     var body: some View {
@@ -51,7 +51,10 @@ struct Welcome: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background(Palette.ink.ignoresSafeArea())
+        .background {
+            Palette.ink.ignoresSafeArea()
+            Aurora(active: false).ignoresSafeArea().opacity(choosing ? 0.33 : 0.96)
+        }
         .disabled(model.busy)
     }
 
@@ -188,4 +191,9 @@ private struct VoiceRibbon: View {
         }
         .accessibilityHidden(true)
     }
+}
+
+private struct IntroBlur: ViewModifier {
+    let radius: Double
+    func body(content: Content) -> some View { content.blur(radius: radius).offset(y: radius * 1.2) }
 }

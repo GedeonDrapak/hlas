@@ -15,13 +15,20 @@ Smart text
 Transcript mode does not run an AI editing pass. Smart text sends the transcript directly to OpenAI or Groq for automatic editing. Hlas uses the selected cloud engine's key, or an available OpenAI key followed by Groq when Local, Soniox, Fish Audio or Gemini is selected. The provider is shown in Settings. Local speech recognition with Smart text still sends text to this editing provider. No screenshots or surrounding application text are collected.
 
 Stored on your Mac
-API keys are stored in your macOS Keychain. When history is enabled, original and edited transcripts are stored locally in Application Support/Hlas. You can disable new history, clear existing entries or choose an expiration period in Settings. History is limited to 50 entries. The last result remains in memory until Hlas quits. Audio recordings are held in memory, limited to 10 minutes, and are not saved by Hlas. Diagnostic logs exclude transcript contents.
+API keys are stored in your macOS Keychain. When history is enabled, original and edited transcripts are stored locally in Application Support/Hlas. You can disable new history, clear existing entries or choose an expiration period in Settings. History is limited to 50 entries. The last result remains in memory until Hlas quits. Ordinary dictation audio is held in memory, limited to 10 minutes, and is not saved by Hlas. Diagnostic logs exclude transcript contents.
+
+Meetings
+Recording a meeting is a separate action. With Mic + Mac audio, ScreenCaptureKit receives microphone and system audio, including notification sounds. No screen images are recorded. With Microphone, only the microphone is captured. Recording continues after you close the meeting window. Stop recording in the Hlas menu. Get consent from participants first.
+
+Meeting audio and notes are stored separately under Application Support/Hlas/Recordings and Application Support/Hlas/Meetings. Deleting a recording leaves its notes in place and deleting notes leaves the audio in place. Clearing dictation history does not remove either. Local meeting transcription can run automatically. Remote transcription requires confirmation and sends the full recording in parts. Highlights, decisions and suggested tasks are extracted on this Mac.
+
+The Overview stores daily word counts, speaking time and dictation counts on this device. It does not store text or sound. Disable counting or clear the totals in Meetings > Overview. The widget contains shortcuts, not meeting content.
 
 Updates
 Hlas checks for updates by downloading a small feed from hlas.dev, after asking you once. It sends no information about you.
 
 Permissions
-Microphone permission is used for dictation and brief microphone warm-up. The configured session may remain running for 8 seconds after an isolated dictation or 30 seconds during a series; audio is not accumulated outside dictation. Accessibility permission is used for the Fn shortcut and to paste the resulting text into the focused application.
+Microphone permission is used for dictation, meeting recording and brief microphone warm-up. The configured session may remain running for 8 seconds after an isolated dictation or 30 seconds during a series; audio is not accumulated outside dictation. Accessibility permission is used for the Fn shortcut and to paste the resulting text into the focused application.
 
 Contact
 Questions about privacy: drapakg05@gmail.com

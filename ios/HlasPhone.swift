@@ -35,6 +35,9 @@ struct PhoneView: View {
     @State private var keyboardHelp = false
     @State private var editor = false
     @State private var recordings = false
+    @State private var room = MeetingPage.recordings
+    @StateObject private var notes = AudioNotes()
+    @StateObject private var book = MeetingBook()
     private var engine: PhoneEngine { PhoneEngine(rawValue: savedMode) ?? .local }
     private var display: String {
         if engine == .local { return language.prefix(2).uppercased() }
@@ -63,7 +66,7 @@ struct PhoneView: View {
                 KeyboardSetup(model: model)
             }
             .navigationDestination(isPresented: $recordings) {
-                RecordingsView()
+                RecordingsView(model: notes, book: book, page: room)
             }
             .navigationDestination(isPresented: $editor) {
                 editorView
@@ -72,6 +75,18 @@ struct PhoneView: View {
         .tint(Palette.green)
         .foregroundStyle(Palette.text)
         .preferredColorScheme(.dark)
+        .onOpenURL { url in
+            guard url.scheme == "hlasphone", !model.recording, !model.busy else { return }
+            if url.host == "keyboard", !recordings { keyboardHelp = true; return }
+            guard !model.keyboardActive, !recordings else { return }
+            if let page = MeetingPage(rawValue: url.host ?? "") {
+                editor = false
+                keyboardHelp = false
+                model.openSettings = false
+                room = page
+                recordings = true
+            }
+        }
         .onAppear { handleShortcut() }
         .onChange(of: shortcut.pending) { handleShortcut() }
         .onChange(of: phase) {
@@ -102,8 +117,8 @@ struct PhoneView: View {
                         .animation(reduced ? nil : .smooth(duration: 0.24), value: model.recording)
                         .animation(reduced ? nil : .smooth(duration: 0.24), value: model.text.isEmpty)
                     Spacer(minLength: 22)
-                    actions
                     footer
+                    actions
                 }
                 .frame(maxWidth: 560)
                 .padding(.horizontal, 22)
@@ -112,6 +127,7 @@ struct PhoneView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
+        .background(Aurora(active: model.recording || model.busy).ignoresSafeArea())
     }
 
     private var editorView: some View {
@@ -141,7 +157,7 @@ struct PhoneView: View {
             HlasMark().fill(Palette.green).frame(width: 19, height: 25)
             Text("HLAS").font(.custom("Satoshi-Bold", size: 22, relativeTo: .title3)).tracking(4)
             Spacer()
-            Button { recordings = true } label: {
+            Button { room = .recordings; recordings = true } label: {
                 Image(systemName: "waveform.badge.plus").frame(width: 44, height: 44)
             }.accessibilityLabel("Diktafon").disabled(model.busy || model.recording || model.keyboardActive)
             Button { keyboardHelp = true } label: {
@@ -158,7 +174,7 @@ struct PhoneView: View {
         if model.recording || model.busy {
             VStack(spacing: 18) {
                 Meter(model: model)
-                Text(model.recording ? "Poslouchám" : model.hasPending ? "Přepisuju…" : "Připravuju mikrofon…")
+                Text(model.recording ? "Poslouchám" : model.hasPending ? model.note : "Připravuju mikrofon…")
                     .font(.custom("Satoshi-Bold", size: 28, relativeTo: .title))
                 if let time = model.startedAt {
                     Text(time, style: .timer).monospacedDigit().foregroundStyle(Palette.green)
@@ -174,6 +190,13 @@ struct PhoneView: View {
         } else if !model.text.isEmpty {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Přepis").font(.subheadline.weight(.medium)).foregroundStyle(Palette.green)
+                if !model.original.isEmpty {
+                    Button("Prohodit s původním přepisem") {
+                        let previous = model.text
+                        model.text = model.original
+                        model.original = previous
+                    }.font(.footnote)
+                }
                 Text(model.text).font(.custom("Satoshi-Regular", size: 22, relativeTo: .title3))
                     .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 14) {
@@ -193,11 +216,15 @@ struct PhoneView: View {
             }.padding(18).background(Palette.panel, in: RoundedRectangle(cornerRadius: 22))
         } else {
             VStack(spacing: 14) {
-                Image(systemName: model.keyboardActive ? "keyboard.fill" : "waveform")
-                    .font(.system(size: 48, weight: .medium)).foregroundStyle(Palette.green)
-                    .padding(.bottom, 9).accessibilityHidden(true)
+                if model.keyboardActive {
+                    Image(systemName: "keyboard.fill").font(.largeTitle).foregroundStyle(Palette.green)
+                } else {
+                    HlasMark()
+                        .fill(LinearGradient(colors: [Palette.green, .cyan, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .frame(width: 40, height: 54).padding(.bottom, 6).accessibilityHidden(true)
+                }
                 Text(model.keyboardActive ? "Klávesnice je připravená" : "Řekni to po svém.")
-                    .font(.custom("Satoshi-Bold", size: 31, relativeTo: .title))
+                    .font(.custom("Satoshi-Regular", size: 33, relativeTo: .title))
                 Text(model.keyboardActive ? "V jiné aplikaci přepni přes glóbus na Hlas a klepni na mikrofon." :
                         "Klepni na mikrofon, řekni svou myšlenku a dalším klepnutím ji přepiš.")
                     .font(.body).foregroundStyle(Palette.secondary).frame(maxWidth: 310)
@@ -220,28 +247,36 @@ struct PhoneView: View {
             }
             Button("Zahodit diktát", role: .destructive) { model.discard() }.frame(minHeight: 44)
         } else if !model.keyboardActive || model.recording {
-            VStack(spacing: 16) {
+            HStack(spacing: 4) {
+                if model.recording {
+                    Button { model.discard() } label: {
+                        Image(systemName: "xmark").frame(width: 48, height: 52)
+                    }.accessibilityLabel("Zahodit diktát")
+                } else {
+                    Button { settings(engine) } label: {
+                        Label(engine.name + " · " + display, systemImage: engine == .local ? "lock.fill" : "cloud")
+                            .font(.subheadline).lineLimit(1).minimumScaleFactor(0.75)
+                            .frame(minHeight: 50)
+                    }.disabled(model.busy)
+                }
+                Spacer(minLength: 0)
                 Button {
                     if model.recording { model.stop() }
                     else { draft = engine; Task { await model.start() } }
                 } label: {
-                    Image(systemName: model.recording ? "stop.fill" : "mic.fill")
-                        .font(.system(size: 34, weight: .semibold)).foregroundStyle(Palette.ink)
-                        .frame(width: 88, height: 88).background(Palette.green, in: Circle())
-                        .padding(9).overlay(Circle().stroke(Palette.green.opacity(0.25), lineWidth: 1))
+                    Label(model.recording ? "Zastavit" : "Diktovat",
+                          systemImage: model.recording ? "stop.fill" : "mic.fill")
+                        .font(.body.weight(.medium)).padding(.horizontal, 18)
+                        .frame(minHeight: 51)
+                        .background(Color(red: 0.07, green: 0.13, blue: 0.32).opacity(0.91), in: Capsule())
                 }
                 .accessibilityLabel(model.recording ? "Zastavit" : "Diktovat")
                 .disabled(model.busy)
-                if model.recording {
-                    Button("Zahodit diktát", role: .destructive) { model.discard() }.frame(minHeight: 44)
-                } else {
-                    Button { settings(engine) } label: {
-                        Label(engine.name + " · " + display, systemImage: engine == .local ? "lock.fill" : "cloud")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(Palette.secondary)
-                            .frame(minHeight: 44)
-                    }.disabled(model.busy)
-                }
             }
+            .foregroundStyle(Palette.text)
+            .padding(.leading, 17).padding(.trailing, 10).padding(.vertical, 10)
+            .background(VoiceGlass(active: model.recording, level: { model.level }))
+            .padding(.top, 14)
         }
     }
 
@@ -262,7 +297,10 @@ struct PhoneView: View {
             }.padding(.horizontal, 16).padding(.vertical, 10).background(Palette.panel, in: RoundedRectangle(cornerRadius: 20))
         } else if !model.recording && !model.hasPending && !model.busy {
             VStack(spacing: 0) {
-                Divider()
+                HStack(spacing: 10) {
+                    shortcutButton("Schůzky", icon: "waveform", page: .recordings)
+                    shortcutButton("Přehled", icon: "chart.bar.fill", page: .stats)
+                }.padding(.bottom, 10)
                 row("Klávesnice Hlas", "Diktuj přímo při psaní", "keyboard") { keyboardHelp = true }
                 if engine == .local {
                     Divider()
@@ -272,6 +310,18 @@ struct PhoneView: View {
                 }
             }.padding(.top, 14)
         }
+    }
+
+    private func shortcutButton(_ title: String, icon: String, page: MeetingPage) -> some View {
+        Button {
+            room = page
+            recordings = true
+        } label: {
+            Label(title, systemImage: icon)
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(.ultraThinMaterial, in: Capsule())
+        }.buttonStyle(.plain)
     }
 
     private func row(_ title: String, _ detail: String, _ icon: String, action: @escaping () -> Void) -> some View {
@@ -386,6 +436,8 @@ private struct PhoneSettings: View {
     @AppStorage("lang") private var language = "cs-CZ"
     @AppStorage("preferredSpeech") private var codes = ""
     @AppStorage("words") private var words = ""
+    @AppStorage("phoneCleanup") private var cleanup = true
+    @AppStorage("phoneStyle") private var style = "raw"
     @State private var key = ""
     @State private var message = ""
     @State private var trial = false
@@ -454,6 +506,22 @@ private struct PhoneSettings: View {
                     Text(preferred.count > 1 ? "Můžeš střídat jazyky. Přepis volí jazyk automaticky." : "Přidej další jazyk pro automatické přepínání.")
                 }
             }
+            Section {
+                Toggle("Odstranit výplňová slova", isOn: $cleanup)
+                if draft.supportsSmart {
+                    Picker("AI formátování", selection: $style) {
+                        Text("Vypnuto").tag("raw")
+                        Text("Automaticky").tag("standard")
+                        Text("Zpráva").tag("chat")
+                        Text("E-mail").tag("email")
+                        Text("Poznámky").tag("notes")
+                    }
+                    Text("Přepis diktátu se navíc odešle k úpravě stejnému poskytovateli. Může se započítat do ceny API. Při chybě zůstane původní text.")
+                        .font(.footnote).foregroundStyle(Palette.secondary)
+                } else {
+                    Text("Místní úpravy fungují bez sítě. AI formátování podporují Groq, OpenAI a Hlas Cloud.").font(.footnote)
+                }
+            } header: { Text("Úpravy diktátu") }
             Section {
                 TextEditor(text: $words).frame(minHeight: 84).autocorrectionDisabled()
                     .accessibilityLabel("Slovník")
