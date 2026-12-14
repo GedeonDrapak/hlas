@@ -1,6 +1,7 @@
-//! Push-to-talk on X11 through XInput 2 raw key events. Wayland sessions,
-//! including XWayland, keep using a desktop shortcut running `hlas --toggle`.
-//! No keys are swallowed: raw events observe input without grabbing it, so
+//! Push-to-talk through XInput 2 on X11 or GlobalShortcuts on Wayland.
+//! The desktop shortcut running `hlas --toggle` remains available everywhere.
+//! Hlas never swallows keys. The Wayland compositor owns portal shortcuts.
+//! On X11 raw events observe input without grabbing it, so
 //! shortcuts still reach the focused app. Escape cancels active dictation but
 //! also reaches that app. XTEST sources (including Hlas's paste) are ignored.
 //! XI 2.0 intentionally suppresses raw events during another client's grab
@@ -15,7 +16,10 @@ use std::sync::Mutex;
 use x11rb::connection::Connection;
 use x11rb::protocol::{xinput, Event};
 
+mod portal;
+
 pub use crate::app::events::HotkeyEvent;
+pub use portal::trigger as portal_trigger;
 
 const XKB_EVDEV_OFFSET: u32 = 8;
 const ESCAPE_KEYCODE: u32 = 1 + XKB_EVDEV_OFFSET;
@@ -23,14 +27,33 @@ const ESCAPE_KEYCODE: u32 = 1 + XKB_EVDEV_OFFSET;
 static STATE: Lazy<Mutex<KeyState>> = Lazy::new(|| Mutex::new(KeyState::default()));
 
 pub fn start(watch_vk: u32, tx: Sender<HotkeyEvent>) {
-    if session_type(
+    match backend(
         std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
         std::env::var("WAYLAND_DISPLAY").ok().as_deref(),
         std::env::var("DISPLAY").ok().as_deref(),
-    ) != SessionType::X11
-    {
-        return;
+    ) {
+        Backend::X11 => start_x11(watch_vk, tx),
+        Backend::Portal => portal::start(watch_vk, tx),
+        Backend::Unsupported => (),
     }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Backend {
+    X11,
+    Portal,
+    Unsupported,
+}
+
+fn backend(kind: Option<&str>, wayland: Option<&str>, display: Option<&str>) -> Backend {
+    match session_type(kind, wayland, display) {
+        SessionType::X11 => Backend::X11,
+        SessionType::Wayland => Backend::Portal,
+        SessionType::Unsupported => Backend::Unsupported,
+    }
+}
+
+fn start_x11(watch_vk: u32, tx: Sender<HotkeyEvent>) {
     set_watch_vk(watch_vk);
     if let Err(error) = std::thread::Builder::new()
         .name("hlas-hotkey".into())
@@ -44,9 +67,12 @@ pub fn start(watch_vk: u32, tx: Sender<HotkeyEvent>) {
     }
 }
 
-/// Changes the watched key and resets its held state immediately.
+/// Changes the X11 watched key and resets its held state immediately.
 pub fn set_watch_vk(vk: u32) {
     STATE.lock().unwrap().set_watch_vk(vk);
+    // The desktop owns the portal binding. Config changes preserve its held
+    // state and must not open another dialog or rebind the shortcut.
+    portal::set_watch_vk(vk);
 }
 
 /// Escape cancels active dictation without swallowing the key.
@@ -189,6 +215,30 @@ mod tests {
     const OTHER: u32 = 38;
     const PHYSICAL: u16 = 10;
     const XTEST: u16 = 5;
+
+    #[test]
+    fn session_selects_exactly_one_backend() {
+        assert_eq!(backend(Some("x11"), None, Some(":0")), Backend::X11);
+        assert_eq!(
+            backend(Some("x11"), Some("wayland-0"), Some(":0")),
+            Backend::X11
+        );
+        assert_eq!(
+            backend(Some("wayland"), Some("wayland-0"), Some(":0")),
+            Backend::Portal
+        );
+        assert_eq!(backend(Some("wayland"), None, None), Backend::Portal);
+        assert_eq!(
+            backend(None, Some("wayland-0"), Some(":0")),
+            Backend::Portal
+        );
+        assert_eq!(backend(None, None, Some(":0")), Backend::X11);
+        assert_eq!(backend(None, None, None), Backend::Unsupported);
+        assert_eq!(
+            backend(Some("tty"), Some(""), Some("")),
+            Backend::Unsupported
+        );
+    }
 
     fn state() -> KeyState {
         let mut state = KeyState::default();

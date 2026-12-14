@@ -6,7 +6,7 @@ use crate::core::cloud;
 use crate::core::config::{Config, Engine, OutputMode};
 use crate::core::languages;
 use crate::core::text::{format_replacements, parse_replacements};
-use crate::linux::{autostart, inject, shell};
+use crate::linux::{autostart, hotkey, inject, shell};
 use gtk::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -24,6 +24,8 @@ const RETENTION: [(u32, &str); 4] = [
 ];
 const PRIVACY: &str = "https://hlas.dev/en/privacy/";
 const CONTROL_WIDTH: i32 = 250;
+const SHORTCUT_HINT: &str = "Press your shortcut, speak, press it again. In your desktop's keyboard settings, add a custom shortcut that runs this command:";
+const ABOUT_HINT: &str = "Free, local, no account. Press your shortcut, speak, press it again.";
 #[rustfmt::skip]
 const PAGES: [(&str, &str, &str); 6] = [
     ("dictation", "Dictation", "How you talk to Hlas."),
@@ -53,6 +55,8 @@ fn show(label: &gtk::Label, text: &str, tone: Tone) {
 struct SettingsWindow {
     window: gtk::Window,
     shortcut: Shortcut,
+    portal_hint: gtk::Label,
+    about_hint: gtk::Label,
     language: gtk::DropDown,
     favorites: gtk::Entry,
     microphone: Rc<Microphones>,
@@ -100,6 +104,7 @@ pub(super) fn present() {
         Duration::from_millis(400),
         |ui| (&ui.window, &ui.timer),
         |ui| {
+            ui.refresh_shortcuts();
             ui.model.refresh();
             ui.local_choice.set_sensitive(!model::status().active);
             ui.local_choice
@@ -140,8 +145,9 @@ fn build() -> Rc<SettingsWindow> {
         .vexpand(true)
         .hexpand(true)
         .build();
-    let shortcut = Shortcut::new("Keyboard shortcut",
-        "Press your shortcut, speak, press it again. In your desktop's keyboard settings, add a custom shortcut that runs this command:");
+    let portal_hint = dim("");
+    portal_hint.set_visible(false);
+    let shortcut = Shortcut::new("Keyboard shortcut", SHORTCUT_HINT);
     let language = common::language_choice();
     language.set_size_request(CONTROL_WIDTH, -1);
     let favorites = gtk::Entry::new();
@@ -181,7 +187,13 @@ fn build() -> Rc<SettingsWindow> {
     page(
         &stack,
         0,
-        &[&shortcut.widget, &speech, &output_card, &system],
+        &[
+            &portal_hint,
+            &shortcut.widget,
+            &speech,
+            &output_card,
+            &system,
+        ],
     );
     let engines = EnginePicker::new(&Engine::ALL);
     let live = gtk::Switch::new();
@@ -324,11 +336,12 @@ fn build() -> Rc<SettingsWindow> {
     let logo = gtk::Image::from_paintable(Some(&mark));
     logo.set_pixel_size(40);
     logo.set_valign(gtk::Align::Start);
+    let about_hint = dim(ABOUT_HINT);
     let about_text = column(
         2,
         &[
             &bold(&format!("Hlas for Linux {}", env!("CARGO_PKG_VERSION"))),
-            &dim("Free, local, no account. Press your shortcut, speak, press it again."),
+            &about_hint,
         ],
     );
     let about_head = line(16, &[&logo, &about_text]);
@@ -387,6 +400,8 @@ fn build() -> Rc<SettingsWindow> {
     let ui = Rc::new(SettingsWindow {
         window,
         shortcut,
+        portal_hint,
+        about_hint,
         language,
         favorites,
         microphone,
@@ -452,10 +467,26 @@ fn build() -> Rc<SettingsWindow> {
     ui
 }
 impl SettingsWindow {
+    fn refresh_shortcuts(&self) {
+        let trigger = hotkey::portal_trigger();
+        self.portal_hint.set_visible(trigger.is_some());
+        if let Some(trigger) = trigger {
+            self.portal_hint.set_label(&format!(
+                "Hold {trigger} to dictate. Change it in your desktop's keyboard settings."
+            ));
+            self.shortcut.set_hint("You can also toggle dictation with a custom shortcut. In your desktop's keyboard settings, add one that runs this command:");
+            self.about_hint.set_label("Free, local, no account. Hold your shortcut to dictate, or tap for hands-free dictation.");
+        } else {
+            self.shortcut.set_hint(SHORTCUT_HINT);
+            self.about_hint.set_label(ABOUT_HINT);
+        }
+    }
+
     fn load(self: &Rc<Self>) {
         self.requests.begin();
         let cfg = state::config();
         self.shortcut.refresh();
+        self.refresh_shortcuts();
         self.sync_tray_choices(&cfg);
         let ui = self.clone();
         self.microphone

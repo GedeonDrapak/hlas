@@ -188,18 +188,20 @@ pub(super) fn text_area(height: i32, edit: bool) -> (gtk::ScrolledWindow, gtk::T
 }
 pub(super) struct Shortcut {
     pub widget: gtk::Box,
+    hint: gtk::Label,
     command: gtk::Label,
     keyboard: gtk::Button,
 }
 impl Shortcut {
     pub fn new(title: &str, hint: &str) -> Self {
+        let hint = dim(hint);
         let command = label("", "monospace");
         command.set_selectable(true);
         command.set_wrap_mode(gtk::pango::WrapMode::Char);
         let copy_command = button("Copy command", "");
         let keyboard = button("Open keyboard settings", "");
         let buttons = line(10, &[&copy_command, &keyboard]);
-        let widget = section(&[&bold(title), &dim(hint), &command, &buttons]);
+        let widget = section(&[&bold(title), &hint, &command, &buttons]);
         copy_command.connect_clicked(|button| {
             copy(button, &toggle_command());
             flash(button, "Copied", "Copy command");
@@ -207,6 +209,7 @@ impl Shortcut {
         keyboard.connect_clicked(|_| open_keyboard_settings());
         Self {
             widget,
+            hint,
             command,
             keyboard,
         }
@@ -214,6 +217,9 @@ impl Shortcut {
     pub fn refresh(&self) {
         self.command.set_label(&toggle_command());
         self.keyboard.set_visible(keyboard_settings().is_some());
+    }
+    pub fn set_hint(&self, hint: &str) {
+        self.hint.set_label(hint);
     }
 }
 pub(super) fn launch_control() -> (gtk::Box, gtk::Switch, gtk::Label) {

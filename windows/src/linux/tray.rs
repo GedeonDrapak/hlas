@@ -36,6 +36,9 @@ const ICON_SIZE: i32 = 32;
 
 fn dictation_hint(vk: u32) -> String {
     let toggle = "hlas --toggle from a keyboard shortcut";
+    if let Some(trigger) = super::hotkey::portal_trigger() {
+        return format!("Hold {trigger}, or run {toggle}");
+    }
     match Key::from_vk(vk) {
         Some(key) => format!("On X11 hold {}, or run {toggle}", key.name()),
         None => format!("Run {toggle}"),
