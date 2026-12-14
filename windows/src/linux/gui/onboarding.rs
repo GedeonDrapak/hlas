@@ -123,7 +123,12 @@ pub(super) fn present(step: usize) {
     let ui = WINDOW.with(|cell| cell.borrow_mut().get_or_insert_with(build).clone());
     if !ui.window.is_visible() {
         for key in &ui.keys {
-            key.load(&ui.window, |_| {});
+            let weak = Rc::downgrade(&ui);
+            key.load(&ui.window, move |_| {
+                if let Some(ui) = weak.upgrade() {
+                    ui.layout_engine();
+                }
+            });
         }
     }
     ui.go(step.min(LAST_STEP));
@@ -320,7 +325,9 @@ fn connect(ui: &Rc<Onboarding>) {
     let weak = Rc::downgrade(ui);
     ui.window.connect_close_request(move |_| {
         if let Some(ui) = weak.upgrade() {
-            ui.finish();
+            ui.navigation.begin();
+            ui.stop_mic_test();
+            ui.window.set_visible(false);
         }
         glib::Propagation::Proceed
     });
@@ -447,6 +454,16 @@ impl Onboarding {
         self.engine_error.set_visible(false);
         self.engine_error.set_label("");
         let engine = self.engines.selected();
+        let ready = match engine {
+            Engine::Groq => self.keys[0].available(),
+            Engine::OpenAI => self.keys[1].available(),
+            Engine::Gemini => self.keys[2].available(),
+            Engine::HlasCloud => self.keys[3].available(),
+            Engine::Local => true,
+        };
+        self.next
+            .set_label(if ready { STEPS[2].2 } else { "Retry keyring" });
+        self.trial.set_sensitive(self.keys[3].empty_ready());
         self.model.widget.set_visible(engine == Engine::Local);
         self.key_card.set_visible(matches!(
             engine,
@@ -478,8 +495,17 @@ impl Onboarding {
             };
             // The field already explains a busy or unavailable keyring. Asking
             // for input while it is disabled would be contradictory.
-            if key.is_some_and(|field| !field.available()) {
+            if let Some(field) = key.filter(|field| !field.available()) {
                 self.engine_error.set_visible(false);
+                self.next.set_sensitive(false);
+                let ui = self.clone();
+                let request = self.navigation.begin();
+                field.load(&self.window, move |_| {
+                    if ui.navigation.current(request) {
+                        ui.next.set_sensitive(true);
+                        ui.layout_engine();
+                    }
+                });
                 return;
             }
             if let Some(message) = engine_requirement(

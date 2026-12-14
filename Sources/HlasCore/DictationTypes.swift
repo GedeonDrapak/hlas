@@ -125,6 +125,32 @@ public enum AudioPreparation {
     public static let maxSamples = 16_000 * 10 * 60
     /// Silence kept after the last sound: enough for a trailing word to decay.
     static let tailKeep = 9_600
+    /// Imported files only. Drop long pauses without changing dictation timing.
+    public static func fileInput(_ samples: [Float]) -> [Float]? {
+        var output = [Float](repeating: 0, count: 4_000)
+        var start: Int?
+        var end = 0
+        for offset in stride(from: 0, to: samples.count, by: 320) {
+            let stop = min(offset + 320, samples.count)
+            var active = 0
+            for sample in samples[offset..<stop] where abs(sample) > 0.01 {
+                active += 1
+                if active == 8 { break }
+            }
+            guard active >= 8 else { continue }
+            if let from = start, offset - end >= 48_000 {
+                output.append(contentsOf: samples[from..<(end + tailKeep)])
+                start = nil
+            }
+            if start == nil { start = max(0, offset - tailKeep) }
+            end = stop
+        }
+        guard let start else { return nil }
+        output.append(contentsOf: samples[start..<min(samples.count, end + tailKeep)])
+        if output.count < 19_200 { output.append(contentsOf: repeatElement(0, count: 19_200 - output.count)) }
+        return output
+    }
+
     public static func padded(_ samples: [Float]) -> [Float]? {
         guard samples.count > 4800, let last = samples.lastIndex(where: { abs($0) > 0.01 }) else { return nil }
         // A long silent tail (hands-free mode, a pause before release) is

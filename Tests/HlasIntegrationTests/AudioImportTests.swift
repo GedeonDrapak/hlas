@@ -56,7 +56,8 @@ import HlasCore
     try await inbox.scan(dir) { _ in Issue.record("Too early"); return "" }
     try Data("abcdef".utf8).write(to: file)
     try await inbox.scan(dir) { _ in Issue.record("File is changing"); return "" }
-    try await inbox.scan(dir) { _ in "Pražský hrad" }
+    try await inbox.scan(dir) { _ in Issue.record("File too new"); return "" }
+    try await inbox.scan(dir, now: Date().addingTimeInterval(17)) { _ in "Pražský hrad" }
     try await inbox.scan(dir) { _ in Issue.record("Existing text"); return "" }
     #expect(try String(contentsOf: out, encoding: .utf8) == "Pražský hrad")
     let attrs = try FileManager.default.attributesOfItem(atPath: out.path)
@@ -91,4 +92,37 @@ func androidRecorderFile() throws {
     print("Android recording", expected, duration)
     #expect(duration > 600)
     #expect(abs(expected - duration) < 0.1)
+}
+
+@Test func partialImportsNeverPublish() async throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let fixtures = root.appendingPathComponent("windows/tests/fixtures")
+    var inbox = RecordingInbox()
+    let later = Date().addingTimeInterval(60)
+    for name in ["czech-48k.wav", "tone.flac", "tone.mp3", "plain.mp3"] {
+        let bytes = try Data(contentsOf: fixtures.appendingPathComponent(name))
+        let file = dir.appendingPathComponent(name)
+        try bytes.dropLast(13).write(to: file)
+        #expect(throws: (any Error).self) { try AudioFileImporter.read(file, token: CancellationToken()) }
+        try bytes.write(to: file)
+        #expect(try !AudioFileImporter.read(file, token: CancellationToken()).isEmpty)
+    }
+    try await inbox.scan(dir, now: later) { _ in Issue.record("Too early"); return "" }
+    try await inbox.scan(dir, now: later) { _ in throw AudioFileImporter.IncompleteAudio() }
+    #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).count == 4)
+}
+
+@Test func trimInternalAndTrailingFileSilence() throws {
+    var block = [Float](repeating: 0.0, count: 16_000 * 100)
+    for index in 0..<16_000 { block[index] = 0.2 }
+    block[block.count - 1] = 0.5
+    let short = try #require(AudioPreparation.fileInput(block))
+    #expect(short.count == 4_000 + 16_000 + 9_600)
+    for index in (block.count-1500)..<block.count { block[index] = 0.3 }
+    let parts = try #require(AudioPreparation.fileInput(block))
+    #expect(parts.filter { $0 > 0.01 }.count == 17_500)
+    #expect(parts.count < 16_000 * 4)
 }

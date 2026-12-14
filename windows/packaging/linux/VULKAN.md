@@ -4,8 +4,19 @@ The 0.8 preview packages include a CPU executable and, when its build succeeds,
 a Vulkan executable. The launcher checks for a usable device node, then runs a
 short GPU probe without forwarding any user arguments. A missing loader, an
 unsuccessful probe or a timeout selects CPU. A model initialization error on
-GPU triggers a second load on CPU. To bypass probing, start Hlas with
+GPU or a recoverable inference error (including state allocation) retries
+the same audio on CPU once. The replacement CPU context stays cached until
+unloaded. An already running instance receives toggle, cancel and recovery
+commands without a GPU probe. To bypass probing, start Hlas with
 `HLAS_CPU_ONLY=1`. Restart Hlas for this change to take effect.
+
+## Building
+
+Use the SDK version pinned in the Linux workflow. The compiler must support
+`GL_KHR_cooperative_matrix`. Set `HLAS_GLSLC` to the absolute path of the SDK
+compiler to override the SDK location or PATH. CI checks the shader and
+the feature flag in the generated build. Actual GPU acceleration also
+depends on the card and driver.
 
 ## Standalone GPU tarball
 

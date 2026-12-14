@@ -5,7 +5,9 @@ use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
+
+const MIN_AGE: Duration = Duration::from_secs(16);
 
 type Stamp = (u64, SystemTime);
 #[derive(Default)]
@@ -42,6 +44,15 @@ impl Inbox {
     pub fn scan(
         &mut self,
         dir: &Path,
+        transcribe: impl FnMut(&Path) -> Result<String>,
+    ) -> Result<()> {
+        self.scan_at(dir, SystemTime::now(), transcribe)
+    }
+
+    fn scan_at(
+        &mut self,
+        dir: &Path,
+        now: SystemTime,
         mut transcribe: impl FnMut(&Path) -> Result<String>,
     ) -> Result<()> {
         let mut next = HashMap::new();
@@ -75,7 +86,7 @@ impl Inbox {
             };
             let mut attempted = false;
             if let Some((old, done)) = self.seen.get(&path) {
-                if *old == current {
+                if *old == current && now.duration_since(current.1).unwrap_or_default() >= MIN_AGE {
                     attempted = true;
                     if !done {
                         let result = transcribe(&path).and_then(|text| {
@@ -115,8 +126,14 @@ mod tests {
         inbox.scan(&dir, |_| panic!()).unwrap();
         fs::write(&audio, "abc").unwrap();
         inbox.scan(&dir, |_| panic!()).unwrap();
+        let modified = stamp(&audio).unwrap().1;
         inbox
-            .scan(&dir, |p| {
+            .scan_at(&dir, modified + Duration::from_secs(15), |_| {
+                panic!("still too new")
+            })
+            .unwrap();
+        inbox
+            .scan_at(&dir, modified + MIN_AGE, |p| {
                 assert_eq!(p, audio);
                 Ok("česky".into())
             })

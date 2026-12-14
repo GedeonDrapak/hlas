@@ -15,6 +15,7 @@ use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextPar
 
 struct Holder {
     ctx: Option<WhisperContext>,
+    gpu: bool,
     path: Option<std::path::PathBuf>,
     generation: u64,
 }
@@ -22,6 +23,7 @@ struct Holder {
 static HOLDER: Lazy<Mutex<Holder>> = Lazy::new(|| {
     Mutex::new(Holder {
         ctx: None,
+        gpu: false,
         path: None,
         generation: 0,
     })
@@ -101,7 +103,7 @@ pub fn thread_count() -> i32 {
     threads()
 }
 
-fn load(holder: &mut Holder) -> Result<()> {
+fn load(holder: &mut Holder, allow_gpu: bool) -> Result<()> {
     let path = model::path()?;
     if holder.ctx.is_some() && holder.path.as_ref() == Some(&path) {
         return Ok(());
@@ -124,8 +126,9 @@ fn load(holder: &mut Holder) -> Result<()> {
         params.use_gpu(gpu).flash_attn(gpu);
         WhisperContext::new_with_params(file, params)
     };
-    let ctx = if GPU_BUILD && std::env::var("HLAS_CPU_ONLY").as_deref() != Ok("1") {
-        open(true).or_else(|_| {
+    holder.gpu = false;
+    let ctx = if allow_gpu && GPU_BUILD && std::env::var("HLAS_CPU_ONLY").as_deref() != Ok("1") {
+        open(true).inspect(|_| holder.gpu = true).or_else(|_| {
             log::warn!("GPU initialization failed, retrying on CPU");
             open(false)
         })
@@ -163,7 +166,7 @@ pub fn prepare(keep_alive: u64) {
     std::thread::spawn(move || {
         let mut h = HOLDER.lock().unwrap();
         h.generation += 1;
-        if let Err(e) = load(&mut h) {
+        if let Err(e) = load(&mut h, true) {
             log::warn!("prefetch skipped: {e}");
         }
         // Keep it at least long enough for the dictation to finish.
@@ -227,9 +230,61 @@ fn run(
     prompt: Option<&str>,
     cancel: &Arc<AtomicBool>,
 ) -> Result<String> {
+    if cancel.load(Ordering::SeqCst) {
+        return Err(LocalError::Cancelled.into());
+    }
     let cold = holder.ctx.is_none();
-    load(holder)?;
-    let ctx = holder.ctx.as_ref().expect("loaded");
+    load(holder, true)?;
+    // A successful model load does not mean VRAM is sufficient for the
+    // working state. Drop the failed context before allocating the CPU one.
+    with_fallback(holder.gpu, cancel, |retry| {
+        if retry {
+            holder.ctx = None;
+            holder.gpu = false;
+            load(holder, false)?;
+        }
+        if cancel.load(Ordering::SeqCst) {
+            return Err(LocalError::Cancelled.into());
+        }
+        infer(
+            holder.ctx.as_ref().expect("loaded"),
+            samples,
+            language,
+            preferred,
+            prompt,
+            cancel,
+            cold || retry,
+        )
+    })
+}
+
+fn with_fallback<T>(
+    gpu: bool,
+    cancel: &AtomicBool,
+    mut attempt: impl FnMut(bool) -> Result<T>,
+) -> Result<T> {
+    match attempt(false) {
+        Err(err)
+            if gpu
+                && !cancel.load(Ordering::SeqCst)
+                && err.downcast_ref::<LocalError>() != Some(&LocalError::Cancelled) =>
+        {
+            log::warn!("GPU inference failed, switching to CPU for this model");
+            attempt(true)
+        }
+        other => other,
+    }
+}
+
+fn infer(
+    ctx: &WhisperContext,
+    samples: &[f32],
+    language: Option<&str>,
+    preferred: &[String],
+    prompt: Option<&str>,
+    cancel: &Arc<AtomicBool>,
+    cold: bool,
+) -> Result<String> {
     let mut state = ctx.create_state()?;
     let language = if language.is_none() && preferred.len() > 1 {
         let n = threads() as usize;
@@ -306,4 +361,33 @@ fn run(
         began.elapsed().as_millis()
     );
     Ok(out.trim().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn retries_state_failure_once_and_never_retries_cancellation() {
+        for (gpu, cancelled) in [(true, false), (true, true), (false, false)] {
+            let cancel = AtomicBool::new(cancelled);
+            let mut attempts = Vec::new();
+            let result = with_fallback(gpu, &cancel, |retry| {
+                attempts.push(retry);
+                if retry {
+                    Ok("text")
+                } else {
+                    Err(whisper_rs::WhisperError::InitError.into())
+                }
+            });
+            assert_eq!(result.is_ok(), gpu && !cancelled);
+            assert_eq!(
+                attempts,
+                if gpu && !cancelled {
+                    vec![false, true]
+                } else {
+                    vec![false]
+                }
+            );
+        }
+    }
 }

@@ -49,6 +49,8 @@ jobs:
         run: cargo build --release --locked
       - name: Unit tests and Linux CLI checks
         run: cargo test --locked
+      - name: Verify the launcher skips GPU probes for running shortcuts
+        run: sh tests/linux_launcher.sh
       - name: Clippy (core and Linux)
         run: cargo clippy --locked --tests -- -D warnings
       - name: Shared rules match the macOS sources
@@ -94,8 +96,12 @@ jobs:
           cache: true
       - name: Build with Vulkan
         run: |
+          export HLAS_GLSLC="$(command -v glslc)"
           glslc --version
+          glslc --target-env=vulkan1.3 -fshader-stage=compute -o "$RUNNER_TEMP/coopmat.spv" \
+            vendor/whisper-rs-sys/whisper.cpp/ggml/src/ggml-vulkan/vulkan-shaders/feature-tests/coopmat.comp
           cargo build --release --locked --features vulkan
+          grep -q 'GGML_VULKAN_COOPMAT_GLSLC_SUPPORT' target/release/build/whisper-rs-sys/*/out/build/ggml/src/ggml-vulkan/CMakeFiles/ggml-vulkan.dir/flags.make
       - name: Pack Vulkan build and instructions
         run: |
           mkdir -p dist/hlas-linux-x64-vulkan

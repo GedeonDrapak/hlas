@@ -69,7 +69,8 @@ hlas --watch "/path/to/recordings" --model turbo
 ```
 
 The watcher uses only local Whisper. It handles existing and incoming recordings
-in that folder, waits for a stable size and modification date, and creates
+in that folder. Files must be at least 16 seconds old with a stable size and
+modification date. Incomplete files are retried when they change. The watcher creates
 `recording.m4a.txt` alongside the original. Existing transcripts are skipped.
 A sync client may transfer both files. Use an inbox you control, transfer
 complete files with a final rename, and restart the watcher to retry a failure.
@@ -125,9 +126,12 @@ chmod +x Hlas-linux-x64.AppImage
 On X11, hold the key configured as `hotkey_vk` in `config.json` to record,
 then release it to transcribe and paste. The key cannot be picked in a window
 yet. If you made a `hlas --toggle` shortcut on the same key, remove it on X11.
-On Wayland, create a custom keyboard shortcut that runs
-`hlas --toggle` (for AppImage, use its absolute path followed by `--toggle`).
-Press once to record and again to transcribe. Wayland opens the result for
+On Wayland, Hlas requests a hold shortcut via GlobalShortcuts. If your desktop
+supports it, choose a key in the portal dialog. Hold and release to dictate
+or tap twice for hands-free use. The assigned shortcut appears in Settings.
+If unavailable or declined, create a desktop shortcut for `hlas --toggle`
+(use the absolute AppImage path when applicable). A shortcut tap then starts
+recording, and the next tap stops it. Wayland opens the result for
 review by default. Enable automatic pasting in Dictation only if you accept
 that switching windows can send the result to the newly focused app.
 On GNOME, install and enable
@@ -136,7 +140,9 @@ dialog, enable **Remember This Selection** to remember paste permission.
 
 After a failed dictation, use `hlas --recover` within five minutes to retry
 with local Whisper, even without a tray icon. The running process holds the
-audio in memory. Esc cancels the retry. Recovery keeps the original language
+audio in memory. On X11 press Esc, or run `hlas --cancel` on either desktop.
+Cancelling stops the local worker and lets you retry until the original
+five-minute deadline. Recovery keeps the original language
 and vocabulary and only saves history if enabled both then and now.
 
 Run `hlas --set-key groq` (or `openai`, `gemini` or `hlascloud`), paste the key on stdin,

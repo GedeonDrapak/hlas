@@ -534,7 +534,7 @@ impl SecretField {
                 done(false);
             }
         };
-        let unreadable = "Could not read the system keyring. Reopen this window to retry.";
+        let unreadable = "Could not read the system keyring. Unlock it and try again.";
         let read = move || {
             let _read = KEYRING.lock().unwrap_or_else(|e| e.into_inner());
             keystore::read_key(account).map_err(|_| unreadable)

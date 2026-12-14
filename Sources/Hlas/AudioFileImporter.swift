@@ -23,12 +23,7 @@ enum AudioFileImporter {
             var parts = [String](), frames = 0
             while let samples = try reader.next(token: token) {
                 frames += samples.count
-                // A long pause can span multiple blocks. Leave a short lead-in for
-                // quiet consonants but never ask Whisper to decode a minute of silence.
-                guard let first = samples.firstIndex(where: { abs($0) > 0.01 }) else { continue }
-                var speech = Array(samples.dropFirst(max(0, first - 9600)))
-                if speech.count <= 4800 { speech += repeatElement(0, count: 4801 - speech.count) }
-                guard let audio = AudioPreparation.padded(speech) else { continue }
+                guard let audio = AudioPreparation.fileInput(samples) else { continue }
                 try Task.checkCancellation()
                 let part = try await transcriber.transcribeRecovering(samples: audio, language: language,
                     prompt: prompt, keepAlive: keepAlive)
@@ -36,6 +31,59 @@ enum AudioFileImporter {
             }
             return (parts.joined(separator: " "), Double(frames) / 16_000)
         } onCancel: { token.cancel() }
+    }
+
+    struct IncompleteAudio: LocalizedError {
+        var errorDescription: String? { "Audio is incomplete. Wait for the transfer to finish and try again." }
+    }
+
+    /// Core Audio can return a shorter duration without an error for a
+    /// truncated WAV or a constant-bitrate MP3 without a duration tag.
+    private static func checkContainer(_ url: URL) throws {
+        let type = url.pathExtension.lowercased()
+        guard type == "wav" || type == "mp3" else { return }
+        let file = try FileHandle(forReadingFrom: url)
+        defer { try? file.close() }
+        let size = try file.seekToEnd()
+        try file.seek(toOffset: 0)
+        let header = try file.read(upToCount: 12) ?? Data()
+        guard header.count == 12 else { throw IncompleteAudio() }
+        if type == "wav" {
+            if header.starts(with: "RIFF".utf8) {
+                let length = header[4..<8].reversed().reduce(UInt64(0)) { $0 << 8 | UInt64($1) }
+                if length != UInt32.max && length + 8 > size { throw IncompleteAudio() }
+            }
+            return
+        }
+        // Walk frame headers in bounded pages. Stop at tags or formats that
+        // require the system decoder. A partial final frame is an error.
+        var position: UInt64 = 0
+        if header.starts(with: "ID3".utf8) {
+            position = 10 + header[6..<10].reduce(UInt64(0)) { $0 << 7 | UInt64($1 & 0x7f) }
+        }
+        let high = [0,32,40,48,56,64,80,96,112,128,160,192,224,256,320,0]
+        let low = [0,8,16,24,32,40,48,56,64,80,96,112,128,144,160,0]
+        while position < size {
+            try file.seek(toOffset: position)
+            let page = try file.read(upToCount: 65_536) ?? Data()
+            guard page.count >= 4 else {
+                if page.first == 0xff { throw IncompleteAudio() }
+                return
+            }
+            var i = 0
+            while i + 4 <= page.count {
+                guard page[i] == 0xff, page[i+1] & 0xe6 == 0xe2 else { return }
+                let version = Int((page[i+1] >> 3) & 3)
+                let index = Int(page[i+2] >> 4)
+                let rateIndex = Int((page[i+2] >> 2) & 3)
+                guard version != 1, index > 0, index < 15, rateIndex < 3 else { return }
+                let rate = [44_100,48_000,32_000][rateIndex] / (version == 3 ? 1 : version == 2 ? 2 : 4)
+                let bitrate = (version == 3 ? high : low)[index]
+                i += (version == 3 ? 144_000 : 72_000) * bitrate / rate + Int((page[i+2] >> 1) & 1)
+            }
+            position += UInt64(i)
+        }
+        if position > size { throw IncompleteAudio() }
     }
 
     /// Consumed serially on a worker task, including while awaiting an engine.
@@ -48,6 +96,7 @@ enum AudioFileImporter {
         private var eof = false
 
         init(_ url: URL) throws {
+            try checkContainer(url)
             file = try AVAudioFile(forReading: url)
             guard let converter = AVAudioConverter(from: file.processingFormat, to: AudioRecorder.targetFormat),
                   let input = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 8192),
@@ -75,12 +124,16 @@ enum AudioFileImporter {
                         return input.frameLength == 0 ? nil : input
                     } catch { readError = error; state.pointee = .endOfStream; return nil }
                 }
-                if let readError { throw readError }
+                if let readError {
+                    if (readError as NSError).code == -39 { throw IncompleteAudio() }
+                    throw readError
+                }
                 if let convertError { throw convertError }
                 if let channel = output.floatChannelData?[0] {
                     pending.append(contentsOf: UnsafeBufferPointer(start: channel, count: Int(output.frameLength)))
                 }
                 eof = status == .endOfStream
+                if eof && file.framePosition < file.length { throw IncompleteAudio() }
                 if status == .error || (!eof && output.frameLength == 0) {
                     throw NSError(domain: "Hlas", code: 2, userInfo: [NSLocalizedDescriptionKey: "Could not decode audio."])
                 }
@@ -119,7 +172,7 @@ struct RecordingInbox {
         return Stamp(size: size, date: date)
     }
 
-    mutating func scan(_ folder: URL, transcribe: (URL) async throws -> String) async throws {
+    mutating func scan(_ folder: URL, now: Date = Date(), transcribe: (URL) async throws -> String) async throws {
         let fm = FileManager.default
         let files = try fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
         let types = ["wav", "aac", "mp3", "m4a", "flac", "caf", "aiff", "mp4"]
@@ -130,7 +183,7 @@ struct RecordingInbox {
             let output = file.appendingPathExtension("txt")
             guard !fm.fileExists(atPath: output.path), let before = stamp(file) else { continue }
             current[file] = before
-            guard seen[file] == before, attempted[file] != before else { continue }
+            guard now.timeIntervalSince(before.date) >= 16, seen[file] == before, attempted[file] != before else { continue }
             attempted[file] = before
             do {
                 let text = try await transcribe(file)
@@ -149,6 +202,10 @@ struct RecordingInbox {
                 try Task.checkCancellation()
                 try fm.linkItem(at: tmp, to: output)
             } catch is CancellationError { throw CancellationError() }
+            catch is AudioFileImporter.IncompleteAudio {
+                // A sync client may pause mid-file. Retry when the stamp changes.
+                continue
+            }
             catch { failed = true }
         }
         seen = current

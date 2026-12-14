@@ -56,7 +56,7 @@ pub enum Outcome {
         original: String,
         message: String,
     },
-    Recoverable(String, Vec<f32>, String),
+    Recoverable(String, Arc<Vec<f32>>, String),
     Error(String),
     Cancelled,
 }
@@ -175,10 +175,25 @@ impl Phrases {
 
 struct Session {
     id: u64,
+    recovering: bool,
     cfg: Config,
     mode: OutputMode,
     target: Option<Target>,
     cancel: Arc<AtomicBool>,
+}
+
+#[derive(Clone)]
+struct Recovery {
+    at: Instant,
+    samples: Arc<Vec<f32>>,
+    prefix: String,
+    config: Config,
+}
+
+impl Recovery {
+    fn expired(&self) -> bool {
+        self.at.elapsed() >= Duration::from_secs(300)
+    }
 }
 
 struct Coordinator {
@@ -189,7 +204,7 @@ struct Coordinator {
     mic: Mic,
     prefetched: bool,
     phrases: Phrases,
-    recovery: Option<(Instant, Vec<f32>, String, Config)>,
+    recovery: Option<Recovery>,
 }
 
 impl Coordinator {
@@ -223,11 +238,7 @@ impl Coordinator {
         state::bump();
     }
     fn tick(&mut self) {
-        if self
-            .recovery
-            .as_ref()
-            .is_some_and(|(at, _, _, _)| at.elapsed() >= Duration::from_secs(300))
-        {
+        if self.recovery.as_ref().is_some_and(Recovery::expired) {
             self.clear_recovery();
         }
         if self.phase == Phase::Recording {
@@ -303,7 +314,9 @@ impl Coordinator {
                 if self.phase != Phase::Idle {
                     return;
                 }
-                let Some((_, samples, prefix, original)) = self.recovery.take() else {
+                // Retain the original in RAM until the result is accepted. A cancelled
+                // worker only holds another Arc, never a second copy of the recording.
+                let Some(saved) = self.recovery.as_ref().filter(|r| !r.expired()).cloned() else {
                     overlay::show_for(
                         Pill::Message {
                             text: "Nothing to recover.".into(),
@@ -313,23 +326,24 @@ impl Coordinator {
                     );
                     return;
                 };
-                self.clear_recovery();
                 let id = self.new_session(None, OutputMode::Transcript);
-                let cfg = recovery_config(original, &state::config());
-                self.session.as_mut().unwrap().cfg = cfg.clone();
-                let cancel = self.session.as_ref().unwrap().cancel.clone();
+                let cfg = recovery_config(saved.config, &state::config());
+                let session = self.session.as_mut().expect("recovery session");
+                session.recovering = true;
+                session.cfg = cfg.clone();
+                let cancel = session.cancel.clone();
                 set_phase(&mut self.phase, Phase::Processing);
                 hotkey::set_active(true);
                 overlay::show(Pill::Transcribing);
                 std::thread::spawn(move || {
                     let outcome = process(
-                        samples,
+                        saved.samples,
                         &cfg,
                         OutputMode::Transcript,
                         None,
                         &cancel,
                         ProcessSource::Recovery,
-                        prefix,
+                        saved.prefix,
                     );
                     send(Event::Done {
                         session: id,
@@ -360,6 +374,7 @@ impl Coordinator {
         self.next_id += 1;
         self.session = Some(Session {
             id,
+            recovering: false,
             cfg: state::config(),
             mode,
             target,
@@ -445,7 +460,7 @@ impl Coordinator {
                 samples
             };
             let outcome = process(
-                input,
+                Arc::new(input),
                 &cfg,
                 mode,
                 target.as_ref(),
@@ -474,6 +489,9 @@ impl Coordinator {
         }
         self.press.reset();
         set_phase(&mut self.phase, Phase::Idle);
+        if self.recovery.is_some() {
+            state::bump();
+        }
         hotkey::set_active(false);
         log::info!("dictation cancelled (visible={visible})");
         if visible {
@@ -569,11 +587,22 @@ impl Coordinator {
         self.press.reset();
         hotkey::set_active(false);
         self.phrases = Phrases::default();
+        let retry = session.as_ref().is_some_and(|s| s.recovering);
+        if retry && matches!(outcome, Outcome::Review { .. } | Outcome::Delivered) {
+            self.clear_recovery();
+        }
         match outcome {
             Outcome::Recoverable(reason, samples, prefix) => {
                 let Some(session) = session else { return };
-                self.recovery = Some((Instant::now(), samples, prefix, session.cfg));
-                RECOVERABLE.store(true, Ordering::Release);
+                if !retry {
+                    self.recovery = Some(Recovery {
+                        at: Instant::now(),
+                        samples,
+                        prefix,
+                        config: session.cfg,
+                    });
+                    RECOVERABLE.store(true, Ordering::Release);
+                }
                 state::bump();
                 overlay::show_for(
                     Pill::Message {
@@ -617,7 +646,7 @@ enum ProcessSource {
 /// The pipeline after recording: pad, transcribe, filter, replace, Smart
 /// text, history, then paste or show for review. Mirrors macOS step by step.
 fn process(
-    samples: Vec<f32>,
+    samples: Arc<Vec<f32>>,
     cfg: &Config,
     mode: OutputMode,
     target: Option<&Target>,
@@ -653,7 +682,10 @@ fn process(
 
     let began = Instant::now();
     let tail = match prepared
-        .map(|audio| engine::transcribe(cfg, &audio, cancel))
+        .map(|audio| match source {
+            ProcessSource::Recovery => super::recovery::transcribe(cfg, &audio, cancel),
+            _ => engine::transcribe(cfg, &audio, cancel),
+        })
         .transpose()
     {
         Ok(t) => t.unwrap_or_default().trim().to_string(),
@@ -805,11 +837,12 @@ fn prepare_tail(samples: &[f32], has_prefix: bool) -> Option<Vec<f32>> {
 }
 
 fn merge_transcript(
-    samples: Vec<f32>,
+    samples: impl Into<Arc<Vec<f32>>>,
     prefix: String,
     tail: String,
     source: ProcessSource,
 ) -> Result<String, Outcome> {
+    let samples = samples.into();
     if source != ProcessSource::Recovery
         && !prefix.is_empty()
         && tail.is_empty()
@@ -875,7 +908,7 @@ mod tests {
             );
             match result {
                 Err(Outcome::Recoverable(_, audio, prefix)) => {
-                    assert_eq!(audio, samples);
+                    assert_eq!(*audio, samples);
                     assert_eq!(prefix, "First phrase. ");
                 }
                 _ => panic!("speech with an empty final transcript must be recoverable"),

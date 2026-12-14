@@ -24,6 +24,15 @@ use linux::platform;
 use win::platform;
 
 fn main() {
+    #[cfg(any(windows, target_os = "linux"))]
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--local-recovery-stdin"))
+    {
+        std::process::exit(if app::recovery::worker().is_ok() {
+            0
+        } else {
+            1
+        });
+    }
     #[cfg(windows)]
     {
         std::process::exit(win::app::main());

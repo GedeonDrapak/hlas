@@ -296,7 +296,12 @@ fn on_command(command: Command) {
             tray::cancel_download();
         }
         Command::Show => {
-            if !ui::send(UiCommand::OpenSettings) {
+            let view = if state::config().has_onboarded {
+                UiCommand::OpenSettings
+            } else {
+                UiCommand::OpenOnboarding(0)
+            };
+            if !ui::send(view) {
                 notify("Hlas is already running.");
             }
         }

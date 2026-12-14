@@ -113,15 +113,9 @@ pub fn transcribe_file(
     let mut frames = 0;
     let result = crate::core::decode::stream_file(path, cancel, |block| {
         frames += block.len();
-        let Some(first) = block.iter().position(|v| v.abs() > 0.01) else {
-            return Ok(());
-        };
-        let mut speech = block;
-        speech.drain(..first.saturating_sub(9600));
-        if speech.len() <= 4800 {
-            speech.resize(4801, 0.0);
-        }
-        if let Some(pcm) = crate::core::audio::padded(&speech) {
+        let pcm = crate::core::audio::file_input(&block);
+        drop(block);
+        if let Some(pcm) = pcm {
             if cfg.engine == Engine::Local && !model::present() {
                 model::ensure(|_| {}, cancel)?;
             }

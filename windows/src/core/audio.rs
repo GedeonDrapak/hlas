@@ -40,6 +40,33 @@ pub fn padded(samples: &[f32]) -> Option<Vec<f32>> {
     Some(out)
 }
 
+/// Imported audio may include minutes of room silence and isolated clicks.
+/// Keep 600 ms on either side of speech and shorten only gaps over three
+/// seconds. Keep enough pause for preferred-language re-detection.
+pub fn file_input(samples: &[f32]) -> Option<Vec<f32>> {
+    const FRAME: usize = SAMPLE_RATE / 50;
+    let mut out = vec![0.0; LEAD_IN];
+    let mut start = None;
+    let mut end = 0;
+    for (index, frame) in samples.chunks(FRAME).enumerate() {
+        if frame.iter().filter(|v| v.abs() > PEAK_GATE).take(8).count() < 8 {
+            continue;
+        }
+        let offset = index * FRAME;
+        if let Some(from) = start {
+            if offset - end >= 3 * SAMPLE_RATE {
+                out.extend_from_slice(&samples[from..end + TAIL_KEEP]);
+                start = None;
+            }
+        }
+        start.get_or_insert(offset.saturating_sub(TAIL_KEEP));
+        end = offset + frame.len();
+    }
+    out.extend_from_slice(&samples[start?..samples.len().min(end + TAIL_KEEP)]);
+    out.resize(out.len().max(MIN_TOTAL), 0.0);
+    Some(out)
+}
+
 /// An empty tail transcript is suspicious only after more than 0.3 s above
 /// the existing silence gate. Count active samples so a click followed by a
 /// long pause does not qualify as sustained speech.
@@ -155,6 +182,24 @@ pub fn level(block: &[f32]) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn file_pads_a_short_tail_but_drops_long_silence_and_clicks() {
+        let mut block = vec![0.0; 100 * SAMPLE_RATE];
+        assert!(file_input(&block).is_none());
+        block[..SAMPLE_RATE].fill(0.2);
+        block[99 * SAMPLE_RATE] = 0.8;
+        let short = file_input(&block).unwrap();
+        assert_eq!(short.len(), LEAD_IN + SAMPLE_RATE + TAIL_KEEP);
+        block[99 * SAMPLE_RATE..][..1600].fill(0.15);
+        let both = file_input(&block).unwrap();
+        assert!(both.len() < 4 * SAMPLE_RATE);
+        assert_eq!(
+            both.iter().filter(|v| **v > 0.01).count(),
+            SAMPLE_RATE + 1600
+        );
+        assert_eq!(file_input(&[0.2; 300]).unwrap().len(), MIN_TOTAL);
+    }
 
     #[test]
     fn redetect_only_after_pause() {

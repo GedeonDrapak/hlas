@@ -133,6 +133,7 @@ pub enum LocalError {
     MicrophoneBlocked,
     TooLong,
     UnsupportedAudio,
+    IncompleteAudio,
     CpuUnsupported,
     Cancelled,
 }
@@ -150,6 +151,7 @@ impl fmt::Display for LocalError {
             LocalError::MicrophoneBlocked => {
                 "Windows is blocking the microphone. Allow desktop apps in Privacy & security > Microphone."
             }
+            LocalError::IncompleteAudio => "Incomplete audio. Wait for the transfer to finish and try again.",
             LocalError::TooLong => "Audio exceeds the 10-minute limit.",
             LocalError::UnsupportedAudio => "Could not decode this audio file.",
             LocalError::CpuUnsupported => {

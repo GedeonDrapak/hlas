@@ -10,7 +10,7 @@ use symphonia::core::audio::SampleBuffer;
 use symphonia::core::codecs::{DecoderOptions, CODEC_TYPE_NULL};
 use symphonia::core::errors::Error as SymError;
 use symphonia::core::formats::FormatOptions;
-use symphonia::core::io::MediaSourceStream;
+use symphonia::core::io::{MediaSource, MediaSourceStream, ReadOnlySource};
 use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
 
@@ -45,7 +45,20 @@ pub fn stream_file(
     mut consume: impl FnMut(Vec<f32>) -> Result<()>,
 ) -> Result<()> {
     let file = std::fs::File::open(path)?;
-    let stream = MediaSourceStream::new(Box::new(file), Default::default());
+    let ext = path
+        .extension()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_ascii_lowercase();
+    let size = file.metadata()?.len();
+    // With a seekable MP3 input Symphonia may estimate duration from bitrate.
+    // Avoid rejecting valid VBR files. Xing and VBRI still supply exact lengths.
+    let source: Box<dyn MediaSource> = if ext == "mp3" {
+        Box::new(ReadOnlySource::new(file))
+    } else {
+        Box::new(file)
+    };
+    let stream = MediaSourceStream::new(source, Default::default());
     let mut hint = Hint::new();
     if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
         hint.with_extension(ext);
@@ -65,6 +78,9 @@ pub fn stream_file(
         .find(|t| t.codec_params.codec != CODEC_TYPE_NULL)
         .ok_or(LocalError::UnsupportedAudio)?;
     let track_id = track.id;
+    let expected = track.codec_params.n_frames;
+    let mut decoded_frames = 0u64;
+    let mut packet_bytes = 0u64;
     let mut rate = 0;
     let mut pcm = Vec::new();
     let mut decoder = symphonia::default::get_codecs()
@@ -84,6 +100,7 @@ pub fn stream_file(
         if packet.track_id() != track_id {
             continue;
         }
+        packet_bytes += packet.buf().len() as u64;
         match decoder.decode(&packet) {
             Ok(decoded) => {
                 let spec = *decoded.spec();
@@ -95,6 +112,7 @@ pub fn stream_file(
                 rate = spec.rate as usize;
                 let mut buf = SampleBuffer::<f32>::new(decoded.capacity() as u64, spec);
                 buf.copy_interleaved_ref(decoded);
+                decoded_frames += (buf.samples().len() / spec.channels.count()) as u64;
                 mono.extend(audio::downmix(buf.samples(), spec.channels.count()));
                 // Whole seconds avoid cumulative sample rounding across packets.
                 while mono.len() >= rate * 4 {
@@ -110,13 +128,20 @@ pub fn stream_file(
                     }
                 }
             }
-            // A corrupt packet is skipped, like every media player does.
-            Err(SymError::DecodeError(_)) => continue,
+            // A skipped packet must never look like a finished folder transcript.
             Err(_) => return Err(LocalError::UnsupportedAudio.into()),
         }
     }
     if rate == 0 {
         return Err(LocalError::UnsupportedAudio.into());
+    }
+    if matches!(ext.as_str(), "wav" | "flac" | "mp3")
+        && expected.is_some_and(|frames| decoded_frames < frames)
+    {
+        return Err(LocalError::IncompleteAudio.into());
+    }
+    if ext == "mp3" && expected.is_none() {
+        check_mp3_tail(path, size, packet_bytes)?;
     }
     pcm.extend(audio::resample(&mono, rate, audio::SAMPLE_RATE)?);
     if cancel.load(Ordering::Relaxed) {
@@ -126,6 +151,42 @@ pub fn stream_file(
         consume(pcm)?;
     }
     Ok(())
+}
+
+/// Untagged MP3 streams have no declared duration. A partially received
+/// last frame is not counted by the demuxer. Permit an ID3v2 prefix, ID3v1
+/// suffix and zero padding, but do not publish on an incomplete MPEG frame.
+fn check_mp3_tail(path: &Path, size: u64, packet_bytes: u64) -> Result<()> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = std::fs::File::open(path)?;
+    let mut header = [0u8; 10];
+    file.read_exact(&mut header)?;
+    let start = if &header[..3] == b"ID3" {
+        10 + header[6..]
+            .iter()
+            .fold(0u64, |n, b| (n << 7) + u64::from(b & 0x7f))
+    } else {
+        0
+    };
+    let end = start + packet_bytes;
+    if end > size {
+        return Err(LocalError::IncompleteAudio.into());
+    }
+    file.seek(SeekFrom::Start(end))?;
+    let mut tail = [0u8; 4096];
+    loop {
+        let pos = file.stream_position()?;
+        let n = file.read(&mut tail)?;
+        if n == 0 {
+            return Ok(());
+        }
+        if let Some(i) = tail[..n].iter().position(|&b| b != 0) {
+            if size - pos - i as u64 == 128 && tail[i..n].starts_with(b"TAG") {
+                return Ok(());
+            }
+            return Err(LocalError::IncompleteAudio.into());
+        }
+    }
 }
 
 #[cfg(test)]
@@ -158,6 +219,34 @@ mod tests {
         wav.extend_from_slice(&(data.len() as u32).to_le_bytes());
         wav.extend_from_slice(&data);
         std::fs::write(path, wav).unwrap();
+    }
+
+    #[test]
+    fn complete_and_truncated_recordings() {
+        let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+        let dir = std::env::temp_dir().join(format!("hlas-cut-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let cancel = AtomicBool::new(false);
+        for name in ["tone.wav", "tone.flac", "tone.mp3", "plain.mp3"] {
+            let path = dir.join(name);
+            if name == "tone.wav" {
+                stereo_wav(&path, 16000, 1.6);
+            } else {
+                std::fs::copy(fixtures.join(name), &path).unwrap();
+            }
+            let bytes = std::fs::read(&path).unwrap();
+            let samples =
+                decode_file(&path, &cancel).unwrap_or_else(|e| panic!("valid {name}: {e}"));
+            assert!(samples.len() >= 24_000);
+            for len in [bytes.len() - 13, bytes.len() * 3 / 4] {
+                std::fs::write(&path, &bytes[..len]).unwrap();
+                assert!(
+                    decode_file(&path, &cancel).is_err(),
+                    "accepted {name} cut at {len}"
+                );
+            }
+        }
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
