@@ -43,6 +43,8 @@ targets:
         buildPhase: resources
       - path: Resources/Fonts
         buildPhase: resources
+      - path: Resources/WhatsNew.json
+        buildPhase: resources
       - path: Resources/Legal
         buildPhase: resources
       - path: Resources/Assets.xcassets

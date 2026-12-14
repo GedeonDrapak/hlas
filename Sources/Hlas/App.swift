@@ -22,6 +22,7 @@ enum Main {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
+    private lazy var highlights = ReleaseHighlights.bundled()
     private let hotkey = Hotkey()
     private let recorder = AudioRecorder()
     private var watchTask: Task<Void, Never>?
@@ -59,6 +60,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         _ = coordinator
+        if env["HLAS_OPEN"] == nil, env["HLAS_STEP"] == nil, let highlights {
+            WhatsNewWindow.shared.schedule(highlights) { [weak self] in
+                self?.coordinator.state == .idle && !MacMeetings.shared.busy && !OnboardingWindow.shared.visible
+            }
+        }
         offlineObserver = Settings.shared.$offlineOnly.dropFirst().filter { $0 }.sink { [weak self] _ in
             self?.coordinator.cancel()
             self?.coordinator.discardRecovery()
@@ -275,6 +281,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         let help = NSMenu()
         help.addItem(withTitle: "About Hlas", action: #selector(showAbout), keyEquivalent: "")
+        if highlights != nil {
+            help.addItem(withTitle: "What’s New…", action: #selector(openWhatsNew), keyEquivalent: "")
+        }
         help.addItem(withTitle: "Welcome Tour…", action: #selector(openOnboarding), keyEquivalent: "")
         if ProcessInfo.processInfo.environment["HLAS_OPEN"] == nil, Updater.shared.isAvailable {
             help.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
@@ -397,6 +406,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openSettings() {
         SettingsWindow.shared.show(appDelegate: self)
+    }
+
+    @objc private func openWhatsNew() {
+        if let highlights { WhatsNewWindow.shared.show(highlights) }
     }
 
     @objc private func openOnboarding() {

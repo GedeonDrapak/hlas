@@ -10,6 +10,7 @@ import HlasCore
 final class OnboardingWindow {
     static let shared = OnboardingWindow()
     private var window: NSWindow?
+    var visible: Bool { window?.isVisible == true }
 
     static var shouldShow: Bool {
         let done = UserDefaults.standard.bool(forKey: "hasOnboarded")
