@@ -35,7 +35,7 @@ struct PreferredWhisper: Transcriber {
 final class LocalWhisper: Transcriber, @unchecked Sendable {
     private var loadedURL: URL?
     private var ctx: OpaquePointer?
-    private var unloadGeneration = 0
+    private var idleTimer: DispatchSourceTimer?
     private var memoryPressure: DispatchSourceMemoryPressure?
     private let queue = DispatchQueue(label: "hlas.whisper", qos: .userInitiated)
 
@@ -60,7 +60,7 @@ final class LocalWhisper: Transcriber, @unchecked Sendable {
     func prepare(keepAlive: Double) {
         guard Self.modelExists else { return }
         queue.async { [self] in
-            unloadGeneration += 1
+            cancelUnload()
             monitorMemoryPressure()
             let began = ContinuousClock.now
             if loadedURL != Self.modelURL { freeModel() }
@@ -95,13 +95,13 @@ final class LocalWhisper: Transcriber, @unchecked Sendable {
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 queue.async { [self] in
-                    unloadGeneration += 1
+                    cancelUnload()
                     do {
                         try token.check()
                         monitorMemoryPressure()
                         let began = ContinuousClock.now
                         let cold = ctx == nil
-                        let ranges = language == nil ? PreferredLanguages.speechRanges(samples) : [samples.indices]
+                        let ranges = PreferredLanguages.whisperRanges(samples, detectLanguage: language == nil)
                         var parts: [String] = []
                         for range in ranges {
                             try token.check()
@@ -156,6 +156,7 @@ final class LocalWhisper: Transcriber, @unchecked Sendable {
         params.n_threads = Int32(max(2, min(6, ProcessInfo.processInfo.activeProcessorCount - 2)))
 
         var language = language
+        var fullMelReady = false
         if language == nil && preferred.count > 1 {
             let ids = preferred.map { ($0, Int(whisper_lang_id($0))) }.filter { $0.1 >= 0 }
             var scores = [Float](repeating: 0, count: Int(whisper_lang_max_id()) + 1)
@@ -165,6 +166,10 @@ final class LocalWhisper: Transcriber, @unchecked Sendable {
                 throw NSError(domain: "Hlas", code: 500, userInfo: [NSLocalizedDescriptionKey: "Language detection failed."])
             }
             language = ids.max { scores[$0.1] < scores[$1.1] }?.0
+            // No intervening model calls are possible on the serial queue.
+            // Longer clips only analyzed the first window. Recompute those
+            // normally to include all samples in log-mel normalization.
+            fullMelReady = count == samples.count && language != nil
             try token.check()
         }
         let langHolder = strdup(language ?? "auto")
@@ -192,8 +197,11 @@ final class LocalWhisper: Transcriber, @unchecked Sendable {
             return Unmanaged<CancellationToken>.fromOpaque(context).takeUnretainedValue().isCancelled
         }
         params.abort_callback_user_data = Unmanaged.passUnretained(token).toOpaque()
-        let status = samples.withUnsafeBufferPointer { buf in
-            whisper_full(ctx, params, buf.baseAddress, Int32(buf.count))
+        var status = fullMelReady ? hlas_whisper_full_detected(ctx, params) : HLAS_ENCODER_UNAVAILABLE
+        if status == HLAS_ENCODER_UNAVAILABLE {
+            status = samples.withUnsafeBufferPointer { buf in
+                whisper_full(ctx, params, buf.baseAddress, Int32(buf.count))
+            }
         }
         try token.check()
         guard status == 0 else {
@@ -222,23 +230,33 @@ final class LocalWhisper: Transcriber, @unchecked Sendable {
     }
 
     deinit {
+        idleTimer?.cancel()
         memoryPressure?.cancel()
         if let ctx { whisper_free(ctx) }
     }
 
+    private func cancelUnload() {
+        idleTimer?.cancel()
+        idleTimer = nil
+    }
+
     private func scheduleUnload(after seconds: Double) {
-        unloadGeneration += 1
-        let generation = unloadGeneration
-        guard seconds >= 0 else { return }
-        queue.asyncAfter(deadline: .now() + seconds) { [weak self] in
-            guard let self, self.unloadGeneration == generation else { return }
-            self.freeModel()
-        }
+        cancelUnload()
+        guard seconds >= 0, ctx != nil else { return }
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(deadline: .now() + seconds, leeway: .milliseconds(100))
+        timer.setEventHandler { [weak self] in self?.freeModel() }
+        idleTimer = timer
+        timer.resume()
     }
 
     private func freeModel() {
-        unloadGeneration += 1
-        if let ctx { whisper_free(ctx); self.ctx = nil; Log.write("local model unloaded") }
+        cancelUnload()
+        guard let ctx else { return }
+        whisper_free(ctx)
+        self.ctx = nil
+        loadedURL = nil
+        Log.write("local model unloaded")
     }
 
     func unload() { queue.async { [self] in freeModel() } }

@@ -1,6 +1,5 @@
 import AppKit
 import SwiftUI
-import ThinkingOrbsKit
 
 enum OverlayState: Equatable {
     case hidden
@@ -15,21 +14,23 @@ enum OverlayState: Equatable {
 @MainActor
 final class OverlayModel: ObservableObject {
     @Published var state: OverlayState = .hidden
-    @Published var levels: [Float] = Array(repeating: 0, count: 24)
+    weak var meter: MeterView?
+    var levels: [Float] = Array(repeating: 0, count: 24)
     /// Set when recording from anything other than the built-in mic.
     @Published var preview = ""
-    @Published var elapsed: Double = 0
+    @Published private var seconds = 0
+    var elapsed: Double {
+        get { Double(seconds) }
+        set { if Int(newValue) != seconds { seconds = Int(newValue) } }
+    }
     @Published var mode = "Transcript"
     @Published var sourceIcon: String?
     @Published var sourceName: String?
 
-    /// When the newest level arrived. The waveform scrolls continuously
-    /// between arrivals instead of jumping once per level.
-    private(set) var pushedAt = Date()
     func push(level: Float) {
         levels.removeFirst()
         levels.append(level)
-        pushedAt = Date()
+        meter?.push(level)
     }
 }
 
@@ -138,6 +139,7 @@ final class OverlayPanel {
     }
 
     private func targetScreen() -> NSScreen? {
+        if NSScreen.screens.count == 1 { return NSScreen.screens.first }
         if let app = NSWorkspace.shared.frontmostApplication,
            let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]],
            let window = windows.first(where: {
@@ -186,14 +188,11 @@ struct OverlayView: View {
                 Text("Smart text…").font(DS.text(12)).foregroundStyle(DS.fg2)
                 Text("Esc to cancel").font(DS.text(10)).foregroundStyle(DS.fg3)
             case .recording:
-                // Light dots of the dark-theme orb, tinted to the brand green.
-                ThinkingOrb(state: .breathing, size: .px20, theme: .dark, displaySize: 20)
-                    .colorMultiply(DS.brand)
-                    .brightness(0.15)
-                    .shadow(color: DS.brand.opacity(0.5), radius: 4)
+                OverlayOrb(recording: true, reduced: reduceMotion)
                     .frame(width: 20, height: 20)
                 if model.preview.isEmpty {
-                    waveform(color: DS.brand)
+                    OverlayMeter(model: model, reduced: reduceMotion)
+                        .frame(width: CGFloat(model.levels.count) * 5, height: 24)
                 } else {
                     Text(model.preview).font(DS.text(12)).lineLimit(1).truncationMode(.head)
                         .foregroundStyle(DS.fg).frame(maxWidth: 188)
@@ -211,7 +210,7 @@ struct OverlayView: View {
                     .frame(maxWidth: 110)
                 }
             case .transcribing:
-                ThinkingOrb(state: .breathing, size: .px20, theme: .dark, displaySize: 20)
+                OverlayOrb(recording: false, reduced: reduceMotion)
                     .frame(width: 20, height: 20)
                 Text("Transcribing…")
                     .font(DS.text(13))
@@ -245,31 +244,5 @@ struct OverlayView: View {
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: model.state)
-    }
-
-    /// Drawn every display frame (120 Hz on ProMotion) by TimelineView +
-    /// Canvas. Levels arrive every 50 ms; in between the bars slide left by
-    /// the elapsed fraction and ease toward their new height, so motion stays
-    /// smooth at any refresh rate. Reduce Motion pauses the timeline.
-    private func waveform(color: Color) -> some View {
-        let bar: CGFloat = 2.5, gap: CGFloat = 2.5, pitch = bar + gap
-        let count = model.levels.count
-        return TimelineView(.animation(minimumInterval: nil, paused: reduceMotion)) { timeline in
-            Canvas { context, size in
-                let levels = model.levels
-                let progress = reduceMotion ? 1 : min(1, max(0, timeline.date.timeIntervalSince(model.pushedAt) / 0.05))
-                let eased = 1 - pow(1 - progress, 3)
-                for i in levels.indices {
-                    let x = CGFloat(i) * pitch + (1 - CGFloat(progress)) * pitch
-                    // The newest bar grows in; the oldest fades out at the left edge.
-                    let grow = i == levels.count - 1 ? CGFloat(eased) : 1
-                    let height = max(3, CGFloat(levels[i]) * 22 * grow)
-                    let fade = min(1, x / pitch)
-                    let rect = CGRect(x: x, y: (size.height - height) / 2, width: bar, height: height)
-                    context.fill(Capsule().path(in: rect), with: .color(color.opacity(fade)))
-                }
-            }
-        }
-        .frame(width: CGFloat(count) * pitch, height: 24)
     }
 }

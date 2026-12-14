@@ -27,3 +27,15 @@ import Testing
     #expect(PreferredLanguages.speechRanges(phrase + [0,0] + phrase).count == 1)
     #expect(PreferredLanguages.speechRanges(phrase + gap + gap + gap).count == 1)
 }
+
+@Test func longMonologuesKeepEveryFrameAndPreferSilence() {
+    var audio = [Float](repeating: 0.1, count: 72 * 16_000)
+    for i in 16 * 16_000..<16 * 16_000 + 5_000 { audio[i] = 0 }
+    for auto in [true, false] {
+        let parts = PreferredLanguages.whisperRanges(audio, detectLanguage: auto)
+        #expect(parts.allSatisfy { $0.count <= 28 * 16_000 })
+        #expect(parts.first.map { audio[$0.upperBound] } == 0)
+        #expect(parts.first?.lowerBound == 0 && parts.last?.upperBound == audio.count)
+        #expect(zip(parts, parts.dropFirst()).allSatisfy { $0.upperBound == $1.lowerBound })
+    }
+}
