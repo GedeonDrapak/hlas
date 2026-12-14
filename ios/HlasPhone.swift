@@ -32,6 +32,7 @@ struct PhoneView: View {
     @AppStorage("introComplete") private var introComplete = false
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var draft = PhoneEngine.local
+    @State private var hub = false
     @State private var keyboardHelp = false
     @State private var editor = false
     @State private var recordings = false
@@ -58,6 +59,12 @@ struct PhoneView: View {
             .animation(reduced ? nil : .smooth(duration: 0.32), value: introComplete)
             .background(Palette.ink.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $hub) {
+                SettingsHome(engine: engine, display: display, model: model) {
+                    hub = false
+                    introComplete = false
+                }
+            }
             .navigationDestination(isPresented: $model.openSettings) {
                 PhoneSettings(draft: draft)
             }
@@ -173,7 +180,7 @@ struct PhoneView: View {
             Button { room = .recordings; recordings = true } label: {
                 Image(systemName: "waveform.badge.plus").frame(width: 44, height: 44)
             }.modifier(Frost(radius: 22)).accessibilityLabel("Diktafon").disabled(model.busy || model.recording || model.keyboardActive)
-            Button { settings(engine) } label: {
+            Button { hub = true } label: {
                 Image(systemName: "slider.horizontal.3").frame(width: 44, height: 44)
             }.modifier(Frost(radius: 22)).accessibilityLabel("Nastavení").disabled(model.busy || model.recording || model.keyboardActive)
         }
@@ -408,27 +415,12 @@ private struct PhoneSettings: View {
     @AppStorage("mode") private var saved = "local"
     @AppStorage("lang") private var language = "cs-CZ"
     @AppStorage("preferredSpeech") private var codes = ""
-    @AppStorage("words") private var words = ""
-    @AppStorage("phoneCleanup") private var cleanup = true
-    @AppStorage("phoneStyle") private var style = "raw"
     @State private var key = ""
     @State private var message = ""
     @State private var trial = false
     @State private var keyExists = false
     @State private var own = PhoneEngine.gemini
-    @State private var query = ""
     @Environment(\.dismiss) private var dismiss
-    private let languages = ["cs-CZ", "en-US", "sk-SK", "de-DE", "pl-PL", "fr-FR", "es-ES", "it-IT", "uk-UA"]
-
-    private func name(_ code: String) -> String {
-        switch code {
-        case "cs-CZ": "Čeština"
-        case "sk-SK": "Slovenčina"
-        case "en-US": "English"
-        default: Locale(identifier: code).localizedString(forLanguageCode: String(code.prefix(2)))?.capitalized ?? code
-        }
-    }
-
     private var preferred: [String] {
         let values = codes.split(separator: ",").map(String.init)
         return values.isEmpty ? [language, language == "en-US" ? "cs-CZ" : "en-US"] : values
@@ -464,8 +456,10 @@ private struct PhoneSettings: View {
                 }
                 Text(draft.details).font(.subheadline)
                 if draft == .local {
-                    Picker("Jazyk na zařízení", selection: $language) {
-                        ForEach(languages, id: \.self) { code in Text(name(code)).tag(code) }
+                    NavigationLink {
+                        SpeechLanguages(local: true)
+                    } label: {
+                        LabeledContent("Jazyk na zařízení", value: language.prefix(2).uppercased())
                     }
                     if saved != "local" { Button("Použít přepis na iPhonu") { saved = "local" } }
                 } else {
@@ -481,7 +475,7 @@ private struct PhoneSettings: View {
             Section {
                 if draft != .local {
                     NavigationLink {
-                        languageList
+                        SpeechLanguages(local: false)
                     } label: {
                         HStack {
                             Label("Preferované jazyky", systemImage: "globe")
@@ -492,32 +486,6 @@ private struct PhoneSettings: View {
                         }
                     }
                 }
-                NavigationLink {
-                    Form {
-                        Section {
-                            Toggle("Odstranit výplňová slova", isOn: $cleanup)
-                            if draft.supportsSmart {
-                                Picker("AI formátování", selection: $style) {
-                                    Text("Vypnuto").tag("raw")
-                                    Text("Automaticky").tag("standard")
-                                    Text("Zpráva").tag("chat")
-                                    Text("E-mail").tag("email")
-                                    Text("Poznámky").tag("notes")
-                                }
-                                Text("Přepis diktátu se navíc odešle k úpravě stejnému poskytovateli. Může se započítat do ceny API. Při chybě zůstane původní text.")
-                                    .font(.footnote).foregroundStyle(Palette.secondary)
-                            } else {
-                                Text("Místní úpravy fungují bez sítě. AI formátování podporují Groq, OpenAI a Hlas Cloud.").font(.footnote)
-                            }
-                        } header: { Text("Úpravy diktátu") }
-                        Section {
-                            TextEditor(text: $words).frame(minHeight: 84).autocorrectionDisabled()
-                                .accessibilityLabel("Slovník")
-                        } header: { Text("Slovník") } footer: {
-                            Text("Jeden výraz na řádek, nejvýš 100 výrazů. U online přepisu dostane poskytovatel i slovník, pokud ho podporuje.")
-                        }
-                    }.navigationTitle("Úpravy diktátu")
-                } label: { Label("Úpravy a slovník", systemImage: "textformat") }
             }
             if saved == draft.rawValue {
                 Button { dismiss() } label: {
@@ -527,7 +495,7 @@ private struct PhoneSettings: View {
         }
         .scrollContentBackground(.hidden).background(Palette.ink.ignoresSafeArea())
         .navigationBarBackButtonHidden(trial)
-        .navigationTitle("Nastavení")
+        .navigationTitle("Způsob přepisu")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: draft) { if key.isEmpty && !keyExists { load() } }
         .onChange(of: draft) { _, value in
@@ -544,20 +512,6 @@ private struct PhoneSettings: View {
         case .fish: "fish"
         default: "waveform"
         }
-    }
-
-    private var languageList: some View {
-        List {
-            Section {
-                ForEach(languages.filter { query.isEmpty || name($0).localizedCaseInsensitiveContains(query) || $0.localizedCaseInsensitiveContains(query) }, id: \.self) { code in
-                    languageButton(code)
-                }
-            } header: { Text("Preferované jazyky") } footer: {
-                Text("Vyber jeden nebo víc jazyků. Při více jazycích se přepis přepne na automatické rozpoznání.")
-            }
-        }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Hledat jazyk")
-        .navigationTitle("Jazyky")
     }
 
     @ViewBuilder private var credentials: some View {
@@ -597,30 +551,6 @@ private struct PhoneSettings: View {
         if !message.isEmpty { Text(message).font(.footnote) }
     }
 
-    private func languageButton(_ code: String) -> some View {
-        let selected = preferred.contains(code)
-        return Button {
-            var items = preferred
-            if selected { items.removeAll { $0 == code } } else { items.append(code) }
-            if !items.isEmpty { codes = items.joined(separator: ",") }
-        } label: {
-            HStack(spacing: 12) {
-                Text(String(code.prefix(2)).uppercased())
-                    .font(.system(.caption, design: .monospaced).weight(.medium))
-                    .frame(width: 34, height: 30)
-                    .background(Palette.green.opacity(selected ? 0.12 : 0.03), in: RoundedRectangle(cornerRadius: 9))
-                Text(name(code))
-                Spacer()
-                Image(systemName: selected ? "checkmark.circle.fill" : "plus.circle")
-            }
-            .foregroundStyle(selected ? Palette.green : Palette.text)
-            .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(name(code))
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
     private func load() {
         if draft.ownKey { own = draft }
         key = draft == .local ? "" : KeychainStore.string(for: draft.rawValue) ?? ""
@@ -643,5 +573,201 @@ private struct PhoneSettings: View {
         keyExists = true
         saved = draft.rawValue
         message = "Uloženo v Klíčence."
+    }
+}
+
+struct SpeechLanguages: View {
+    let local: Bool
+    @State private var query = ""
+    @AppStorage("lang") private var language = "cs-CZ"
+    @AppStorage("preferredSpeech") private var codes = ""
+    private let languages = ["cs-CZ", "en-US", "sk-SK", "de-DE", "pl-PL", "fr-FR", "es-ES", "it-IT", "uk-UA"]
+
+    private func name(_ code: String) -> String {
+        switch code {
+        case "cs-CZ": "Čeština"
+        case "sk-SK": "Slovenčina"
+        case "en-US": "English"
+        default: Locale(identifier: code).localizedString(forLanguageCode: String(code.prefix(2)))?.capitalized ?? code
+        }
+    }
+
+    private var preferred: [String] {
+        let values = codes.split(separator: ",").map(String.init)
+        return values.isEmpty ? [language, language == "en-US" ? "cs-CZ" : "en-US"] : values
+    }
+
+    var body: some View {
+        choices
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Hledat jazyk")
+            .navigationTitle("Jazyky")
+            .navigationBarTitleDisplayMode(.inline)
+    }
+
+    var choices: some View {
+        List {
+            Section {
+                ForEach(languages.filter { query.isEmpty || name($0).localizedCaseInsensitiveContains(query) || $0.localizedCaseInsensitiveContains(query) }, id: \.self) { code in
+                    languageButton(code)
+                }
+            } header: { Text("Preferované jazyky") } footer: {
+                Text(local ? "Přepis na iPhonu používá vždy jeden jazyk." : "Vyber jeden nebo víc jazyků. Při více jazycích se přepis přepne na automatické rozpoznání.")
+            }
+        }
+    }
+    private func languageButton(_ code: String) -> some View {
+        let selected = local ? language == code : preferred.contains(code)
+        return Button {
+            if local { language = code; return }
+            var items = preferred
+            if selected { items.removeAll { $0 == code } } else { items.append(code) }
+            if !items.isEmpty { codes = items.joined(separator: ",") }
+        } label: {
+            HStack(spacing: 12) {
+                Text(String(code.prefix(2)).uppercased())
+                    .font(.system(.caption, design: .monospaced).weight(.medium))
+                    .frame(width: 34, height: 30)
+                    .background(Palette.green.opacity(selected ? 0.12 : 0.03), in: RoundedRectangle(cornerRadius: 9))
+                Text(name(code))
+                Spacer()
+                Image(systemName: selected ? "checkmark.circle.fill" : (local ? "circle" : "plus.circle"))
+            }
+            .foregroundStyle(selected ? Palette.green : Palette.text)
+            .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(name(code))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+}
+
+private struct TextOptions: View {
+    let engine: PhoneEngine
+    let dictionary: Bool
+    @AppStorage("words") private var words = ""
+    @AppStorage("phoneCleanup") private var cleanup = true
+    @AppStorage("phoneStyle") private var style = "raw"
+    var body: some View {
+        Form {
+            if dictionary {
+                Section {
+                    ZStack(alignment: .topLeading) {
+                        TextEditor(text: $words).frame(minHeight: 170).autocorrectionDisabled()
+                            .accessibilityLabel("Slovník")
+                        if words.isEmpty {
+                            Text("Přidej jména, značky nebo zkratky…")
+                                .foregroundStyle(Palette.secondary).padding(.vertical, 8).padding(.horizontal, 5)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                } header: { Text("Slovník") } footer: {
+                    Text("Jeden výraz na řádek, nejvýš 100 výrazů. U online přepisu dostane poskytovatel i slovník, pokud ho podporuje.")
+                }
+            } else {
+                Section {
+                    Toggle("Odstranit výplňová slova", isOn: $cleanup)
+                    if engine.supportsSmart {
+                        Picker("AI formátování", selection: $style) {
+                            Text("Vypnuto").tag("raw")
+                            Text("Automaticky").tag("standard")
+                            Text("Zpráva").tag("chat")
+                            Text("E-mail").tag("email")
+                            Text("Poznámky").tag("notes")
+                        }
+                        Text("Přepis diktátu se navíc odešle k úpravě stejnému poskytovateli. Může se započítat do ceny API. Při chybě zůstane původní text.")
+                            .font(.footnote).foregroundStyle(Palette.secondary)
+                    } else {
+                        Text("Místní úpravy fungují bez sítě. AI formátování podporují Groq, OpenAI a Hlas Cloud.").font(.footnote)
+                    }
+                } header: { Text("Úpravy diktátu") }
+            }
+        }
+        .scrollContentBackground(.hidden).background(Palette.ink.ignoresSafeArea())
+        .navigationTitle(dictionary ? "Slovník" : "Úpravy diktátu").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct SettingsHome: View {
+    let engine: PhoneEngine
+    let display: String
+    @ObservedObject var model: Dictation
+    let replay: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("phoneCleanup") private var cleanup = true
+    @AppStorage("words") private var words = ""
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                NavigationLink {
+                    PhoneSettings(draft: engine)
+                } label: {
+                    HStack(spacing: 16) {
+                        ZStack {
+                            Circle().fill(Palette.green.opacity(0.13))
+                            HlasMark().fill(Palette.green).frame(width: 23, height: 32)
+                        }.frame(width: 60, height: 60)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(engine.name).font(.custom("Satoshi-Bold", size: 25, relativeTo: .title2))
+                            Label(engine == .local ? "Offline přepis" : engine.ownKey ? "Vlastní API klíč" : "Hlas Cloud", systemImage: engine == .local ? "lock" : "cloud")
+                                .font(.subheadline).foregroundStyle(Palette.green)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
+                    }.padding(20).modifier(Frost(radius: 28))
+                }.accessibilityLabel("Způsob přepisu")
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: type.isAccessibilitySize ? 1 : 2), spacing: 12) {
+                    NavigationLink { SpeechLanguages(local: engine == .local) } label: {
+                        tile("Jazyky", display, "globe")
+                    }.accessibilityLabel("Jazyky")
+                    NavigationLink { KeyboardSetup(model: model) } label: {
+                        tile("Klávesnice", "Nastavit diktování", "keyboard")
+                    }.accessibilityLabel("Klávesnice").disabled(model.hasPending)
+                }
+                VStack(spacing: 0) {
+                    NavigationLink { TextOptions(engine: engine, dictionary: false) } label: {
+                        row("Úpravy diktátu", "textformat", cleanup ? "Čištění zapnuto" : "")
+                    }.accessibilityLabel("Úpravy diktátu")
+                    NavigationLink { TextOptions(engine: engine, dictionary: true) } label: {
+                        row("Slovník", "book.closed", String(min(100, words.split(whereSeparator: { $0.isNewline }).count)))
+                    }.accessibilityLabel("Slovník")
+                }.modifier(Frost(radius: 24))
+                VStack(spacing: 0) {
+                    NavigationLink { PhoneSettings(draft: .cloud) } label: {
+                        row("Hlas Cloud", "cloud", "")
+                    }
+                    Button(action: replay) { row("Projít úvod znovu", "arrow.counterclockwise", "") }
+                        .disabled(model.hasPending || model.busy || model.recording)
+                }.modifier(Frost(radius: 24))
+            }.frame(maxWidth: 560).padding(20)
+        }
+        .buttonStyle(.plain)
+        .background(Aurora(active: false).ignoresSafeArea())
+        .navigationTitle("Nastavení").navigationBarTitleDisplayMode(.inline)
+        .onChange(of: model.keyboardActive) { if model.keyboardActive { dismiss() } }
+    }
+
+    private func tile(_ title: String, _ detail: String, _ icon: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Image(systemName: icon).font(.title2).foregroundStyle(Palette.green)
+                Spacer()
+                Image(systemName: "arrow.up.right").font(.footnote).foregroundStyle(Palette.secondary)
+            }.padding(.bottom, 20)
+            Text(title).font(.headline)
+            Text(detail).font(.footnote).foregroundStyle(Palette.secondary).lineLimit(2)
+        }.padding(17).frame(maxWidth: .infinity, alignment: .leading).modifier(Frost(radius: 24))
+    }
+
+    private func row(_ title: String, _ icon: String, _ detail: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon).frame(width: 24).foregroundStyle(Palette.green)
+            Text(title)
+            Spacer()
+            if !detail.isEmpty { Text(detail).font(.footnote).foregroundStyle(Palette.secondary) }
+            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Palette.secondary)
+        }.padding(.horizontal, 18).padding(.vertical, 10).frame(minHeight: 60).contentShape(Rectangle())
     }
 }

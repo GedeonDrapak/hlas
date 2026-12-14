@@ -10,7 +10,9 @@ struct Welcome: View {
     let finish: () -> Void
     let keyboard: () -> Void
 
-    @State private var choosing = false
+    @State private var page = 0
+    @State private var showLanguages = false
+    @AppStorage("mode") private var saved = "local"
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.dynamicTypeSize) private var type
     @AccessibilityFocusState private var titleFocused: Bool
@@ -21,93 +23,145 @@ struct Welcome: View {
     var body: some View {
         GeometryReader { area in
             let compact = area.size.height < 680
-            ScrollView {
-                VStack(spacing: 0) {
-                    HStack {
-                        if choosing {
-                            Button { changePage(false) } label: {
-                                Image(systemName: "chevron.left").frame(width: 44, height: 44)
-                            }.accessibilityLabel("Zpět")
-                        } else {
-                            HlasMark().fill(Palette.green).frame(width: 16, height: 22)
-                            Text("HLAS").font(.custom("Satoshi-Bold", size: 19)).tracking(4)
-                        }
-                        Spacer()
-                        Button("Přeskočit", action: finish)
-                            .foregroundStyle(Palette.secondary).font(.subheadline).frame(minHeight: 44)
-                    }
-                    Spacer(minLength: compact ? 8 : 20)
-                    if choosing {
-                        options.transition(transition)
+            VStack(spacing: 0) {
+                HStack {
+                    if page > 0 {
+                        Button { changePage(page - 1) } label: {
+                            Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                        }.modifier(Frost(radius: 22)).accessibilityLabel("Zpět")
                     } else {
-                        intro(compact).transition(transition)
+                        HlasMark().fill(Palette.green).frame(width: 16, height: 22)
+                        Text("HLAS").font(.custom("Konect-Regular", size: 20)).tracking(4)
                     }
-                    Spacer(minLength: compact ? 16 : 32)
-                    controls
+                    Spacer()
+                    Button("Přeskočit", action: finish)
+                        .foregroundStyle(Palette.secondary).font(.subheadline).frame(minHeight: 44)
+                }.padding(.top, 6)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        Spacer(minLength: 8)
+                        switch page {
+                        case 0:
+                            VoiceRibbon().frame(height: compact ? 155 : 244).padding(.horizontal, -24)
+                            heading("Mluv.", "Hlas píše.")
+                            subtitle("Nadiktuj zprávu nebo poznámku přímo tam, kde píšeš.")
+                        case 1:
+                            heading("Jak chceš", "diktovat?")
+                            VStack(spacing: 10) {
+                                option(.local, "iphone", "Na iPhonu", "Zdarma a offline v podporovaných jazycích.")
+                                option(engine.ownKey ? engine : .gemini, "key", "Vlastní API klíč",
+                                       "Gemini, Groq, OpenAI a další. Hlas zdarma, API může být placené.")
+                                option(.cloud, "cloud", "Hlas Cloud", "5 dní bez karty, až 30 minut denně.")
+                            }
+                        case 2:
+                            SignalGlobe(recording: false, level: { 0 })
+                                .frame(height: compact ? 120 : 180).frame(maxWidth: .infinity)
+                                .accessibilityHidden(true)
+                            heading(engine == .local ? "Jakým jazykem" : "Jakými jazyky", "mluvíš?")
+                            subtitle(engine == .local ? "Pro offline přepis vyber jeden jazyk." : "Vyber jeden nebo víc jazyků. Při více jazycích Hlas rozpozná, kterým mluvíš.")
+                            Button { showLanguages = true } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "globe").foregroundStyle(Palette.green).font(.title2)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(engine == .local ? "Jazyk diktátu" : "Preferované jazyky")
+                                            .font(.footnote).foregroundStyle(Palette.secondary)
+                                        Text(engine == .local ? localName : display).font(.headline)
+                                    }
+                                    Spacer()
+                                    Image(systemName: engine == .local ? "chevron.right" : "plus.circle.fill").foregroundStyle(Palette.green)
+                                }.padding(18).modifier(Frost(radius: 22))
+                            }.buttonStyle(.plain).accessibilityLabel("Vybrat jazyky")
+                        default:
+                            sample
+                            heading("Zkus první", "diktát.")
+                            subtitle("Povol mikrofon" + (engine == .local ? " a rozpoznávání řeči" : "") + ". Řekni větu a klepni na stop. Přepis uvidíš jen tady.")
+                            if engine != .local { subtitle(engine.details) }
+                            if !model.note.isEmpty { Text(model.note).font(.subheadline) }
+                            if model.needsPermissions {
+                                Button("Otevřít nastavení iPhonu") { openSystemSettings() }.frame(minHeight: 44)
+                            }
+                        }
+                        Spacer(minLength: 6)
+                    }.frame(maxWidth: .infinity, minHeight: max(0, area.size.height - 230), alignment: .leading)
+                    .padding(.horizontal, 24)
                 }
-                .frame(maxWidth: 480)
-                .padding(.horizontal, 24).padding(.vertical, 10)
-                .frame(maxWidth: .infinity, minHeight: area.size.height)
-            }
-            .scrollBounceBehavior(.basedOnSize)
+                .padding(.horizontal, -24)
+                .scrollBounceBehavior(.basedOnSize)
+                .id(page).transition(transition)
+                HStack(spacing: 6) {
+                    ForEach(0..<4) { i in
+                        Capsule().fill(i == page ? Palette.green : Palette.text.opacity(0.28))
+                            .frame(width: i == page ? 32 : 6, height: 6)
+                    }
+                    Spacer()
+                    Text("0\(page + 1)  /  04").font(.system(.caption, design: .monospaced)).foregroundStyle(Palette.secondary)
+                }.padding(.vertical, 16).accessibilityElement(children: .ignore).accessibilityLabel("Krok \(page + 1) ze 4")
+                Button {
+                    if page < 3 { changePage(page + 1) }
+                    else {
+                        Task {
+                            await model.start()
+                            if model.recording || model.hasPending { finish() }
+                        }
+                    }
+                } label: {
+                    if model.busy { ProgressView().tint(Palette.ink) }
+                    else {
+                        Label(["Začít", "Pokračovat", engine == .local ? "Potvrdit jazyk" : "Potvrdit jazyky", "Zkusit první diktát"][page],
+                              systemImage: page == 3 ? "mic.fill" : "arrow.right")
+                    }
+                }.buttonStyle(PrimaryButton())
+                if page == 0 || page == 3 {
+                    Button("Nastavit klávesnici", action: keyboard).font(.subheadline.weight(.medium)).frame(minHeight: 48)
+                } else {
+                    Text(engine.name + "  ·  " + display).font(.footnote).foregroundStyle(Palette.secondary).frame(minHeight: 48)
+                }
+            }.frame(maxWidth: 520).padding(.horizontal, 24).frame(maxWidth: .infinity)
         }
-        .background {
-            Palette.ink.ignoresSafeArea()
-            Aurora(active: false).ignoresSafeArea().opacity(choosing ? 0.33 : 0.96)
-        }
+        .background(Aurora(active: page == 0 || page == 2).ignoresSafeArea())
         .disabled(model.busy)
+        .navigationDestination(isPresented: $showLanguages) { SpeechLanguages(local: engine == .local) }
     }
 
-    private func changePage(_ next: Bool) {
-        withAnimation(reduced ? nil : .smooth(duration: 0.36)) { choosing = next }
+    @AppStorage("lang") private var language = "cs-CZ"
+    private var localName: String {
+        Locale(identifier: "cs").localizedString(forLanguageCode: String(language.prefix(2)))?.capitalized ?? display
+    }
+
+    private func changePage(_ next: Int) {
+        withAnimation(reduced ? nil : .smooth(duration: 0.38)) { page = next }
         titleFocused = true
     }
 
-    private func intro(_ compact: Bool) -> some View {
-        VStack(spacing: compact ? 12 : 22) {
-            VoiceRibbon().frame(height: compact ? 154 : 232).padding(.horizontal, -24)
-            VStack(spacing: 0) {
-                Text("Mluv.")
-                Text("Hlas píše.").foregroundStyle(Palette.green)
-            }
-            .font(.custom("Satoshi-Bold", size: compact ? 46 : 54, relativeTo: .largeTitle))
-            .multilineTextAlignment(.center)
-            .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
-            .accessibilityFocused($titleFocused)
-            Text("Nadiktuj zprávu nebo poznámku přímo tam, kde píšeš.")
-                .multilineTextAlignment(.center).lineSpacing(3)
-                .foregroundStyle(Palette.secondary).frame(maxWidth: 316)
-        }
+    private func heading(_ first: String, _ second: String) -> some View {
+        VStack(alignment: .leading, spacing: -2) {
+            Text(first)
+            Text(second).foregroundStyle(Palette.green)
+        }.font(.custom("Satoshi-Bold", size: page == 0 ? 52 : 40, relativeTo: .largeTitle))
+            .minimumScaleFactor(0.8).accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
     }
 
-    private var options: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Jak chceš diktovat?")
-                .font(.custom("Satoshi-Bold", size: 33, relativeTo: .largeTitle))
-                .accessibilityAddTraits(.isHeader).accessibilityFocused($titleFocused)
-            Text("Režim i jazyky můžeš kdykoli změnit.").foregroundStyle(Palette.secondary)
-            VStack(spacing: 10) {
-                option(.local, "iphone", "Na iPhonu", "Zdarma a offline, pokud máš v telefonu podporovaný jazyk.")
-                option(engine.ownKey ? engine : .gemini, "key", "Vlastní API klíč",
-                       "Gemini, Groq, OpenAI a další. Hlas je zdarma, API může být placené.")
-                option(.cloud, "cloud", "Hlas Cloud", "5 dní bez karty, až 30 minut denně. Vyzkoušej nebo aktivuj licenci.")
-            }
-            if model.note.isEmpty {
-                Label(engine == .local ? "Povol mikrofon a rozpoznávání řeči. Řekni krátkou větu a klepni na stop. Výsledek uvidíš tady." : engine.details,
-                      systemImage: engine == .local ? "lock" : "info.circle")
-                    .font(.footnote).foregroundStyle(Palette.secondary)
-            } else {
-                Text(model.note).font(.subheadline)
-                if model.needsPermissions {
-                    Button("Otevřít nastavení iPhonu") { openSystemSettings() }.frame(minHeight: 44)
-                }
-            }
-        }
+    private func subtitle(_ text: String) -> some View {
+        Text(text).lineSpacing(3).foregroundStyle(Palette.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var sample: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Label("UKÁZKA", systemImage: "waveform").tracking(2).foregroundStyle(Palette.green)
+                Spacer()
+                Text(engine.name + " · " + display)
+            }.font(.caption.weight(.medium))
+            Text("Zítra v deset se potkáme u kávy.").font(.title3.weight(.medium))
+        }.padding(20).modifier(Frost(radius: 24))
+            .background { RoundedRectangle(cornerRadius: 24).fill(Palette.green.opacity(0.13)).rotationEffect(.degrees(-6)).offset(y: -9) }
+            .padding(.horizontal, 6).padding(.vertical, 32)
     }
 
     private func option(_ mode: PhoneEngine, _ icon: String, _ title: String, _ subtitle: String) -> some View {
         let active = mode == engine
-        return Button { configure(mode) } label: {
+        return Button { if mode == .local { saved = mode.rawValue } else { configure(mode) } } label: {
             HStack(spacing: 12) {
                 if !type.isAccessibilitySize {
                     Image(systemName: icon).foregroundStyle(active ? Palette.green : Palette.secondary).frame(width: 22)
@@ -122,35 +176,10 @@ struct Welcome: View {
             .multilineTextAlignment(.leading).padding(15)
             .background(active ? Palette.green.opacity(0.08) : Palette.panel, in: RoundedRectangle(cornerRadius: 18))
             .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.green.opacity(active ? 0.65 : 0)))
-        }.buttonStyle(.plain).accessibilityLabel(title).accessibilityHint(subtitle + " Otevře nastavení.")
+        }.buttonStyle(.plain).accessibilityLabel(title).accessibilityHint(mode == .local ? subtitle : subtitle + " Otevře nastavení.")
             .accessibilityAddTraits(active ? .isSelected : [])
     }
 
-    private var controls: some View {
-        VStack(spacing: 7) {
-            Button {
-                if choosing {
-                    Task {
-                        await model.start()
-                        if model.recording || model.hasPending { finish() }
-                    }
-                } else { changePage(true) }
-            } label: {
-                if model.busy {
-                    ProgressView().tint(Palette.ink)
-                } else {
-                    Label(choosing ? "Zkusit první diktát" : "Začít", systemImage: choosing ? "mic.fill" : "arrow.right")
-                        .padding(.vertical, 8)
-                }
-            }.buttonStyle(PrimaryButton())
-            if choosing {
-                Button(engine.name + " · " + display) { configure(engine) }
-                    .font(.subheadline.weight(.medium)).frame(minHeight: 44)
-            } else {
-                Button("Nastavit klávesnici", action: keyboard).font(.subheadline.weight(.medium)).frame(minHeight: 44)
-            }
-        }
-    }
 }
 
 /// Keep motion confined to the welcome canvas.

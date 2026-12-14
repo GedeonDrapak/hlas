@@ -10,6 +10,26 @@ final class PhoneTests: XCTestCase {
         return app
     }
 
+    @MainActor func testSettingsPages() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-HlasResetIntro", "-HlasSimulatedCapture", "-mode", "local"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Přeskočit"].waitForExistence(timeout: 7))
+        app.buttons["Přeskočit"].tap()
+        app.buttons["Nastavení"].tap()
+        XCTAssertTrue(app.buttons["Jazyky"].waitForExistence(timeout: 3))
+        capture(app, "30-settings")
+        for (index, label) in ["Způsob přepisu", "Jazyky", "Úpravy diktátu", "Slovník", "Klávesnice"].enumerated() {
+            app.buttons[label].tap()
+            XCTAssertTrue(app.navigationBars[label].waitForExistence(timeout: 4))
+            capture(app, "3" + String(index + 1) + "-detail")
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+        app.buttons["Projít úvod znovu"].tap()
+        XCTAssertTrue(app.buttons["Začít"].waitForExistence(timeout: 4))
+    }
+
     @MainActor func testLaunchAndSwitchWithoutStartingTrial() {
         let app = start()
         XCTAssertTrue(app.buttons["Vlastní API klíč"].exists)
