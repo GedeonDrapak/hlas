@@ -32,7 +32,11 @@ struct PhoneView: View {
     @AppStorage("introComplete") private var introComplete = false
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var draft = PhoneEngine.local
+    #if DEBUG && targetEnvironment(simulator)
+    @State private var hub = UserDefaults.standard.integer(forKey: "HlasBackdrop") > 0
+    #else
     @State private var hub = false
+    #endif
     @State private var keyboardHelp = false
     @State private var editor = false
     @State private var recordings = false
@@ -367,46 +371,142 @@ func openSystemSettings() {
 private struct KeyboardSetup: View {
     @ObservedObject var model: Dictation
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var page = UserDefaults.standard.bool(forKey: "keyboardUsed") ? 2 : 0
+    @State private var showTest = false
+    @State private var priorInsertion = 0
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 19) {
-                Image(systemName: "keyboard").font(.largeTitle).foregroundStyle(Palette.green)
-                Text("Diktuj tam, kde píšeš.")
-                    .font(.custom("Satoshi-Bold", size: 30, relativeTo: .title))
-                step(1, "Přidej Hlas", "Nastavení → Obecné → Klávesnice → Klávesnice → Přidat novou klávesnici. Hlas hledej mezi klávesnicemi třetích stran, ne mezi jazyky. Pokud ho už vidíš v seznamu, stačí podržet 🌐.")
-                step(2, "Povol plný přístup", "Klávesnice ho potřebuje pro spojení s aplikací Hlas. Psaní funguje i bez něj. Znaky, které píšeš, nikam neodesílá.")
-                step(3, "Zapni mikrofon a přepni klávesnici", "V jiné aplikaci podrž glóbus a vyber Hlas. Podrž mikrofon a mluv, nebo diktuj na dvě klepnutí.")
-                Button("Otevřít nastavení iPhonu") { openSystemSettings() }
-                    .frame(minHeight: 44).font(.subheadline.weight(.semibold))
-                Divider()
-                Label(PhonePreferences().display, systemImage: "mic").font(.headline)
-                Text("Na 5 minut zapneš mikrofon i pro jiné aplikace. Během té doby můžeš diktovat opakovaně, vždy až minutu. Mezi diktáty se zvuk zahazuje.")
-                    .font(.footnote).foregroundStyle(Palette.secondary)
-                if PhonePreferences().mode != .local {
-                    Text(PhonePreferences().mode.details).font(.footnote).foregroundStyle(Palette.secondary)
-                }
-                if !model.note.isEmpty { Text(model.note).font(.subheadline) }
-                Button(model.keyboardActive ? "Vypnout mikrofon" : "Zapnout mikrofon na 5 minut") {
-                    if model.keyboardActive { model.endKeyboard(); dismiss() }
-                    else {
-                        Task {
-                            await model.start(keyboardMode: true)
-                            if model.keyboardActive { dismiss() }
+        VStack(spacing: 0) {
+            if showTest && model.keyboardActive {
+                test
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        HStack(spacing: 6) {
+                            ForEach(0..<3) { i in
+                                Capsule().fill(page >= i ? Palette.green : Palette.text.opacity(0.18)).frame(height: 4)
+                            }
+                        }.accessibilityElement(children: .ignore).accessibilityLabel("Krok \(page + 1) ze 3")
+                        Image(systemName: ["keyboard", "lock.open", "mic.fill"][page])
+                            .font(.system(size: 32, weight: .medium)).foregroundStyle(Palette.green)
+                            .frame(width: 72, height: 72).modifier(Frost(radius: 24))
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(["Přidej Hlas", "Povol plný přístup", "Zkus diktovat"][page])
+                                .font(.custom("Satoshi-Bold", size: 33, relativeTo: .largeTitle))
+                                .accessibilityAddTraits(.isHeader)
+                            Text([
+                                "V nastavení iPhonu otevři Obecné → Klávesnice → Klávesnice.",
+                                "V seznamu klávesnic klepni na Hlas a zapni Povolit plný přístup.",
+                                "Mikrofon zůstane aktivní i v jiných aplikacích. Za 5 minut se sám vypne."
+                            ][page]).foregroundStyle(Palette.secondary).lineSpacing(3)
                         }
+                        VStack(spacing: 0) {
+                            switch page {
+                            case 0:
+                                instruction("plus.circle", "Přidat novou klávesnici")
+                                instruction("keyboard", "Hlas", "Klávesnice třetích stran")
+                            case 1:
+                                instruction("keyboard", "Hlas")
+                                instruction("switch.2", "Povolit plný přístup")
+                            default:
+                                instruction("globe", "Podrž glóbus", "V nabídce vyber Hlas.")
+                                instruction("mic.fill", "Klepni na Diktovat", "Řekni větu a klepni na Zastavit.")
+                            }
+                        }.padding(.vertical, 8).modifier(Frost(radius: 24)).accessibilityHint("Ukázka postupu")
+                        Text([
+                            "Hlas najdeš mezi klávesnicemi třetích stran. Pokud už je v seznamu, pokračuj dál.",
+                            "Plný přístup propojí klávesnici s aplikací. Hlas nikam neposílá znaky, které píšeš. Bez plného přístupu můžeš dál psát ručně.",
+                            "Můžeš diktovat opakovaně, vždy až minutu. Mezi diktáty Hlas zvuk zahazuje."
+                        ][page]).font(.subheadline).foregroundStyle(Palette.secondary)
+                        if page == 2 {
+                            Label(PhonePreferences().display, systemImage: "waveform").font(.subheadline)
+                            if PhonePreferences().mode != .local {
+                                Text(PhonePreferences().mode.details).font(.footnote).foregroundStyle(Palette.secondary)
+                            }
+                            if !model.note.isEmpty { Text(model.note).font(.subheadline) }
+                            if model.needsPermissions { Button("Otevřít nastavení iPhonu") { openSystemSettings() } }
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 18)
+                }.scrollBounceBehavior(.basedOnSize).id(page).transition(reduced ? .opacity : .focus)
+                VStack(spacing: 0) {
+                    if page < 2 {
+                        Button { openSystemSettings() } label: {
+                            Label("Otevřít nastavení iPhonu", systemImage: "arrow.up.right.square")
+                        }.buttonStyle(PrimaryButton())
+                        Button(page == 0 ? "Hlas už mám v seznamu" : "Pokračovat ke zkoušce") { move(page + 1) }
+                            .frame(minHeight: 48)
+                    } else {
+                        Button(model.keyboardActive ? "Vypnout mikrofon" : "Zapnout mikrofon na 5 minut") {
+                            if model.keyboardActive { model.endKeyboard(); dismiss(); return }
+                            let quick = UserDefaults.standard.bool(forKey: "keyboardUsed")
+                            priorInsertion = model.keyboardInsertions
+                            showTest = !quick
+                            Task {
+                                await model.start(keyboardMode: true)
+                                if quick && model.keyboardActive { dismiss() }
+                            }
+                        }.buttonStyle(PrimaryButton()).disabled(model.busy || model.recording || model.hasPending)
+                        Button("Jak nastavit klávesnici") { move(0) }.frame(minHeight: 48)
                     }
-                }.buttonStyle(PrimaryButton()).disabled(model.busy || model.recording || model.hasPending)
-            }.frame(maxWidth: 540).padding(22)
-        }.background(Palette.ink.ignoresSafeArea()).navigationTitle("Klávesnice").navigationBarTitleDisplayMode(.inline)
-    }
-    private func step(_ index: Int, _ title: String, _ detail: String) -> some View {
-        HStack(alignment: .top, spacing: 13) {
-            Text(String(index)).font(.subheadline.bold()).frame(width: 28, height: 28)
-                .background(Palette.green.opacity(0.15), in: Circle()).foregroundStyle(Palette.green)
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(Palette.secondary)
+                }.font(.subheadline.weight(.medium)).padding(.top, 12)
             }
         }
+        .frame(maxWidth: 540).padding(.horizontal, 22)
+        .background(Aurora(active: false).ignoresSafeArea())
+        .navigationTitle("Klávesnice").navigationBarTitleDisplayMode(.inline)
+        .disabled(model.busy && !model.keyboardActive)
+        .navigationBarBackButtonHidden(page > 0 && !model.keyboardActive)
+        .toolbar {
+            if page > 0 && !model.keyboardActive {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { move(page - 1) } label: { Image(systemName: "chevron.left") }.accessibilityLabel("Zpět")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Zavřít")
+                }
+            }
+        }
+    }
+
+    private func move(_ step: Int) {
+        withAnimation(reduced ? nil : .smooth(duration: 0.32)) { page = step }
+    }
+
+    private func instruction(_ icon: String, _ title: String, _ detail: String? = nil) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon).foregroundStyle(Palette.green).frame(width: 28)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.headline)
+                if let detail { Text(detail).font(.footnote).foregroundStyle(Palette.secondary) }
+            }
+            Spacer()
+        }.padding(.horizontal, 18).padding(.vertical, 13)
+    }
+
+    private var test: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let until = model.keyboardUntil {
+                HStack {
+                    Label("Mikrofon je aktivní", systemImage: "mic.fill")
+                    Spacer()
+                    Text(timerInterval: Date.distantPast...until, countsDown: true)
+                        .monospacedDigit().frame(width: 64)
+                }.font(.subheadline).foregroundStyle(Palette.green)
+            }
+            if model.keyboardInsertions > priorInsertion {
+                Label("Diktát vložen", systemImage: "checkmark.circle.fill").font(.headline)
+            } else {
+                Text("Podrž glóbus, vyber Hlas a klepni na Diktovat. Pak řekni větu a klepni na Zastavit.").font(.subheadline)
+            }
+            TestField().frame(minHeight: 62)
+            HStack {
+                Button("Vypnout") { model.endKeyboard(); dismiss() }
+                Spacer()
+                Button("Nevidím Hlas") { model.endKeyboard(); showTest = false; move(0) }
+                    .disabled(model.recording || model.busy || model.hasPending)
+            }.font(.subheadline).frame(minHeight: 44)
+        }.padding(.top, 14)
     }
 }
 
@@ -746,7 +846,7 @@ private struct SettingsHome: View {
         .buttonStyle(.plain)
         .background(Aurora(active: false).ignoresSafeArea())
         .navigationTitle("Nastavení").navigationBarTitleDisplayMode(.inline)
-        .onChange(of: model.keyboardActive) { if model.keyboardActive { dismiss() } }
+        .onAppear { if model.keyboardActive { dismiss() } }
     }
 
     private func tile(_ title: String, _ detail: String, _ icon: String) -> some View {

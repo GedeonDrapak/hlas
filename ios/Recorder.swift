@@ -136,6 +136,12 @@ final class Capture: @unchecked Sendable {
     @Published private(set) var hasPending = false
     @Published private(set) var startedAt: Date?
     @Published var keyboardUntil: Date?
+    @Published private(set) var keyboardInsertions = 0
+
+    func didInsertDictation() {
+        keyboardInsertions += 1
+        UserDefaults.standard.set(true, forKey: "keyboardUsed")
+    }
     @Published var needsPermissions = false
     @Published var openSettings = false
     private var pending: [Float] = []

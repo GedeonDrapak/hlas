@@ -32,44 +32,96 @@ struct Frost: ViewModifier {
     }
 }
 
-/// Render broad out-of-focus light once, moving the layer only on transitions.
+/// Soft washes only. Keep the clock local to this layer so labels and
+/// controls don't rerender while the gradient moves.
 struct Aurora: View {
     let active: Bool
+    @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var conserving = ProcessInfo.processInfo.isLowPowerModeEnabled
+    #if DEBUG && targetEnvironment(simulator)
+    private let design = UserDefaults.standard.integer(forKey: "HlasBackdrop")
+    #else
+    private let design = 1
+    #endif
+
     var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width
-            let h = geo.size.height
-            ZStack {
-                Color(white: 0.063)
-                EllipticalGradient(colors: [Color(red: 0.05, green: 0.41, blue: 0.24), .clear],
-                    center: UnitPoint(x: active ? 0.23 : 0.86, y: active ? 0.33 : 0.03), endRadiusFraction: 0.62)
-                Canvas { context, size in
-                    let w = size.width, h = size.height
-                    var edge = Path()
-                    edge.move(to: CGPoint(x: -0.15*w, y: 0.50*h))
-                    edge.addCurve(to: CGPoint(x: 1.15*w, y: 0.04*h),
-                        control1: CGPoint(x: 0.78*w, y: 0.38*h),
-                        control2: CGPoint(x: 0.44*w, y: -0.1*h))
-                    for (width, blur, opacity) in [(0.23,0.15,0.32),(0.07,0.06,0.48),(0.01,0.018,0.74)] {
-                        context.drawLayer { layer in
-                            layer.addFilter(.blur(radius: w * blur))
-                            layer.stroke(edge, with: .linearGradient(Gradient(colors: [.clear, Palette.green.opacity(opacity),
-                                Color(red: 0.58, green: 0.99, blue: 0.74).opacity(opacity), .clear]),
-                                startPoint: .zero, endPoint: CGPoint(x:w,y:0)), lineWidth: w * width)
-                        }
-                    }
+        let still = reduced || conserving || phase != .active
+        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: still)) { tick in
+            let t = still ? 0 : tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 12) * .pi / 6
+            Canvas { context, size in
+                let w = size.width, h = size.height
+                let jade = Color(red: 0.02, green: 0.63, blue: 0.36)
+                let deep = Color(red: 0.02, green: 0.32, blue: 0.20)
+                let mint = Palette.green
+                let ink = Palette.ink
+                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(ink))
+                func wash(_ color: Color, _ alpha: Double, _ x: Double, _ y: Double,
+                          _ width: Double, _ height: Double, _ rotation: Double = 0) {
+                    var g = context
+                    g.translateBy(x: x*w, y: y*h)
+                    g.rotate(by: .radians(rotation))
+                    g.scaleBy(x: width*w, y: height*h)
+                    let stops = Gradient(stops: [
+                        .init(color: color.opacity(alpha), location: 0),
+                        .init(color: color.opacity(alpha*0.81), location: 0.25),
+                        .init(color: color.opacity(alpha*0.36), location: 0.56),
+                        .init(color: color.opacity(alpha*0.075), location: 0.83),
+                        .init(color: color.opacity(0), location: 1)
+                    ])
+                    g.fill(Path(ellipseIn: CGRect(x: -1, y: -1, width: 2, height: 2)),
+                           with: .radialGradient(stops, center: .zero, startRadius: 0, endRadius: 1))
                 }
-                .frame(width: w, height: h)
-                .mask(LinearGradient(colors: [.clear, Color(white: 0.97)], startPoint: .top, endPoint: UnitPoint(x:0.5,y:0.12)))
-                .offset(x: active ? -0.09*w : 0, y: active ? 0.10*h : -0.08*h)
-                .opacity(active ? 0.42 : 0.78)
-                LinearGradient(colors: [.clear, Color(white: 0.063).opacity(0.96)],
-                               startPoint: .top, endPoint: UnitPoint(x:0.5,y:0.59))
-                EllipticalGradient(colors: [Palette.green.opacity(active ? 0.15 : 0.065), .clear],
-                                   center: UnitPoint(x:0.2,y:1.04), endRadiusFraction: 0.40)
-            }.clipped().animation(reduced ? nil : .smooth(duration: 0.85), value: active)
-        }.allowsHitTesting(false).accessibilityHidden(true)
+                let x = sin(t), y = cos(t), z = sin(2*t + 1)
+                switch design {
+                #if DEBUG && targetEnvironment(simulator)
+                case 2: // Light from below
+                    wash(deep, 0.65, 0.55 + x*0.37, 1.04, 1.36, 0.51)
+                    wash(jade, 0.58, 0.62 - x*0.46, 1.04 + y*0.06, 0.89, 0.3, x*0.31)
+                    wash(mint, 0.44, 0.42 + y*0.44, 1.05 + z*0.04, 0.68, 0.22, -0.3*x)
+                    wash(deep, 0.38, 0.27 - y*0.26, -0.06, 0.76, 0.29)
+                case 3: // Eclipse
+                    let cx = 0.50 + 0.38*x, cy = 1.27 + 0.055*y
+                    wash(deep, 0.33, 0.5 - x*0.5, 0, 0.8, 0.37)
+                    wash(jade, 0.62, cx, cy - 0.25, 1.28, 0.42)
+                    wash(mint, 0.53, cx + 0.26*y, cy - 0.36, 0.89, 0.19)
+                    let radius = h*0.5
+                    let shade = Gradient(stops: [
+                        .init(color: ink, location: 0.0),
+                        .init(color: ink, location: 0.69),
+                        .init(color: ink.opacity(0.94), location: 0.735),
+                        .init(color: ink.opacity(0.30), location: 0.79),
+                        .init(color: ink.opacity(0), location: 0.88)
+                    ])
+                    context.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(
+                        shade, center: CGPoint(x: cx*w, y: cy*h), startRadius: 0, endRadius: radius))
+                case 4: // Moving folds
+                    wash(deep, 0.59, 0.5, 0.03, 1.32, 0.61)
+                    for i in 0..<4 {
+                        let u = Double(i)
+                        let swing = sin(t + u*1.6)
+                        wash(i == 2 ? mint : jade, 0.33 + 0.13*cos(t+u),
+                             0.06 + u*0.32 + 0.15*swing, -0.02 + 0.06*cos(t+u),
+                             0.24 + 0.06*cos(t+u), 0.52 + 0.12*swing, 0.39 + 0.34*swing)
+                    }
+                    wash(deep, 0.4, x*0.26, 0.92, 0.6, 0.42)
+                #endif
+                default: // Emerald mist
+                    wash(deep, 0.75, 0.73 + 0.24*y, 0.04 + 0.08*x, 1.12, 0.5)
+                    wash(jade, 0.51, 0.57 + 0.4*x, -0.045 + 0.08*y, 0.8, 0.30, 0.45*y)
+                    wash(mint, 0.27, 0.71 + 0.28*z, -0.08 + 0.05*x, 0.5, 0.23)
+                    wash(deep, 0.31, 0.16 - x*0.32, 1.05, 0.88, 0.31)
+                }
+            }
+        }
+        .overlay {
+            EllipticalGradient(colors: [Palette.green.opacity(0.13), .clear], center: .center)
+                .opacity(active ? 1 : 0).animation(reduced ? nil : .smooth(duration: 0.8), value: active)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
+            conserving = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
+        .allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 

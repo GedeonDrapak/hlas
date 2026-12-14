@@ -8,7 +8,7 @@ final class KeyboardFlowTests: XCTestCase {
         guard ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] == "Hlas Keyboard QA" else { throw XCTSkip("Private QA simulator only") }
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-introComplete", "YES", "-HlasSimulatedCapture", "-mode", "local"]
+        app.launchArguments = ["-introComplete", "YES", "-keyboardUsed", "YES", "-HlasSimulatedCapture", "-mode", "local"]
         app.launch()
         XCTAssertTrue(app.buttons["Klávesnice Hlas"].waitForExistence(timeout: 6))
         app.buttons["Klávesnice Hlas"].tap()

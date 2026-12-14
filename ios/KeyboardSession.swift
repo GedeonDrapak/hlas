@@ -94,7 +94,9 @@ import UIKit
         case .pause: pause(action.request)
         case .cancel: owner.discard()
         case .retry: owner.transcribe()
-        case .consume: update(.ready)
+        case .consume:
+            owner.didInsertDictation()
+            update(.ready)
         case .close: owner.endKeyboard()
         }
     }

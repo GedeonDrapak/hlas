@@ -4,7 +4,7 @@ final class PhoneTests: XCTestCase {
     @MainActor private func start() -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-introComplete", "YES", "-AppleLanguages", "(cs)", "-mode", "local", "-HlasSimulatedCapture"]
+        app.launchArguments = ["-introComplete", "YES", "-keyboardUsed", "NO", "-AppleLanguages", "(cs)", "-mode", "local", "-HlasSimulatedCapture"]
         app.launch()
         XCTAssertTrue(app.buttons["Diktovat"].waitForExistence(timeout: 8))
         return app
@@ -83,11 +83,18 @@ final class PhoneTests: XCTestCase {
     @MainActor func testKeyboardSetupAndStop() {
         let app = start()
         app.buttons["Klávesnice Hlas"].tap()
+        XCTAssertTrue(app.buttons["Hlas už mám v seznamu"].waitForExistence(timeout: 4))
+        capture(app, "40-add")
+        app.buttons["Hlas už mám v seznamu"].tap()
+        XCTAssertTrue(app.buttons["Pokračovat ke zkoušce"].waitForExistence(timeout: 4))
+        capture(app, "41-access")
+        app.buttons["Pokračovat ke zkoušce"].tap()
         let button = app.buttons["Zapnout mikrofon na 5 minut"]
         XCTAssertTrue(button.waitForExistence(timeout: 4))
         capture(app, "07-setup")
         button.tap()
         XCTAssertTrue(app.buttons["Vypnout"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.textViews["KeyboardTestField"].waitForExistence(timeout: 4))
         capture(app, "08-armed")
         app.buttons["Vypnout"].tap()
         XCTAssertTrue(app.buttons["Diktovat"].waitForExistence(timeout: 4))
