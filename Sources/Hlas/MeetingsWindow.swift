@@ -1,5 +1,6 @@
 import AppKit
 import AVFoundation
+import AVKit
 import Combine
 import HlasCore
 import SwiftUI
@@ -10,7 +11,14 @@ import SwiftUI
     let book = MeetingBook()
     let root = URL.applicationSupportDirectory.appendingPathComponent("Hlas/Recordings")
     @Published var page = Page.record
-    @Published var includeSystem = false
+    @Published var includeSystem = MacMeetings.preferredSource(in: .standard) {
+        didSet { UserDefaults.standard.set(includeSystem, forKey: "meetingIncludeSystem") }
+    }
+    nonisolated static func preferredSource(in defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: "meetingIncludeSystem") as? Bool ?? true
+    }
+    private var recordingSource: Bool?
+    var sourceLabel: String { (recordingSource ?? includeSystem) ? "Mac + Mic" : "Mic only" }
     @Published var folder = ""
     @Published var selected: Meeting?
     @Published var message = ""
@@ -56,19 +64,50 @@ import SwiftUI
         window?.makeKeyAndOrderFront(nil)
     }
 
+    private var playback: RecordingPlayer?
+
     private func refresh() {
-        let files = (try? FileManager.default.contentsOfDirectory(at: root,
-            includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey], options: .skipsHiddenFiles)) ?? []
-        audio = files.filter {
-            guard $0.pathExtension == "m4a",
-                  let attributes = try? $0.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]) else { return false }
-            return attributes.isRegularFile == true && attributes.isSymbolicLink == false
-        }.sorted { $0.lastPathComponent > $1.lastPathComponent }
+        audio = RecordingList.files(in: root, excluding: current)
     }
 
-    func start() async {
+    func recentRecordings() -> [URL] {
+        Array(RecordingList.files(in: root, excluding: current).prefix(5))
+    }
+
+    func play(_ url: URL) {
+        guard !ownsMic else { return }
+        guard RecordingList.files(in: root, excluding: current).contains(url),
+              (try? AVAudioFile(forReading: url).length) ?? 0 > 0 else {
+            message = "Recording unavailable. Check the original file."
+            show()
+            return
+        }
+        playback?.close()
+        playback = RecordingPlayer(url)
+        playback?.show()
+    }
+
+    func showRecordingsFolder() {
+        do {
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true,
+                                                     attributes: [.posixPermissions: 0o700])
+            NSWorkspace.shared.open(root)
+        } catch { message = error.localizedDescription; show() }
+    }
+
+    func quickStart(system: Bool) async {
+        guard !busy else { return }
+        page = .record
+        selected = nil
+        await start(system: system)
+        if started == nil { show() }
+    }
+
+    func start(system: Bool? = nil) async {
         guard !busy else { return }
         guard mayRecord?() == true else { message = "Finish your current dictation first."; return }
+        playback?.close()
+        let useSystem = system ?? includeSystem
         configuring = true
         defer { configuring = false }
         let id = UUID()
@@ -91,7 +130,7 @@ import SwiftUI
             let name = stamp.string(from: Date()) + " " + id.uuidString.prefix(6) + ".m4a"
             let file = root.appendingPathComponent(String(name))
             current = file
-            if includeSystem {
+            if useSystem {
                 let capture = MeetingCapture { [weak self] error in
                     Task { @MainActor in
                         guard let self, self.request == id else { return }
@@ -107,6 +146,7 @@ import SwiftUI
                 guard device.record() else { throw MeetingMixer.Failure.audio }
                 self.device = device
             }
+            recordingSource = useSystem
             started = Date()
             idleAssertion = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
                                                                   reason: "Recording a meeting in Hlas")
@@ -114,7 +154,7 @@ import SwiftUI
         } catch {
             capture = nil
             current = nil
-            message = error.localizedDescription + (includeSystem ? " Check Screen & System Audio Recording or choose microphone only." : "")
+            message = error.localizedDescription + (useSystem ? " Check Screen & System Audio Recording or choose microphone only." : "")
             refresh()
         }
     }
@@ -147,6 +187,7 @@ import SwiftUI
         capture = nil
         current = nil
         started = nil
+        recordingSource = nil
         if let idleAssertion { ProcessInfo.processInfo.endActivity(idleAssertion) }
         idleAssertion = nil
         stateChanged?(false)
@@ -274,7 +315,7 @@ private struct MeetingsView: View {
     @ViewBuilder private var recorder: some View {
         VStack(alignment: .leading, spacing: 15) {
             if let start = model.started {
-                Label("Recording · " + (model.includeSystem ? "Mic and system audio" : "Microphone"), systemImage: "waveform")
+                Label("Recording · " + model.sourceLabel, systemImage: "waveform")
                     .foregroundStyle(DS.brand).font(DS.text(16, weight: .bold))
                 Text(start, style: .timer).font(.system(size: 36, weight: .medium, design: .rounded)).monospacedDigit()
                 Text("You can close this window. Stop recording from the Hlas menu.").foregroundStyle(DS.fg2)
@@ -287,8 +328,8 @@ private struct MeetingsView: View {
                 Text("New recording").font(DS.text(23, weight: .bold))
                 Picker("Audio", selection: $model.includeSystem) {
                     Text("Microphone").tag(false)
-                    Text("Mic + Mac audio").tag(true)
-                }.pickerStyle(.segmented)
+                    Text("Mac + Mic").tag(true)
+                }.pickerStyle(.segmented).disabled(model.configuring)
                 Text(model.includeSystem ?
                     "Includes other people on the call and all Mac sounds. Use headphones and mute notifications. Hlas saves audio only. Get everyone’s permission first." :
                     "For a meeting in the room. Get everyone’s permission before you record. Audio stays on this Mac until you choose to send it.")
@@ -319,6 +360,7 @@ private struct MeetingsView: View {
                     HStack {
                         Text(file.deletingPathExtension().lastPathComponent.dropLast(7)).lineLimit(1)
                         Spacer()
+                        Button("Play") { model.play(file) }
                         Button("Show") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
                         Button("Transcribe") {
                             if model.offline { model.transcribe(file, localOnly: true) }
@@ -329,5 +371,57 @@ private struct MeetingsView: View {
                 }
             }
         }
+    }
+}
+
+enum RecordingList {
+    static func files(in root: URL, excluding current: URL?) -> [URL] {
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .creationDateKey]
+        let urls = (try? FileManager.default.contentsOfDirectory(at: root,
+            includingPropertiesForKeys: Array(keys), options: .skipsHiddenFiles)) ?? []
+        return urls.compactMap { file -> (URL, Date)? in
+            guard file.pathExtension.lowercased() == "m4a", file.lastPathComponent != current?.lastPathComponent,
+                  let values = try? file.resourceValues(forKeys: keys),
+                  values.isRegularFile == true, values.isSymbolicLink == false else { return nil }
+            return (file, values.creationDate ?? .distantPast)
+        }.sorted { $0.1 == $1.1 ? $0.0.lastPathComponent > $1.0.lastPathComponent : $0.1 > $1.1 }.map(\.0)
+    }
+
+    static func title(_ file: URL) -> String {
+        let date = try? file.resourceValues(forKeys: [.creationDateKey]).creationDate
+        let label = date?.formatted(date: .abbreviated, time: .shortened) ?? file.deletingPathExtension().lastPathComponent
+        guard let audio = try? AVAudioFile(forReading: file), audio.length > 0,
+              audio.processingFormat.sampleRate > 0 else { return label }
+        let seconds = Int((Double(audio.length) / audio.processingFormat.sampleRate).rounded())
+        let length = seconds >= 3600
+            ? String(format: "%d:%02d:%02d", seconds/3600, seconds/60%60, seconds%60)
+            : String(format: "%d:%02d", seconds/60, seconds%60)
+        return label + "  ·  " + length
+    }
+}
+
+@MainActor private final class RecordingPlayer: NSObject, NSWindowDelegate {
+    private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 80),
+                                  styleMask: [.titled, .closable], backing: .buffered, defer: false)
+    private let view = AVPlayerView()
+    init(_ url: URL) {
+        super.init()
+        window.delegate = self
+        window.isReleasedWhenClosed = false
+        window.title = RecordingList.title(url)
+        window.contentView = view
+        view.controlsStyle = .inline
+        view.player = AVPlayer(url: url)
+        window.center()
+    }
+    func show() {
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        view.player?.play()
+    }
+    func close() { window.close() }
+    func windowWillClose(_ notification: Notification) {
+        view.player?.pause()
+        view.player = nil
     }
 }

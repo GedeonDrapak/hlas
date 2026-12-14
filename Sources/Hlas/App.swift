@@ -22,6 +22,7 @@ enum Main {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
+    private let recordingsMenu = NSMenu()
     private lazy var highlights = ReleaseHighlights.bundled()
     private let hotkey = Hotkey()
     private let recorder = AudioRecorder()
@@ -270,12 +271,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let pasteLast = menu.addItem(withTitle: "Paste Last Dictation", action: #selector(pasteLastText), keyEquivalent: "v")
         pasteLast.keyEquivalentModifierMask = [.control, .option]
         menu.addItem(withTitle: "Show Last Dictation…", action: #selector(showLastText), keyEquivalent: "")
+        menu.addItem(.separator())
+        for alternate in [false, true] {
+            let item = menu.addItem(withTitle: "Start Meeting", action: #selector(startMeeting(_:)), keyEquivalent: "")
+            if alternate {
+                item.keyEquivalentModifierMask = .option
+                item.isAlternate = true
+            }
+            item.image = NSImage(systemSymbolName: "record.circle", accessibilityDescription: nil)
+            item.toolTip = "Get permission before recording. Hold Option for the other audio source."
+        }
+        let stop = menu.addItem(withTitle: "Stop and Save Meeting", action: #selector(stopMeeting), keyEquivalent: "")
+        stop.image = NSImage(systemSymbolName: "stop.circle.fill", accessibilityDescription: nil)
+        stop.isHidden = true
         menu.addItem(withTitle: "Meetings…", action: #selector(openMeetings), keyEquivalent: "")
-        menu.addItem(withTitle: "Stop and Save Meeting", action: #selector(stopMeeting), keyEquivalent: "").isHidden = true
-        let audio = NSMenu()
-        audio.addItem(withTitle: "Transcribe Audio File…", action: #selector(importAudio), keyEquivalent: "o").target = self
-        audio.addItem(withTitle: "Watch Folder Offline…", action: #selector(watchFolder), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Recordings", action: nil, keyEquivalent: "").submenu = audio
+        recordingsMenu.delegate = self
+        recordingsMenu.addItem(withTitle: "Show All in Finder…", action: #selector(showRecordings), keyEquivalent: "").target = self
+        recordingsMenu.addItem(.separator())
+        recordingsMenu.addItem(withTitle: "Transcribe Audio File…", action: #selector(importAudio), keyEquivalent: "o").target = self
+        recordingsMenu.addItem(withTitle: "Watch Folder Offline…", action: #selector(watchFolder), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Recordings", action: nil, keyEquivalent: "").submenu = recordingsMenu
         menu.addItem(.separator())
         menu.addItem(withTitle: "History…", action: #selector(openHistory), keyEquivalent: "")
         menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
@@ -323,6 +338,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func selectOutputMode(_ sender: NSMenuItem) {
         guard !Settings.shared.offlineOnly else { return }
         if let raw = sender.representedObject as? String, let mode = OutputMode(rawValue: raw) { Settings.shared.outputMode = mode }
+    }
+    @objc private func startMeeting(_ sender: NSMenuItem) {
+        guard let system = sender.representedObject as? Bool, coordinator.state == .idle else { return }
+        Task { await MacMeetings.shared.quickStart(system: system) }
+    }
+    @objc private func showRecordings() { MacMeetings.shared.showRecordingsFolder() }
+    @objc private func playRecording(_ item: NSMenuItem) {
+        if let file = item.representedObject as? URL { MacMeetings.shared.play(file) }
     }
     @objc private func openMeetings() { MacMeetings.shared.show() }
     @objc private func stopMeeting() { Task { await MacMeetings.shared.stop() } }
@@ -447,9 +470,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 extension AppDelegate: NSMenuDelegate {
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        guard menu === recordingsMenu else { return }
+        while let first = menu.items.first, first.action != #selector(showRecordings) {
+            menu.removeItem(at: 0)
+        }
+        let files = MacMeetings.shared.recentRecordings()
+        menu.insertItem(withTitle: files.isEmpty ? "No saved meetings yet" : "Recent meetings",
+                        action: nil, keyEquivalent: "", at: 0)
+        for (index, file) in files.enumerated() {
+            let item = menu.insertItem(withTitle: RecordingList.title(file), action: #selector(playRecording(_:)),
+                                       keyEquivalent: "", at: index + 1)
+            item.representedObject = file
+            item.target = self
+            item.image = NSImage(systemSymbolName: "play.circle", accessibilityDescription: "Play")
+            item.toolTip = file.lastPathComponent
+        }
+    }
+
     func menuWillOpen(_ menu: NSMenu) {
+        guard menu !== recordingsMenu else { return }
         for item in menu.items {
-            if item.action == #selector(stopMeeting) { item.isHidden = MacMeetings.shared.started == nil }
+            let meeting = MacMeetings.shared
+            if item.action == #selector(startMeeting(_:)) {
+                let system = meeting.includeSystem != item.isAlternate
+                item.representedObject = system
+                item.title = meeting.configuring ? "Preparing Meeting…" : "Start Meeting · " + (system ? "Mac + Mic" : "Mic only")
+                item.isHidden = meeting.started != nil
+            }
+            if item.action == #selector(stopMeeting) { item.isHidden = meeting.started == nil }
             if let watch = item.submenu?.items.first(where: { $0.action == #selector(watchFolder) }) {
                 watch.title = watchTask == nil ? "Watch Folder Offline…" : "Stop Watching Folder"
             }
@@ -463,7 +512,7 @@ extension AppDelegate: NSMenuDelegate {
             }
         }
         if MacMeetings.shared.started != nil {
-            statusSummaryItem?.title = "Hlas · Recording meeting"
+            statusSummaryItem?.title = "Recording · " + MacMeetings.shared.sourceLabel
             return
         }
         let mic = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
@@ -484,6 +533,9 @@ extension AppDelegate: NSMenuItemValidation {
         if menuItem.action == #selector(selectOutputMode(_:)) && Settings.shared.offlineOnly {
             return menuItem.representedObject as? String == OutputMode.transcript.rawValue
         }
+        if menuItem.action == #selector(playRecording(_:)) { return !MacMeetings.shared.ownsMic && coordinator.state == .idle }
+        if menuItem.action == #selector(startMeeting(_:)) { return !MacMeetings.shared.busy && coordinator.state == .idle }
+        if menuItem.action == #selector(stopMeeting) { return MacMeetings.shared.started != nil && !MacMeetings.shared.configuring }
         if menuItem.action == #selector(cancelActiveDictation) { return coordinator.state != .idle }
         if menuItem.action == #selector(showLastText) { return coordinator.lastResult != nil }
         if menuItem.action == #selector(pasteLastText) { return coordinator.hasLast && coordinator.state == .idle }
