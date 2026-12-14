@@ -244,7 +244,7 @@ struct RecordingsView: View {
                     }
                 }
                 .id(page)
-                .transition(.opacity)
+                .transition(reduced ? .opacity : .focus)
                 .frame(maxWidth: 620).padding(18)
             }.animation(reduced ? nil : .smooth(duration: 0.26), value: page)
         }
@@ -358,7 +358,7 @@ struct RecordingsView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(18).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26))
+        .padding(18).modifier(Frost(radius: 26))
         if !model.notes.isEmpty && model.idle {
             Text("V telefonu").font(.headline).frame(maxWidth: .infinity, alignment: .leading)
             LazyVStack(spacing: 12) {

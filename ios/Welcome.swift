@@ -167,19 +167,18 @@ private struct VoiceRibbon: View {
             TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduced || finished)) { time in
                 let t = reduced || finished ? 2.4 : min(2.4, max(0, time.date.timeIntervalSince(start)))
                 Canvas { context, size in
-                    let pitch = size.width / 58
-                    for i in -28...28 where abs(i) >= 7 {
-                        let d = Double(abs(i) - 7) / 22
-                        let phase = Double(i) * 0.64
-                        let progress = min(1, max(0, (t - d * 0.39) * 3.2))
-                        let wave = 0.26 + 0.74 * abs(sin(phase + 2.7 * t) * cos(phase * 0.41 - t))
-                        let h = 4 + progress * (1 - d) * size.height * 0.61 * wave
-                        let rect = CGRect(x: size.width / 2 + Double(i) * pitch - 1.8,
-                                          y: (size.height - h) / 2, width: 3.6, height: h)
-                        context.fill(Path(roundedRect: rect, cornerRadius: 2),
-                                     with: .color(Palette.green.opacity((1 - d * 0.9) * progress)))
-                    }
+                    context.translateBy(x: size.width/2, y: size.height/2)
+                    let scale = min(1.4, size.width / 318)
+                    context.scaleBy(x: scale, y: scale)
+                    let ease = 1 - pow(1 - t/2.4, 3)
+                    Ribbon(time: ease * 2.8, level: 0.72, spread: ease).draw(&context)
                 }
+                .mask(LinearGradient(stops: [
+                    .init(color: .primary, location: 0.30),
+                    .init(color: .clear, location: 0.42),
+                    .init(color: .clear, location: 0.58),
+                    .init(color: .primary, location: 0.70)
+                ], startPoint: .leading, endPoint: .trailing))
             }
             HlasMark().fill(Palette.green).frame(width: 52, height: 72)
         }

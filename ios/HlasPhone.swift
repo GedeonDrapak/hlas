@@ -113,7 +113,7 @@ struct PhoneView: View {
                     header
                     Spacer(minLength: 20)
                     center
-                        .transition(.opacity)
+                        .transition(reduced ? .opacity : .focus)
                         .animation(reduced ? nil : .smooth(duration: 0.24), value: model.recording)
                         .animation(reduced ? nil : .smooth(duration: 0.24), value: model.text.isEmpty)
                     if !model.recording && !model.keyboardActive && !model.busy && !model.hasPending {
@@ -127,14 +127,16 @@ struct PhoneView: View {
                         }
                     }
                     Spacer(minLength: 12)
-                    actions
-                    footer
+                    actions.transition(reduced ? .opacity : .focus)
+                    footer.transition(reduced ? .opacity : .focus)
                 }
                 .frame(maxWidth: 560)
                 .padding(.horizontal, 22)
                 .padding(.bottom, 16)
                 .frame(maxWidth: .infinity, minHeight: area.size.height)
-                .animation(reduced ? nil : .smooth(duration: 0.42), value: model.recording)
+                .animation(reduced ? nil : .smooth(duration: 0.5), value: model.recording)
+                .animation(reduced ? nil : .smooth(duration: 0.4), value: model.text.isEmpty)
+                .animation(reduced ? nil : .smooth(duration: 0.35), value: model.busy)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
@@ -170,10 +172,10 @@ struct PhoneView: View {
             Spacer()
             Button { room = .recordings; recordings = true } label: {
                 Image(systemName: "waveform.badge.plus").frame(width: 44, height: 44)
-            }.accessibilityLabel("Diktafon").disabled(model.busy || model.recording || model.keyboardActive)
+            }.modifier(Frost(radius: 22)).accessibilityLabel("Diktafon").disabled(model.busy || model.recording || model.keyboardActive)
             Button { settings(engine) } label: {
                 Image(systemName: "slider.horizontal.3").frame(width: 44, height: 44)
-            }.accessibilityLabel("Nastavení").disabled(model.busy || model.recording || model.keyboardActive)
+            }.modifier(Frost(radius: 22)).accessibilityLabel("Nastavení").disabled(model.busy || model.recording || model.keyboardActive)
         }
         .font(.title3).dynamicTypeSize(...DynamicTypeSize.xxLarge).padding(.top, 8)
     }
@@ -193,16 +195,17 @@ struct PhoneView: View {
                             Label("Diktovat", systemImage: "mic.fill")
                         }
                     }.font(.custom("Satoshi-Bold", size: 26, relativeTo: .title2))
-                        .transaction { $0.animation = nil }
+                        .id(model.recording ? "live" : model.busy ? "processing" : "ready")
+                        .transition(reduced ? .opacity : .focus)
                 }.contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(model.recording ? "Ukončit nahrávání" : model.busy ? "Připravuju" : "Diktovat")
             .disabled(model.busy)
             if let time = model.startedAt {
-                Text(time, style: .timer).font(.system(size: 23, weight: .medium, design: .monospaced))
+                Text(time, style: .timer).font(.system(size: 32, weight: .light, design: .rounded)).monospacedDigit()
                     .foregroundStyle(Palette.green).frame(height: 44)
-                Text("Diktát se ukončí po minutě.").font(.footnote).foregroundStyle(Palette.secondary)
+                Text("Limit diktátu · 1 min").font(.footnote).foregroundStyle(Palette.secondary)
             }
         } else if model.hasPending {
             VStack(spacing: 14) {
@@ -236,7 +239,7 @@ struct PhoneView: View {
                         Image(systemName: "trash").frame(width: 44, height: 44)
                     }.accessibilityLabel("Smazat")
                 }
-            }.padding(18).background(Palette.panel, in: RoundedRectangle(cornerRadius: 22))
+            }.padding(20).modifier(Frost(radius: 24))
         } else {
             VStack(spacing: 14) {
                 Image(systemName: "keyboard.fill").font(.largeTitle).foregroundStyle(Palette.green)
@@ -263,7 +266,9 @@ struct PhoneView: View {
         } else if model.recording {
             Button { model.stop() } label: {
                 Image(systemName: "stop.fill").font(.title2).foregroundStyle(Palette.ink)
-                    .frame(width: 72, height: 72).background(Palette.green, in: Circle())
+                    .frame(width: 68, height: 68).background(Palette.green, in: Circle())
+                    .shadow(color: Palette.green.opacity(0.26), radius: 16)
+                    .padding(9).overlay(Circle().stroke(Palette.green.opacity(0.28)))
             }.accessibilityLabel("Zastavit")
             Button("Zahodit diktát") { model.discard() }.frame(minHeight: 48).foregroundStyle(Palette.secondary)
         } else if !model.keyboardActive && !model.busy && !model.text.isEmpty {
@@ -290,18 +295,23 @@ struct PhoneView: View {
             }.padding(.horizontal, 16).padding(.vertical, 10).background(Palette.panel, in: RoundedRectangle(cornerRadius: 20))
         } else if !model.recording && !model.hasPending && !model.busy {
             VStack(spacing: 16) {
-                HStack(spacing: 0) {
-                    shortcut("Schůzky", icon: "waveform") { room = .recordings; recordings = true }
-                    shortcut("Klávesnice", icon: "keyboard") { keyboardHelp = true }.accessibilityLabel("Klávesnice Hlas")
-                    shortcut("Přehled", icon: "chart.bar") { room = .stats; recordings = true }
-                }.padding(.vertical, 16)
-                .overlay(alignment: .top) { Divider() }
+                VStack(spacing: 0) {
+                    if model.text.isEmpty {
+                        WeeklyPulse { room = .stats; recordings = true }
+                    }
+                    HStack(spacing: 0) {
+                        shortcut("Schůzky", icon: "waveform") { room = .recordings; recordings = true }
+                        shortcut("Klávesnice", icon: "keyboard") { keyboardHelp = true }.accessibilityLabel("Klávesnice Hlas")
+                        shortcut("Přehled", icon: "chart.bar") { room = .stats; recordings = true }
+                    }.padding(.vertical, 17)
+                }
+                .modifier(Frost(radius: 29))
                 if engine == .local {
                     HStack {
                         Button("Vlastní API klíč") { settings(.gemini) }
                         Spacer()
                         Button("Hlas Cloud") { settings(.cloud) }
-                    }.font(.subheadline.weight(.medium)).frame(minHeight: 44)
+                    }.font(.subheadline.weight(.medium)).frame(minHeight: 44).padding(.horizontal, 12)
                 }
             }
         }
