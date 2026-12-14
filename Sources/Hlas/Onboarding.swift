@@ -584,7 +584,7 @@ struct OnboardingView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 tipRow("**Ctrl+Option+V** pastes your last dictation again.")
-                tipRow("Everything here can be changed later: click the **Hlas icon** in the menu bar, then **Settings**.")
+                tipRow("Open **Settings** from the Hlas menu. To use Claude Code, Codex or Antigravity, choose **Help → Connect AI Agents**.")
             }
         }
         .onAppear { launchAtLogin = SMAppService.mainApp.status == .enabled }

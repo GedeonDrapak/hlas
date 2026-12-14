@@ -1,10 +1,14 @@
 # Hlas MCP for macOS
 
-Local stdio adapter for the running Mac app. The adapter uses the Python MCP SDK through uv. It does not open a TCP port. It never needs a Hlas API key.
+Install Hlas in Applications. Open Help > Connect AI Agents, review the shared text permission and enable local control. Choose Connect next to Claude Code, Codex or Antigravity. Restart the client if needed and ask it to call `hlas_status`. Existing Hlas entries are left alone.
 
-1. Open a build of Hlas with Settings > General > Local automation. Turn on Enable MCP.
-2. Enable reading saved text only if you want clients to receive dictations and notes. The client may send them to its AI provider. The socket is available to programs running under your Mac account, so enable this feature only on a trusted Mac.
-3. Add a stdio server with the absolute path from `command -v uv` and the absolute path of this checkout's `tools/mcp/hlas_mcp.py`. The first run downloads the Python SDK. Keep both paths stable.
+The built-in stdio server runs `/Applications/Hlas.app/Contents/MacOS/Hlas --mcp` and talks to the running app through a local socket. The client discovers tools using MCP tools/list. No Python installation or API key is needed. To disconnect, disable local control in Hlas and remove the hlas entry in the client.
+
+Control starts disabled. New connections allow reading transcripts and notes by default unless you turn off that switch. It applies to all programs under your Mac account. An agent may send text to its AI provider even when the transcription was offline.
+
+## Optional Python adapter for development
+
+Add a stdio server using the absolute path from `command -v uv` and the path to `tools/mcp/hlas_mcp.py`. The first run downloads the Python SDK.
 
 For Claude Desktop and Antigravity, merge this entry into the existing MCP server list.
 

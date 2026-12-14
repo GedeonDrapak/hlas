@@ -8,6 +8,10 @@ import UniformTypeIdentifiers
 @main
 enum Main {
     static func main() {
+        if CommandLine.arguments.dropFirst().first == "--mcp" {
+            MCPStdio.run()
+            return
+        }
         if CommandLine.arguments.dropFirst().first == "--verify-upgrade" {
             exit(Settings.shared.verifyUpgrade() ? 0 : 1)
         }
@@ -306,6 +310,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if highlights != nil {
             help.addItem(withTitle: "What’s New…", action: #selector(openWhatsNew), keyEquivalent: "")
         }
+        help.addItem(withTitle: "Connect AI Agents…", action: #selector(openAgents), keyEquivalent: "")
         help.addItem(withTitle: "Welcome Tour…", action: #selector(openOnboarding), keyEquivalent: "")
         if ProcessInfo.processInfo.environment["HLAS_OPEN"] == nil, Updater.shared.isAvailable {
             help.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
@@ -561,6 +566,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SettingsWindow.shared.show(appDelegate: self)
     }
 
+    @objc private func openAgents() { SettingsWindow.shared.show(appDelegate: self, pane: .general) }
     @objc private func openWhatsNew() {
         if let highlights { WhatsNewWindow.shared.show(highlights) }
     }

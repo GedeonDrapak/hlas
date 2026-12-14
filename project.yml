@@ -8,6 +8,8 @@ options:
   deploymentTarget:
     macOS: "15.0"
 packages:
+  HlasSpeakers:
+    path: Packages/HlasSpeakers
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     majorVersion: 2.7.0
@@ -42,6 +44,8 @@ targets:
       - path: Resources/Gradients
         buildPhase: resources
       - path: Resources/Fonts
+        buildPhase: resources
+      - path: Resources/MCPTools.json
         buildPhase: resources
       - path: Resources/WhatsNew.json
         buildPhase: resources
@@ -92,6 +96,7 @@ targets:
       - target: HlasCore
       - target: HlasWidgets
         embed: true
+      - package: HlasSpeakers
       - package: Sparkle
       - package: LibrariesDev
         product: ThinkingOrbsKit

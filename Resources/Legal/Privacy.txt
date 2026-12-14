@@ -25,7 +25,7 @@ Meeting audio and notes are stored separately under Application Support/Hlas/Rec
 The Overview stores daily word counts, speaking time and dictation counts on this device. It does not store text or sound. Disable counting or clear the totals in Meetings > Overview. The widget contains shortcuts, not meeting content.
 
 Local automation
-MCP is off by default. When enabled in General, programs running under your Mac account can control Hlas over a local socket. New recordings require a confirmation in Hlas. Reading saved text requires a separate switch. A connected AI client may send the text to its own provider. The connector does not return your API keys or raw audio. Turn off MCP to stop accepting new requests.
+MCP is off by default. When enabled in General, programs running under your Mac account can control Hlas over a local socket. New recordings require a confirmation in Hlas. Reading transcripts and meeting notes is selected by default when you first enable MCP. You can turn it off for all local clients. A connected AI client may send the text to its own provider. The connector does not return your API keys or raw audio. Turn off MCP to stop accepting new requests.
 
 Updates
 Hlas checks for updates by downloading a small feed from hlas.dev, after asking you once. It sends no information about you.
@@ -40,3 +40,5 @@ Hlas 0.8
 Transcribe while speaking sends phrases to the selected service as you pause. Cancelling stops future uploads but cannot recall phrases already sent. For longer audio, a temporary upload to Google may be necessary. Hlas requests deletion after processing. If transcription fails, the latest unfinished recording can be recovered from memory for up to five minutes. Pick Discard in the menu to clear it earlier.
 Offline only on Mac keeps both audio and transcript on your Mac. Model downloads and opt-in update checks are separate. A team word list is a text file you choose to import or export. Imported terms can accompany a dictation sent to the selected provider.
 After the test, you may opt in to a one-time anonymous setup success counter. It sends a fixed event name, without audio, text, license or install ID. For Cloud, Hlas counts trial use and subsequent paid use on the same install using the existing device hash.
+
+Optional offline speaker labels use models downloaded from Hugging Face when you enable them. Analysis runs on your Mac. With direct Gemini speaker labels, overlapping audio is sent to Google for continuity. Speaker numbers are estimates within a meeting. Names you add are saved with the notes.

@@ -285,6 +285,7 @@ struct MeetingDetail: View {
     @ObservedObject var book: MeetingBook
     @State var item: Meeting
     @State private var newTask = ""
+    @State private var copied = false
     @State private var changed = false
     @State private var pendingSave: Task<Void, Never>?
     private var czech: Bool { tr("cs", "en") == "cs" }
@@ -344,10 +345,57 @@ struct MeetingDetail: View {
                 Text(tr("Hlavní body a návrhy úkolů jsou vybrané věty z přepisu. Před sdílením je zkontroluj.",
                         "Highlights and suggested tasks are extracted sentences. Review them before sharing."))
                     .font(.footnote).foregroundStyle(.secondary)
-                Text(tr("Celý přepis", "Full transcript")).font(.headline)
-                TranscriptPreview(text: item.transcript)
+                HStack {
+                    Text(tr("Celý přepis", "Full transcript")).font(.headline)
+                    Spacer()
+                    Button {
+                        let value = item.labeledText(czech: czech)
+                        #if os(macOS)
+                        NSPasteboard.general.clearContents()
+                        copied = NSPasteboard.general.setString(value, forType: .string)
+                        #else
+                        UIPasteboard.general.setItems([["public.utf8-plain-text": value]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(300)])
+                        copied = true
+                        #endif
+                    } label: {
+                        Label(copied ? tr("Zkopírováno", "Copied") : tr("Kopírovat vše", "Copy full transcript"),
+                              systemImage: copied ? "checkmark" : "doc.on.doc")
+                    }
+                    .task(id: copied) {
+                        if copied {
+                            try? await Task.sleep(for: .seconds(2))
+                            if !Task.isCancelled { copied = false }
+                        }
+                    }
+                }
+                if let turns = item.turns, !turns.isEmpty {
+                    DisclosureGroup(tr("Pojmenovat mluvčí", "Name speakers")) {
+                        ForEach(Set(turns.map(\.speaker)).sorted(), id: \.self) { id in
+                            HStack {
+                                Text((czech ? "Mluvčí " : "Speaker ") + String(id))
+                                TextField(tr("Jméno", "Name"), text: Binding(get: { item.speakerNames?[id] ?? "" }, set: { name in
+                                    var names = item.speakerNames ?? [:]
+                                    names[id] = String(name.prefix(80))
+                                    item.speakerNames = names
+                                })).textFieldStyle(.roundedBorder)
+                            }
+                        }
+                    }
+                    if item.uncertainSpeakers == true {
+                        Text(tr("U některých částí se nepodařilo navázat hlasy. Zkontroluj označení mluvčích.",
+                                "Some voices could not be matched across segments. Review the speaker labels."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                TranscriptPreview(text: item.labeledText(czech: czech))
             }.frame(maxWidth: 650, alignment: .leading).padding(20)
         }
+        #if os(macOS)
+        .meetingEdges()
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0),
+            .init(color: .primary, location: 0.045), .init(color: .primary, location: 0.96),
+            .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+        #endif
         .onChange(of: item) {
             changed = true
             pendingSave?.cancel()
@@ -376,3 +424,15 @@ struct MeetingDetail: View {
         }
     }
 }
+
+#if os(macOS)
+private extension View {
+    @ViewBuilder func meetingEdges() -> some View {
+        if #available(macOS 26, *) {
+            scrollEdgeEffectStyle(.soft, for: .vertical)
+        } else {
+            self
+        }
+    }
+}
+#endif

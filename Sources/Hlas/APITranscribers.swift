@@ -210,6 +210,15 @@ struct GeminiTranscriber: Transcriber {
     private let provider = GeminiTranscription.provider
 
     func transcribe(samples: [Float], language: String?, prompt: String?, keepAlive: Double) async throws -> String {
+        try GeminiTranscription.transcript(from: await response(samples, language, prompt, speakers: false))
+    }
+
+    func speakerWords(_ samples: [Float], language: String?, prompt: String?) async throws -> [SpeakerTranscript.Word] {
+        let data = try await response(samples, language, prompt, speakers: true)
+        return try SpeakerTranscript.parse(data, duration: Double(samples.count) / 16000)
+    }
+
+    private func response(_ samples: [Float], _ language: String?, _ prompt: String?, speakers: Bool) async throws -> Data {
         try CloudHTTP.requireKey(apiKey)
         try Task.checkCancellation()
         let wav = WAVEncoder.encode(samples: samples)
@@ -229,9 +238,9 @@ struct GeminiTranscriber: Transcriber {
         var interaction = request("v1beta/interactions", method: "POST")
         interaction.setValue("application/json", forHTTPHeaderField: "Content-Type")
         interaction.httpBody = try GeminiTranscription.requestBody(
-            audio: audio, language: language, vocabulary: GeminiTranscription.vocabulary(from: prompt))
+            audio: audio, language: language, vocabulary: GeminiTranscription.vocabulary(from: prompt), speakers: speakers)
         interaction.timeoutInterval = timeout
-        return try GeminiTranscription.transcript(from: try await send(interaction))
+        return try await send(interaction)
     }
 
     private func upload(_ wav: Data, timeout: TimeInterval) async throws -> GeminiTranscription.File {

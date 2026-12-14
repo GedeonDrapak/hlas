@@ -35,6 +35,45 @@ enum AudioFileImporter {
         } onCancel: { token.cancel() }
     }
 
+    static func meeting(_ file: URL, with engine: Transcriber, language: String?, prompt: String?,
+                        keepAlive: Double, blockSeconds: Int, speakers: Bool,
+                        progress: @escaping @Sendable (Double) -> Void) async throws -> (String, Double, SpeakerTranscript?) {
+        #if canImport(HlasSpeakers)
+        if let local = engine as? PreferredWhisper, UserDefaults.standard.bool(forKey: "localSpeakerLabels"),
+           let value = try await localMeeting(file, engine: local, language: language, prompt: prompt,
+                                              keepAlive: keepAlive, progress: progress) {
+            return value
+        }
+        #endif
+        guard speakers, let gemini = engine as? GeminiTranscriber else {
+            let value = try await transcribe(file, with: engine, language: language, prompt: prompt,
+                                             keepAlive: keepAlive, blockSeconds: blockSeconds, progress: progress)
+            return (value.0, value.1, nil)
+        }
+        let token = CancellationToken()
+        return try await withTaskCancellationHandler {
+            // 360 s plus 60 s overlap remains below Gemini's inline WAV limit.
+            // Keep silence to preserve alignment with the original recording.
+            let reader = try Reader(file, blockSeconds: 360)
+            var speech = SpeakerTranscript(), tail = [Float](), frames = 0
+            while let block = try reader.next(token: token) {
+                try Task.checkCancellation()
+                let boundary = Double(frames) / 16000
+                let offset = Double(frames-tail.count) / 16000
+                frames += block.count
+                let end = Double(frames) / 16000
+                if block.contains(where: { abs($0) > 0.01 }) {
+                    let words = try await gemini.speakerWords(tail + block, language: language, prompt: prompt)
+                    try Task.checkCancellation()
+                    speech.append(words, offset: offset, boundary: boundary, end: end)
+                } else { speech.append([], offset: offset, boundary: boundary, end: end) }
+                tail = Array(block.suffix(SpeakerTranscript.overlapSeconds * 16000))
+                progress(min(1, end/max(1, reader.duration)))
+            }
+            return (speech.turns.map(\.text).joined(separator: "\n"), Double(frames)/16000, speech)
+        } onCancel: { token.cancel() }
+    }
+
     struct IncompleteAudio: LocalizedError {
         var errorDescription: String? { "Audio is incomplete. Wait for the transfer to finish and try again." }
     }
@@ -103,7 +142,7 @@ enum AudioFileImporter {
             try checkContainer(url)
             file = try AVAudioFile(forReading: url)
             duration = Double(file.length) / file.processingFormat.sampleRate
-            limit = min(120, max(10, blockSeconds)) * 16_000
+            limit = min(360, max(10, blockSeconds)) * 16_000
             guard let target = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1),
                   let converter = AVAudioConverter(from: file.processingFormat, to: target),
                   let input = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: 8192),

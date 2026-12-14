@@ -1,6 +1,9 @@
 import AppKit
 import AVFoundation
 import AVKit
+#if canImport(HlasSpeakers)
+import HlasSpeakers
+#endif
 import Combine
 import HlasCore
 import SwiftUI
@@ -46,6 +49,45 @@ import SwiftUI
     private var capture: MeetingCapture?
     private var current: URL?
     private var window: NSWindow?
+    private var compact: NSPanel?
+    private var restoreAfterStop = false
+    @Published private(set) var pausedAt: Date?
+
+    func togglePause() {
+        guard let start = started, !configuring else { return }
+        if let began = pausedAt {
+            if let device, !device.record() { message = "Could not resume recording."; return }
+            capture?.setPaused(false)
+            started = start.addingTimeInterval(Date().timeIntervalSince(began))
+            pausedAt = nil
+        } else {
+            device?.pause()
+            capture?.setPaused(true)
+            pausedAt = Date()
+        }
+    }
+
+    func floatControls() {
+        guard started != nil, let screen = window?.screen ?? NSScreen.main else { return }
+        window?.orderOut(nil)
+        if compact == nil {
+            let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 258, height: 68),
+                                styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            panel.isReleasedWhenClosed = false
+            panel.hidesOnDeactivate = false
+            panel.level = .floating
+            panel.isMovableByWindowBackground = true
+            panel.isOpaque = false
+            panel.backgroundColor = .clear
+            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+            panel.appearance = NSAppearance(named: .darkAqua)
+            panel.contentView = NSHostingView(rootView: MeetingControls(model: self, mini: true))
+            let bounds = screen.visibleFrame
+            panel.setFrameOrigin(NSPoint(x: bounds.maxX - 278, y: bounds.maxY - 86))
+            compact = panel
+        }
+        compact?.orderFrontRegardless()
+    }
     private var idleAssertion: NSObjectProtocol?
     private var job: Task<Void, Never>?
     private var request = UUID()
@@ -58,12 +100,18 @@ import SwiftUI
     var provider: String { offline ? "Local Whisper" : Settings.shared.engine.displayName }
 
     func show(_ destination: Page = .record) {
+        if started != nil { floatControls(); return }
         if !busy { page = destination; selected = nil }
         if window == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 590, height: 690),
-                             styleMask: [.titled, .closable, .resizable, .miniaturizable],
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 530, height: 558),
+                             styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
             w.title = "Hlas · Meetings"
+            w.titleVisibility = .hidden
+            w.titlebarAppearsTransparent = true
+            w.isOpaque = false
+            w.backgroundColor = .clear
+            w.isMovableByWindowBackground = true
             w.isReleasedWhenClosed = false
             w.minSize = NSSize(width: 475, height: 470)
             w.appearance = NSAppearance(named: .darkAqua)
@@ -171,6 +219,8 @@ import SwiftUI
             idleAssertion = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
                                                                   reason: "Recording a meeting in Hlas")
             stateChanged?(true)
+            restoreAfterStop = window?.isVisible == true
+            floatControls()
         } catch {
             capture = nil
             current = nil
@@ -208,10 +258,16 @@ import SwiftUI
         current = nil
         started = nil
         recordingSource = nil
+        pausedAt = nil
+        compact?.orderOut(nil)
+        compact?.contentView = nil
+        compact = nil
         if let idleAssertion { ProcessInfo.processInfo.endActivity(idleAssertion) }
         idleAssertion = nil
         stateChanged?(false)
         configuring = false
+        if restoreAfterStop && !onQuit { window?.orderFrontRegardless() }
+        restoreAfterStop = false
         refresh()
         guard issue == nil else { message = issue ?? ""; return }
         message = "Saved on this Mac."
@@ -281,9 +337,9 @@ import SwiftUI
             defer { if request == id { progress = nil; job = nil } }
             do {
                 let owner = self
-                let result = try await AudioFileImporter.transcribe(file, with: engine,
+                let result = try await AudioFileImporter.meeting(file, with: engine,
                     language: languages.singleHint, prompt: prompt, keepAlive: isLocal ? max(30, keep) : keep,
-                    blockSeconds: isLocal ? 90 : 120) { [weak owner] value in
+                    blockSeconds: isLocal ? 90 : 120, speakers: !UserDefaults.standard.bool(forKey: "skipSpeakerLabels")) { [weak owner] value in
                         guard let owner else { return }
                         Task { @MainActor in if owner.request == id, owner.progress != nil { owner.progress = value } }
                     }
@@ -294,6 +350,8 @@ import SwiftUI
                 item.recordingName = file.lastPathComponent
                 try Task.checkCancellation()
                 guard request == id else { return }
+                item.turns = result.2?.turns
+                item.uncertainSpeakers = result.2?.uncertain
                 if book.save(item) {
                     message = "Transcript saved in Notes."
                     page = .notes
@@ -311,24 +369,30 @@ private struct MeetingsView: View {
     @ObservedObject var book: MeetingBook
     @ObservedObject private var settings = Settings.shared
     @AppStorage("skipLocalMeetingNotes") private var skip = false
+    @AppStorage("skipSpeakerLabels") private var skipSpeakerLabels = false
+    @AppStorage("localSpeakerLabels") private var localLabels = false
+    @State private var installingSpeakers = false
     @State private var selectedFile: URL?
     @State private var selectedProvider = ""
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                HlasMark().fill(DS.brand).frame(width: 18, height: 24)
+                if model.selected != nil {
+                    Button { model.selected = nil } label: {
+                        Image(systemName: "chevron.left").frame(width: 32, height: 32)
+                    }.buttonStyle(.plain).help("Back to notes").accessibilityLabel("Back to notes")
+                } else {
+                    HlasMark().fill(DS.brand).frame(width: 18, height: 24)
+                }
                 Text("Meetings").font(DS.text(21, weight: .bold))
                 Spacer()
-                if model.selected != nil {
-                    Button("Back to notes") { model.selected = nil }
-                } else {
+                if model.selected == nil {
                     Picker("Section", selection: $model.page) {
                         ForEach(MacMeetings.Page.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }.labelsHidden().pickerStyle(.segmented).frame(width: 245).disabled(model.busy)
                 }
-            }.padding(20)
-            Divider()
+            }.padding(.horizontal, 20).padding(.vertical, 12)
             if let selected = model.selected {
                 MeetingDetail(book: book, item: selected).id(selected.id)
             } else {
@@ -345,7 +409,8 @@ private struct MeetingsView: View {
         }
         .background {
             ZStack {
-                DS.bg
+                VisualEffectBlur(material: .hudWindow)
+                DS.bg.opacity(0.52)
                 LinearGradient(colors: [DS.brand.opacity(model.started == nil ? 0.17 : 0.45), .clear],
                                startPoint: .topTrailing, endPoint: .center)
             }
@@ -370,12 +435,8 @@ private struct MeetingsView: View {
 
     @ViewBuilder private var recorder: some View {
         VStack(alignment: .leading, spacing: 15) {
-            if let start = model.started {
-                Label("Recording · " + model.sourceLabel, systemImage: "waveform")
-                    .foregroundStyle(DS.brand).font(DS.text(16, weight: .bold))
-                Text(start, style: .timer).font(.system(size: 36, weight: .medium, design: .rounded)).monospacedDigit()
-                Text("You can close this window. Stop recording from the Hlas menu.").foregroundStyle(DS.fg2)
-                Button("Stop and save") { Task { await model.stop() } }.disabled(model.configuring)
+            if model.started != nil {
+                MeetingControls(model: model, mini: false)
             } else if let progress = model.progress {
                 Text("Preparing meeting notes").font(.headline)
                 ProgressView(value: progress)
@@ -391,10 +452,33 @@ private struct MeetingsView: View {
                     "For a meeting in the room. Get everyone’s permission before you record. Audio stays on this Mac until you choose to send it.")
                     .foregroundStyle(DS.fg2).fixedSize(horizontal: false, vertical: true)
                 TextField("Folder for notes", text: $model.folder).textFieldStyle(.roundedBorder)
+                if !model.offline && settings.engine == .gemini {
+                    Toggle("Separate speakers with Gemini", isOn: Binding(
+                        get: { !skipSpeakerLabels }, set: { skipSpeakerLabels = !$0 }))
+                    Text("Up to 8 voices per segment. Overlapping audio may cost slightly more. Review the labels before sharing.")
+                        .font(.caption).foregroundStyle(DS.fg2)
+                }
                 if model.offline && LocalWhisper.modelExists {
+                    #if canImport(HlasSpeakers)
+                    if localLabels {
+                        Toggle("Separate speakers on this Mac", isOn: $localLabels)
+                    } else {
+                        Button(installingSpeakers ? "Preparing speaker models…" : "Enable offline speaker labels (about 21 MB)") {
+                            installingSpeakers = true
+                            Task {
+                                defer { installingSpeakers = false }
+                                do {
+                                    try await LocalSpeakers.shared.install()
+                                    localLabels = true
+                                    model.message = "Speaker models ready. Meeting audio stays on this Mac."
+                                } catch { model.message = "Could not install speaker models. Local Whisper is still available." }
+                            }
+                        }.disabled(installingSpeakers)
+                    }
+                    #endif
                     Toggle("Create notes with local Whisper when I stop", isOn: Binding(get: { !skip }, set: { skip = !$0 }))
                 } else if model.offline {
-                    Text("Download Whisper in Settings to transcribe locally.").foregroundStyle(DS.fg2)
+                    Text("Record now and transcribe later. Download Whisper in Settings for free offline transcription and optional speaker labels.").foregroundStyle(DS.fg2)
                 } else {
                     Toggle("Transcribe and save notes when I stop", isOn: Binding(
                         get: { model.automaticRemote == model.providerID },
@@ -491,5 +575,52 @@ enum RecordingList {
     func windowWillClose(_ notification: Notification) {
         view.player?.pause()
         view.player = nil
+    }
+}
+
+private struct MeetingControls: View {
+    @ObservedObject var model: MacMeetings
+    let mini: Bool
+    @State private var tiny = false
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Circle().fill(model.pausedAt == nil ? DS.brand : DS.fg2).frame(width: 8, height: 8)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(model.pausedAt == nil ? model.sourceLabel : "Paused")
+                    .font(DS.text(11, weight: .medium)).foregroundStyle(DS.fg2)
+                if let start = model.started {
+                    if let paused = model.pausedAt {
+                        let s = max(0, Int(paused.timeIntervalSince(start)))
+                        Text(s >= 3600 ? String(format: "%d:%02d:%02d", s/3600,s/60%60,s%60) : String(format: "%d:%02d",s/60,s%60))
+                    } else { Text(start, style: .timer) }
+                }
+            }.font(.system(size: 16, weight: .medium, design: .monospaced))
+                .frame(width: 86, alignment: .leading)
+            if !tiny {
+                Button { model.togglePause() } label: {
+                    Image(systemName: model.pausedAt == nil ? "pause.fill" : "play.fill")
+                        .frame(width: 38, height: 38).background(DS.fg.opacity(0.12), in: Circle())
+                }.help(model.pausedAt == nil ? "Pause" : "Resume")
+                Button { Task { await model.stop() } } label: {
+                    Image(systemName: "stop.fill").foregroundStyle(DS.bg)
+                        .frame(width: 42, height: 42).background(DS.brand, in: Circle())
+                }.help("Stop and save").accessibilityLabel("Stop and save")
+            }
+            if mini {
+                Button { withAnimation(reduced ? nil : .smooth(duration: 0.22)) { tiny.toggle() } } label: {
+                    Image(systemName: tiny ? "chevron.left" : "chevron.right").frame(width: 22, height: 36)
+                }.help(tiny ? "Expand controls" : "Collapse controls. Recording continues.")
+            }
+        }
+        .buttonStyle(.plain).foregroundStyle(DS.fg).disabled(model.configuring)
+        .padding(.horizontal, 12).padding(.vertical, 9)
+        .background {
+            ZStack { VisualEffectBlur(material: .hudWindow); DS.bg.opacity(0.48) }
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(DS.border, lineWidth: 1))
+        }
+        .frame(maxWidth: .infinity, alignment: mini ? .trailing : .center)
     }
 }

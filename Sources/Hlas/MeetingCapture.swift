@@ -73,6 +73,21 @@ final class MeetingCapture: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
     private var failure: Error?
     private var stream: SCStream?
     private var ending = false
+    private var pausedAt: Double?
+    private var pausedDuration = 0.0
+
+    func setPaused(_ value: Bool) {
+        queue.sync {
+            let now = ProcessInfo.processInfo.systemUptime
+            if value && pausedAt == nil { pausedAt = now }
+            if !value, let began = pausedAt {
+                pausedDuration += now - began
+                pausedAt = nil
+                mic = CaptureResampler()
+                system = CaptureResampler()
+            }
+        }
+    }
     private let stopped: @Sendable (Error) -> Void
 
     init(stopped: @escaping @Sendable (Error) -> Void) { self.stopped = stopped }
@@ -109,7 +124,7 @@ final class MeetingCapture: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
     }
 
     func stream(_ stream: SCStream, didOutputSampleBuffer sample: CMSampleBuffer, of type: SCStreamOutputType) {
-        guard !ending, failure == nil, sample.isValid, sample.numSamples > 0 else { return }
+        guard !ending, pausedAt == nil, failure == nil, sample.isValid, sample.numSamples > 0 else { return }
         let isMic = type == .microphone
         guard isMic || type == .audio else { return }
         let buffer = isMic ? mic.convert(sample) : system.convert(sample)
@@ -117,7 +132,7 @@ final class MeetingCapture: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
         guard buffer.frameLength > 0 else { return }
         do {
             try mixer.add(UnsafeBufferPointer(start: base, count: Int(buffer.frameLength)),
-                          time: sample.presentationTimeStamp.seconds, mic: isMic, write: write)
+                          time: sample.presentationTimeStamp.seconds - pausedDuration, mic: isMic, write: write)
         } catch { failed(error) }
     }
 

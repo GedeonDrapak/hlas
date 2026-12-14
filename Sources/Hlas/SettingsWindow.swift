@@ -31,7 +31,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .output: "output smart text transcript clean-up cleanup filler breaks labs symbols formatting punctuation"
         case .vocabulary: "dictionary text replacements spelling import export words names team"
         case .privacy: "offline only recording retention clear history delete privacy"
-        case .general: "updates support diagnostics login start notices help welcome tour mcp local automation agents"
+        case .general: "updates support diagnostics login start notices help welcome tour mcp local automation agents claude codex antigravity"
         }
     }
 
@@ -124,8 +124,6 @@ struct SettingsView: View {
     @State private var replaceTo = ""
     @State private var launchAtLogin = false
     @State private var launchAtLoginError: String?
-    @ObservedObject private var control = LocalControl.shared
-    @AppStorage("mcpAllowText") private var allowText = false
     @State private var confirmClear = false
     @State private var ruleLimit = 7
     @FocusState private var searching: Bool
@@ -434,18 +432,7 @@ struct SettingsView: View {
                 Button("Check for updates now") { updater.checkForUpdates() }
             }
         }
-        Section("Local automation") {
-            toggle("Enable MCP", detail: "Allow local apps running as you to control Hlas. Recording requires your confirmation.",
-                   isOn: Binding(get: { control.enabled }, set: { value in
-                       if !value { allowText = false }
-                       control.setEnabled(value)
-                   }))
-            if control.enabled {
-                toggle("Allow reading transcripts", detail: "Clients may send meeting notes and History to their AI provider.",
-                       isOn: $allowText)
-            }
-            if !control.error.isEmpty { Text(control.error).foregroundStyle(DS.destructive) }
-        }
+        AgentSetup()
         Section("Support") {
             Button("Welcome tour") { OnboardingWindow.shared.show() }
             HStack {

@@ -176,10 +176,10 @@ import UniformTypeIdentifiers
                 let engine = try await config.engineForTranscription()
                 try Task.checkCancellation()
                 let owner = self
-                let result = try await AudioFileImporter.transcribe(file, with: engine,
+                let result = try await AudioFileImporter.meeting(file, with: engine,
                     language: config.mode == .local ? config.language : config.preferred.singleHint,
                     prompt: config.words.joined(separator: ", "), keepAlive: 0,
-                    blockSeconds: config.mode == .local ? 50 : 120) { [weak owner] value in
+                    blockSeconds: config.mode == .local ? 50 : 120, speakers: !UserDefaults.standard.bool(forKey: "skipSpeakerLabels")) { [weak owner] value in
                         guard let owner else { return }
                         Task { @MainActor in
                             if owner.request == id, owner.progress != nil { owner.progress = value }
@@ -189,9 +189,11 @@ import UniformTypeIdentifiers
                 guard request == id else { return }
                 transcript = Hallucinations.filter(result.0)
                 guard !transcript.isEmpty else { note = "Nerozpoznal jsem řeč. Původní soubor zůstává u tebe."; return }
-                let item = await book.create(transcript, duration: result.1, folder: folder)
+                var item = await book.create(transcript, duration: result.1, folder: folder)
                 try Task.checkCancellation()
                 guard request == id else { return }
+                item.turns = result.2?.turns
+                item.uncertainSpeakers = result.2?.uncertain
                 if book.save(item) {
                     lastMeeting = item.id
                     note = "Zápis je uložený v telefonu."
@@ -221,6 +223,7 @@ struct RecordingsView: View {
     @State var page: MeetingPage
     @State private var remove: URL?
     @State private var importing = false
+    @AppStorage("skipSpeakerLabels") private var skipSpeakerLabels = false
     @State private var chosen: URL?
     @State private var selected: Meeting?
     @State private var folder = ""
@@ -335,6 +338,12 @@ struct RecordingsView: View {
                         } label: { Image(systemName: "chevron.down") }
                     }
                 }.padding(13).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                if PhonePreferences().mode == .gemini {
+                    Toggle("Rozlišit mluvčí přes Gemini", isOn: Binding(
+                        get: { !skipSpeakerLabels }, set: { skipSpeakerLabels = !$0 }))
+                    Text("Až 8 hlasů v každé části. Překryvy mohou mírně zvýšit cenu přepisu.")
+                        .font(.footnote)
+                }
                 if PhonePreferences().mode == .local {
                     Toggle("Po uložení přepsat na iPhonu", isOn: $auto).font(.subheadline)
                 } else {

@@ -42,7 +42,7 @@ public enum GeminiTranscription {
     /// Verbatim mode is the default, so no mode is sent. No language means auto-detect.
     /// `store: false` keeps Google from saving the interaction (audio and transcript);
     /// the Interactions API stores every request by default.
-    public static func requestBody(audio: Audio, language: String?, vocabulary: [String]) throws -> Data {
+    public static func requestBody(audio: Audio, language: String?, vocabulary: [String], speakers: Bool = false) throws -> Data {
         var input: [String: Any] = ["type": "audio", "mime_type": "audio/wav"]
         switch audio {
         case .inline(let wav): input["data"] = wav.base64EncodedString()
@@ -51,6 +51,10 @@ public enum GeminiTranscription {
         var transcription: [String: Any] = [:]
         if let language, !language.isEmpty { transcription["language_codes"] = [language] }
         if !vocabulary.isEmpty { transcription["custom_vocabulary"] = vocabulary }
+        if speakers {
+            transcription["mode"] = ["type": "verbatim", "diarization_mode": "speaker",
+                                     "timestamp_granularities": ["word"]] as [String: Any]
+        }
         var body: [String: Any] = ["model": model, "input": [input], "store": false]
         if !transcription.isEmpty {
             body["generation_config"] = ["transcription_config": transcription]

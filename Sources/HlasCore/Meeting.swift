@@ -10,6 +10,20 @@ public struct Meeting: Identifiable, Codable, Equatable, Sendable {
     public let date: Date
     public let duration: Double
     public let transcript: String
+    public var turns: [SpeakerTranscript.Turn]?
+    public var speakerNames: [Int: String]?
+    public var uncertainSpeakers: Bool?
+
+    public func labeledText(czech: Bool) -> String {
+        guard let turns, !turns.isEmpty else { return transcript }
+        return turns.map { turn in
+            let t = Int(turn.start)
+            let stamp = String(format: "%02d:%02d:%02d", t/3600, t/60%60, t%60)
+            let label = speakerNames?[turn.speaker]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let who = label.isEmpty ? (czech ? "Mluvčí " : "Speaker ") + String(turn.speaker) : label
+            return "[" + stamp + "] " + who + " · " + turn.text
+        }.joined(separator: "\n\n")
+    }
     public var highlights: [String]
     public var decisions: [String]
     public var actions: [Action]
@@ -86,7 +100,7 @@ public struct Meeting: Identifiable, Codable, Equatable, Sendable {
         add(czech ? "Rozhodnutí" : "Decisions", decisions.map { "- " + $0 })
         add(czech ? "Úkoly" : "Tasks", actions.map { ($0.complete ? "- [x] " : "- [ ] ") + $0.text })
         if !personalNotes.isEmpty { add(czech ? "Poznámky" : "Notes", [personalNotes]) }
-        add(czech ? "Přepis" : "Transcript", [transcript])
+        add(czech ? "Přepis" : "Transcript", [labeledText(czech: czech)])
         return sections.joined(separator: "\n\n")
     }
 }

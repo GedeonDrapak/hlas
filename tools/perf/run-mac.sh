@@ -8,7 +8,7 @@ name=${1:-run}
 case "$name" in ""|*[!A-Za-z0-9_-]*) exit 2;; esac
 dir="$root/.build/perf/$name"
 mkdir -p "$dir"/{home,.xcbuild}
-for f in Sources Resources Vendor Widgets project.yml Hlas.entitlements Info.plist; do
+for f in Sources Resources Vendor Widgets Packages project.yml Hlas.entitlements Info.plist; do
     if [[ -d "$f" ]]; then ditto "$f" "$dir/$f"; else cp "$f" "$dir/"; fi
 done
 if [[ -n ${HLAS_BENCH_LIB_DIR:-} ]]; then
@@ -50,6 +50,7 @@ p.write_text("""enum KeychainStore {
 """)
 PY
 xcodegen generate >gen.log
+xcodebuild -resolvePackageDependencies -project Hlas.xcodeproj -scheme Hlas -derivedDataPath .xcbuild -skipPackageUpdates >resolve.log 2>&1
 team=$(security find-identity -v -p codesigning | awk '/Developer ID Application:/ && !printed {print;printed=1}' | grep -oE '[A-Z0-9]{10}\)' | tr -d ')')
 xcodebuild -project Hlas.xcodeproj -scheme Hlas -configuration Distribution DEVELOPMENT_TEAM="$team" \
     -destination platform=macOS -derivedDataPath .xcbuild -disableAutomaticPackageResolution build >build.log 2>&1 || {

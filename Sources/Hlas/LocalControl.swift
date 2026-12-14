@@ -39,8 +39,13 @@ import HlasCore
             listener = nil
             unlink(Self.folder.appendingPathComponent("mcp.sock").path)
         }
+        let defaults = UserDefaults.standard
+        if on && defaults.object(forKey: "mcpAllowText") == nil {
+            // Preserve the previous default for upgrades with MCP already active.
+            defaults.set(!defaults.bool(forKey: "enableLocalMCP"), forKey: "mcpAllowText")
+        }
         enabled = on
-        UserDefaults.standard.set(on, forKey: "enableLocalMCP")
+        defaults.set(on, forKey: "enableLocalMCP")
     }
 
     private func listen() throws {

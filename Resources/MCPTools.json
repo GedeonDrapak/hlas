@@ -1,0 +1,270 @@
+[
+  {
+    "name": "hlas_status",
+    "description": "Check capture, selected provider, transcription progress (-1 when idle) and text permission.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "hlas_open",
+    "description": "Open a Hlas window without starting the microphone.",
+    "inputSchema": {
+      "properties": {
+        "view": {
+          "enum": [
+            "history",
+            "settings",
+            "meetings",
+            "notes",
+            "stats",
+            "news"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "view"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "hlas_list",
+    "description": "List saved records newest first. Meeting and history previews require text permission.",
+    "inputSchema": {
+      "properties": {
+        "collection": {
+          "enum": [
+            "meetings",
+            "recordings",
+            "history"
+          ],
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "maximum": 1000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "limit": {
+          "default": 15,
+          "maximum": 50,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "collection"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "hlas_read",
+    "description": "Read up to 12000 characters of a saved dictation or meeting by list ID. Use next_offset to continue.",
+    "inputSchema": {
+      "properties": {
+        "kind": {
+          "enum": [
+            "dictation",
+            "notes"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 255,
+          "minLength": 1,
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "maximum": 1000000,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "hlas_start_meeting",
+    "description": "Ask in Hlas to record a room or both microphone and Mac output. Get participant consent first.",
+    "inputSchema": {
+      "properties": {
+        "source": {
+          "enum": [
+            "mic",
+            "mac_and_mic"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "hlas_stop_meeting",
+    "description": "Stop and save the active meeting. The app's transcription preferences apply.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "hlas_transcribe",
+    "description": "Transcribe a saved recording by ID. Online uploads require approval. Poll status, then list meetings.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "maxLength": 255,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "hlas_cancel_transcription",
+    "description": "Cancel the meeting transcription without deleting its audio.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "hlas_play",
+    "description": "Request local playback of a saved recording. Requires confirmation in Hlas.",
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "maxLength": 255,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "hlas_dictation",
+    "description": "Start a dictation for review, stop a take, or recover pending audio with local Whisper.",
+    "inputSchema": {
+      "properties": {
+        "action": {
+          "enum": [
+            "start_dictation",
+            "stop_dictation",
+            "retry_local"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "hlas_add_word",
+    "description": "Ask to add a vocabulary entry in Hlas. The user's transcription provider may receive it.",
+    "inputSchema": {
+      "properties": {
+        "word": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "word"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "hlas_stats",
+    "description": "Get seven days of local dictation totals without the text.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  }
+]
