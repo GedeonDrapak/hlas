@@ -15,7 +15,7 @@ import SwiftUI
 }
 
 enum Palette {
-    static let green = Color(red: 0.06, green: 0.92, blue: 0.53)
+    static let green = Color(hue: 153 / 360, saturation: 1, brightness: 0.90)
     static let ink = Color(red: 0.065, green: 0.074, blue: 0.081)
     static let panel = Color(red: 0.115, green: 0.128, blue: 0.139)
     static let secondary = Color(white: 0.71)
@@ -116,9 +116,19 @@ struct PhoneView: View {
                         .transition(.opacity)
                         .animation(reduced ? nil : .smooth(duration: 0.24), value: model.recording)
                         .animation(reduced ? nil : .smooth(duration: 0.24), value: model.text.isEmpty)
-                    Spacer(minLength: 22)
-                    footer
+                    if !model.recording && !model.keyboardActive && !model.busy && !model.hasPending {
+                        Button { settings(engine) } label: {
+                            HStack(spacing: 8) {
+                                Circle().fill(Palette.green).frame(width: 6, height: 6)
+                                Text(engine.name.uppercased() + "  /  " + display)
+                                Image(systemName: "chevron.down")
+                            }.font(.system(size: 12, weight: .medium, design: .monospaced))
+                                .foregroundStyle(Palette.secondary).frame(minHeight: 44)
+                        }
+                    }
+                    Spacer(minLength: 12)
                     actions
+                    footer
                 }
                 .frame(maxWidth: 560)
                 .padding(.horizontal, 22)
@@ -155,14 +165,11 @@ struct PhoneView: View {
     private var header: some View {
         HStack(spacing: 10) {
             HlasMark().fill(Palette.green).frame(width: 19, height: 25)
-            Text("HLAS").font(.custom("Satoshi-Bold", size: 22, relativeTo: .title3)).tracking(4)
+            Text("HLAS").font(.custom("Konect-Regular", size: 22, relativeTo: .title3)).tracking(4)
             Spacer()
             Button { room = .recordings; recordings = true } label: {
                 Image(systemName: "waveform.badge.plus").frame(width: 44, height: 44)
             }.accessibilityLabel("Diktafon").disabled(model.busy || model.recording || model.keyboardActive)
-            Button { keyboardHelp = true } label: {
-                Image(systemName: "keyboard").frame(width: 44, height: 44)
-            }.accessibilityLabel("Klávesnice").disabled(model.busy || model.recording)
             Button { settings(engine) } label: {
                 Image(systemName: "slider.horizontal.3").frame(width: 44, height: 44)
             }.accessibilityLabel("Nastavení").disabled(model.busy || model.recording || model.keyboardActive)
@@ -173,13 +180,13 @@ struct PhoneView: View {
     @ViewBuilder private var center: some View {
         if model.recording || model.busy {
             VStack(spacing: 18) {
-                Meter(model: model)
+                if model.recording { Meter(model: model) } else { SignalGlobe() }
                 Text(model.recording ? "Poslouchám" : model.hasPending ? model.note : "Připravuju mikrofon…")
                     .font(.custom("Satoshi-Bold", size: 28, relativeTo: .title))
                 if let time = model.startedAt {
-                    Text(time, style: .timer).monospacedDigit().foregroundStyle(Palette.green)
+                    Text(time, style: .timer).font(.system(size: 23, weight: .medium, design: .monospaced)).foregroundStyle(Palette.green)
                     Text("Diktát se ukončí po minutě.").font(.footnote).foregroundStyle(Palette.secondary)
-                } else { ProgressView() }
+                }
             }
         } else if model.hasPending {
             VStack(spacing: 14) {
@@ -218,16 +225,17 @@ struct PhoneView: View {
             VStack(spacing: 14) {
                 if model.keyboardActive {
                     Image(systemName: "keyboard.fill").font(.largeTitle).foregroundStyle(Palette.green)
+                    Text("Klávesnice je připravená").font(.title2.bold())
+                    Text("V jiné aplikaci přepni přes glóbus na Hlas a klepni na mikrofon.")
                 } else {
-                    HlasMark()
-                        .fill(LinearGradient(colors: [Palette.green, .cyan, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: 40, height: 54).padding(.bottom, 6).accessibilityHidden(true)
+                    Button { draft = engine; Task { await model.start() } } label: {
+                        VStack(spacing: 8) {
+                            SignalGlobe()
+                            Label("Diktovat", systemImage: "mic.fill")
+                                .font(.custom("Satoshi-Bold", size: 26, relativeTo: .title2))
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityLabel("Diktovat")
                 }
-                Text(model.keyboardActive ? "Klávesnice je připravená" : "Řekni to po svém.")
-                    .font(.custom("Satoshi-Regular", size: 33, relativeTo: .title))
-                Text(model.keyboardActive ? "V jiné aplikaci přepni přes glóbus na Hlas a klepni na mikrofon." :
-                        "Klepni na mikrofon, řekni svou myšlenku a dalším klepnutím ji přepiš.")
-                    .font(.body).foregroundStyle(Palette.secondary).frame(maxWidth: 310)
             }.multilineTextAlignment(.center)
         }
     }
@@ -246,37 +254,16 @@ struct PhoneView: View {
                     .buttonStyle(PrimaryButton())
             }
             Button("Zahodit diktát", role: .destructive) { model.discard() }.frame(minHeight: 44)
-        } else if !model.keyboardActive || model.recording {
-            HStack(spacing: 4) {
-                if model.recording {
-                    Button { model.discard() } label: {
-                        Image(systemName: "xmark").frame(width: 48, height: 52)
-                    }.accessibilityLabel("Zahodit diktát")
-                } else {
-                    Button { settings(engine) } label: {
-                        Label(engine.name + " · " + display, systemImage: engine == .local ? "lock.fill" : "cloud")
-                            .font(.subheadline).lineLimit(1).minimumScaleFactor(0.75)
-                            .frame(minHeight: 50)
-                    }.disabled(model.busy)
-                }
-                Spacer(minLength: 0)
-                Button {
-                    if model.recording { model.stop() }
-                    else { draft = engine; Task { await model.start() } }
-                } label: {
-                    Label(model.recording ? "Zastavit" : "Diktovat",
-                          systemImage: model.recording ? "stop.fill" : "mic.fill")
-                        .font(.body.weight(.medium)).padding(.horizontal, 18)
-                        .frame(minHeight: 51)
-                        .background(Color(red: 0.07, green: 0.13, blue: 0.32).opacity(0.91), in: Capsule())
-                }
-                .accessibilityLabel(model.recording ? "Zastavit" : "Diktovat")
-                .disabled(model.busy)
+        } else if model.recording {
+            Button { model.stop() } label: {
+                Image(systemName: "stop.fill").font(.title2).foregroundStyle(Palette.ink)
+                    .frame(width: 72, height: 72).background(Palette.green, in: Circle())
+            }.accessibilityLabel("Zastavit")
+            Button("Zahodit diktát") { model.discard() }.frame(minHeight: 48).foregroundStyle(Palette.secondary)
+        } else if !model.keyboardActive && !model.busy && !model.text.isEmpty {
+            Button { draft = engine; Task { await model.start() } } label: {
+                Label("Diktovat", systemImage: "mic.fill").frame(minHeight: 46)
             }
-            .foregroundStyle(Palette.text)
-            .padding(.leading, 17).padding(.trailing, 10).padding(.vertical, 10)
-            .background(VoiceGlass(active: model.recording, level: { model.level }))
-            .padding(.top, 14)
         }
     }
 
@@ -296,47 +283,33 @@ struct PhoneView: View {
                 }.frame(minHeight: 44)
             }.padding(.horizontal, 16).padding(.vertical, 10).background(Palette.panel, in: RoundedRectangle(cornerRadius: 20))
         } else if !model.recording && !model.hasPending && !model.busy {
-            VStack(spacing: 0) {
-                HStack(spacing: 10) {
-                    shortcutButton("Schůzky", icon: "waveform", page: .recordings)
-                    shortcutButton("Přehled", icon: "chart.bar.fill", page: .stats)
-                }.padding(.bottom, 10)
-                row("Klávesnice Hlas", "Diktuj přímo při psaní", "keyboard") { keyboardHelp = true }
+            VStack(spacing: 16) {
+                HStack(spacing: 0) {
+                    shortcut("Schůzky", icon: "waveform") { room = .recordings; recordings = true }
+                    shortcut("Klávesnice", icon: "keyboard") { keyboardHelp = true }.accessibilityLabel("Klávesnice Hlas")
+                    shortcut("Přehled", icon: "chart.bar") { room = .stats; recordings = true }
+                }.padding(.vertical, 16)
+                .overlay(alignment: .top) { Divider() }
                 if engine == .local {
-                    Divider()
-                    row("Vlastní API klíč", "Gemini, Groq, OpenAI a další zdarma v Hlasu", "key") { settings(.gemini) }
-                    Divider()
-                    row("Hlas Cloud", "Vyzkoušet 5 dní bez karty", "cloud") { settings(.cloud) }
+                    HStack {
+                        Button("Vlastní API klíč") { settings(.gemini) }
+                        Spacer()
+                        Button("Hlas Cloud") { settings(.cloud) }
+                    }.font(.subheadline.weight(.medium)).frame(minHeight: 44)
                 }
-            }.padding(.top, 14)
+            }
         }
     }
 
-    private func shortcutButton(_ title: String, icon: String, page: MeetingPage) -> some View {
-        Button {
-            room = page
-            recordings = true
-        } label: {
-            Label(title, systemImage: icon)
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(.ultraThinMaterial, in: Capsule())
+    private func shortcut(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 9) {
+                Image(systemName: icon).font(.system(size: 21, weight: .regular)).foregroundStyle(Palette.green)
+                Text(title).font(.subheadline)
+            }.frame(maxWidth: .infinity).contentShape(Rectangle())
         }.buttonStyle(.plain)
     }
 
-    private func row(_ title: String, _ detail: String, _ icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 13) {
-                Image(systemName: icon).foregroundStyle(Palette.green).frame(width: 22)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.subheadline.weight(.semibold))
-                    Text(detail).font(.caption).foregroundStyle(Palette.secondary).multilineTextAlignment(.leading)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-            }.padding(.vertical, 12).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityLabel(title)
-    }
 }
 
 struct PrimaryButton: ButtonStyle {
@@ -374,7 +347,7 @@ private struct Meter: View {
                     let rect = CGRect(x: Double(index) * 8, y: (size.height-height)/2, width: 4, height: height)
                     context.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(Palette.green))
                 }
-            }.frame(width: 228, height: 72)
+            }.frame(width: 228, height: 72).shadow(color: Palette.green.opacity(0.55), radius: 11)
         }.accessibilityHidden(true)
     }
 }

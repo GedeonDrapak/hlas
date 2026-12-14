@@ -131,6 +131,14 @@ struct SettingsView: View {
 
     private var matches: [SettingsPane] { SettingsPane.allCases.filter { $0.matches(navigation.query) } }
 
+    private var paneTitle: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            Text(navigation.current.rawValue)
+                .font(DS.text(17, weight: .bold))
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
     var body: some View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
             VStack(alignment: .leading, spacing: 14) {
@@ -221,8 +229,10 @@ struct SettingsView: View {
                     Button { navigation.move(backward: false) } label: { Image(systemName: "chevron.right") }
                         .disabled(!navigation.canGoForward).keyboardShortcut("]", modifiers: .command).help("Forward")
                 }
-                ToolbarItem(placement: .principal) {
-                    Text(navigation.current.rawValue).font(DS.text(17, weight: .bold)).padding(.horizontal, 12)
+                if #available(macOS 26, *) {
+                    paneTitle.sharedBackgroundVisibility(.hidden)
+                } else {
+                    paneTitle
                 }
             }
         }

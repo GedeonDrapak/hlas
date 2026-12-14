@@ -114,7 +114,7 @@ struct StatsPanel: View {
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var entered = false
     @State private var confirm = false
-    private let mint = Color(red: 0.1, green: 0.93, blue: 0.67)
+    private let mint = Color(hue: 153 / 360, saturation: 1, brightness: 0.90)
 
     var body: some View {
         let week = stats.week
@@ -144,12 +144,12 @@ struct StatsPanel: View {
                     }
                 }
             }
-            .padding(19).background(paint(.indigo, .teal), in: RoundedRectangle(cornerRadius: 24))
+            .padding(19).background(LinearGradient(colors: [mint.opacity(0.28), Color(white: 0.10)], startPoint: .topTrailing, endPoint: .bottomLeading), in: RoundedRectangle(cornerRadius: 24))
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
-                metric(tr("Diktáty", "Dictations"), String(count), "mic", .purple, .pink)
-                metric(tr("Slov za minutu", "Words per minute"), total > 0 ? String(Int((60 * Double(words)/total).rounded())) : "-", "waveform", .orange, .pink)
-                metric(tr("Schůzky celkem", "Meetings saved"), String(book.meetings.count), "person.2", .blue, .cyan)
-                metric(tr("Otevřené úkoly", "Open tasks"), String(open), "checklist", .green, .teal)
+                metric(tr("Diktáty", "Dictations"), String(count), "mic")
+                metric(tr("Slov za minutu", "Words per minute"), total > 0 ? String(Int((60 * Double(words)/total).rounded())) : "-", "waveform")
+                metric(tr("Schůzky celkem", "Meetings saved"), String(book.meetings.count), "person.2")
+                metric(tr("Otevřené úkoly", "Open tasks"), String(open), "checklist")
             }
             Toggle(tr("Měřit diktování v zařízení", "Track dictation on this device"),
                    isOn: Binding(get: { !disabled }, set: { disabled = !$0 })).tint(mint)
@@ -164,18 +164,13 @@ struct StatsPanel: View {
         .onAppear { withAnimation(reduced ? nil : .smooth(duration: 0.55)) { entered = true } }
     }
 
-    private func paint(_ a: Color, _ b: Color) -> some ShapeStyle {
-        LinearGradient(colors: [a.opacity(0.58), b.opacity(0.26), Color(white: 0.12)],
-                       startPoint: .topTrailing, endPoint: .bottomLeading)
-    }
-
-    private func metric(_ label: String, _ value: String, _ icon: String, _ a: Color, _ b: Color) -> some View {
+    private func metric(_ label: String, _ value: String, _ icon: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: icon).foregroundStyle(Color(white: 0.90))
+            Image(systemName: icon).foregroundStyle(mint)
             Text(value).font(.system(size: 32, weight: .semibold, design: .rounded))
             Text(label).font(.footnote)
         }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .background(paint(a, b), in: RoundedRectangle(cornerRadius: 21))
+            .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
@@ -195,7 +190,7 @@ struct MeetingShelf: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if !book.warning.isEmpty { Text(book.warning).foregroundStyle(.orange) }
+            if !book.warning.isEmpty { Text(book.warning).foregroundStyle(.primary) }
             if book.meetings.isEmpty {
                 ContentUnavailableView(tr("Zatím bez zápisů", "No notes yet"), systemImage: "waveform",
                     description: Text(tr("Po přepisu schůzky tady najdeš shrnutí, úkoly i původní text.",
@@ -273,7 +268,7 @@ struct MeetingDetail: View {
                         Label(tr("Sdílet zápis", "Share notes"), systemImage: "square.and.arrow.up")
                     }
                 }
-                if !book.warning.isEmpty { Text(book.warning).foregroundStyle(.orange) }
+                if !book.warning.isEmpty { Text(book.warning).foregroundStyle(.primary) }
                 if !item.highlights.isEmpty { block(tr("Hlavní body", "Highlights"), item.highlights) }
                 if !item.decisions.isEmpty { block(tr("Rozhodnutí", "Decisions"), item.decisions) }
                 Text(tr("Úkoly", "Tasks")).font(.title3.bold())

@@ -1,108 +1,69 @@
 import SwiftUI
+import ThinkingOrbsKit
 
+/// Static contours sit behind the live signal. Only the small sphere needs
+/// a clock, and it stops when the app is inactive or motion is reduced.
 struct Aurora: View {
     let active: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduced
-    @Environment(\.scenePhase) private var scene
-    @State private var index = 0
-    @State private var glowing = false
-    private let colors: [Color] = [
-        Color(red: 0.13, green: 0.28, blue: 0.69),
-        Color(red: 0.05, green: 0.48, blue: 0.58),
-        Color(red: 0.08, green: 0.56, blue: 0.27),
-        Color(red: 0.53, green: 0.6, blue: 0.10),
-        Color(red: 0.73, green: 0.42, blue: 0.12),
-        Color(red: 0.38, green: 0.29, blue: 0.66)
-    ]
     var body: some View {
         ZStack {
-            Color(white: 0.06)
-            ZStack {
-                LinearGradient(colors: [.clear, Color(red: 0.07, green: 0.13, blue: 0.32)],
-                               startPoint: .center, endPoint: .bottom)
-                EllipticalGradient(colors: [Color.indigo.opacity(0.33), Color.blue.opacity(0.12), .clear],
-                                   center: UnitPoint(x: 0.16, y: 1.02), endRadiusFraction: 0.38)
-                EllipticalGradient(colors: [Color.blue.opacity(0.22), .clear],
-                                   center: UnitPoint(x: 0.98, y: 0.86), endRadiusFraction: 0.34)
-            }.opacity(glowing ? 0.18 : 1)
-            if glowing {
-                ZStack {
-                    LinearGradient(colors: [colors[index], colors[(index + colors.count - 1) % colors.count]],
-                                   startPoint: .leading, endPoint: .trailing)
-                    EllipticalGradient(colors: [colors[(index + 1) % colors.count].opacity(0.78), .clear],
-                        center: UnitPoint(x: index.isMultiple(of: 2) ? 0.05 : 0.82, y: 0.06), endRadiusFraction: 0.64)
+            Palette.ink
+            EllipticalGradient(colors: [Palette.green.opacity(active ? 0.26 : 0.14), .clear],
+                               center: UnitPoint(x: 0.87, y: 0.04), endRadiusFraction: 0.62)
+            Canvas { ctx, size in
+                let h = min(size.width * 1.15, size.height * 0.57)
+                for j in 0..<62 {
+                    let v = Double(j) / 61
+                    var contour = Path()
+                    for i in 0...100 {
+                        let u = Double(i) / 100
+                        let ridge = 0.13 * sin(5.2*u + v*2) + 0.05 * sin(10*u - v*1.7)
+                        let y = h * (0.13 + v*0.68 + ridge + 0.12*cos(u*3.1 + v*4))
+                        let p = CGPoint(x: size.width*u, y: y)
+                        if i == 0 { contour.move(to: p) } else { contour.addLine(to: p) }
+                    }
+                    let opacity = pow(sin(.pi*v), 2) * (j.isMultiple(of: 9) ? 0.56 : 0.26)
+                    ctx.stroke(contour, with: .linearGradient(Gradient(colors: [
+                        Palette.green.opacity(opacity), .clear, Palette.green.opacity(opacity)
+                    ]), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)), lineWidth: 0.7)
                 }
-                .mask(LinearGradient(stops: [
-                    .init(color: Color(white: 0.94), location: 0),
-                    .init(color: Color(white: 0.94).opacity(0.36), location: 0.2),
-                    .init(color: Color(white: 0.94).opacity(0.1), location: 0.44),
-                    .init(color: .clear, location: 0.68)
-                ], startPoint: .top, endPoint: .bottom))
-                .transition(.opacity)
+                for x in stride(from: 12.0, to: size.width, by: 18) {
+                    for y in stride(from: 12.0, to: h, by: 18) {
+                        ctx.fill(Path(ellipseIn: CGRect(x:x,y:y,width:1.4,height:1.4)),
+                                 with: .color(Palette.green.opacity(0.35 * (1-y/h))))
+                    }
+                }
             }
-        }
-        .task(id: active && scene == .active) {
-            guard active && scene == .active else {
-                withAnimation(reduced ? nil : .easeOut(duration: 0.7)) { glowing = false }
-                return
-            }
-            index = 0
-            withAnimation(reduced ? nil : .smooth(duration: 0.48)) { glowing = true }
-            guard !reduced else { return }
-            while !Task.isCancelled {
-                do { try await Task.sleep(for: .milliseconds(1220)) } catch { return }
-                withAnimation(.easeInOut(duration: 1.35)) { index = (index + 1) % colors.count }
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        }.allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 
-/// Keep animated drawing confined to the microphone control. Each lobe
-/// follows the input level, with a soft blue base and a narrow ice highlight.
-struct VoiceGlass: View {
-    let active: Bool
-    let level: () -> Float
+struct SignalGlobe: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduced
     var body: some View {
         ZStack {
-            Capsule().fill(.ultraThinMaterial)
-            Capsule().fill(Color(red: 0.14, green: 0.22, blue: 0.48).opacity(active ? 0.2 : 0.46))
-            if active {
-                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduced || phase != .active)) { time in
-                    let t = reduced ? 0 : time.date.timeIntervalSinceReferenceDate
-                    let amplitude = reduced ? 0.4 : Double(level())
-                    Canvas { ctx, size in
-                        ctx.addFilter(.blur(radius: 6))
-                        for band in 0..<3 {
-                            let colors = [Color(red: 0.16, green: 0.39, blue: 0.94),
-                                          Color(red: 0.28, green: 0.66, blue: 0.98),
-                                          Color(red: 0.80, green: 0.96, blue: 0.98)]
-                            let base = [0.39, 0.19, 0.07][band]
-                            var p = Path()
-                            p.move(to: CGPoint(x: -16, y: size.height + 16))
-                            for i in -3...63 {
-                                let u = Double(i) / 60
-                                let a = 0.5 + 0.5 * sin(u * 11 + t * 3.5 + Double(band))
-                                let b = 0.5 + 0.5 * cos(u * 17 - t * 2.3)
-                                let rise = (0.03 + amplitude * 0.28) * a + b * 0.09
-                                p.addLine(to: CGPoint(x: size.width * u, y: size.height * (1 - base - rise)))
-                            }
-                            p.addLine(to: CGPoint(x: size.width + 16, y: size.height + 16))
-                            p.closeSubpath()
-                            ctx.fill(p, with: .color(colors[band]))
-                        }
+            Circle().fill(RadialGradient(colors: [Palette.green.opacity(0.23), .clear], center: .center, startRadius: 0, endRadius: 96))
+            Circle().stroke(Palette.green.opacity(0.32), style: StrokeStyle(lineWidth: 4, dash: [0.8, 5]))
+                .padding(9)
+            Circle().stroke(Palette.green.opacity(0.17), lineWidth: 0.7).padding(24)
+            TimelineView(.animation(minimumInterval: 1/30, paused: reduced || phase != .active)) { clock in
+                let time = reduced ? 0 : clock.date.timeIntervalSinceReferenceDate
+                Canvas { ctx, size in
+                    let preset = resolvePreset(.searching, .px64)
+                    let frame = orbFrame(preset, size: 64, t: time * preset.speed * 0.48)
+                    ctx.scaleBy(x: size.width/64, y: size.height/64)
+                    for d in frame.dots {
+                        let color = Palette.green.opacity(min(1, max(0.2, d.a * (1.7 - d.white * 0.5))))
+                        ctx.fill(Path(ellipseIn: CGRect(x:d.x-d.r,y:d.y-d.r,width:2*d.r,height:2*d.r)), with:.color(color))
                     }
                 }
-                .transition(.opacity)
+            }.padding(17).shadow(color: Palette.green.opacity(0.46), radius: 6)
+            ForEach([0,1,2,3], id: \.self) { i in
+                Image(systemName: "plus").font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Palette.green.opacity(0.76))
+                    .offset(x: i.isMultiple(of: 2) ? -100 : 100, y: i < 2 ? -74 : 74)
             }
-        }
-        .clipShape(Capsule())
-        .overlay(Capsule().stroke(Color(white: 0.91).opacity(0.16)))
-        .shadow(color: Color.blue.opacity(active ? 0.48 : 0.16), radius: 19)
-        .animation(reduced ? nil : .smooth(duration: 0.38), value: active)
-        .accessibilityHidden(true)
+        }.frame(width: 194,height: 194).accessibilityHidden(true)
     }
 }

@@ -5,7 +5,7 @@ import WidgetKit
 import ActivityKit
 #endif
 
-private let mint = Color(red: 0.1, green: 0.93, blue: 0.62)
+private let mint = Color(hue: 153 / 360, saturation: 1, brightness: 0.90)
 private let ink = Color(white: 0.08)
 private let paper = Color(white: 0.95)
 private let widgetName = "HlasShortcuts"
@@ -91,7 +91,7 @@ private struct Actions: View {
         .foregroundStyle(paper)
         .widgetURL(URL(string: route + (entry.more ? "stats" : startPage)))
         .containerBackground(for: .widget) {
-            LinearGradient(colors: [Color(red: 0.14, green: 0.24, blue: 0.47), ink, Color(red: 0.09, green: 0.27, blue: 0.23)],
+            LinearGradient(colors: [mint.opacity(0.22), ink, mint.opacity(0.12)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
         }
     }

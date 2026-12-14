@@ -348,7 +348,7 @@ struct RecordingsView: View {
                 }.disabled(model.preparing)
             }
             if !model.note.isEmpty { Text(model.note).font(.subheadline) }
-            if !book.warning.isEmpty { Text(book.warning).foregroundStyle(.orange) }
+            if !book.warning.isEmpty { Text(book.warning).foregroundStyle(.primary) }
             if let last = model.lastMeeting, let item = book.meetings.first(where: { $0.id == last }) {
                 Button { selected = item } label: {
                     Label("Otevřít zápis a úkoly", systemImage: "checklist").frame(minHeight: 44)

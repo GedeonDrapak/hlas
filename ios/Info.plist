@@ -39,6 +39,7 @@
 	<true/>
 	<key>UIAppFonts</key>
 	<array>
+		<string>Konect-Regular.otf</string>
 		<string>Satoshi-Bold.otf</string>
 		<string>Satoshi-Regular.otf</string>
 	</array>

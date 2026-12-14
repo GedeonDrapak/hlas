@@ -254,7 +254,7 @@ private struct MeetingsView: View {
         .background {
             ZStack {
                 DS.bg
-                LinearGradient(colors: [.blue.opacity(model.started == nil ? 0.17 : 0.45), .clear],
+                LinearGradient(colors: [DS.brand.opacity(model.started == nil ? 0.17 : 0.45), .clear],
                                startPoint: .topTrailing, endPoint: .center)
             }
         }
