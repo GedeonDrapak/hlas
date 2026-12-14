@@ -205,7 +205,11 @@ struct PhoneView: View {
             if let time = model.startedAt {
                 Text(time, style: .timer).font(.system(size: 32, weight: .light, design: .rounded)).monospacedDigit()
                     .foregroundStyle(Palette.green).frame(height: 44)
-                Text("Limit diktátu · 1 min").font(.footnote).foregroundStyle(Palette.secondary)
+                if !model.preview.isEmpty {
+                    Text(String(model.preview.suffix(140))).lineLimit(3).truncationMode(.head)
+                        .multilineTextAlignment(.center).font(.body)
+                }
+                Text("Diktát do 1 minuty · Delší záznam najdeš ve Schůzkách").font(.footnote).foregroundStyle(Palette.secondary)
             }
         } else if model.hasPending {
             VStack(spacing: 14) {
@@ -362,20 +366,20 @@ private struct KeyboardSetup: View {
                 Image(systemName: "keyboard").font(.largeTitle).foregroundStyle(Palette.green)
                 Text("Diktuj tam, kde píšeš.")
                     .font(.custom("Satoshi-Bold", size: 30, relativeTo: .title))
-                step(1, "Přidej Hlas", "V Nastavení otevři Obecné → Klávesnice → Klávesnice → Přidat novou klávesnici.")
+                step(1, "Přidej Hlas", "Nastavení → Obecné → Klávesnice → Klávesnice → Přidat novou klávesnici. Hlas hledej mezi klávesnicemi třetích stran, ne mezi jazyky. Pokud ho už vidíš v seznamu, stačí podržet 🌐.")
                 step(2, "Povol plný přístup", "Klávesnice ho potřebuje pro spojení s aplikací Hlas. Psaní funguje i bez něj. Znaky, které píšeš, nikam neodesílá.")
                 step(3, "Zapni mikrofon a přepni klávesnici", "V jiné aplikaci podrž glóbus a vyber Hlas. Podrž mikrofon a mluv, nebo diktuj na dvě klepnutí.")
                 Button("Otevřít nastavení iPhonu") { openSystemSettings() }
                     .frame(minHeight: 44).font(.subheadline.weight(.semibold))
                 Divider()
                 Label(PhonePreferences().display, systemImage: "mic").font(.headline)
-                Text("Mikrofon v Hlasu zůstane aktivní nejvýš 5 minut i na pozadí. Mezi diktáty se zvuk zahazuje. Přepis čeká na vložení nejvýš minutu.")
+                Text("Na 5 minut zapneš mikrofon i pro jiné aplikace. Během té doby můžeš diktovat opakovaně, vždy až minutu. Mezi diktáty se zvuk zahazuje.")
                     .font(.footnote).foregroundStyle(Palette.secondary)
                 if PhonePreferences().mode != .local {
                     Text(PhonePreferences().mode.details).font(.footnote).foregroundStyle(Palette.secondary)
                 }
                 if !model.note.isEmpty { Text(model.note).font(.subheadline) }
-                Button(model.keyboardActive ? "Vypnout mikrofon" : "Zapnout na 5 minut") {
+                Button(model.keyboardActive ? "Vypnout mikrofon" : "Zapnout mikrofon na 5 minut") {
                     if model.keyboardActive { model.endKeyboard(); dismiss() }
                     else {
                         Task {
@@ -412,6 +416,8 @@ private struct PhoneSettings: View {
     @State private var trial = false
     @State private var keyExists = false
     @State private var own = PhoneEngine.gemini
+    @State private var query = ""
+    @Environment(\.dismiss) private var dismiss
     private let languages = ["cs-CZ", "en-US", "sk-SK", "de-DE", "pl-PL", "fr-FR", "es-ES", "it-IT", "uk-UA"]
 
     private func name(_ code: String) -> String {
@@ -440,9 +446,17 @@ private struct PhoneSettings: View {
                     Text("Cloud").tag(2)
                 }.pickerStyle(.segmented).disabled(trial)
                 if draft.ownKey {
-                    Picker("Poskytovatel", selection: $draft) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 94), spacing: 8)], spacing: 8) {
                         ForEach(PhoneEngine.allCases.filter(\.ownKey)) { item in
-                            Text(item.name).tag(item)
+                            Button { draft = item } label: {
+                                VStack(spacing: 7) {
+                                    Image(systemName: item == draft ? "checkmark.circle.fill" : icon(item))
+                                    Text(item.name).font(.subheadline.weight(.medium))
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 68)
+                                .foregroundStyle(item == draft ? Palette.green : Palette.text)
+                                .background(item == draft ? Palette.green.opacity(0.13) : Color.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 16))
+                            }.buttonStyle(.plain).accessibilityAddTraits(item == draft ? .isSelected : [])
                         }
                     }
                     Text("Hlas je s vlastním klíčem zdarma. Poskytovatel může účtovat použití API.")
@@ -464,53 +478,108 @@ private struct PhoneSettings: View {
                     Text("Aktivní režim · " + engine.name).accessibilityIdentifier("ActiveEngine")
                 }
             }
-            if draft != .local {
-                Section {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 7) {
-                            ForEach(languages, id: \.self) { code in languageButton(code) }
+            Section {
+                if draft != .local {
+                    NavigationLink {
+                        languageList
+                    } label: {
+                        HStack {
+                            Label("Preferované jazyky", systemImage: "globe")
+                            Spacer()
+                            Text(preferred.map { $0.prefix(2).uppercased() }.joined(separator: " + "))
+                                .foregroundStyle(Palette.secondary).lineLimit(1)
+                            Image(systemName: "plus.circle.fill").foregroundStyle(Palette.green)
                         }
                     }
-                } header: { Text("Preferované jazyky") } footer: {
-                    Text(preferred.count > 1 ? "Můžeš střídat jazyky. Přepis volí jazyk automaticky." : "Přidej další jazyk pro automatické přepínání.")
                 }
+                NavigationLink {
+                    Form {
+                        Section {
+                            Toggle("Odstranit výplňová slova", isOn: $cleanup)
+                            if draft.supportsSmart {
+                                Picker("AI formátování", selection: $style) {
+                                    Text("Vypnuto").tag("raw")
+                                    Text("Automaticky").tag("standard")
+                                    Text("Zpráva").tag("chat")
+                                    Text("E-mail").tag("email")
+                                    Text("Poznámky").tag("notes")
+                                }
+                                Text("Přepis diktátu se navíc odešle k úpravě stejnému poskytovateli. Může se započítat do ceny API. Při chybě zůstane původní text.")
+                                    .font(.footnote).foregroundStyle(Palette.secondary)
+                            } else {
+                                Text("Místní úpravy fungují bez sítě. AI formátování podporují Groq, OpenAI a Hlas Cloud.").font(.footnote)
+                            }
+                        } header: { Text("Úpravy diktátu") }
+                        Section {
+                            TextEditor(text: $words).frame(minHeight: 84).autocorrectionDisabled()
+                                .accessibilityLabel("Slovník")
+                        } header: { Text("Slovník") } footer: {
+                            Text("Jeden výraz na řádek, nejvýš 100 výrazů. U online přepisu dostane poskytovatel i slovník, pokud ho podporuje.")
+                        }
+                    }.navigationTitle("Úpravy diktátu")
+                } label: { Label("Úpravy a slovník", systemImage: "textformat") }
             }
-            Section {
-                Toggle("Odstranit výplňová slova", isOn: $cleanup)
-                if draft.supportsSmart {
-                    Picker("AI formátování", selection: $style) {
-                        Text("Vypnuto").tag("raw")
-                        Text("Automaticky").tag("standard")
-                        Text("Zpráva").tag("chat")
-                        Text("E-mail").tag("email")
-                        Text("Poznámky").tag("notes")
-                    }
-                    Text("Přepis diktátu se navíc odešle k úpravě stejnému poskytovateli. Může se započítat do ceny API. Při chybě zůstane původní text.")
-                        .font(.footnote).foregroundStyle(Palette.secondary)
-                } else {
-                    Text("Místní úpravy fungují bez sítě. AI formátování podporují Groq, OpenAI a Hlas Cloud.").font(.footnote)
-                }
-            } header: { Text("Úpravy diktátu") }
-            Section {
-                TextEditor(text: $words).frame(minHeight: 84).autocorrectionDisabled()
-                    .accessibilityLabel("Slovník")
-            } header: { Text("Slovník") } footer: {
-                Text("Jeden výraz na řádek, nejvýš 100 výrazů. U online přepisu dostane poskytovatel i slovník, pokud ho podporuje.")
+            if saved == draft.rawValue {
+                Button { dismiss() } label: {
+                    Label("Hotovo", systemImage: "checkmark").frame(maxWidth: .infinity)
+                }.buttonStyle(PrimaryButton()).listRowBackground(Color.clear)
             }
         }
         .scrollContentBackground(.hidden).background(Palette.ink.ignoresSafeArea())
         .navigationBarBackButtonHidden(trial)
         .navigationTitle("Nastavení")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { load() }
+        .task(id: draft) { if key.isEmpty && !keyExists { load() } }
         .onChange(of: draft) { _, value in
             if value == .local { saved = value.rawValue }
             load()
         }
-        .onDisappear { key = "" }
+    }
+
+    private func icon(_ engine: PhoneEngine) -> String {
+        switch engine {
+        case .gemini: "sparkles"
+        case .openai: "circle.hexagongrid"
+        case .groq: "bolt"
+        case .fish: "fish"
+        default: "waveform"
+        }
+    }
+
+    private var languageList: some View {
+        List {
+            Section {
+                ForEach(languages.filter { query.isEmpty || name($0).localizedCaseInsensitiveContains(query) || $0.localizedCaseInsensitiveContains(query) }, id: \.self) { code in
+                    languageButton(code)
+                }
+            } header: { Text("Preferované jazyky") } footer: {
+                Text("Vyber jeden nebo víc jazyků. Při více jazycích se přepis přepne na automatické rozpoznání.")
+            }
+        }
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Hledat jazyk")
+        .navigationTitle("Jazyky")
     }
 
     @ViewBuilder private var credentials: some View {
+        if draft == .cloud && !keyExists {
+            Button("Zkusit 5 dní zdarma bez karty") {
+                trial = true
+                Task {
+                    let result = await HlasCloud.startTrial()
+                    trial = false
+                    switch result {
+                    case .started(let issued): save(issued)
+                    case .ended: message = "Zkouška skončila. Lokální režim je dál zdarma."
+                    case .refused(let text): message = text
+                    }
+                }
+            }.disabled(trial)
+            Text("30 minut denně. Po zkoušce se nic nestrhne.").font(.footnote)
+            Link(destination: URL(string: "https://hlas.dev/#pricing")!) {
+                Label("Cena a nákup licence na hlas.dev", systemImage: "arrow.up.right.square")
+            }
+            Text("Už máš licenci? Vlož ji níže.").font(.subheadline)
+        }
         SecureField(draft == .cloud ? "Licenční klíč" : draft.name + " API klíč", text: $key)
             .accessibilityIdentifier(draft == .cloud ? "CloudKey" : draft.name + "Key")
             .textInputAutocapitalization(.never).autocorrectionDisabled().disabled(trial)
@@ -525,20 +594,6 @@ private struct PhoneSettings: View {
                 } else { message = "Klíč nelze smazat." }
             }
         }
-        if draft == .cloud && key.isEmpty && !keyExists {
-            Button("5 dní zdarma bez karty · 30 min denně") {
-                trial = true
-                Task {
-                    let result = await HlasCloud.startTrial()
-                    trial = false
-                    switch result {
-                    case .started(let issued): save(issued)
-                    case .ended: message = "Zkouška skončila. Lokální režim je dál zdarma."
-                    case .refused(let text): message = text
-                    }
-                }
-            }.disabled(trial)
-        }
         if !message.isEmpty { Text(message).font(.footnote) }
     }
 
@@ -549,12 +604,17 @@ private struct PhoneSettings: View {
             if selected { items.removeAll { $0 == code } } else { items.append(code) }
             if !items.isEmpty { codes = items.joined(separator: ",") }
         } label: {
-            HStack(spacing: 4) {
-                if selected { Image(systemName: "checkmark") }
-                Text(name(code)).fixedSize()
-            }.font(.footnote.weight(.medium)).frame(minHeight: 44)
-                .padding(.horizontal, 12).foregroundStyle(selected ? Palette.green : Palette.text)
-                .background(selected ? Palette.green.opacity(0.13) : Color(white: 0.21), in: Capsule())
+            HStack(spacing: 12) {
+                Text(String(code.prefix(2)).uppercased())
+                    .font(.system(.caption, design: .monospaced).weight(.medium))
+                    .frame(width: 34, height: 30)
+                    .background(Palette.green.opacity(selected ? 0.12 : 0.03), in: RoundedRectangle(cornerRadius: 9))
+                Text(name(code))
+                Spacer()
+                Image(systemName: selected ? "checkmark.circle.fill" : "plus.circle")
+            }
+            .foregroundStyle(selected ? Palette.green : Palette.text)
+            .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(name(code))

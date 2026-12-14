@@ -12,7 +12,7 @@ final class KeyboardFlowTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Klávesnice Hlas"].waitForExistence(timeout: 6))
         app.buttons["Klávesnice Hlas"].tap()
-        app.buttons["Zapnout na 5 minut"].tap()
+        app.buttons["Zapnout mikrofon na 5 minut"].tap()
         app.buttons["Vyzkoušet tady"].tap()
         sleep(2)
         for _ in 0..<8 {

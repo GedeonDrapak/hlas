@@ -2,6 +2,17 @@ import XCTest
 @testable import HlasPhone
 
 final class KeyboardTests: XCTestCase {
+    func testLanguageSwitchRequiresIdleSession() {
+        let now = Date()
+        let session = UUID()
+        let action = VoiceCommand(action: .language, session: session, request: nil, created: now)
+        for phase in [VoiceStatus.Phase.ready, .listening, .transcribing, .failed, .result] {
+            let state = VoiceStatus(session: session, request: nil, phase: phase, engine: "iPhone",
+                                    until: now.addingTimeInterval(300), heartbeat: now)
+            XCTAssertEqual(state.accepts(action, at: now), phase == .ready)
+        }
+    }
+
     func testCommandWindowAndPhase() {
         let now = Date()
         let token = UUID()

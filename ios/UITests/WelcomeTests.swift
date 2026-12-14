@@ -41,7 +41,7 @@ final class WelcomeTests: XCTestCase {
     @MainActor func testKeyboardOrSkip() {
         let app = start()
         app.buttons["Nastavit klávesnici"].tap()
-        XCTAssertTrue(app.buttons["Zapnout na 5 minut"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Zapnout mikrofon na 5 minut"].waitForExistence(timeout: 4))
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Přeskočit"].tap()
         XCTAssertTrue(app.buttons["Diktovat"].waitForExistence(timeout: 3))

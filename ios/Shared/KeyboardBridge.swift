@@ -22,6 +22,7 @@ struct VoiceStatus: Codable, Equatable {
     func accepts(_ command: VoiceCommand, at now: Date) -> Bool {
         guard current(at: now), session == command.session, command.created <= now.addingTimeInterval(1),
               now.timeIntervalSince(command.created) < 3 else { return false }
+        if command.action == .language { return phase == .ready && command.request == nil }
         if command.action == .close { return true }
         if command.action == .start { return phase == .ready && command.request != nil }
         guard let request, command.request == request else { return false }
@@ -36,7 +37,7 @@ struct VoiceStatus: Codable, Equatable {
 }
 
 struct VoiceCommand: Codable, Equatable {
-    enum Action: String, Codable { case start, stop, pause, cancel, retry, consume, close }
+    enum Action: String, Codable { case start, stop, pause, cancel, retry, consume, close, language }
     let action: Action
     let session: UUID
     let request: UUID?

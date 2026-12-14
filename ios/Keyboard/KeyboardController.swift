@@ -121,6 +121,7 @@ final class KeyboardController: UIInputViewController {
         }
 
         let info = UIStackView(arrangedSubviews: [heading, hint])
+        info.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(changeLanguage)))
         info.axis = .vertical
         info.alignment = .leading
         info.spacing = 1
@@ -180,7 +181,7 @@ final class KeyboardController: UIInputViewController {
         if !hasFullAccess { bridge = nil }
         let current = bridge?.read()
         let changed = current?.phase != status?.phase || current?.session != status?.session
-            || current?.request != status?.request
+            || current?.request != status?.request || current?.engine != status?.engine || current?.message != status?.message
         if changed { prompt = nil }
         // An unclaimed transcript can expire while the keyboard stays open.
         // Clear its request only on return to ready, never while waiting
@@ -214,6 +215,11 @@ final class KeyboardController: UIInputViewController {
         }
     }
 
+    @objc private func changeLanguage() {
+        guard status?.phase == .ready, status?.engine.hasPrefix("iPhone") == true, waiting == nil else { return }
+        send(.language)
+    }
+
     private func render() {
         let state = status
         heading.text = state?.engine ?? "Hlas"
@@ -225,12 +231,16 @@ final class KeyboardController: UIInputViewController {
         var symbol = "mic.fill"
         var detail = hasFullAccess ? "Zapni mikrofon v Hlasu" : "Pro hlas povol plný přístup"
         switch state?.phase {
-        case .ready: detail = "Podrž nebo klepni"
+        case .ready:
+            if state?.engine.hasPrefix("iPhone") == true {
+                heading.text = (state?.engine ?? "") + " ⇄"
+                detail = state?.message ?? "Klepni pro CS / EN"
+            } else { detail = "Podrž nebo klepni" }
         case .listening:
             let elapsed = max(0, Int(Date().timeIntervalSince(state?.started ?? Date())))
             title = "Zastavit"
             symbol = "stop.fill"
-            detail = "Poslouchám  " + String(format: "%d:%02d", elapsed / 60, elapsed % 60)
+            detail = state?.message ?? ("Poslouchám  " + String(format: "%d:%02d", elapsed / 60, elapsed % 60))
         case .transcribing:
             symbol = "waveform"
             title = "Přepisuju…"
@@ -299,7 +309,7 @@ final class KeyboardController: UIInputViewController {
             origin = textDocumentProxy.documentIdentifier
             send(.retry)
         case .none:
-            prompt = hasFullAccess ? "Otevři Hlas → Klávesnice → Zapnout na 5 minut." :
+            prompt = hasFullAccess ? "Hlas → Klávesnice → Zapnout mikrofon" :
                 "Nastavení → Obecné → Klávesnice → Klávesnice → Hlas → Povolit plný přístup."
             render()
         default: break

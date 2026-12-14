@@ -47,14 +47,19 @@ private struct Actions: View {
     let entry: Entry
     @Environment(\.widgetFamily) private var family
 
+    @Environment(\.accessibilityReduceTransparency) private var solid
+    @Environment(\.widgetRenderingMode) private var rendering
+    @Environment(\.showsWidgetContainerBackground) private var backgroundVisible
+    private var natural: Bool { rendering == .fullColor && backgroundVisible }
+
     private func action(_ label: String, _ symbol: String, _ path: String, compact: Bool = false) -> some View {
         Link(destination: URL(string: route + path)!) {
             VStack(spacing: 7) {
-                Image(systemName: symbol).font(.title3).foregroundStyle(mint)
+                Image(systemName: symbol).font(.title3).foregroundStyle(natural ? mint : Color.primary).widgetAccentable()
                 Text(label).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, minHeight: compact ? 58 : 68)
-            .background(paper.opacity(0.09), in: RoundedRectangle(cornerRadius: 16))
+            .background(Color.primary.opacity(solid ? 0.13 : 0.055), in: RoundedRectangle(cornerRadius: 16))
         }
     }
 
@@ -65,7 +70,7 @@ private struct Actions: View {
                 Spacer()
                 Button(intent: SwitchActions()) {
                     Image(systemName: entry.more ? "chevron.left" : "ellipsis")
-                        .frame(width: 33, height: 30).background(paper.opacity(0.12), in: Capsule())
+                        .frame(width: 33, height: 30).background(Color.primary.opacity(0.075), in: Capsule())
                 }.buttonStyle(.plain).accessibilityLabel(entry.more ? "Back" : "More")
             }
             HStack(spacing: 7) {
@@ -88,11 +93,14 @@ private struct Actions: View {
                 #endif
             }
         }
-        .foregroundStyle(paper)
+        .foregroundStyle(natural ? paper : Color.primary)
         .widgetURL(URL(string: route + (entry.more ? "stats" : startPage)))
         .containerBackground(for: .widget) {
-            LinearGradient(colors: [mint.opacity(0.22), ink, mint.opacity(0.12)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            ZStack {
+                if solid { ink } else { Rectangle().fill(.ultraThinMaterial).environment(\.colorScheme, .dark) }
+                LinearGradient(colors: [mint.opacity(0.09), ink.opacity(0.16), mint.opacity(0.025)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+            }
         }
     }
 }
@@ -100,6 +108,7 @@ private struct Actions: View {
 struct HlasActions: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: widgetName, provider: Provider()) { entry in Actions(entry: entry) }
+            .containerBackgroundRemovable(true)
             .configurationDisplayName("Hlas")
             .description("Hlas · Meetings")
             .supportedFamilies([.systemSmall, .systemMedium])

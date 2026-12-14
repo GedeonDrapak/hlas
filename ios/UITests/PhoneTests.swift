@@ -19,14 +19,17 @@ final class PhoneTests: XCTestCase {
         capture(app, "02-cloud")
         app.buttons["Vlastní klíč"].tap()
         XCTAssertTrue(app.secureTextFields["GeminiKey"].waitForExistence(timeout: 3))
+        capture(app, "03-gemini")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Preferované jazyky'")).firstMatch.tap()
         let sk = app.buttons["Slovenčina"]
         XCTAssertTrue(sk.exists)
         let original = sk.isSelected
         sk.tap()
-        XCTAssertNotEqual(sk.isSelected, original)
-        capture(app, "03-gemini")
+        XCTAssertTrue(sk.wait(for: \.isSelected, toEqual: !original, timeout: 2))
+        capture(app, "03-languages")
         sk.tap()
-        XCTAssertEqual(sk.isSelected, original)
+        XCTAssertTrue(sk.wait(for: \.isSelected, toEqual: original, timeout: 2))
+        app.navigationBars.buttons.firstMatch.tap()
         app.buttons["iPhone"].tap()
         XCTAssertEqual(app.secureTextFields.count, 0)
         capture(app, "04-local")
@@ -51,7 +54,7 @@ final class PhoneTests: XCTestCase {
     @MainActor func testRecorderOpensIdle() {
         let app = start()
         app.buttons["Diktafon"].tap()
-        XCTAssertTrue(app.buttons["Nahrát do telefonu"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Začít nahrávat schůzku"].waitForExistence(timeout: 4))
         XCTAssertTrue(app.buttons["Přepsat ze Souborů"].exists)
         XCTAssertFalse(app.buttons["Zastavit a uložit"].exists)
         capture(app, "18-recorder")
@@ -60,7 +63,7 @@ final class PhoneTests: XCTestCase {
     @MainActor func testKeyboardSetupAndStop() {
         let app = start()
         app.buttons["Klávesnice Hlas"].tap()
-        let button = app.buttons["Zapnout na 5 minut"]
+        let button = app.buttons["Zapnout mikrofon na 5 minut"]
         XCTAssertTrue(button.waitForExistence(timeout: 4))
         capture(app, "07-setup")
         button.tap()

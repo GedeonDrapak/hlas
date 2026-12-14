@@ -5,7 +5,7 @@ import UIKit
     private let bridge: KeyboardBridge
     private weak var owner: Dictation?
     private let id = UUID()
-    private let engine: String
+    private var engine: String
     let deadline = Date().addingTimeInterval(300)
     private let end = ContinuousClock.now.advanced(by: .seconds(300))
     private var state: VoiceStatus?
@@ -82,6 +82,13 @@ import UIKit
         guard !stopped, ContinuousClock.now < end, let owner, let state,
             let action = bridge.takeCommand(), state.accepts(action, at: Date()) else { return }
         switch action.action {
+        case .language:
+            if let display = owner.switchLanguage() {
+                engine = display
+                update(.ready)
+            } else {
+                update(.ready, message: "Jazyk není dostupný offline.")
+            }
         case .start: owner.beginTake(action.request)
         case .stop: owner.stop()
         case .pause: pause(action.request)

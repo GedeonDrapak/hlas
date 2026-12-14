@@ -327,7 +327,7 @@ struct RecordingsView: View {
                 Button("Zrušit přepis") { model.cancel() }.frame(minHeight: 44)
             } else {
                 Text("Nová schůzka").font(.custom("Satoshi-Bold", size: 29, relativeTo: .title))
-                Text("Mikrofon zaznamená zvuk v místnosti i se zamčeným displejem. Nejdřív se domluv s ostatními, že můžeš nahrávat.")
+                Text("I na 2 nebo 3 hodiny. Mikrofon nahrává místnost i při zamčeném displeji. Počítej s přibližně 45 MB za hodinu. Nejdřív se domluv s ostatními, že můžeš nahrávat.")
                     .font(.subheadline).foregroundStyle(Palette.text.opacity(0.82))
                 HStack {
                     Image(systemName: "folder")
@@ -350,7 +350,7 @@ struct RecordingsView: View {
                     Text("Před odesláním zvuku k přepisu si vyžádám potvrzení.").font(.footnote)
                 }
                 Button { Task { await model.start() } } label: {
-                    Label("Nahrát do telefonu", systemImage: "record.circle")
+                    Label("Začít nahrávat schůzku", systemImage: "record.circle")
                 }.buttonStyle(PrimaryButton()).disabled(model.preparing)
                 Button { importing = true } label: {
                     Label("Přepsat ze Souborů", systemImage: "folder").frame(maxWidth: .infinity, minHeight: 44)

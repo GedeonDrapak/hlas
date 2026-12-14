@@ -90,10 +90,10 @@ struct Welcome: View {
                 option(.local, "iphone", "Na iPhonu", "Zdarma a offline, pokud máš v telefonu podporovaný jazyk.")
                 option(engine.ownKey ? engine : .gemini, "key", "Vlastní API klíč",
                        "Gemini, Groq, OpenAI a další. Hlas je zdarma, API může být placené.")
-                option(.cloud, "cloud", "Hlas Cloud", "5 dní bez karty, až 30 minut denně. Zkoušku spustíš až v nastavení.")
+                option(.cloud, "cloud", "Hlas Cloud", "5 dní bez karty, až 30 minut denně. Vyzkoušej nebo aktivuj licenci.")
             }
             if model.note.isEmpty {
-                Label(engine == .local ? "O přístup k mikrofonu a rozpoznávání řeči si Hlas řekne při prvním diktátu." : engine.details,
+                Label(engine == .local ? "Povol mikrofon a rozpoznávání řeči. Řekni krátkou větu a klepni na stop. Výsledek uvidíš tady." : engine.details,
                       systemImage: engine == .local ? "lock" : "info.circle")
                     .font(.footnote).foregroundStyle(Palette.secondary)
             } else {
@@ -153,40 +153,28 @@ struct Welcome: View {
     }
 }
 
-/// One short entrance made from native shapes. Only this small canvas
-/// animates, then the timeline stops. No video, assets or perpetual timer.
+/// Keep motion confined to the welcome canvas.
 private struct VoiceRibbon: View {
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var start = Date()
-    @State private var finished = false
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         ZStack {
             EllipticalGradient(colors: [Palette.green.opacity(0.16), Palette.green.opacity(0)],
                                center: .center, startRadiusFraction: 0.02, endRadiusFraction: 0.50)
-            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduced || finished)) { time in
-                let t = reduced || finished ? 2.4 : min(2.4, max(0, time.date.timeIntervalSince(start)))
+            TimelineView(.animation(minimumInterval: 1.0 / 24, paused: reduced || phase != .active || ProcessInfo.processInfo.isLowPowerModeEnabled)) { time in
+                let elapsed = max(0, time.date.timeIntervalSince(start))
+                let t = reduced || ProcessInfo.processInfo.isLowPowerModeEnabled ? 2.4 : elapsed
                 Canvas { context, size in
                     context.translateBy(x: size.width/2, y: size.height/2)
                     let scale = min(1.4, size.width / 318)
                     context.scaleBy(x: scale, y: scale)
-                    let ease = 1 - pow(1 - t/2.4, 3)
-                    Ribbon(time: ease * 2.8, level: 0.72, spread: ease).draw(&context)
+                    let ease = 1 - pow(1 - min(t/2.4, 1), 3)
+                    Ribbon(time: ease * 2.8 + max(0, t - 2.4) * 0.42, level: 0.72, spread: ease).draw(&context)
                 }
-                .mask(LinearGradient(stops: [
-                    .init(color: .primary, location: 0.30),
-                    .init(color: .clear, location: 0.42),
-                    .init(color: .clear, location: 0.58),
-                    .init(color: .primary, location: 0.70)
-                ], startPoint: .leading, endPoint: .trailing))
             }
             HlasMark().fill(Palette.green).frame(width: 52, height: 72)
-        }
-        .task {
-            guard !reduced else { return }
-            start = Date()
-            do { try await Task.sleep(for: .milliseconds(2400)) } catch { return }
-            finished = true
         }
         .accessibilityHidden(true)
     }
