@@ -23,6 +23,7 @@ targets:
       - HlasPhone.swift
       - Welcome.swift
       - Aurora.swift
+      - ../Sources/Hlas/PillSignal.swift
       - ../Sources/Hlas/MeetingViews.swift
       - Recorder.swift
       - KeyboardSession.swift

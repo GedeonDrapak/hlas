@@ -134,6 +134,7 @@ struct PhoneView: View {
                 .padding(.horizontal, 22)
                 .padding(.bottom, 16)
                 .frame(maxWidth: .infinity, minHeight: area.size.height)
+                .animation(reduced ? nil : .smooth(duration: 0.42), value: model.recording)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
@@ -178,15 +179,30 @@ struct PhoneView: View {
     }
 
     @ViewBuilder private var center: some View {
-        if model.recording || model.busy {
-            VStack(spacing: 18) {
-                if model.recording { Meter(model: model) } else { SignalGlobe() }
-                Text(model.recording ? "Poslouchám" : model.hasPending ? model.note : "Připravuju mikrofon…")
-                    .font(.custom("Satoshi-Bold", size: 28, relativeTo: .title))
-                if let time = model.startedAt {
-                    Text(time, style: .timer).font(.system(size: 23, weight: .medium, design: .monospaced)).foregroundStyle(Palette.green)
-                    Text("Diktát se ukončí po minutě.").font(.footnote).foregroundStyle(Palette.secondary)
-                }
+        if model.recording || model.busy || (!model.keyboardActive && !model.hasPending && model.text.isEmpty) {
+            Button {
+                if model.recording { model.stop() }
+                else { draft = engine; Task { await model.start() } }
+            } label: {
+                VStack(spacing: 8) {
+                    SignalGlobe(recording: model.recording, level: { model.level })
+                    Group {
+                        if model.busy || model.recording {
+                            Text(model.recording ? "Poslouchám" : model.hasPending ? model.note : "Připravuju mikrofon…")
+                        } else {
+                            Label("Diktovat", systemImage: "mic.fill")
+                        }
+                    }.font(.custom("Satoshi-Bold", size: 26, relativeTo: .title2))
+                        .transaction { $0.animation = nil }
+                }.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(model.recording ? "Ukončit nahrávání" : model.busy ? "Připravuju" : "Diktovat")
+            .disabled(model.busy)
+            if let time = model.startedAt {
+                Text(time, style: .timer).font(.system(size: 23, weight: .medium, design: .monospaced))
+                    .foregroundStyle(Palette.green).frame(height: 44)
+                Text("Diktát se ukončí po minutě.").font(.footnote).foregroundStyle(Palette.secondary)
             }
         } else if model.hasPending {
             VStack(spacing: 14) {
@@ -223,19 +239,9 @@ struct PhoneView: View {
             }.padding(18).background(Palette.panel, in: RoundedRectangle(cornerRadius: 22))
         } else {
             VStack(spacing: 14) {
-                if model.keyboardActive {
-                    Image(systemName: "keyboard.fill").font(.largeTitle).foregroundStyle(Palette.green)
-                    Text("Klávesnice je připravená").font(.title2.bold())
-                    Text("V jiné aplikaci přepni přes glóbus na Hlas a klepni na mikrofon.")
-                } else {
-                    Button { draft = engine; Task { await model.start() } } label: {
-                        VStack(spacing: 8) {
-                            SignalGlobe()
-                            Label("Diktovat", systemImage: "mic.fill")
-                                .font(.custom("Satoshi-Bold", size: 26, relativeTo: .title2))
-                        }.contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityLabel("Diktovat")
-                }
+                Image(systemName: "keyboard.fill").font(.largeTitle).foregroundStyle(Palette.green)
+                Text("Klávesnice je připravená").font(.title2.bold())
+                Text("V jiné aplikaci přepni přes glóbus na Hlas a klepni na mikrofon.")
             }.multilineTextAlignment(.center)
         }
     }
@@ -329,26 +335,6 @@ private struct TestField: View {
             .background(Palette.panel, in: RoundedRectangle(cornerRadius: 18))
             .accessibilityIdentifier("KeyboardTestField").focused($focused)
             .onAppear { focused = true }
-    }
-}
-
-private struct Meter: View {
-    let model: Dictation
-    @Environment(\.accessibilityReduceMotion) private var reduced
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduced || !model.recording)) { clock in
-            let level = Double(model.level)
-            Canvas { context, size in
-                for index in 0..<29 {
-                    let t = reduced ? 0 : clock.date.timeIntervalSinceReferenceDate
-                    let envelope = sin(.pi * Double(index + 1) / 30)
-                    let amplitude = 0.25 + 0.75 * abs(sin(Double(index) * 0.73 + t * 5))
-                    let height = 5 + 56 * envelope * amplitude * (0.17 + level * 0.83)
-                    let rect = CGRect(x: Double(index) * 8, y: (size.height-height)/2, width: 4, height: height)
-                    context.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(Palette.green))
-                }
-            }.frame(width: 228, height: 72).shadow(color: Palette.green.opacity(0.55), radius: 11)
-        }.accessibilityHidden(true)
     }
 }
 

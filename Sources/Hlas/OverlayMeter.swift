@@ -105,14 +105,14 @@ struct OverlayOrb: NSViewRepresentable {
         let spin = CABasicAnimation(keyPath: "transform.rotation.z")
         spin.fromValue = 0
         spin.toValue = 2 * Double.pi
-        spin.duration = 4
+        spin.duration = PillSignal.spinDuration
         spin.repeatCount = .infinity
         spin.timingFunction = CAMediaTimingFunction(name: .linear)
         dot.add(spin, forKey: "spin")
         let breath = CABasicAnimation(keyPath: "transform.scale")
-        breath.fromValue = 0.9
-        breath.toValue = 1.08
-        breath.duration = 0.76
+        breath.fromValue = PillSignal.small
+        breath.toValue = PillSignal.large
+        breath.duration = PillSignal.breathDuration
         breath.autoreverses = true
         breath.repeatCount = .infinity
         breath.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
@@ -124,7 +124,7 @@ struct OverlayOrb: NSViewRepresentable {
                                   space: CGColorSpaceCreateDeviceRGB(),
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         ctx.scaleBy(x: 2, y: 2)
-        for d in orbFrame(state: .breathing, size: .px20, t: 0.8).dots {
+        for d in PillSignal.dots {
             let v = min(0.96, max(0.06, 1 - d.white))
             if recording {
                 ctx.setFillColor(red: 0.14, green: 0.14 + 0.85 * v, blue: 0.14 + 0.5 * v, alpha: d.a)
