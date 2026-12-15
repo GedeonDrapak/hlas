@@ -395,7 +395,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     try await inbox.scan(url) { file in
                         try Task.checkCancellation()
                         let (raw, _) = try await AudioFileImporter.transcribe(file, with: whisper,
-                            language: languages.singleHint, prompt: prompt, keepAlive: 30)
+                            language: languages.singleHint, prompt: prompt, keepAlive: 30, complete: true)
                         return TextReplacement.apply(replacements, to: Hallucinations.filter(raw))
                     }
                     try await Task.sleep(for: .seconds(8))

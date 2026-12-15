@@ -24,5 +24,13 @@ import Testing
     #expect(WritingContext.needsReview("Pošli 300 Kč", original: "Pošli 30 Kč"))
     #expect(WritingContext.needsReview("Chci to", original: "Nechci to"))
     #expect(!WritingContext.needsReview("Zítra v 10:30.", original: "ehm zítra v 10:30"))
+    #expect(!WritingContext.needsReview("Kupte 5 jablek.", original: "kupte pět jablek"))
+    #expect(!WritingContext.needsReview("Potřebuju:\n1. mléko\n2. chleba", original: "potřebuju mléko a chleba"))
+    #expect(!WritingContext.needsReview("Stojí to 10000 korun.", original: "stojí to 10 000 korun"))
+    #expect(!WritingContext.needsReview("Sraz v 10:30.", original: "sraz v 10.30"))
+    #expect(!WritingContext.needsReview("Tak to pošli zítra nebo pozítří.", original: "no tak to pošli zítra nebo pozítří"))
+    #expect(WritingContext.needsReview("Zítra půjdu.", original: "zítra nepůjdu"))
+    #expect(WritingContext.needsReview("I agree.", original: "I don't agree"))
+    #expect(WritingContext.needsReview("Napiš na petr@example.com.", original: "napiš Petrovi"))
     #expect(WordList.merged(["Hlas"], with: "hlas\n  Říčany\nHlas_abc\n") == ["Hlas", "Říčany"])
 }

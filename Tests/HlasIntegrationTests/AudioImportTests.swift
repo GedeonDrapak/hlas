@@ -106,7 +106,7 @@ func androidRecorderFile() throws {
         let bytes = try Data(contentsOf: fixtures.appendingPathComponent(name))
         let file = dir.appendingPathComponent(name)
         try bytes.dropLast(13).write(to: file)
-        #expect(throws: (any Error).self) { try AudioFileImporter.read(file, token: CancellationToken()) }
+        #expect(throws: (any Error).self) { try AudioFileImporter.read(file, token: CancellationToken(), complete: true) }
         try bytes.write(to: file)
         #expect(try !AudioFileImporter.read(file, token: CancellationToken()).isEmpty)
     }

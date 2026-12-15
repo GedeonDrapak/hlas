@@ -513,7 +513,12 @@ impl Coordinator {
         overlay::show(Pill::Transcribing);
         let (cfg, mode, cancel) = (s.cfg.clone(), s.mode, s.cancel.clone());
         std::thread::spawn(move || {
-            let outcome = match engine::transcribe_file(&cfg, &path, &cancel) {
+            let outcome = match engine::transcribe_file(
+                &cfg,
+                &path,
+                crate::core::decode::Strictness::Lenient,
+                &cancel,
+            ) {
                 Ok((raw, duration)) => deliver(
                     raw,
                     duration,

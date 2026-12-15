@@ -25,6 +25,17 @@ pub static ACTIVATED_MESSAGE: Lazy<u32> = Lazy::new(|| {
     unsafe { RegisterWindowMessageW(PCWSTR(name.as_ptr())) }
 });
 
+/// Broadcast by the installer before an upgrade: quit as soon as no
+/// dictation is running, so a silent update never cuts a recording.
+pub static QUIT_MESSAGE: Lazy<u32> = Lazy::new(|| {
+    let name = wide("HlasForWindows.QuitWhenIdle");
+    unsafe { RegisterWindowMessageW(PCWSTR(name.as_ptr())) }
+});
+
+/// Set by the overlay window when the installer asks Hlas to quit.
+pub static QUIT_REQUESTED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 /// Holds the mutex for the life of the process.
 pub struct Guard(#[allow(dead_code)] HANDLE);
 

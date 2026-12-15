@@ -52,6 +52,21 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 
 !macro EnsureClosed
   ; A forced exit can lose a recording. The same per-session mutex guards the app.
+  ; Ask a running Hlas to quit once its dictation is done: up to 2 minutes for a
+  ; silent upgrade, 10 seconds before the interactive installer asks the user.
+  System::Call 'user32::RegisterWindowMessageW(w "HlasForWindows.QuitWhenIdle") i .r1'
+  System::Call 'user32::PostMessageW(p 0xffff, i r1, p 0, p 0)'
+  StrCpy $2 20
+  IfSilent 0 +2
+    StrCpy $2 240
+  waitQuit:
+    System::Call 'kernel32::OpenMutexW(i 0x100000, i 0, w "Local\HlasForWindows.SingleInstance") p .r0'
+    StrCmp $0 0 appClosed
+    System::Call 'kernel32::CloseHandle(p r0)'
+    IntOp $2 $2 - 1
+    IntCmp $2 0 checkRunning
+    Sleep 500
+    Goto waitQuit
   checkRunning:
     System::Call 'kernel32::OpenMutexW(i 0x100000, i 0, w "Local\HlasForWindows.SingleInstance") p .r0'
     StrCmp $0 0 appClosed

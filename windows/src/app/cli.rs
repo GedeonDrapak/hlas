@@ -125,7 +125,12 @@ pub fn run(args: &[String]) -> i32 {
         eprintln!("Watching {dir} locally. Existing and new recordings get a .txt file here. Synced folders may share that text.");
         loop {
             if let Err(e) = inbox.scan(std::path::Path::new(&dir), |path| {
-                let (raw, _) = engine::transcribe_file(&cfg, path, &cancel)?;
+                let (raw, _) = engine::transcribe_file(
+                    &cfg,
+                    path,
+                    crate::core::decode::Strictness::Complete,
+                    &cancel,
+                )?;
                 let cleaned = text::prepare_transcript(&raw)
                     .ok_or_else(|| anyhow::anyhow!("No clear speech detected"))?;
                 Ok(text::apply_replacements(&cfg.replacements, &cleaned))
@@ -153,7 +158,12 @@ pub fn run(args: &[String]) -> i32 {
             );
         }
         let began = std::time::Instant::now();
-        let (raw, duration) = engine::transcribe_file(&cfg, std::path::Path::new(&input), &cancel)?;
+        let (raw, duration) = engine::transcribe_file(
+            &cfg,
+            std::path::Path::new(&input),
+            crate::core::decode::Strictness::Lenient,
+            &cancel,
+        )?;
         anyhow::ensure!(!raw.is_empty(), "audio is too short or silent");
         eprintln!(
             "transcribed {:.1} s of audio in {} ms with {}",

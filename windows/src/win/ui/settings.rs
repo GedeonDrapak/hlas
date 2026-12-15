@@ -103,6 +103,9 @@ pub struct SettingsWindow {
     model_meter: Meter,
     memory: Dropdown,
     initial_keys: RefCell<[String; 4]>,
+    /// A key Credential Manager could not read. Save leaves it alone, so a
+    /// transient error never looks like an empty field that clears the key.
+    unreadable: RefCell<[bool; 4]>,
     groq_key: nwg::TextInput,
     openai_key: nwg::TextInput,
     gemini_key: nwg::TextInput,
@@ -563,6 +566,7 @@ impl SettingsWindow {
             model_meter,
             memory,
             initial_keys: RefCell::default(),
+            unreadable: RefCell::default(),
             groq_key,
             openai_key,
             gemini_key,
@@ -716,15 +720,24 @@ impl SettingsWindow {
                 .position(|(s, _)| *s == cfg.model_keep_alive_secs)
                 .unwrap_or(1),
         ));
-        self.groq_key
-            .set_text(&keystore::get_key(keystore::GROQ).unwrap_or_default());
-        self.openai_key
-            .set_text(&keystore::get_key(keystore::OPENAI).unwrap_or_default());
-        self.gemini_key
-            .set_text(&keystore::get_key(keystore::GEMINI).unwrap_or_default());
-        let cloud_key = keystore::get_key(keystore::HLAS_CLOUD);
-        self.cloud_key
-            .set_text(cloud_key.as_deref().unwrap_or_default());
+        let mut unreadable = [false; 4];
+        let mut read = |i: usize, account: &str, field: &nwg::TextInput| {
+            let key = keystore::read_key(account);
+            unreadable[i] = key.is_err();
+            field.set_enabled(key.is_ok());
+            field.set_text(
+                key.as_ref()
+                    .ok()
+                    .and_then(|k| k.as_deref())
+                    .unwrap_or_default(),
+            );
+            key.ok().flatten()
+        };
+        read(0, keystore::GROQ, &self.groq_key);
+        read(1, keystore::OPENAI, &self.openai_key);
+        read(2, keystore::GEMINI, &self.gemini_key);
+        let cloud_key = read(3, keystore::HLAS_CLOUD, &self.cloud_key);
+        *self.unreadable.borrow_mut() = unreadable;
         // Enable/disable only: set_visible would show it on every Settings page.
         *self.initial_keys.borrow_mut() = [
             self.groq_key.text(),
@@ -732,9 +745,15 @@ impl SettingsWindow {
             self.gemini_key.text(),
             self.cloud_key.text(),
         ];
-        self.cloud_trial.set_enabled(cloud_key.is_none());
+        self.cloud_trial
+            .set_enabled(cloud_key.is_none() && !unreadable[3]);
         self.cloud_status.set_color(ds::FG2);
-        if cloud_key.is_some() {
+        if unreadable.contains(&true) {
+            self.cloud_status.set_color(ds::DANGER);
+            self.cloud_status.set_text(
+                "Credential Manager could not read a saved key. Close Settings and open it again.",
+            );
+        } else if cloud_key.is_some() {
             self.check_cloud();
         } else {
             self.cloud_status.set_text("No licence yet.");
@@ -822,8 +841,9 @@ impl SettingsWindow {
                     self.check_cloud();
                 }
                 Err(message) => {
-                    self.cloud_trial
-                        .set_enabled(self.cloud_key.text().trim().is_empty());
+                    self.cloud_trial.set_enabled(
+                        self.cloud_key.text().trim().is_empty() && !self.unreadable.borrow()[3],
+                    );
                     self.cloud_status.set_color(ds::DANGER);
                     self.cloud_status.set_text(&message);
                 }
@@ -831,8 +851,9 @@ impl SettingsWindow {
         }
         if let Some(text) = self.cloud_result.lock().unwrap().take() {
             let ok = text.starts_with("Active");
-            self.cloud_trial
-                .set_enabled(self.cloud_key.text().trim().is_empty());
+            self.cloud_trial.set_enabled(
+                self.cloud_key.text().trim().is_empty() && !self.unreadable.borrow()[3],
+            );
             self.cloud_status
                 .set_color(if ok { ds::BRAND } else { ds::DANGER });
             self.cloud_status.set_text(&text);
@@ -955,8 +976,9 @@ impl SettingsWindow {
         let edited = self.form_config();
         // A locked vault or an edit in another window must not clear a saved key.
         let mut baseline = self.initial_keys.borrow_mut();
+        let unreadable = *self.unreadable.borrow();
         let mut store = |i: usize, account: &str, value: &str| {
-            if baseline[i] == value {
+            if unreadable[i] || baseline[i] == value {
                 return true;
             }
             let result = if value.trim().is_empty() {

@@ -53,12 +53,48 @@ public enum WritingContext: String, Sendable {
     }
 
     /// Keep a numeric change or an altered web address out of the automatic paste path.
+    /// Every number, address and e-mail of the original must survive, and the count
+    /// of negations must not change. Smart text may add digits (spoken numbers,
+    /// numbered lists) but never a web address or e-mail that was not dictated.
+    /// Mirrors `needs_review` in windows/src/core/text.rs.
     public static func needsReview(_ edited: String, original: String) -> Bool {
-        func facts(_ s: String) -> [String] {
-            s.matches(of: #/https?:\/\/[^\s]+|[\w.+-]+@[\w.-]+|[-+]?\d+(?:[.,:/]\d+)*%?|\b(?:ne|nikdy|nechci|nesmí|not|never|no)\b/#)
-                .map { String($0.output) }
+        func facts(_ input: String) -> [String] {
+            var text = input.lowercased()
+            // "10 000" and "10000" are the same amount.
+            while text.contains(#/(\d)[ \u{a0}\u{202f}](\d{3})\b/#) {
+                text = text.replacing(#/(\d)[ \u{a0}\u{202f}](\d{3})\b/#) { "\($0.output.1)\($0.output.2)" }
+            }
+            return text.matches(of: #/https?:\/\/[^\s]+|[\w.+-]+@[\w.-]+\w|[-+]?\d+(?:[.,:\/]\d+)*%?/#).map { match in
+                var fact = String(match.output)
+                while let last = fact.last, ".,;:!?)".contains(last) { fact.removeLast() }
+                if fact.contains("://") || fact.contains("@") { return fact }
+                // 10:30, 10.30 and a decimal comma are written either way.
+                return fact.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: ":", with: ".")
+            }
         }
-        return facts(original.lowercased()) != facts(edited.lowercased())
+        var after = facts(edited.replacing(#/(?m)^[ \t]*\d+[.)][ \t]+/#, with: ""))
+        for fact in facts(original) {
+            guard let index = after.firstIndex(of: fact) else { return true }
+            after.remove(at: index)
+        }
+        return after.contains { $0.contains("://") || $0.contains("@") }
+            || negations(original) != negations(edited)
+    }
+
+    /// Czech negates with a "ne" prefix on the verb ("nepůjdu"). Count words that
+    /// look negated in both texts. A harmless "nebo" appears equally often in both.
+    static func negations(_ text: String) -> Int {
+        let words: Set<String> = ["nikdy", "nic", "nikdo", "nikde", "nijak", "žádný", "žádná", "žádné", "žádní",
+                                  "not", "never", "nothing", "nobody", "none", "neither", "nor", "cannot"]
+        let notNegated: Set<String> = ["nebo", "neboť", "než", "neb", "need", "new", "next", "news", "near"]
+        return text.lowercased()
+            .split { !$0.isLetter && !$0.isNumber && $0 != "'" }
+            .map(String.init)
+            .filter { w in
+                words.contains(w) || w.hasSuffix("n't") || w == "ne"
+                    || (w.hasPrefix("ne") && !w.hasPrefix("nej") && !notNegated.contains(w))
+            }
+            .count
     }
 }
 

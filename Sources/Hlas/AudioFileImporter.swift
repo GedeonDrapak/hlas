@@ -3,8 +3,8 @@ import HlasCore
 
 // Decode bounded chunks off the UI thread; never silently truncate a file.
 enum AudioFileImporter {
-    static func read(_ url: URL, token: CancellationToken) throws -> [Float] {
-        let reader = try Reader(url)
+    static func read(_ url: URL, token: CancellationToken, complete: Bool = false) throws -> [Float] {
+        let reader = try Reader(url, complete: complete)
         var samples = [Float]()
         while let block = try reader.next(token: token) {
             guard samples.count + block.count <= AudioPreparation.maxSamples else {
@@ -17,10 +17,11 @@ enum AudioFileImporter {
 
     static func transcribe(_ url: URL, with transcriber: Transcriber, language: String?,
                            prompt: String?, keepAlive: Double, blockSeconds: Int = 120,
+                           complete: Bool = false,
                            progress: (@Sendable (Double) -> Void)? = nil) async throws -> (String, Double) {
         let token = CancellationToken()
         return try await withTaskCancellationHandler {
-            let reader = try AudioFileImporter.Reader(url, blockSeconds: blockSeconds)
+            let reader = try AudioFileImporter.Reader(url, blockSeconds: blockSeconds, complete: complete)
             var parts = [String](), frames = 0
             while let samples = try reader.next(token: token) {
                 frames += samples.count
@@ -138,8 +139,13 @@ enum AudioFileImporter {
         private var pending = [Float]()
         private var eof = false
 
-        init(_ url: URL, blockSeconds: Int = 120) throws {
-            try checkContainer(url)
+        private let complete: Bool
+
+        /// `complete` is for a watched folder, which must never publish a transcript
+        /// of a half-transferred file. A file the user opens keeps the audio it has.
+        init(_ url: URL, blockSeconds: Int = 120, complete: Bool = false) throws {
+            if complete { try checkContainer(url) }
+            self.complete = complete
             file = try AVAudioFile(forReading: url)
             duration = Double(file.length) / file.processingFormat.sampleRate
             limit = min(360, max(10, blockSeconds)) * 16_000
@@ -170,15 +176,16 @@ enum AudioFileImporter {
                     } catch { readError = error; state.pointee = .endOfStream; return nil }
                 }
                 if let readError {
-                    if (readError as NSError).code == -39 { throw IncompleteAudio() }
-                    throw readError
+                    guard (readError as NSError).code == -39 else { throw readError }
+                    if complete { throw IncompleteAudio() }
+                    eof = true
                 }
                 if let convertError { throw convertError }
                 if let channel = output.floatChannelData?[0] {
                     pending.append(contentsOf: UnsafeBufferPointer(start: channel, count: Int(output.frameLength)))
                 }
                 eof = status == .endOfStream
-                if eof && file.framePosition < file.length { throw IncompleteAudio() }
+                if complete && eof && file.framePosition < file.length { throw IncompleteAudio() }
                 if status == .error || (!eof && output.frameLength == 0) {
                     throw NSError(domain: "Hlas", code: 2, userInfo: [NSLocalizedDescriptionKey: "Could not decode audio."])
                 }

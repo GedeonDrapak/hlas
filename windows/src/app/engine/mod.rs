@@ -102,6 +102,7 @@ pub fn smart_provider(cfg: &Config) -> Option<(SmartProvider, String)> {
 pub fn transcribe_file(
     cfg: &Config,
     path: &std::path::Path,
+    strictness: crate::core::decode::Strictness,
     cancel: &Arc<AtomicBool>,
 ) -> Result<(String, f64)> {
     let mut cfg = cfg.clone();
@@ -111,7 +112,7 @@ pub fn transcribe_file(
     }
     let mut raw = String::new();
     let mut frames = 0;
-    let result = crate::core::decode::stream_file(path, cancel, |block| {
+    let result = crate::core::decode::stream_file(path, cancel, strictness, |block| {
         frames += block.len();
         let pcm = crate::core::audio::file_input(&block);
         drop(block);

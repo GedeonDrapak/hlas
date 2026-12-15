@@ -243,6 +243,9 @@ pub fn run() -> Result<()> {
         .with_menu(Box::new(items.menu.clone()))
         .build()?;
     let mut seen = state::generation();
+    // A phase change does not bump the generation. Rebuild when the recovery
+    // items appear or must disappear because another dictation is running.
+    let mut recover = crate::app::coordinator::can_recover();
     let mut busy = false;
     let menu_rx = MenuEvent::receiver();
     let mut msg = MSG::default();
@@ -261,9 +264,17 @@ pub fn run() -> Result<()> {
                 return Ok(());
             }
         }
+        if super::single_instance::QUIT_REQUESTED.load(std::sync::atomic::Ordering::SeqCst)
+            && crate::app::coordinator::phase() == crate::app::coordinator::Phase::Idle
+        {
+            log::info!("quitting for the installer");
+            return Ok(());
+        }
         let generation = state::generation();
-        if generation != seen {
+        let now_recover = crate::app::coordinator::can_recover();
+        if generation != seen || now_recover != recover {
             seen = generation;
+            recover = now_recover;
             match build_menu() {
                 Ok(fresh) => {
                     tray.set_menu(Some(Box::new(fresh.menu.clone())));

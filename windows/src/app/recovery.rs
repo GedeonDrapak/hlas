@@ -32,7 +32,12 @@ pub fn transcribe(cfg: &Config, samples: &[f32], cancel: &AtomicBool) -> Result<
                 &(
                     cfg.preferred(),
                     &cfg.vocabulary,
-                    engine::model::large_selected(),
+                    // The model of the failed session, while it is still on disk.
+                    if engine::model::present_size(cfg.large_model) {
+                        cfg.large_model
+                    } else {
+                        engine::model::large_selected()
+                    },
                 ),
             )?;
             input.write_all(b"\n")?;

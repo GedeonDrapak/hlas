@@ -16,7 +16,7 @@ use symphonia::core::probe::Hint;
 
 pub fn decode_file(path: &Path, cancel: &AtomicBool) -> Result<Vec<f32>> {
     let mut samples = Vec::new();
-    stream_file(path, cancel, |block| {
+    stream_file(path, cancel, Strictness::Complete, |block| {
         if samples.len() + block.len() > MAX_SAMPLES {
             return Err(LocalError::TooLong.into());
         }
@@ -39,9 +39,19 @@ fn boundary(pcm: &[f32]) -> usize {
     start + quiet * 3200 + 1600
 }
 
+/// A watched folder must never publish a transcript of a half-transferred
+/// file. A file the user opens is decoded like a media player does: a corrupt
+/// packet is skipped and a cut-off file still yields the audio it contains.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Strictness {
+    Lenient,
+    Complete,
+}
+
 pub fn stream_file(
     path: &Path,
     cancel: &AtomicBool,
+    strictness: Strictness,
     mut consume: impl FnMut(Vec<f32>) -> Result<()>,
 ) -> Result<()> {
     let file = std::fs::File::open(path)?;
@@ -128,6 +138,7 @@ pub fn stream_file(
                     }
                 }
             }
+            Err(SymError::DecodeError(_)) if strictness == Strictness::Lenient => continue,
             // A skipped packet must never look like a finished folder transcript.
             Err(_) => return Err(LocalError::UnsupportedAudio.into()),
         }
@@ -135,12 +146,13 @@ pub fn stream_file(
     if rate == 0 {
         return Err(LocalError::UnsupportedAudio.into());
     }
-    if matches!(ext.as_str(), "wav" | "flac" | "mp3")
+    if strictness == Strictness::Complete
+        && matches!(ext.as_str(), "wav" | "flac" | "mp3")
         && expected.is_some_and(|frames| decoded_frames < frames)
     {
         return Err(LocalError::IncompleteAudio.into());
     }
-    if ext == "mp3" && expected.is_none() {
+    if strictness == Strictness::Complete && ext == "mp3" && expected.is_none() {
         check_mp3_tail(path, size, packet_bytes)?;
     }
     pcm.extend(audio::resample(&mono, rate, audio::SAMPLE_RATE)?);
@@ -245,6 +257,15 @@ mod tests {
                     "accepted {name} cut at {len}"
                 );
             }
+            // Opening the same cut file by hand still yields its audio.
+            std::fs::write(&path, &bytes[..bytes.len() * 3 / 4]).unwrap();
+            let mut lenient = 0;
+            stream_file(&path, &cancel, Strictness::Lenient, |pcm| {
+                lenient += pcm.len();
+                Ok(())
+            })
+            .unwrap_or_else(|e| panic!("lenient {name}: {e}"));
+            assert!(lenient > 0, "lenient {name} decoded nothing");
         }
         std::fs::remove_dir_all(dir).unwrap();
     }
@@ -255,7 +276,7 @@ mod tests {
         stereo_wav(&path, 8000, 615.5);
         let cancel = AtomicBool::new(false);
         let mut count = 0;
-        stream_file(&path, &cancel, |pcm| {
+        stream_file(&path, &cancel, Strictness::Complete, |pcm| {
             assert!(pcm.len() <= 120 * 16_000);
             count += pcm.len();
             Ok(())
@@ -263,7 +284,7 @@ mod tests {
         .unwrap();
         assert_eq!(count, 615 * 16_000 + 8000);
         let mut calls = 0;
-        assert!(stream_file(&path, &cancel, |_| {
+        assert!(stream_file(&path, &cancel, Strictness::Complete, |_| {
             calls += 1;
             cancel.store(true, Ordering::SeqCst);
             Ok(())
@@ -279,11 +300,16 @@ mod tests {
             return;
         };
         let mut frames = 0;
-        stream_file(Path::new(&path), &AtomicBool::new(false), |pcm| {
-            assert!(pcm.len() <= 120 * 16_000);
-            frames += pcm.len();
-            Ok(())
-        })
+        stream_file(
+            Path::new(&path),
+            &AtomicBool::new(false),
+            Strictness::Complete,
+            |pcm| {
+                assert!(pcm.len() <= 120 * 16_000);
+                frames += pcm.len();
+                Ok(())
+            },
+        )
         .unwrap();
         println!("Android recording {:.3} s", frames as f64 / 16000.0);
         assert!(frames > 600 * 16_000);

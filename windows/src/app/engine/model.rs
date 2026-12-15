@@ -66,6 +66,18 @@ pub fn present() -> bool {
         .unwrap_or(false)
 }
 
+/// Whether the Turbo (`false`) or Large (`true`) file is on disk, whichever is selected.
+pub fn present_size(large: bool) -> bool {
+    let model = if large {
+        &SHARED.large_model
+    } else {
+        &SHARED.model
+    };
+    Config::models_dir()
+        .map(|dir| files::is_present(&dir.join(&model.file), model.bytes))
+        .unwrap_or(false)
+}
+
 pub fn status() -> Status {
     STATUS.lock().unwrap().clone()
 }

@@ -297,14 +297,74 @@ pub fn validate_smart(text: &str, original: &str) -> Result<String, SmartTextErr
 }
 
 /// Match macOS. A changed fact must go to review before any automatic paste.
+///
+/// Every number, address and e-mail of the original must survive, and the
+/// count of negations must not change. Smart text may add digits, because it
+/// writes spoken numbers as digits and numbers spoken lists, but it may never
+/// add a web address or an e-mail that was not dictated.
 pub fn needs_review(original: &str, edited: &str) -> bool {
-    static FACT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"https?://[^\s]+|[\w.+-]+@[\w.-]+|[-+]?\d+(?:[.,:/]\d+)*%?|\b(?:ne|nikdy|nechci|nesmí|not|never|no)\b").unwrap()
+    use std::sync::LazyLock;
+    static GROUPS: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(r"(\d)[ \u{a0}\u{202f}](\d{3})\b").unwrap());
+    static MARKER: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(r"(?m)^[ \t]*\d+[.)][ \t]+").unwrap());
+    static FACT: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(r"https?://[^\s]+|[\w.+-]+@[\w.-]+\w|[-+]?\d+(?:[.,:/]\d+)*%?").unwrap()
     });
-    let (a, b) = (original.to_lowercase(), edited.to_lowercase());
-    FACT.find_iter(&a)
-        .map(|m| m.as_str())
-        .ne(FACT.find_iter(&b).map(|m| m.as_str()))
+    let facts = |text: &str| -> Vec<String> {
+        let mut text = text.to_lowercase();
+        // "10 000" and "10000" are the same amount.
+        while GROUPS.is_match(&text) {
+            text = GROUPS.replace_all(&text, "$1$2").into_owned();
+        }
+        FACT.find_iter(&text)
+            .map(|m| {
+                let fact = m
+                    .as_str()
+                    .trim_end_matches(['.', ',', ';', ':', '!', '?', ')']);
+                if fact.contains("://") || fact.contains('@') {
+                    fact.to_string()
+                } else {
+                    // 10:30, 10.30 and a decimal comma are written either way.
+                    fact.replace([',', ':'], ".")
+                }
+            })
+            .collect()
+    };
+    let before = facts(original);
+    let mut after = facts(&MARKER.replace_all(edited, ""));
+    for fact in &before {
+        match after.iter().position(|f| f == fact) {
+            Some(i) => {
+                after.swap_remove(i);
+            }
+            None => return true,
+        }
+    }
+    after.iter().any(|f| f.contains("://") || f.contains('@'))
+        || negations(original) != negations(edited)
+}
+
+/// Czech negates with a "ne" prefix on the verb ("nepůjdu"), so a word list
+/// cannot catch it. Count words that look negated in both texts instead. A
+/// harmless word with the prefix ("nebo") appears equally often in both.
+fn negations(text: &str) -> usize {
+    const WORDS: &[&str] = &[
+        "nikdy", "nic", "nikdo", "nikde", "nijak", "žádný", "žádná", "žádné", "žádní", "not",
+        "never", "nothing", "nobody", "none", "neither", "nor", "cannot",
+    ];
+    const NOT_NEGATED: &[&str] = &[
+        "nebo", "neboť", "než", "neb", "need", "new", "next", "news", "near",
+    ];
+    text.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric() && c != '\'')
+        .filter(|w| {
+            WORDS.contains(w)
+                || w.ends_with("n't")
+                || (*w == "ne"
+                    || (w.starts_with("ne") && !w.starts_with("nej") && !NOT_NEGATED.contains(w)))
+        })
+        .count()
 }
 
 #[test]
@@ -313,6 +373,42 @@ fn smart_text_reviews_facts() {
     assert!(needs_review("Ne, 50 %", "50 %"));
     assert!(needs_review("do 10:30", "do 11:30"));
     assert!(needs_review("https://hlas.dev", "https://hlas.com"));
+    assert!(needs_review("Pošli 30 Kč", "Pošli 300 Kč"));
+    assert!(needs_review("Nechci to", "Chci to"));
+    assert!(!needs_review("ehm zítra v 10:30", "Zítra v 10:30."));
+}
+
+#[test]
+fn smart_text_formatting_is_not_a_changed_fact() {
+    // Spoken numbers written as digits, a numbered list and punctuation.
+    assert!(!needs_review("kupte pět jablek", "Kupte 5 jablek."));
+    assert!(!needs_review(
+        "potřebuju mléko chleba a máslo",
+        "Potřebuju:\n1. mléko\n2. chleba\n3. máslo"
+    ));
+    assert!(!needs_review(
+        "stojí to 10 000 korun",
+        "Stojí to 10000 korun."
+    ));
+    assert!(!needs_review("sraz v 10.30", "Sraz v 10:30."));
+    assert!(!needs_review(
+        "napiš na https://hlas.dev",
+        "Napiš na https://hlas.dev."
+    ));
+    assert!(!needs_review(
+        "no tak to pošli zítra nebo pozítří",
+        "Tak to pošli zítra nebo pozítří."
+    ));
+}
+
+#[test]
+fn smart_text_reviews_a_lost_czech_negation_or_an_invented_address() {
+    assert!(needs_review("zítra nepůjdu", "Zítra půjdu."));
+    assert!(needs_review("I don't agree", "I agree."));
+    assert!(needs_review(
+        "napiš Petrovi",
+        "Napiš Petrovi na petr@example.com."
+    ));
 }
 
 #[cfg(test)]
