@@ -280,11 +280,14 @@ pub fn start_trial() -> std::result::Result<(String, bool), String> {
 pub fn check_key(engine: crate::core::config::Engine, key: &str) -> Option<String> {
     use crate::core::config::Engine;
     let (name, request) = {
-        let client = reqwest::blocking::Client::builder()
+        let Ok(client) = reqwest::blocking::Client::builder()
             .connect_timeout(Duration::from_secs(10))
             .timeout(Duration::from_secs(15))
+            .redirect(reqwest::redirect::Policy::none())
             .build()
-            .ok()?;
+        else {
+            return Some("Saved. Could not start the key check.".into());
+        };
         match engine {
             Engine::Groq => (
                 "Groq",

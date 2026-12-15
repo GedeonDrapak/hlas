@@ -85,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Visual QA: HLAS_OPEN=settings opens Settings at launch, HLAS_OPEN=onboarding
         // the welcome tour (with HLAS_STEP), both without the hotkey.
         if ProcessInfo.processInfo.environment["HLAS_OPEN"] == "settings" { openSettings() }
+        if env["HLAS_OPEN"] == nil { MacMeetings.shared.scheduleCleanup() }
         MacMeetings.shared.mayRecord = { [weak self] in self?.coordinator.state == .idle }
         MacMeetings.shared.stateChanged = { [weak self] active in self?.setIcon(recording: active) }
         hotkey.onPress = { [weak self] in
@@ -470,10 +471,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let slice = text.dropFirst(offset).prefix(12000)
             return ["text": String(slice), "next_offset": offset + slice.count, "has_more": slice.endIndex < text.endIndex]
         }
+        func receipt(_ id: String, wait: Bool = false) async throws -> [String: Any] {
+            // Keep short jobs in the tool response. Longer jobs are addressed by
+            // the same recording ID even if another meeting starts in the meantime.
+            if wait {
+                for _ in 0..<40 where meetings.processingID == id {
+                    try await Task.sleep(for: .milliseconds(250))
+                }
+            }
+            let canRead = UserDefaults.standard.bool(forKey: "mcpAllowText")
+            if canRead && meetings.recordingID != id && meetings.processingID != id {
+                await meetings.book.load()
+            }
+            let allowed = canRead && UserDefaults.standard.bool(forKey: "mcpAllowText")
+            let file = meetings.savedAudio().first { $0.lastPathComponent == id }
+            let note = allowed ? meetings.book.meetings.first { $0.recordingName == id } : nil
+            let active = meetings.recordingID == id
+            let processing = meetings.processingID == id
+            guard active || processing || file != nil || note != nil else { throw Failure("Recording unavailable.") }
+            var reply: [String: Any] = ["ok": true, "recording_id": id, "text_access": allowed]
+            if let file, allowed { reply["audio_path"] = file.path }
+            if active || processing {
+                reply["state"] = active ? "recording" : "transcribing"
+                reply["next"] = active ? "hlas_stop_meeting" : "hlas_meeting_result"
+            } else if meetings.failedID == id {
+                reply["state"] = "transcription_failed"
+                reply["next"] = "hlas_transcribe"
+            } else if let note {
+                reply["state"] = "ready"
+                reply["meeting_id"] = note.id.uuidString
+                reply["transcript_path"] = meetings.book.path(for: note)
+                reply["next"] = "hlas_read"
+                reply["arguments"] = ["kind": "notes", "id": note.id.uuidString]
+            } else {
+                reply["state"] = "saved"
+                if allowed { reply["next"] = "hlas_transcribe" }
+            }
+            return reply
+        }
         switch command.action {
+        case "meeting_result":
+            guard let id = command.id else { throw Failure("Missing recording ID.") }
+            return try await receipt(id, wait: true)
         case "status":
             return ["provider": meetings.provider, "languages": settings.preferredLanguages,
                     "offline_only": settings.offlineOnly, "dictation": String(describing: coordinator.state),
+                    "recording_id": meetings.recordingID ?? meetings.processingID ?? meetings.lastRecordingID ?? "",
                     "recording": meetings.started != nil, "meeting_busy": meetings.busy,
                     "progress": meetings.progress ?? -1, "can_retry": coordinator.canRetry,
                     "text_access": UserDefaults.standard.bool(forKey: "mcpAllowText")] as [String: Any]
@@ -504,6 +547,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 guard provider == meetings.providerID, !meetings.busy else { throw Failure("Provider changed or Hlas is busy.") }
                 meetings.transcribe(file, localOnly: meetings.offline)
                 guard meetings.progress != nil else { throw Failure("Transcription did not start.") }
+                return try await receipt(file.lastPathComponent, wait: true)
             }
         case "start_meeting":
             guard !meetings.busy, coordinator.state == .idle, ["mic","mac_and_mic"].contains(command.value ?? "") else {
@@ -512,11 +556,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let system = command.value == "mac_and_mic"
             try allow("Start recording a meeting?", (system ? "Microphone and all Mac audio." : "Microphone only.") +
                       " Get permission from everyone first. Your automatic transcription settings apply.")
+            guard !meetings.busy, coordinator.state == .idle else { throw Failure("Hlas is busy.") }
             await meetings.quickStart(system: system)
-            guard meetings.started != nil else { throw Failure("Meeting did not start. Check Hlas.") }
+            guard let id = meetings.recordingID else { throw Failure("Meeting did not start. Check Hlas.") }
+            return try await receipt(id)
         case "stop_meeting":
-            guard meetings.started != nil, !meetings.configuring else { throw Failure("No active meeting.") }
+            guard let id = meetings.recordingID, !meetings.configuring else { throw Failure("No active meeting.") }
             await meetings.stop()
+            return try await receipt(id, wait: true)
         case "cancel_transcription":
             guard meetings.progress != nil else { throw Failure("No transcription in progress.") }
             meetings.cancelTranscription()

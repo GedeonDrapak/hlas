@@ -109,9 +109,10 @@ targets:
   HlasWidgets:
     type: app-extension
     platform: macOS
-    sources: [Widgets/Shortcuts.swift]
+    sources: [Widgets/Shortcuts.swift, Sources/Hlas/StartMeetingIntent.swift]
     settings:
       base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) HLAS_WIDGET"
         PRODUCT_BUNDLE_IDENTIFIER: com.gedeon.hlas.widgets
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: true

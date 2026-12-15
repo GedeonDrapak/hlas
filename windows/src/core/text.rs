@@ -315,7 +315,7 @@ pub fn needs_review(original: &str, edited: &str) -> bool {
     static FACT: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(r"https?://[^\s]+|[\w.+-]+@[\w.-]+\w|[-+]?\d+(?:[.,:/]\d+)*%?").unwrap()
     });
-    let facts = |text: &str| -> Vec<String> {
+    let facts = |text: &str, strip_markers: bool| -> Vec<String> {
         let mut text = text.to_lowercase();
         // "10 000" and "10000" are the same amount, "10 %" and "10%", and
         // the Czech date "1. 12. 2026" and "1.12.2026".
@@ -324,6 +324,10 @@ pub fn needs_review(original: &str, edited: &str) -> bool {
             while rule.is_match(&text) {
                 text = rule.replace_all(&text, with).into_owned();
             }
+        }
+        // A date at the start of a line is not a numbered list.
+        if strip_markers {
+            text = MARKER.replace_all(&text, "").into_owned();
         }
         FACT.find_iter(&text)
             .map(|m| {
@@ -339,8 +343,8 @@ pub fn needs_review(original: &str, edited: &str) -> bool {
             })
             .collect()
     };
-    let before = facts(original);
-    let mut after = facts(&MARKER.replace_all(edited, ""));
+    let before = facts(original, false);
+    let mut after = facts(edited, true);
     for fact in &before {
         match after.iter().position(|f| f == fact) {
             Some(i) => {
@@ -394,6 +398,8 @@ fn smart_text_formatting_is_not_a_changed_fact() {
     assert!(!needs_review("od 1. 12. 2026", "Od 1.12.2026."));
     assert!(needs_review("od 1. 12. 2026", "Od 2.12.2026."));
     assert!(!needs_review("od 1. 2. 2026", "Od 1.2.2026."));
+    assert!(!needs_review("15.3.2026 v 9", "15. 3. 2026 v 9."));
+    assert!(needs_review("15.3.2026 v 9", "16. 3. 2026 v 9."));
     assert!(!needs_review("15. 3. 2026 v 9", "15.3.2026 v 9."));
     assert!(!needs_review("I don't agree", "I don\u{2019}t agree."));
     assert!(needs_review("mám 2 30", "Mám 230."));

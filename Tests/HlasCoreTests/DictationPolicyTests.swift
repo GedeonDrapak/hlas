@@ -32,6 +32,8 @@ import Testing
     #expect(!WritingContext.needsReview("Sleva 10%.", original: "sleva 10 %"))
     #expect(!WritingContext.needsReview("Od 1.12.2026.", original: "od 1. 12. 2026"))
     #expect(WritingContext.needsReview("Od 2.12.2026.", original: "od 1. 12. 2026"))
+    #expect(!WritingContext.needsReview("15. 3. 2026 v 9.", original: "15.3.2026 v 9"))
+    #expect(WritingContext.needsReview("16. 3. 2026 v 9.", original: "15.3.2026 v 9"))
     #expect(!WritingContext.needsReview("Od 1.2.2026.", original: "od 1. 2. 2026"))
     #expect(!WritingContext.needsReview("I don\u{2019}t agree.", original: "I don't agree"))
     #expect(WritingContext.needsReview("Mám 230.", original: "mám 2 30"))

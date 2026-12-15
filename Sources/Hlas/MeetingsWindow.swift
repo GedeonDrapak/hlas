@@ -48,6 +48,40 @@ import SwiftUI
     private var device: AVAudioRecorder?
     private var capture: MeetingCapture?
     private var current: URL?
+    var recordingID: String? { started == nil ? nil : current?.lastPathComponent }
+    private(set) var processingID: String?
+    private(set) var lastRecordingID: String?
+    private(set) var failedID: String?
+    private var cleanupTask: Task<Void, Never>?
+
+    func scheduleCleanup() {
+        guard cleanupTask == nil else { return }
+        cleanupTask = Task { [weak self] in
+            while !Task.isCancelled {
+                await self?.cleanup()
+                do { try await Task.sleep(for: .seconds(86_400)) } catch { return }
+            }
+        }
+    }
+
+    private func cleanup() async {
+        let since = UserDefaults.standard.double(forKey: "meetingCleanupSince")
+        guard since > 0, !busy else { return }
+        let root = root
+        let candidates = await Task.detached(priority: .utility) {
+            RecordingList.expired(in: root, since: Date(timeIntervalSince1970: since), now: Date())
+        }.value
+        guard !candidates.isEmpty else { return }
+        await book.load()
+        guard !busy, book.warning.isEmpty, playback?.isVisible != true,
+              UserDefaults.standard.double(forKey: "meetingCleanupSince") == since else { return }
+        let safe = RecordingList.transcribedNames(book.meetings)
+        for file in candidates where safe.contains(file.lastPathComponent) {
+            do { try FileManager.default.trashItem(at: file, resultingItemURL: nil) }
+            catch { message = "Could not move an old recording to Trash." }
+        }
+        refresh()
+    }
     private var window: NSWindow?
     private var compact: NSPanel?
     private var restoreAfterStop = false
@@ -67,24 +101,56 @@ import SwiftUI
         }
     }
 
+    @Published private(set) var collapsed = false
+    @Published private(set) var corner = MeetingCorner(rawValue: UserDefaults.standard.string(forKey: "meetingCorner") ?? "") ?? .topRight
+    private var displayObserver: AnyCancellable?
+
+    func dock(_ target: MeetingCorner, on screen: NSScreen? = nil, animate: Bool = true) {
+        guard let panel = compact, let display = screen ?? panel.screen ?? NSScreen.main else { return }
+        corner = target
+        UserDefaults.standard.set(target.rawValue, forKey: "meetingCorner")
+        let frame = target.frame(in: display.visibleFrame, collapsed: collapsed)
+        if animate && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.32
+                context.timingFunction = CAMediaTimingFunction(controlPoints: 0.22, 1, 0.36, 1)
+                panel.animator().setFrame(frame, display: true)
+            }
+        } else { panel.setFrame(frame, display: true) }
+    }
+
+    func toggleCompact() {
+        let motion: Animation? = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil :
+            .timingCurve(0.22, 1, 0.36, 1, duration: 0.32)
+        withAnimation(motion) { collapsed.toggle() }
+        dock(corner)
+    }
+
     func floatControls() {
         guard started != nil, let screen = window?.screen ?? NSScreen.main else { return }
         window?.orderOut(nil)
         if compact == nil {
-            let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 258, height: 68),
+            collapsed = false
+            let panel = NSPanel(contentRect: corner.frame(in: screen.visibleFrame, collapsed: false),
                                 styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             panel.isReleasedWhenClosed = false
             panel.hidesOnDeactivate = false
             panel.level = .floating
-            panel.isMovableByWindowBackground = true
+            panel.isMovableByWindowBackground = false
             panel.isOpaque = false
+            panel.hasShadow = false
             panel.backgroundColor = .clear
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
             panel.appearance = NSAppearance(named: .darkAqua)
-            panel.contentView = NSHostingView(rootView: MeetingControls(model: self, mini: true))
-            let bounds = screen.visibleFrame
-            panel.setFrameOrigin(NSPoint(x: bounds.maxX - 278, y: bounds.maxY - 86))
+            let host = MeetingHost(rootView: MeetingControls(model: self, mini: true))
+            host.sizingOptions = []
+            panel.contentView = host
             compact = panel
+            displayObserver = NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
+                .sink { [weak self] _ in
+                    guard let self else { return }
+                    self.dock(self.corner, animate: false)
+                }
         }
         compact?.orderFrontRegardless()
     }
@@ -109,8 +175,8 @@ import SwiftUI
             w.title = "Hlas · Meetings"
             w.titleVisibility = .hidden
             w.titlebarAppearsTransparent = true
-            w.isOpaque = false
-            w.backgroundColor = .clear
+            w.isOpaque = true
+            w.backgroundColor = NSColor(white: 0.105, alpha: 1)
             w.isMovableByWindowBackground = true
             w.isReleasedWhenClosed = false
             w.minSize = NSSize(width: 475, height: 470)
@@ -262,6 +328,7 @@ import SwiftUI
         compact?.orderOut(nil)
         compact?.contentView = nil
         compact = nil
+        displayObserver = nil
         if let idleAssertion { ProcessInfo.processInfo.endActivity(idleAssertion) }
         idleAssertion = nil
         stateChanged?(false)
@@ -278,6 +345,7 @@ import SwiftUI
             message = "Could not locate the saved recording. Check the Recordings folder."
             return
         }
+        lastRecordingID = savedFile.lastPathComponent
         if let automaticProvider, automaticProvider == providerID,
            offline ? LocalWhisper.modelExists : automaticRemote == providerID {
             transcribe(savedFile, localOnly: offline)
@@ -300,6 +368,28 @@ import SwiftUI
         }
     }
 
+    func deleteMeeting(_ note: Meeting, includingRecording: Bool) {
+        guard !busy, selected?.id == note.id else { return }
+        if includingRecording {
+            guard let file = savedAudio().first(where: { $0.lastPathComponent == note.recordingName }) else {
+                book.warning = "Audio unavailable. Choose Delete notes only to remove this note."
+                return
+            }
+            playback?.close()
+            do {
+                try FileManager.default.trashItem(at: file, resultingItemURL: nil)
+                refresh()
+            } catch {
+                book.warning = "Could not move the audio to Trash. Notes were kept."
+                return
+            }
+        }
+        if book.remove(note) {
+            selected = nil
+            page = .notes
+        }
+    }
+
     func trash(_ url: URL) {
         guard !busy, audio.contains(url) else { return }
         do { try FileManager.default.trashItem(at: url, resultingItemURL: nil); refresh() }
@@ -309,6 +399,8 @@ import SwiftUI
     func cancelTranscription() {
         guard job != nil else { return }
         request = UUID()
+        failedID = processingID
+        processingID = nil
         job?.cancel()
         job = nil
         progress = nil
@@ -331,10 +423,21 @@ import SwiftUI
         let keep = settings.modelKeepAliveSeconds
         let id = UUID()
         request = id
+        processingID = file.lastPathComponent
+        lastRecordingID = processingID
+        failedID = nil
         progress = 0
         message = ""
         job = Task {
-            defer { if request == id { progress = nil; job = nil } }
+            var saved = false
+            defer {
+                if request == id {
+                    if !saved { failedID = processingID }
+                    processingID = nil
+                    progress = nil
+                    job = nil
+                }
+            }
             do {
                 let owner = self
                 let result = try await AudioFileImporter.meeting(file, with: engine,
@@ -353,6 +456,7 @@ import SwiftUI
                 item.turns = result.2?.turns
                 item.uncertainSpeakers = result.2?.uncertain
                 if book.save(item) {
+                    saved = true
                     message = "Transcript saved in Notes."
                     page = .notes
                     selected = item
@@ -372,6 +476,8 @@ private struct MeetingsView: View {
     @AppStorage("skipSpeakerLabels") private var skipSpeakerLabels = false
     @AppStorage("localSpeakerLabels") private var localLabels = false
     @State private var installingSpeakers = false
+    @AppStorage("meetingCleanupSince") private var cleanupSince = 0.0
+    @State private var deleting: Meeting?
     @State private var selectedFile: URL?
     @State private var selectedProvider = ""
 
@@ -387,7 +493,12 @@ private struct MeetingsView: View {
                 }
                 Text("Meetings").font(DS.text(21, weight: .bold))
                 Spacer()
-                if model.selected == nil {
+                if let note = model.selected {
+                    Button { deleting = note } label: {
+                        Image(systemName: "trash").frame(width: 36, height: 36).contentShape(Rectangle())
+                    }.buttonStyle(.plain).help("Delete meeting…").accessibilityLabel("Delete meeting")
+                        .disabled(model.busy)
+                } else {
                     Picker("Section", selection: $model.page) {
                         ForEach(MacMeetings.Page.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }.labelsHidden().pickerStyle(.segmented).frame(width: 245).disabled(model.busy)
@@ -407,15 +518,20 @@ private struct MeetingsView: View {
                 }
             }
         }
-        .background {
-            ZStack {
-                VisualEffectBlur(material: .hudWindow)
-                DS.bg.opacity(0.52)
-                LinearGradient(colors: [DS.brand.opacity(model.started == nil ? 0.17 : 0.45), .clear],
-                               startPoint: .topTrailing, endPoint: .center)
-            }
-        }
+        .background(Color(white: 0.105).ignoresSafeArea())
         .tint(DS.brand)
+        .alert("Delete this meeting?", isPresented: Binding(
+            get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { note in
+            Button("Delete notes only", role: .destructive) { model.deleteMeeting(note, includingRecording: false) }
+            if model.audio.contains(where: { $0.lastPathComponent == note.recordingName }) {
+                Button("Delete notes and move audio to Trash", role: .destructive) {
+                    model.deleteMeeting(note, includingRecording: true)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { note in
+            Text("The transcript, tasks and notes for “" + note.title + "” will be deleted permanently. Other notes are kept.")
+        }
         .alert("Send this recording to " + selectedProvider + "?", isPresented: Binding(
             get: { selectedFile != nil }, set: { if !$0 { selectedFile = nil } }), presenting: selectedFile) { file in
             Button("Transcribe") {
@@ -497,8 +613,18 @@ private struct MeetingsView: View {
             }
         }
         .padding(20).frame(maxWidth: .infinity, alignment: .leading)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 19))
+        .background(Color(white: 0.145), in: RoundedRectangle(cornerRadius: 19))
         if !model.message.isEmpty { Text(model.message).textSelection(.enabled) }
+        if !model.busy {
+            VStack(alignment: .leading, spacing: 5) {
+                Toggle("Move transcribed audio to Trash after 60 days", isOn: Binding(
+                    get: { cleanupSince > 0 },
+                    set: { cleanupSince = $0 ? Date().timeIntervalSince1970 : 0 }
+                ))
+                Text("Only new recordings with saved notes. Existing audio and all notes stay on this Mac.")
+                    .font(.caption).foregroundStyle(DS.fg2)
+            }
+        }
         if !model.audio.isEmpty && !model.busy {
             Text("On this Mac").font(.headline)
             LazyVStack(spacing: 9) {
@@ -506,7 +632,12 @@ private struct MeetingsView: View {
                     HStack {
                         Text(file.deletingPathExtension().lastPathComponent.dropLast(7)).lineLimit(1)
                         Spacer()
-                        Button("Play") { model.play(file) }
+                        Button { model.play(file) } label: {
+                            Image(systemName: "play.fill").font(.system(size: 12, weight: .semibold))
+                                .offset(x: 1).frame(width: 32, height: 32)
+                                .foregroundStyle(DS.brand).background(DS.brand.opacity(0.12), in: Circle())
+                                .contentShape(Circle())
+                        }.buttonStyle(.plain).help("Play recording").accessibilityLabel("Play recording")
                         Button("Show") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
                         if let saved = book.meetings.first(where: { $0.recordingName == file.lastPathComponent }) {
                             Button("Open notes") { model.page = .notes; model.selected = saved }
@@ -523,6 +654,22 @@ private struct MeetingsView: View {
 }
 
 enum RecordingList {
+    static func transcribedNames(_ notes: [Meeting]) -> Set<String> {
+        Set(notes.compactMap { $0.transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0.recordingName })
+    }
+
+    static func expired(in root: URL, since: Date, now: Date) -> [URL] {
+        let cutoff = now.addingTimeInterval(-60 * 86400)
+        guard since > .init(timeIntervalSince1970: 0), since < cutoff,
+              (try? root.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == false else { return [] }
+        return files(in: root, excluding: nil).filter { file in
+            guard file.lastPathComponent.wholeMatch(of: #/[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}\.[0-9]{2}\.[0-9]{2} [0-9A-Fa-f]{6}\.m4a/#) != nil,
+                  let attrs = try? file.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey]),
+                  let created = attrs.creationDate, let modified = attrs.contentModificationDate else { return false }
+            return created >= since && max(created, modified) <= cutoff
+        }
+    }
+
     static func completed(_ file: URL, in recordings: [URL]) -> URL? {
         recordings.first { $0.lastPathComponent == file.lastPathComponent }
     }
@@ -571,6 +718,7 @@ enum RecordingList {
         window.makeKeyAndOrderFront(nil)
         view.player?.play()
     }
+    var isVisible: Bool { window.isVisible }
     func close() { window.close() }
     func windowWillClose(_ notification: Notification) {
         view.player?.pause()
@@ -578,49 +726,133 @@ enum RecordingList {
     }
 }
 
+enum MeetingCorner: String, CaseIterable {
+    case topLeft = "Top left", topRight = "Top right", bottomLeft = "Bottom left", bottomRight = "Bottom right"
+
+    static func nearest(_ point: CGPoint, in screen: CGRect) -> Self {
+        if point.x < screen.midX { return point.y < screen.midY ? .bottomLeft : .topLeft }
+        return point.y < screen.midY ? .bottomRight : .topRight
+    }
+
+    var left: Bool { self == .topLeft || self == .bottomLeft }
+
+    func frame(in screen: CGRect, collapsed: Bool) -> CGRect {
+        let w: CGFloat = collapsed ? 114 : 198
+        let h: CGFloat = collapsed ? 32 : 40
+        return CGRect(x: left ? screen.minX + 16 : screen.maxX - w - 16,
+                      y: self == .topLeft || self == .topRight ? screen.maxY - h - 16 : screen.minY + 16,
+                      width: w, height: h)
+    }
+}
+
+/// Only the timer is a drag handle. Neither the panel nor its buttons
+/// participate in window dragging, including while the app is inactive.
+private struct MeetingDragHandle: NSViewRepresentable {
+    let model: MacMeetings
+    func makeNSView(context: Context) -> Handle {
+        let view = Handle()
+        view.model = model
+        view.toolTip = "Drag to a corner"
+        return view
+    }
+    func updateNSView(_ view: Handle, context: Context) {}
+
+    final class Handle: NSView {
+        weak var model: MacMeetings?
+        private var start: NSPoint?
+        private var origin = NSPoint.zero
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func mouseDown(with event: NSEvent) {
+            start = NSEvent.mouseLocation
+            origin = window?.frame.origin ?? .zero
+        }
+        override func mouseDragged(with event: NSEvent) {
+            guard let start else { return }
+            let point = NSEvent.mouseLocation
+            window?.setFrameOrigin(NSPoint(x: origin.x + point.x - start.x, y: origin.y + point.y - start.y))
+        }
+        override func mouseUp(with event: NSEvent) {
+            start = nil
+            let point = NSEvent.mouseLocation
+            guard let screen = NSScreen.screens.first(where: { $0.frame.contains(point) }) ?? window?.screen ?? NSScreen.main else { return }
+            model?.dock(.nearest(point, in: screen.visibleFrame), on: screen)
+        }
+    }
+}
+
+private final class MeetingHost: NSHostingView<MeetingControls> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+private struct ControlBlur: ViewModifier {
+    let radius: CGFloat
+    func body(content: Content) -> some View { content.blur(radius: radius) }
+}
+
 private struct MeetingControls: View {
     @ObservedObject var model: MacMeetings
     let mini: Bool
-    @State private var tiny = false
     @Environment(\.accessibilityReduceMotion) private var reduced
+    private var tiny: Bool { mini && model.collapsed }
 
     var body: some View {
-        HStack(spacing: 10) {
-            Circle().fill(model.pausedAt == nil ? DS.brand : DS.fg2).frame(width: 8, height: 8)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(model.pausedAt == nil ? model.sourceLabel : "Paused")
-                    .font(DS.text(11, weight: .medium)).foregroundStyle(DS.fg2)
-                if let start = model.started {
-                    if let paused = model.pausedAt {
-                        let s = max(0, Int(paused.timeIntervalSince(start)))
-                        Text(s >= 3600 ? String(format: "%d:%02d:%02d", s/3600,s/60%60,s%60) : String(format: "%d:%02d",s/60,s%60))
-                    } else { Text(start, style: .timer) }
+        HStack(spacing: 0) {
+            HStack(spacing: 7) {
+                Circle().fill(model.pausedAt == nil ? DS.brand : DS.fg2).frame(width: 7, height: 7)
+                VStack(alignment: .leading, spacing: 0) {
+                    if !tiny {
+                        Text(model.pausedAt == nil ? model.sourceLabel : "Paused")
+                            .font(.system(size: 10, weight: .medium)).foregroundStyle(DS.fg2)
+                            .transition(.opacity)
+                    }
+                    if let start = model.started {
+                        TimelineView(.periodic(from: .now, by: 1)) { tick in
+                            let s = max(0, Int((model.pausedAt ?? tick.date).timeIntervalSince(start)))
+                            Text(s >= 3600 ? String(format: "%d:%02d:%02d", s/3600,s/60%60,s%60) : String(format: "%d:%02d",s/60,s%60))
+                                .font(.system(size: tiny ? 12 : 13, weight: .medium).monospacedDigit())
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                    }
                 }
-            }.font(.system(size: 16, weight: .medium, design: .monospaced))
-                .frame(width: 86, alignment: .leading)
+            }
+            .padding(.leading, 12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .overlay { if mini { MeetingDragHandle(model: model) } }
             if !tiny {
-                Button { model.togglePause() } label: {
-                    Image(systemName: model.pausedAt == nil ? "pause.fill" : "play.fill")
-                        .frame(width: 38, height: 38).background(DS.fg.opacity(0.12), in: Circle())
-                }.help(model.pausedAt == nil ? "Pause" : "Resume")
-                Button { Task { await model.stop() } } label: {
-                    Image(systemName: "stop.fill").foregroundStyle(DS.bg)
-                        .frame(width: 42, height: 42).background(DS.brand, in: Circle())
-                }.help("Stop and save").accessibilityLabel("Stop and save")
+                HStack(spacing: 0) {
+                    Button { model.togglePause() } label: {
+                        Image(systemName: model.pausedAt == nil ? "pause.fill" : "play.fill")
+                            .font(.system(size: 11)).frame(width: 28, height: 28)
+                            .background(DS.fg.opacity(0.12), in: Circle())
+                            .frame(width: 36, height: 40).contentShape(Rectangle())
+                    }.help(model.pausedAt == nil ? "Pause" : "Resume")
+                    Button { Task { await model.stop() } } label: {
+                        Image(systemName: "stop.fill").font(.system(size: 11)).foregroundStyle(DS.bg)
+                            .frame(width: 30, height: 30).background(DS.brand, in: Circle())
+                            .frame(width: 36, height: 40).contentShape(Rectangle())
+                    }.help("Stop and save").accessibilityLabel("Stop and save")
+                }.transition(reduced ? .opacity : .modifier(active: ControlBlur(radius: 5), identity: ControlBlur(radius: 0)).combined(with: .opacity))
             }
             if mini {
-                Button { withAnimation(reduced ? nil : .smooth(duration: 0.22)) { tiny.toggle() } } label: {
-                    Image(systemName: tiny ? "chevron.left" : "chevron.right").frame(width: 22, height: 36)
-                }.help(tiny ? "Expand controls" : "Collapse controls. Recording continues.")
+                Button { model.toggleCompact() } label: {
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold))
+                        .rotationEffect(.degrees(tiny != model.corner.left ? 180 : 0))
+                        .frame(width: 40, height: tiny ? 32 : 40).contentShape(Rectangle())
+                }
+                .help(tiny ? "Expand controls" : "Collapse controls. Recording continues.")
+                .accessibilityLabel(tiny ? "Expand controls" : "Collapse controls")
             }
         }
         .buttonStyle(.plain).foregroundStyle(DS.fg).disabled(model.configuring)
-        .padding(.horizontal, 12).padding(.vertical, 9)
-        .background {
-            ZStack { VisualEffectBlur(material: .hudWindow); DS.bg.opacity(0.48) }
-                .clipShape(Capsule())
-                .overlay(Capsule().stroke(DS.border, lineWidth: 1))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(white: 0.145), in: Capsule())
+        .clipShape(Capsule())
+        .frame(height: mini ? nil : 40)
+        .contextMenu {
+            if mini {
+                ForEach(MeetingCorner.allCases, id: \.self) { corner in
+                    Button(corner.rawValue) { model.dock(corner) }
+                }
+            }
         }
-        .frame(maxWidth: .infinity, alignment: mini ? .trailing : .center)
     }
 }

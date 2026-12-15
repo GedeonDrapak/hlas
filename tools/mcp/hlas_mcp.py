@@ -72,19 +72,25 @@ def hlas_read(kind: Literal["dictation", "notes"], id: Identifier, offset: Offse
 
 @mcp.tool(annotations=CAPTURE)
 def hlas_start_meeting(source: Literal["mic", "mac_and_mic"]) -> dict:
-    """Ask in Hlas to record a room or both microphone and Mac output. Get participant consent first."""
+    """Ask in Hlas to record a room or both microphone and Mac output. Get participant consent first. Keep recording_id for hlas_meeting_result."""
     return call("start_meeting", value=source)
 
 
 @mcp.tool(annotations=CAPTURE)
 def hlas_stop_meeting() -> dict:
-    """Stop and save the active meeting. The app's transcription preferences apply."""
+    """Stop and save the active meeting. Follow next using recording_id or the supplied read arguments."""
     return call("stop_meeting")
+
+
+@mcp.tool(annotations=READ)
+def hlas_meeting_result(id: Identifier) -> dict:
+    """Get one meeting by recording_id. While transcribing retry this tool. When ready use hlas_read with arguments. Saved audio may need hlas_transcribe."""
+    return call("meeting_result", id=id)
 
 
 @mcp.tool(annotations=CAPTURE)
 def hlas_transcribe(id: Identifier) -> dict:
-    """Transcribe a saved recording by ID. Online uploads require approval. Poll status, then list meetings."""
+    """Transcribe a saved recording by ID. Online uploads require approval. Follow next with the returned ID."""
     return call("transcribe", id=id)
 
 

@@ -118,7 +118,7 @@ pub struct SettingsWindow {
     /// Result of the last background licence check, picked up by the timer.
     cloud_result: Arc<Mutex<Option<String>>>,
     /// Answer of the provider check after an API key was saved.
-    key_check: Arc<Mutex<Option<String>>>,
+    key_check: RefCell<Arc<Mutex<Option<String>>>>,
     /// Result of "Try free for 5 days": the trial key, or a message.
     trial_result: Arc<Mutex<Option<Result<String, String>>>>,
     vocabulary: nwg::TextBox,
@@ -591,7 +591,7 @@ impl SettingsWindow {
             cloud_buy,
             cloud_manage,
             cloud_result: Arc::new(Mutex::new(None)),
-            key_check: Arc::new(Mutex::new(None)),
+            key_check: RefCell::default(),
             trial_result: Arc::new(Mutex::new(None)),
             vocabulary,
             replacements,
@@ -736,6 +736,7 @@ impl SettingsWindow {
                 .position(|(s, _)| *s == cfg.model_keep_alive_secs)
                 .unwrap_or(1),
         ));
+        self.key_check.replace(Arc::default());
         let mut unreadable = [false; 4];
         let mut read = |i: usize, account: &str, field: &nwg::TextInput| {
             let key = keystore::read_key(account);
@@ -872,11 +873,20 @@ impl SettingsWindow {
                 }
             }
         }
-        if let Some(text) = self.key_check.lock().unwrap().take() {
-            let ok = text == "Saved. The key works.";
-            self.status
-                .set_color(if ok { ds::BRAND } else { ds::DANGER });
-            self.status.set_text(&text);
+        let result = self.key_check.borrow().lock().unwrap().take();
+        if let Some(text) = result {
+            let keys = self.initial_keys.borrow();
+            if self.groq_key.text() != keys[0]
+                || self.openai_key.text() != keys[1]
+                || self.gemini_key.text() != keys[2]
+            {
+                self.status.set_text("Key changed. Save to check again.");
+            } else {
+                let ok = text == "Saved. The key works.";
+                self.status
+                    .set_color(if ok { ds::BRAND } else { ds::DANGER });
+                self.status.set_text(&text);
+            }
         }
         if let Some(text) = self.cloud_result.lock().unwrap().take() {
             let ok = text.starts_with("Active");
@@ -1004,6 +1014,8 @@ impl SettingsWindow {
     }
 
     fn save(&self) {
+        // Detach previous responses before validation, including a failed Save.
+        self.key_check.replace(Arc::default());
         // Check only keys edited here, so an older saved key never blocks Save.
         let mut to_check = Vec::new();
         for (i, engine, field) in [
@@ -1099,7 +1111,7 @@ impl SettingsWindow {
         self.status.set_text(warning);
         if !to_check.is_empty() && color == ds::BRAND {
             self.status.set_text("Saved. Checking the key...");
-            let slot = self.key_check.clone();
+            let slot = self.key_check.borrow().clone();
             std::thread::spawn(move || {
                 let problems: Vec<String> = to_check
                     .iter()

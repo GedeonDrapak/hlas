@@ -58,7 +58,7 @@ public enum WritingContext: String, Sendable {
     /// numbered lists) but never a web address or e-mail that was not dictated.
     /// Mirrors `needs_review` in windows/src/core/text.rs.
     public static func needsReview(_ edited: String, original: String) -> Bool {
-        func facts(_ input: String) -> [String] {
+        func facts(_ input: String, stripMarkers: Bool = false) -> [String] {
             var text = input.lowercased()
             // "10 000" and "10000" are the same amount, "10 %" and "10%", and
             // the Czech date "1. 12. 2026" and "1.12.2026".
@@ -70,6 +70,8 @@ public enum WritingContext: String, Sendable {
                 text = text.replacing(#/(\d\.)[ \u{a0}\u{202f}]+(\d)/#) { "\($0.output.1)\($0.output.2)" }
             }
             text = text.replacing(#/(\d)[ \u{a0}\u{202f}]+%/#) { "\($0.output.1)%" }
+            // Normalize a leading date before treating "1. " as a list marker.
+            if stripMarkers { text = text.replacing(#/(?m)^[ \t]*\d+[.)][ \t]+/#, with: "") }
             return text.matches(of: #/https?:\/\/[^\s]+|[\w.+-]+@[\w.-]+\w|[-+]?\d+(?:[.,:\/]\d+)*%?/#).map { match in
                 var fact = String(match.output)
                 while let last = fact.last, ".,;:!?)".contains(last) { fact.removeLast() }
@@ -78,7 +80,7 @@ public enum WritingContext: String, Sendable {
                 return fact.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: ":", with: ".")
             }
         }
-        var after = facts(edited.replacing(#/(?m)^[ \t]*\d+[.)][ \t]+/#, with: ""))
+        var after = facts(edited, stripMarkers: true)
         for fact in facts(original) {
             guard let index = after.firstIndex(of: fact) else { return true }
             after.remove(at: index)

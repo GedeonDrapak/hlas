@@ -29,6 +29,8 @@ private func tr(_ cs: String, _ en: String) -> String {
         files = MeetingFiles(root: directory)
     }
 
+    func path(for item: Meeting) -> String { files.root.appendingPathComponent(item.id.uuidString + ".json").path }
+
     func load() async {
         let version = revision
         let files = files
@@ -52,12 +54,14 @@ private func tr(_ cs: String, _ en: String) -> String {
         }
     }
 
-    func remove(_ value: Meeting) {
+    @discardableResult func remove(_ value: Meeting) -> Bool {
         do {
             try files.delete(value)
             revision += 1
             meetings.removeAll { $0.id == value.id }
-        } catch { warning = error.localizedDescription }
+            warning = ""
+            return true
+        } catch { warning = error.localizedDescription; return false }
     }
 
     func create(_ text: String, duration: Double, folder: String) async -> Meeting {
@@ -178,6 +182,7 @@ struct MeetingShelf: View {
     @ObservedObject var book: MeetingBook
     @State private var filter = ""
     @State private var search = ""
+    @State private var expanded = false
     @State private var removing: Meeting?
     @Binding var selected: Meeting?
     private var visible: [Meeting] {
@@ -204,8 +209,14 @@ struct MeetingShelf: View {
                         ForEach(book.folders, id: \.self) { folder in Button(folder) { filter = folder } }
                     } label: { Label(filter.isEmpty ? tr("Složky", "Folders") : filter, systemImage: "folder") }
                 }
+                let results = visible
+                #if os(macOS)
+                let collapsed = !expanded && results.count > 3
+                #else
+                let collapsed = false
+                #endif
                 LazyVStack(spacing: 10) {
-                    ForEach(visible) { item in
+                    ForEach(results.prefix(collapsed ? 3 : results.count)) { item in
                         HStack(spacing: 8) {
                             Button { selected = item } label: {
                                 VStack(alignment: .leading, spacing: 7) {
@@ -221,12 +232,41 @@ struct MeetingShelf: View {
                             Button { removing = item } label: {
                                 Image(systemName: "trash").frame(width: 44, height: 44)
                             }.buttonStyle(.plain).accessibilityLabel(tr("Smazat zápis", "Delete notes"))
-                        }.padding(15).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 19))
+                        }.padding(15)
+                        #if os(macOS)
+                        .background(Color(white: 0.15), in: RoundedRectangle(cornerRadius: 19))
+                        #else
+                        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 19))
+                        #endif
                     }
                 }
-                if visible.isEmpty { Text(tr("Nic jsem nenašel.", "No matches.")) }
+                #if os(macOS)
+                .mask {
+                    if collapsed {
+                        VStack(spacing: 0) {
+                            Color.primary
+                            LinearGradient(colors: [.primary, .primary.opacity(0.12)], startPoint: .top, endPoint: .bottom)
+                                .frame(height: 40)
+                        }
+                    } else { Color.primary }
+                }
+                #endif
+                #if os(macOS)
+                if results.count > 3 {
+                    Button {
+                        expanded.toggle()
+                    } label: {
+                        Label(expanded ? "View less" : "View more (\(results.count - 3))",
+                              systemImage: expanded ? "chevron.up" : "chevron.down")
+                            .frame(maxWidth: .infinity, minHeight: 32).contentShape(Rectangle())
+                    }.buttonStyle(.plain).foregroundStyle(DS.brand)
+                }
+                #endif
+                if results.isEmpty { Text(tr("Nic jsem nenašel.", "No matches.")) }
             }
         }
+        .onChange(of: search) { expanded = false }
+        .onChange(of: filter) { expanded = false }
         .onChange(of: book.folders) { if !book.folders.contains(filter) { filter = "" } }
         .alert(tr("Smazat zápis a úkoly?", "Delete notes and tasks?"),
                isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
@@ -410,7 +450,11 @@ struct MeetingDetail: View {
         #endif
     }
 
-    private func save() { changed = !book.save(item) }
+    private func save() {
+        // A delayed save or onDisappear must not recreate a removed meeting.
+        guard book.meetings.contains(where: { $0.id == item.id }) else { return }
+        changed = !book.save(item)
+    }
     private func appendTask() {
         let value = newTask.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else { return }

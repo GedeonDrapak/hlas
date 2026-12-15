@@ -84,9 +84,20 @@ private struct Actions: View {
                 }
                 #else
                 if entry.more { action("Overview", "chart.bar", "stats") }
-                else { action("Meetings", "waveform", "meetings") }
+                else {
+                    Button(intent: StartMeetingIntent()) {
+                        VStack(spacing: 7) {
+                            Image(systemName: "record.circle").font(.title2).widgetAccentable()
+                            Text("Start meeting").font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 68)
+                        .foregroundStyle(natural ? mint : Color.primary)
+                        .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
+                    }.buttonStyle(.plain).accessibilityLabel("Start meeting recording")
+                }
                 if family == .systemMedium {
-                    action("Notes", "folder", "notes")
+                    if entry.more { action("Meetings", "waveform", "meetings") }
+                    else { action("Notes", "folder", "notes") }
                     if entry.more { action("Settings", "slider.horizontal.3", "settings") }
                     else { action("History", "clock", "history") }
                 }
@@ -98,8 +109,10 @@ private struct Actions: View {
         .containerBackground(for: .widget) {
             ZStack {
                 if solid { ink } else { Rectangle().fill(.ultraThinMaterial).environment(\.colorScheme, .dark) }
+                #if os(iOS)
                 LinearGradient(colors: [mint.opacity(0.09), ink.opacity(0.16), mint.opacity(0.025)],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
+                #endif
             }
         }
     }
