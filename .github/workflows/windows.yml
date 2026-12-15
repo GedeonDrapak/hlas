@@ -394,6 +394,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           (cd dist && sha256sum --check Hlas-linux-SHA256SUMS.txt)
+          # A failed GPU job must not ship CPU-only packages as the release:
+          # CPU is 5-10x slower for a short dictation. Re-run the Vulkan job.
+          if [[ ! -f dist/Hlas-linux-x64-vulkan.tar.gz ]]; then
+            echo '::error::The Linux Vulkan build is missing. Re-run linux-vulkan before publishing.'
+            exit 1
+          fi
+          # --clobber only replaces assets of this same release, which the
+          # previous step pinned to the tagged commit (safe re-runs).
           assets=$(gh release view --json assets --jq '.assets[].name' -- "$RELEASE_TAG")
           while IFS= read -r asset; do
             case "$asset" in
@@ -491,6 +499,7 @@ jobs:
     needs: [publish-windows, vulkan]
     permissions:
       contents: write
+      id-token: write
     if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && github.ref_type == 'tag')
     env:
       RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
@@ -509,12 +518,33 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: hlas-vulkan-exe
-          path: windows
+          path: windows/vulkan
+      # Sign the GPU build like hlas.exe, so SmartScreen treats both alike.
+      - name: Azure login (signing)
+        if: ${{ vars.AZURE_SIGNING_ACCOUNT != '' }}
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign hlas-vulkan.exe
+        if: ${{ vars.AZURE_SIGNING_ACCOUNT != '' }}
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_CERTIFICATE_PROFILE }}
+          files-folder: ${{ github.workspace }}\windows\vulkan
+          files-folder-filter: exe
+          files-folder-depth: 1
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
       - name: Attach Vulkan build and checksum
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          Move-Item hlas-vulkan.exe Hlas-windows-x64-vulkan.exe
+          Move-Item vulkan\hlas-vulkan.exe Hlas-windows-x64-vulkan.exe
           $hash = (Get-FileHash Hlas-windows-x64-vulkan.exe -Algorithm SHA256).Hash.ToLower()
           Set-Content -Encoding ascii Hlas-windows-vulkan-SHA256SUMS.txt "$hash  Hlas-windows-x64-vulkan.exe"
           gh release upload --clobber -- "$env:RELEASE_TAG" Hlas-windows-x64-vulkan.exe Hlas-windows-vulkan-SHA256SUMS.txt

@@ -130,6 +130,8 @@ struct Phrase {
 #[derive(Default)]
 struct Phrases {
     prefix: String,
+    /// Audio length behind `prefix`, so history shows the whole dictation.
+    prefix_secs: f64,
     in_flight: Option<std::thread::JoinHandle<Phrase>>,
     failed: Option<Vec<f32>>,
 }
@@ -138,8 +140,10 @@ impl Phrases {
         if let Some(worker) = self.in_flight.take() {
             match worker.join() {
                 Ok(Phrase {
-                    result: Some(text), ..
+                    result: Some(text),
+                    samples,
                 }) => {
+                    self.prefix_secs += samples.len() as f64 / audio::SAMPLE_RATE as f64;
                     self.prefix.push_str(&text);
                     self.prefix.push(' ');
                 }
@@ -176,6 +180,8 @@ impl Phrases {
 struct Session {
     id: u64,
     recovering: bool,
+    /// The microphone failed mid-recording; say so after delivering the text.
+    mic_lost: bool,
     cfg: Config,
     mode: OutputMode,
     target: Option<Target>,
@@ -246,6 +252,10 @@ impl Coordinator {
             overlay::set_level(level);
             if self.mic.at_limit() {
                 log::info!("recording reached the time limit or lost the input device");
+                let lost = self.mic.input_lost();
+                if let Some(s) = &mut self.session {
+                    s.mic_lost = lost;
+                }
                 self.stop();
                 return;
             }
@@ -344,6 +354,8 @@ impl Coordinator {
                         &cancel,
                         ProcessSource::Recovery,
                         saved.prefix,
+                        // Not kept for a retry; history shows the recovered tail.
+                        0.0,
                     );
                     send(Event::Done {
                         session: id,
@@ -375,6 +387,7 @@ impl Coordinator {
         self.session = Some(Session {
             id,
             recovering: false,
+            mic_lost: false,
             cfg: state::config(),
             mode,
             target,
@@ -438,6 +451,9 @@ impl Coordinator {
             }
         };
         let Some(s) = &self.session else { return };
+        if let Some(target) = &s.target {
+            target.mark_stopped();
+        }
         set_phase(&mut self.phase, Phase::Processing);
         overlay::show(Pill::Transcribing);
         // Copy on Windows; on Linux it owns the paste session being prepared.
@@ -467,6 +483,7 @@ impl Coordinator {
                 &cancel,
                 ProcessSource::Dictation,
                 phrases.prefix,
+                phrases.prefix_secs,
             );
             send(Event::Done {
                 session: id,
@@ -617,6 +634,18 @@ impl Coordinator {
                     Duration::from_secs(7),
                 );
             }
+            Outcome::Hidden | Outcome::Delivered
+                if session.as_ref().is_some_and(|s| s.mic_lost) =>
+            {
+                overlay::show_for(
+                    Pill::Message {
+                        text: "The microphone disconnected. Hlas stopped and kept what it heard."
+                            .into(),
+                        error: true,
+                    },
+                    Duration::from_secs(5),
+                )
+            }
             Outcome::Hidden | Outcome::Delivered | Outcome::Cancelled => overlay::hide(),
             Outcome::Error(message) => overlay::show_for(
                 Pill::Message {
@@ -650,6 +679,7 @@ enum ProcessSource {
 
 /// The pipeline after recording: pad, transcribe, filter, replace, Smart
 /// text, history, then paste or show for review. Mirrors macOS step by step.
+#[allow(clippy::too_many_arguments)]
 fn process(
     samples: Arc<Vec<f32>>,
     cfg: &Config,
@@ -658,6 +688,7 @@ fn process(
     cancel: &Arc<AtomicBool>,
     source: ProcessSource,
     prefix: String,
+    prefix_secs: f64,
 ) -> Outcome {
     let cancelled = || cancel.load(Ordering::SeqCst);
     let duration = samples.len() as f64 / audio::SAMPLE_RATE as f64;
@@ -716,7 +747,7 @@ fn process(
         began.elapsed().as_millis(),
         raw.chars().count()
     );
-    deliver(raw, duration, cfg, mode, target, cancel, source)
+    deliver(raw, duration + prefix_secs, cfg, mode, target, cancel, source)
 }
 
 fn deliver(

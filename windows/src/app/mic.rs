@@ -142,6 +142,11 @@ impl Mic {
         f32::from_bits(self.shared.level.load(Ordering::Relaxed))
     }
 
+    /// The input device failed during this recording (unplugged, sleep).
+    pub fn input_lost(&self) -> bool {
+        self.shared.broken.load(Ordering::SeqCst)
+    }
+
     /// True on device loss or once the 10-minute limit is reached; the coordinator then stops.
     pub fn at_limit(&self) -> bool {
         let limit = self.shared.limit_frames.load(Ordering::SeqCst);

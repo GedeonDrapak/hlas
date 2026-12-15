@@ -7,6 +7,10 @@
 - On failure, recover the last unfinished recording from memory within five minutes. Mac offers retry or local transcription. Windows and Linux offer local recovery in the tray.
 - Mac adds offline-only dictation, confirmed corrections from History, shared word lists and Smart text formatting for chat, email and notes.
 - Windows adds opt-in update checks at launch. Linux adds GTK 4 settings and onboarding, X11 hold-to-talk and AppImage activation fixes contributed by Daniel Lošák.
+- Languages: if you had one fixed language and other favourite languages, Hlas now detects among all your preferred languages in each dictation instead of always using the fixed one. Keep a single preferred language to pin it. Local Whisper and Groq only pick from your preferred languages.
+- Smart text goes to review when a dictated number, address or e-mail changes or a negation disappears ("nepůjdu" to "půjdu"). Numbers spoken as words and numbered lists paste normally.
+- A recording you open yourself is transcribed even if a packet is damaged or the file is cut off. Only the watched folder waits for a complete file.
+- Windows and Linux check the format of Groq, OpenAI and Gemini keys before saving. GNOME gets a Create shortcut button. On Wayland with automatic paste, Hlas does not paste after a slow transcription into whatever window is now active. Windows Settings can turn on phrases while speaking. A silent Windows upgrade waits for a dictation to finish. Local Whisper on a CPU is faster for short dictations.
 - Trial terms for new installs are five days, 30 min/day, no card. New Cloud subscriptions include 60 hours per billing year at €35 + VAT, up to three hours a day.
 
 ## 0.7.0 - 2026-12-11

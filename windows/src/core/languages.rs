@@ -79,6 +79,82 @@ pub fn name(code: &str) -> String {
         .unwrap_or_else(|| code.to_uppercase())
 }
 
+/// Whisper reports a detected language by its English name ("czech") in a
+/// verbose response. Some servers send the code instead.
+pub fn code_from_whisper(name: &str) -> Option<&'static str> {
+    const NAMES: &[(&str, &str)] = &[
+        ("cs", "czech"),
+        ("sk", "slovak"),
+        ("en", "english"),
+        ("de", "german"),
+        ("es", "spanish"),
+        ("fr", "french"),
+        ("it", "italian"),
+        ("pl", "polish"),
+        ("pt", "portuguese"),
+        ("ru", "russian"),
+        ("uk", "ukrainian"),
+        ("nl", "dutch"),
+        ("sv", "swedish"),
+        ("no", "norwegian"),
+        ("da", "danish"),
+        ("fi", "finnish"),
+        ("hu", "hungarian"),
+        ("ro", "romanian"),
+        ("bg", "bulgarian"),
+        ("hr", "croatian"),
+        ("sr", "serbian"),
+        ("sl", "slovenian"),
+        ("el", "greek"),
+        ("tr", "turkish"),
+        ("ar", "arabic"),
+        ("he", "hebrew"),
+        ("hi", "hindi"),
+        ("zh", "chinese"),
+        ("yue", "cantonese"),
+        ("ja", "japanese"),
+        ("ko", "korean"),
+        ("vi", "vietnamese"),
+        ("th", "thai"),
+        ("id", "indonesian"),
+        ("ms", "malay"),
+        ("ca", "catalan"),
+        ("gl", "galician"),
+        ("eu", "basque"),
+        ("et", "estonian"),
+        ("lv", "latvian"),
+        ("lt", "lithuanian"),
+        ("fa", "persian"),
+        ("ur", "urdu"),
+        ("ta", "tamil"),
+        ("te", "telugu"),
+        ("bn", "bengali"),
+        ("mr", "marathi"),
+        ("sw", "swahili"),
+        ("af", "afrikaans"),
+        ("kk", "kazakh"),
+        ("az", "azerbaijani"),
+        ("ka", "georgian"),
+        ("hy", "armenian"),
+        ("sq", "albanian"),
+        ("mk", "macedonian"),
+        ("bs", "bosnian"),
+        ("is", "icelandic"),
+        ("ga", "irish"),
+        ("cy", "welsh"),
+        ("mt", "maltese"),
+        ("lb", "luxembourgish"),
+        ("be", "belarusian"),
+        ("tl", "tagalog"),
+        ("la", "latin"),
+    ];
+    let name = name.trim().to_lowercase();
+    NAMES
+        .iter()
+        .find(|(code, english)| name == *english || name == *code)
+        .map(|(code, _)| *code)
+}
+
 pub fn is_known(code: &str) -> bool {
     code == AUTO.0 || ALL.iter().any(|(c, _)| *c == code)
 }
@@ -98,6 +174,20 @@ pub fn parse_list(input: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn whisper_names_map_to_codes() {
+        assert_eq!(code_from_whisper("czech"), Some("cs"));
+        assert_eq!(code_from_whisper(" English "), Some("en"));
+        assert_eq!(code_from_whisper("sk"), Some("sk"));
+        assert_eq!(code_from_whisper("klingon"), None);
+        for (code, _) in ALL {
+            assert!(
+                code_from_whisper(code).is_some(),
+                "{code} has no Whisper name"
+            );
+        }
+    }
 
     #[test]
     fn names_and_parsing() {

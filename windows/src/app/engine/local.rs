@@ -79,11 +79,18 @@ fn beam_size() -> i32 {
         .map_or(5, |n| n.clamp(1, 8))
 }
 
-/// QA/benchmark override: HLAS_AUDIO_CTX=auto|N. The encoder always runs a
-/// full 30 s window (1500 frames, 50 per second) however short the clip;
-/// "auto" shrinks it to the clip length plus a margin, N sets it directly.
-fn audio_ctx(n_samples: usize) -> Option<i32> {
-    let value = std::env::var("HLAS_AUDIO_CTX").ok()?;
+/// The encoder always runs a full 30 s window (1500 frames, 50 per second)
+/// however short the clip. On a CPU that makes a 5 s dictation take longer
+/// than speaking it, so CPU inference shrinks the window to the clip length
+/// plus a margin (Daniel measured 17.2 s to 11.2 s, same text). A GPU keeps
+/// the full window. Override: HLAS_AUDIO_CTX=auto|full|N.
+fn audio_ctx(n_samples: usize, cpu: bool) -> Option<i32> {
+    let value = std::env::var("HLAS_AUDIO_CTX")
+        .ok()
+        .or_else(|| cpu.then(|| "auto".to_string()))?;
+    if value.eq_ignore_ascii_case("full") {
+        return None;
+    }
     let frames = if value.eq_ignore_ascii_case("auto") {
         (n_samples as f32 / 16_000.0 * 50.0).ceil() as i32 + 64
     } else {
@@ -254,6 +261,7 @@ fn run(
             prompt,
             cancel,
             cold || retry,
+            !holder.gpu,
         )
     })
 }
@@ -276,6 +284,7 @@ fn with_fallback<T>(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn infer(
     ctx: &WhisperContext,
     samples: &[f32],
@@ -284,6 +293,7 @@ fn infer(
     prompt: Option<&str>,
     cancel: &Arc<AtomicBool>,
     cold: bool,
+    cpu: bool,
 ) -> Result<String> {
     let mut state = ctx.create_state()?;
     let language = if language.is_none() && preferred.len() > 1 {
@@ -316,7 +326,7 @@ fn infer(
     };
     let mut params = FullParams::new(strategy);
     params.set_n_threads(threads());
-    if let Some(n) = audio_ctx(samples.len()) {
+    if let Some(n) = audio_ctx(samples.len(), cpu) {
         params.set_audio_ctx(n);
     }
     params.set_translate(false);

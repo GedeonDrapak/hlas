@@ -122,6 +122,7 @@ pub struct SettingsWindow {
     vocabulary: nwg::TextBox,
     replacements: nwg::TextBox,
     history_on: nwg::Button,
+    live_on: nwg::Button,
     retention: Dropdown,
     open_history: nwg::Button,
     clear_history: nwg::Button,
@@ -423,6 +424,17 @@ impl SettingsWindow {
             ds::BG,
         )?;
 
+        // Phrases are sent while speaking only with Hlas Cloud and Gemini.
+        let live_top = 84 + 2 * ROW + 136;
+        s.card(g, (X0, live_top, CW, 60));
+        let live_on = switch_row(
+            s,
+            g,
+            "Send phrases while speaking (Cloud, Gemini)",
+            "Text arrives sooner. Esc cannot recall audio already sent.",
+            live_top,
+        )?;
+
         // 4. Vocabulary.
         let g = 4;
         let mut boxes = Vec::new();
@@ -581,6 +593,7 @@ impl SettingsWindow {
             vocabulary,
             replacements,
             history_on,
+            live_on,
             retention,
             open_history,
             clear_history,
@@ -762,6 +775,7 @@ impl SettingsWindow {
         c::set_box_text(&self.replacements, &format_replacements(&cfg.replacements));
         self.skin
             .set_on(&self.history_on.handle, cfg.history_enabled);
+        self.skin.set_on(&self.live_on.handle, cfg.live_phrases);
         self.retention.set_selection(Some(
             RETENTION
                 .iter()
@@ -953,6 +967,7 @@ impl SettingsWindow {
             .map(|(d, _)| *d)
             .unwrap_or(0);
         let history_on = self.skin.is_on(&self.history_on.handle);
+        let live_phrases = self.skin.is_on(&self.live_on.handle);
         let launch = self.skin.is_on(&self.launch.handle);
 
         let mut cfg = Config {
@@ -965,6 +980,7 @@ impl SettingsWindow {
             replacements,
             history_retention_days: retention,
             history_enabled: history_on,
+            live_phrases,
             launch_at_login: launch,
             ..Config::default()
         };
@@ -973,6 +989,21 @@ impl SettingsWindow {
     }
 
     fn save(&self) {
+        // Check only keys edited here, so an older saved key never blocks Save.
+        for (i, engine, field) in [
+            (0, Engine::Groq, &self.groq_key),
+            (1, Engine::OpenAI, &self.openai_key),
+            (2, Engine::Gemini, &self.gemini_key),
+        ] {
+            let text = field.text();
+            if text == self.initial_keys.borrow()[i] {
+                continue;
+            }
+            if let Some(problem) = crate::core::keys::format_problem(engine, &text) {
+                self.status.set_text(problem);
+                return;
+            }
+        }
         let edited = self.form_config();
         // A locked vault or an edit in another window must not clear a saved key.
         let mut baseline = self.initial_keys.borrow_mut();

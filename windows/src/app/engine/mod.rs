@@ -37,6 +37,7 @@ pub fn transcribe(cfg: &Config, samples: &[f32], cancel: &Arc<AtomicBool>) -> Re
                 &key,
                 samples,
                 language,
+                &cfg.preferred(),
                 prompt.as_deref(),
             )
         }
@@ -52,6 +53,7 @@ pub fn transcribe(cfg: &Config, samples: &[f32], cancel: &Arc<AtomicBool>) -> Re
                 &key,
                 samples,
                 language,
+                &cfg.preferred(),
                 prompt.as_deref(),
             )
         }
@@ -63,6 +65,7 @@ pub fn transcribe(cfg: &Config, samples: &[f32], cancel: &Arc<AtomicBool>) -> Re
                 &key,
                 samples,
                 language,
+                &cfg.preferred(),
                 prompt.as_deref(),
             )
         }

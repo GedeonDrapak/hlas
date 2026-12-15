@@ -442,7 +442,24 @@ impl Onboarding {
                         }
                         if let Some((account, _)) = engine_key(ui.engine()) {
                             let input = ui.key.text();
-                            let key = input.trim();
+                            let key = if ui.engine() == Engine::HlasCloud {
+                                let Some(key) = crate::core::cloud::normalize_key(&input) else {
+                                    ui.engine_note.set_text(
+                                        "That does not look like a licence key (hlas_XXXXX-...).",
+                                    );
+                                    return;
+                                };
+                                key
+                            } else {
+                                input.trim().to_string()
+                            };
+                            if let Some(problem) =
+                                crate::core::keys::format_problem(ui.engine(), &key)
+                            {
+                                ui.engine_note.set_text(problem);
+                                return;
+                            }
+                            let key = key.as_str();
                             let stored = keystore::read_key(account);
                             let saved = match stored {
                                 Ok(value) => {

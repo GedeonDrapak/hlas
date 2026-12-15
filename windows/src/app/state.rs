@@ -178,6 +178,7 @@ pub fn apply_settings_changes(current: &mut Config, baseline: &Config, edited: &
         history_retention_days,
         launch_at_login,
         wayland_paste,
+        live_phrases,
     );
     if edited.language != baseline.language
         || edited.favorite_languages != baseline.favorite_languages

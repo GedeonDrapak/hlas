@@ -13,6 +13,7 @@ pub mod gemini;
 pub mod history;
 pub mod hotkeys;
 pub mod inbox;
+pub mod keys;
 pub mod languages;
 pub mod model;
 pub mod press;

@@ -409,6 +409,15 @@ impl SecretState {
         } else {
             text.trim().to_string()
         };
+        let engine = match account {
+            keystore::GROQ => Some(Engine::Groq),
+            keystore::OPENAI => Some(Engine::OpenAI),
+            keystore::GEMINI => Some(Engine::Gemini),
+            _ => None,
+        };
+        if let Some(problem) = engine.and_then(|e| crate::core::keys::format_problem(e, &value)) {
+            return Err(problem);
+        }
         if expected.as_deref().unwrap_or("") == value {
             return Ok(None);
         }

@@ -43,13 +43,49 @@ pub fn classify(err: &reqwest::Error, provider: &'static str) -> NetError {
     NetError::transport(err.is_timeout(), err.is_connect(), provider)
 }
 
+/// With several preferred languages the request runs with detection. Groq
+/// reports the detected language, so a short Czech phrase heard as Russian is
+/// sent once more pinned to the first preferred language, like local Whisper
+/// limits detection to the preferred set.
 pub fn transcribe(
     provider: Provider,
     api_key: &str,
     samples: &[f32],
     language: Option<&str>,
+    preferred: &[String],
     prompt: Option<&str>,
 ) -> Result<String> {
+    let check = language.is_none() && preferred.len() > 1 && matches!(provider, Provider::Groq);
+    let (text, detected) = request(provider, api_key, samples, language, prompt, check)?;
+    let outside = detected
+        .and_then(|d| crate::core::languages::code_from_whisper(&d))
+        .is_some_and(|code| !preferred.iter().any(|p| p == code));
+    if outside {
+        log::info!(
+            "detected language is not preferred, retrying with {}",
+            preferred[0]
+        );
+        return request(
+            provider,
+            api_key,
+            samples,
+            Some(&preferred[0]),
+            prompt,
+            false,
+        )
+        .map(|(text, _)| text);
+    }
+    Ok(text)
+}
+
+fn request(
+    provider: Provider,
+    api_key: &str,
+    samples: &[f32],
+    language: Option<&str>,
+    prompt: Option<&str>,
+    verbose: bool,
+) -> Result<(String, Option<String>)> {
     let name = provider.name();
     let audio_secs = samples.len() as f64 / 16_000.0;
     let part = reqwest::blocking::multipart::Part::bytes(wav::encode(samples, 16_000))
@@ -57,7 +93,10 @@ pub fn transcribe(
         .mime_str("audio/wav")?;
     let mut form = reqwest::blocking::multipart::Form::new()
         .text("model", provider.model())
-        .text("response_format", "json")
+        .text(
+            "response_format",
+            if verbose { "verbose_json" } else { "json" },
+        )
         .text("temperature", "0")
         .part("file", part);
     if let Some(lang) = language {
@@ -103,7 +142,11 @@ pub fn transcribe(
         .get("text")
         .and_then(|t| t.as_str())
         .ok_or(NetError::InvalidResponse { provider: name })?;
-    Ok(text.trim().to_string())
+    let detected = value
+        .get("language")
+        .and_then(|l| l.as_str())
+        .map(str::to_string);
+    Ok((text.trim().to_string(), detected))
 }
 
 /// Asks the server about a licence key. Blocking; call it off the UI thread.

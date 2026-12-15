@@ -18,11 +18,15 @@ use std::time::{Duration, Instant};
 const NORMAL_TIMEOUT: Duration = Duration::from_secs(5);
 const CONSENT_TIMEOUT: Duration = Duration::from_secs(60);
 const RESTORE_DELAY: Duration = Duration::from_secs(1);
+/// Wayland cannot tell which window has focus. After a slow transcription the
+/// user has likely moved on, so do not paste blindly into another window.
+const WAYLAND_STALE: Duration = Duration::from_secs(8);
 
 #[derive(Debug, Clone)]
 pub struct Target {
     backend: Backend,
     cancellation: Arc<Cancellation>,
+    stopped: Arc<std::sync::OnceLock<Instant>>,
 }
 
 /// Disconnecting the channel wakes every clone, including a waiting paste worker.
@@ -135,7 +139,13 @@ impl Target {
         Some(Self {
             backend,
             cancellation,
+            stopped: Arc::default(),
         })
+    }
+
+    /// The recording ended. Measures how long transcription kept the text.
+    pub fn mark_stopped(&self) {
+        let _ = self.stopped.set(Instant::now());
     }
 
     pub fn cancel(&self) {
@@ -156,6 +166,7 @@ pub enum Blocked {
     TimedOut,
     X11Unavailable,
     WindowChanged,
+    Stale,
     Cancelled,
 }
 
@@ -170,6 +181,7 @@ impl Blocked {
             Self::TimedOut => "Automatic pasting timed out. Your text is ready to copy.",
             Self::X11Unavailable => "X11 keyboard injection is unavailable. Your text is ready to copy.",
             Self::WindowChanged => "You switched windows. Your text is ready to copy.",
+            Self::Stale => "Transcription took a while, so Hlas did not paste into whatever window is active now. Your text is ready to copy.",
             Self::Cancelled => "Dictation cancelled.",
         }
     }
@@ -182,6 +194,13 @@ pub fn insert(text: &str, target: Option<&Target>) -> Result<(), Blocked> {
     }
     if matches!(backend, Some(Backend::X11(None))) {
         return Err(Blocked::WindowChanged);
+    }
+    if matches!(backend, Some(Backend::Wayland(_)))
+        && target
+            .and_then(|t| t.stopped.get())
+            .is_some_and(|at| at.elapsed() > WAYLAND_STALE)
+    {
+        return Err(Blocked::Stale);
     }
     let preparation = match backend {
         Some(Backend::Wayland(preparation)) => Some(preparation),

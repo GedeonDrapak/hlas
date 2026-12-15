@@ -191,6 +191,7 @@ pub(super) struct Shortcut {
     hint: gtk::Label,
     command: gtk::Label,
     keyboard: gtk::Button,
+    create: gtk::Button,
 }
 impl Shortcut {
     pub fn new(title: &str, hint: &str) -> Self {
@@ -200,23 +201,46 @@ impl Shortcut {
         command.set_wrap_mode(gtk::pango::WrapMode::Char);
         let copy_command = button("Copy command", "");
         let keyboard = button("Open keyboard settings", "");
-        let buttons = line(10, &[&copy_command, &keyboard]);
+        let create = button(
+            &format!("Create shortcut {}", crate::linux::gnome_shortcut::LABEL),
+            "suggested-action",
+        );
+        let buttons = line(10, &[&create, &copy_command, &keyboard]);
         let widget = section(&[&bold(title), &hint, &command, &buttons]);
         copy_command.connect_clicked(|button| {
             copy(button, &toggle_command());
             flash(button, "Copied", "Copy command");
         });
         keyboard.connect_clicked(|_| open_keyboard_settings());
+        let hint_label = hint.clone();
+        create.connect_clicked(move |button| {
+            match crate::linux::gnome_shortcut::create(&toggle_command()) {
+                Ok(()) => {
+                    hint_label.set_label(&format!(
+                        "Done. Press {} to start and stop dictation. You can change it in your keyboard settings.",
+                        crate::linux::gnome_shortcut::LABEL
+                    ));
+                    button.set_sensitive(false);
+                }
+                Err(e) => {
+                    log::warn!("GNOME shortcut: {e}");
+                    hint_label.set_label("Could not create the shortcut. Add it in your keyboard settings with this command:");
+                }
+            }
+        });
         Self {
             widget,
             hint,
             command,
             keyboard,
+            create,
         }
     }
     pub fn refresh(&self) {
         self.command.set_label(&toggle_command());
         self.keyboard.set_visible(keyboard_settings().is_some());
+        self.create
+            .set_visible(crate::linux::gnome_shortcut::available());
     }
     pub fn set_hint(&self, hint: &str) {
         self.hint.set_label(hint);
