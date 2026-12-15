@@ -39,6 +39,7 @@ pub fn transcribe(cfg: &Config, samples: &[f32], cancel: &Arc<AtomicBool>) -> Re
                 language,
                 &cfg.preferred(),
                 prompt.as_deref(),
+                cancel,
             )
         }
         Engine::HlasCloud => {
@@ -55,6 +56,7 @@ pub fn transcribe(cfg: &Config, samples: &[f32], cancel: &Arc<AtomicBool>) -> Re
                 language,
                 &cfg.preferred(),
                 prompt.as_deref(),
+                cancel,
             )
         }
         Engine::OpenAI => {
@@ -67,6 +69,7 @@ pub fn transcribe(cfg: &Config, samples: &[f32], cancel: &Arc<AtomicBool>) -> Re
                 language,
                 &cfg.preferred(),
                 prompt.as_deref(),
+                cancel,
             )
         }
         Engine::Gemini => {

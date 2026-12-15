@@ -208,6 +208,10 @@ pub fn insert(text: &str, target: Option<&Target>) -> Result<(), Blocked> {
                 .is_some_and(|at| at.elapsed() > stale_after(at.duration_since(t.started)))
         })
     {
+        // Release the portal session now, not when the dictation is dropped.
+        if let Some(Backend::Wayland(preparation)) = backend {
+            preparation.cancel();
+        }
         return Err(Blocked::Stale);
     }
     let preparation = match backend {

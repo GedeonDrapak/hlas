@@ -117,6 +117,8 @@ pub struct SettingsWindow {
     cloud_manage: nwg::Button,
     /// Result of the last background licence check, picked up by the timer.
     cloud_result: Arc<Mutex<Option<String>>>,
+    /// Answer of the provider check after an API key was saved.
+    key_check: Arc<Mutex<Option<String>>>,
     /// Result of "Try free for 5 days": the trial key, or a message.
     trial_result: Arc<Mutex<Option<Result<String, String>>>>,
     vocabulary: nwg::TextBox,
@@ -589,6 +591,7 @@ impl SettingsWindow {
             cloud_buy,
             cloud_manage,
             cloud_result: Arc::new(Mutex::new(None)),
+            key_check: Arc::new(Mutex::new(None)),
             trial_result: Arc::new(Mutex::new(None)),
             vocabulary,
             replacements,
@@ -761,10 +764,10 @@ impl SettingsWindow {
         self.cloud_trial
             .set_enabled(cloud_key.is_none() && !unreadable[3]);
         self.cloud_status.set_color(ds::FG2);
-        if unreadable.contains(&true) {
+        if unreadable[3] {
             self.cloud_status.set_color(ds::DANGER);
             self.cloud_status.set_text(
-                "Credential Manager could not read a saved key. Close Settings and open it again.",
+                "Credential Manager could not read your licence. Close Settings and open it again.",
             );
         } else if cloud_key.is_some() {
             self.check_cloud();
@@ -784,7 +787,13 @@ impl SettingsWindow {
         ));
         self.clear_armed.set(false);
         self.clear_history.set_text("Clear history");
-        self.status.set_text("");
+        // The shared footer is visible on every page, including Engine where
+        // the API key fields are.
+        self.status.set_text(if unreadable[..3].contains(&true) {
+            "Credential Manager could not read a saved API key. Close Settings and open it again."
+        } else {
+            ""
+        });
         self.refresh_model();
         *self.baseline.borrow_mut() = self.form_config();
     }
@@ -862,6 +871,12 @@ impl SettingsWindow {
                     self.cloud_status.set_text(&message);
                 }
             }
+        }
+        if let Some(text) = self.key_check.lock().unwrap().take() {
+            let ok = text == "Saved. The key works.";
+            self.status
+                .set_color(if ok { ds::BRAND } else { ds::DANGER });
+            self.status.set_text(&text);
         }
         if let Some(text) = self.cloud_result.lock().unwrap().take() {
             let ok = text.starts_with("Active");
@@ -990,6 +1005,7 @@ impl SettingsWindow {
 
     fn save(&self) {
         // Check only keys edited here, so an older saved key never blocks Save.
+        let mut to_check = Vec::new();
         for (i, engine, field) in [
             (0, Engine::Groq, &self.groq_key),
             (1, Engine::OpenAI, &self.openai_key),
@@ -1002,6 +1018,9 @@ impl SettingsWindow {
             if let Some(problem) = crate::core::keys::format_problem(engine, &text) {
                 self.status.set_text(problem);
                 return;
+            }
+            if !text.trim().is_empty() && !self.unreadable.borrow()[i] {
+                to_check.push((engine, text.trim().to_string()));
             }
         }
         let edited = self.form_config();
@@ -1078,6 +1097,21 @@ impl SettingsWindow {
         };
         self.status.set_color(color);
         self.status.set_text(warning);
+        if !to_check.is_empty() && color == ds::BRAND {
+            self.status.set_text("Saved. Checking the key...");
+            let slot = self.key_check.clone();
+            std::thread::spawn(move || {
+                let problems: Vec<String> = to_check
+                    .iter()
+                    .filter_map(|(engine, key)| crate::app::engine::cloud::check_key(*engine, key))
+                    .collect();
+                *slot.lock().unwrap() = Some(if problems.is_empty() {
+                    "Saved. The key works.".into()
+                } else {
+                    problems.join(" ")
+                });
+            });
+        }
         self.sync_tray_choices(&saved);
         *self.baseline.borrow_mut() = self.form_config();
     }

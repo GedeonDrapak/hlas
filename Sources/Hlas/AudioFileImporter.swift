@@ -184,7 +184,8 @@ enum AudioFileImporter {
                 if let channel = output.floatChannelData?[0] {
                     pending.append(contentsOf: UnsafeBufferPointer(start: channel, count: Int(output.frameLength)))
                 }
-                eof = status == .endOfStream
+                // A cut-off read above already ended the stream.
+                eof = eof || status == .endOfStream
                 if complete && eof && file.framePosition < file.length { throw IncompleteAudio() }
                 if status == .error || (!eof && output.frameLength == 0) {
                     throw NSError(domain: "Hlas", code: 2, userInfo: [NSLocalizedDescriptionKey: "Could not decode audio."])

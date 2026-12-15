@@ -701,7 +701,11 @@ fn process(
     if cfg.engine == Engine::Local && !engine::local::cpu_supported() {
         return Outcome::Recoverable(LocalError::CpuUnsupported.to_string(), samples, prefix);
     }
-    if cfg.engine == Engine::Local && !engine::model::present() {
+    // A recovery runs on the failed session's model when it is still on disk
+    // (recovery.rs), so never download the currently selected one for it.
+    let session_model =
+        source == ProcessSource::Recovery && engine::model::present_size(cfg.large_model);
+    if cfg.engine == Engine::Local && !session_model && !engine::model::present() {
         let progress = |p: u8| {
             if !cancel.load(Ordering::SeqCst) {
                 overlay::show(Pill::Downloading(p));

@@ -65,7 +65,11 @@ public enum WritingContext: String, Sendable {
             while text.contains(#/(\d)[ \u{a0}\u{202f}](\d{3})\b/#) {
                 text = text.replacing(#/(\d)[ \u{a0}\u{202f}](\d{3})\b/#) { "\($0.output.1)\($0.output.2)" }
             }
-            text = text.replacing(#/(\d\.?)[ \u{a0}\u{202f}]+(%|\d)/#) { "\($0.output.1)\($0.output.2)" }
+            // Two separate numbers ("2 30") are never joined.
+            while text.contains(#/(\d\.)[ \u{a0}\u{202f}]+(\d)/#) {
+                text = text.replacing(#/(\d\.)[ \u{a0}\u{202f}]+(\d)/#) { "\($0.output.1)\($0.output.2)" }
+            }
+            text = text.replacing(#/(\d)[ \u{a0}\u{202f}]+%/#) { "\($0.output.1)%" }
             return text.matches(of: #/https?:\/\/[^\s]+|[\w.+-]+@[\w.-]+\w|[-+]?\d+(?:[.,:\/]\d+)*%?/#).map { match in
                 var fact = String(match.output)
                 while let last = fact.last, ".,;:!?)".contains(last) { fact.removeLast() }
@@ -89,7 +93,8 @@ public enum WritingContext: String, Sendable {
         let words: Set<String> = ["nikdy", "nic", "nikdo", "nikde", "nijak", "žádný", "žádná", "žádné", "žádní",
                                   "not", "never", "nothing", "nobody", "none", "neither", "nor", "cannot"]
         let notNegated: Set<String> = ["nebo", "neboť", "než", "neb", "need", "new", "next", "news", "near"]
-        return text.lowercased()
+        // Smart text may turn "don't" into a typographic "don’t".
+        return text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
             .split { !$0.isLetter && !$0.isNumber && $0 != "'" }
             .map(String.init)
             .filter { w in

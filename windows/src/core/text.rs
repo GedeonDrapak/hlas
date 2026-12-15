@@ -306,8 +306,10 @@ pub fn needs_review(original: &str, edited: &str) -> bool {
     use std::sync::LazyLock;
     static GROUPS: LazyLock<regex::Regex> =
         LazyLock::new(|| regex::Regex::new(r"(\d)[ \u{a0}\u{202f}](\d{3})\b").unwrap());
-    static TIGHT: LazyLock<regex::Regex> =
-        LazyLock::new(|| regex::Regex::new(r"(\d\.?)[ \u{a0}\u{202f}]+(%|\d)").unwrap());
+    static DATE: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(r"(\d\.)[ \u{a0}\u{202f}]+(\d)").unwrap());
+    static PERCENT: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(r"(\d)[ \u{a0}\u{202f}]+%").unwrap());
     static MARKER: LazyLock<regex::Regex> =
         LazyLock::new(|| regex::Regex::new(r"(?m)^[ \t]*\d+[.)][ \t]+").unwrap());
     static FACT: LazyLock<regex::Regex> = LazyLock::new(|| {
@@ -317,10 +319,12 @@ pub fn needs_review(original: &str, edited: &str) -> bool {
         let mut text = text.to_lowercase();
         // "10 000" and "10000" are the same amount, "10 %" and "10%", and
         // the Czech date "1. 12. 2026" and "1.12.2026".
-        while GROUPS.is_match(&text) {
-            text = GROUPS.replace_all(&text, "$1$2").into_owned();
+        // Two separate numbers ("2 30") are never joined.
+        for (rule, with) in [(&*GROUPS, "$1$2"), (&*DATE, "$1$2"), (&*PERCENT, "$1%")] {
+            while rule.is_match(&text) {
+                text = rule.replace_all(&text, with).into_owned();
+            }
         }
-        text = TIGHT.replace_all(&text, "$1$2").into_owned();
         FACT.find_iter(&text)
             .map(|m| {
                 let fact = m
@@ -360,7 +364,9 @@ fn negations(text: &str) -> usize {
     const NOT_NEGATED: &[&str] = &[
         "nebo", "neboť", "než", "neb", "need", "new", "next", "news", "near",
     ];
+    // Smart text may turn "don't" into a typographic "don’t".
     text.to_lowercase()
+        .replace('\u{2019}', "'")
         .split(|c: char| !c.is_alphanumeric() && c != '\'')
         .filter(|w| {
             WORDS.contains(w)
@@ -387,6 +393,10 @@ fn smart_text_formatting_is_not_a_changed_fact() {
     assert!(!needs_review("sleva 10 %", "Sleva 10%."));
     assert!(!needs_review("od 1. 12. 2026", "Od 1.12.2026."));
     assert!(needs_review("od 1. 12. 2026", "Od 2.12.2026."));
+    assert!(!needs_review("od 1. 2. 2026", "Od 1.2.2026."));
+    assert!(!needs_review("15. 3. 2026 v 9", "15.3.2026 v 9."));
+    assert!(!needs_review("I don't agree", "I don\u{2019}t agree."));
+    assert!(needs_review("mám 2 30", "Mám 230."));
     // Spoken numbers written as digits, a numbered list and punctuation.
     assert!(!needs_review("kupte pět jablek", "Kupte 5 jablek."));
     assert!(!needs_review(

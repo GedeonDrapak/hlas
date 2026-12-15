@@ -409,6 +409,10 @@ impl SecretState {
         } else {
             text.trim().to_string()
         };
+        // A key typed back to the saved one is unchanged, whatever its format.
+        if expected.as_deref().unwrap_or("") == value {
+            return Ok(None);
+        }
         let engine = match account {
             keystore::GROQ => Some(Engine::Groq),
             keystore::OPENAI => Some(Engine::OpenAI),
@@ -417,9 +421,6 @@ impl SecretState {
         };
         if let Some(problem) = engine.and_then(|e| crate::core::keys::format_problem(e, &value)) {
             return Err(problem);
-        }
-        if expected.as_deref().unwrap_or("") == value {
-            return Ok(None);
         }
         Ok(Some(SecretWrite {
             account,
@@ -617,6 +618,7 @@ pub(super) fn save_secrets(fields: Vec<Rc<SecretField>>, done: impl FnOnce(bool)
                         drop(state);
                         field.set_text(&value);
                         field.note.set_label("");
+                        check_saved_key(&field, value);
                     }
                     Err(message) => {
                         field.note.set_label(message);
@@ -625,6 +627,39 @@ pub(super) fn save_secrets(fields: Vec<Rc<SecretField>>, done: impl FnOnce(bool)
                 }
             }
             done(valid);
+        },
+    );
+}
+/// Ask the provider whether a newly saved API key works. A later edit of the
+/// field wins over this answer.
+fn check_saved_key(field: &Rc<SecretField>, value: String) {
+    let engine = match field.account {
+        keystore::GROQ => Engine::Groq,
+        keystore::OPENAI => Engine::OpenAI,
+        keystore::GEMINI => Engine::Gemini,
+        _ => return,
+    };
+    if value.is_empty() {
+        return;
+    }
+    let field = field.clone();
+    let revision = field.revision();
+    field.note.set_label("Checking the key...");
+    background(
+        move || crate::app::engine::cloud::check_key(engine, &value),
+        move |result| {
+            if field.revision() != revision {
+                return;
+            }
+            let message = match result {
+                Ok(None) => "Key works.",
+                Ok(Some(message)) => {
+                    field.note.set_label(&message);
+                    return;
+                }
+                Err(_) => "",
+            };
+            field.note.set_label(message);
         },
     );
 }

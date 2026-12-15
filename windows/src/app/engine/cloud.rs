@@ -4,6 +4,7 @@
 use crate::core::errors::NetError;
 use crate::core::wav;
 use anyhow::Result;
+use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 #[derive(Clone, Copy)]
@@ -43,10 +44,11 @@ pub fn classify(err: &reqwest::Error, provider: &'static str) -> NetError {
     NetError::transport(err.is_timeout(), err.is_connect(), provider)
 }
 
-/// With several preferred languages the request runs with detection. Groq
-/// reports the detected language, so a short Czech phrase heard as Russian is
-/// sent once more pinned to the first preferred language, like local Whisper
-/// limits detection to the preferred set.
+/// With several preferred languages the request runs with detection. A
+/// short Czech phrase heard as Russian is sent once more pinned to the first
+/// preferred language, like local Whisper limits detection to the preferred
+/// set. Groq reports the detected language; for OpenAI the transcript's
+/// writing system shows it.
 pub fn transcribe(
     provider: Provider,
     api_key: &str,
@@ -54,13 +56,22 @@ pub fn transcribe(
     language: Option<&str>,
     preferred: &[String],
     prompt: Option<&str>,
+    cancel: &AtomicBool,
 ) -> Result<String> {
-    let check = language.is_none() && preferred.len() > 1 && matches!(provider, Provider::Groq);
-    let (text, detected) = request(provider, api_key, samples, language, prompt, check)?;
-    let outside = detected
-        .and_then(|d| crate::core::languages::code_from_whisper(&d))
-        .is_some_and(|code| !preferred.iter().any(|p| p == code));
+    let detect = language.is_none() && preferred.len() > 1;
+    let verbose = detect && matches!(provider, Provider::Groq);
+    let (text, detected) = request(provider, api_key, samples, language, prompt, verbose)?;
+    // A language Hlas does not list can never be a preferred one.
+    let outside = detect
+        && !matches!(provider, Provider::HlasCloud)
+        && (detected.as_deref().is_some_and(|d| {
+            crate::core::languages::code_from_whisper(d)
+                .is_none_or(|code| !preferred.iter().any(|p| p == code))
+        }) || crate::core::languages::script_mismatch(&text, preferred));
     if outside {
+        if cancel.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err(crate::core::errors::LocalError::Cancelled.into());
+        }
         log::info!(
             "detected language is not preferred, retrying with {}",
             preferred[0]
@@ -261,4 +272,52 @@ pub fn start_trial() -> std::result::Result<(String, bool), String> {
         key,
         v.get("active").and_then(|a| a.as_bool()).unwrap_or(false),
     ))
+}
+
+/// One cheap request (the model list) right after a key is saved, so a wrong
+/// or revoked key shows up in Settings instead of at the first dictation.
+/// `Ok(None)` means the provider accepted the key; `Ok(Some(_))` is a message.
+pub fn check_key(engine: crate::core::config::Engine, key: &str) -> Option<String> {
+    use crate::core::config::Engine;
+    let (name, request) = {
+        let client = reqwest::blocking::Client::builder()
+            .connect_timeout(Duration::from_secs(10))
+            .timeout(Duration::from_secs(15))
+            .build()
+            .ok()?;
+        match engine {
+            Engine::Groq => (
+                "Groq",
+                client
+                    .get("https://api.groq.com/openai/v1/models")
+                    .bearer_auth(key),
+            ),
+            Engine::OpenAI => (
+                "OpenAI",
+                client
+                    .get("https://api.openai.com/v1/models")
+                    .bearer_auth(key),
+            ),
+            Engine::Gemini => (
+                "Gemini",
+                client
+                    .get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1")
+                    .header("x-goog-api-key", key),
+            ),
+            Engine::Local | Engine::HlasCloud => return None,
+        }
+    };
+    match request.send() {
+        Ok(resp) if resp.status().is_success() => None,
+        Ok(resp) if matches!(resp.status().as_u16(), 400 | 401 | 403) => Some(format!(
+            "{name} rejected this key. Check it and save again."
+        )),
+        Ok(resp) => Some(format!(
+            "Saved. {name} could not check the key right now (HTTP {}).",
+            resp.status().as_u16()
+        )),
+        Err(_) => Some(format!(
+            "Saved. {name} could not be reached to check the key."
+        )),
+    }
 }

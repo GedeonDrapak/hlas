@@ -155,6 +155,51 @@ pub fn code_from_whisper(name: &str) -> Option<&'static str> {
         .map(|(code, _)| *code)
 }
 
+/// A transcript in the wrong writing system: Czech heard as Russian comes
+/// back in Cyrillic. Works without the provider reporting a language.
+pub fn script_mismatch(text: &str, preferred: &[String]) -> bool {
+    #[derive(PartialEq, Clone, Copy)]
+    enum Script {
+        Latin,
+        Cyrillic,
+        Other,
+    }
+    let of_code = |code: &str| match code {
+        "ru" | "uk" | "bg" | "mk" | "be" | "kk" => Some(Script::Cyrillic),
+        // Serbian is written in both.
+        "sr" => None,
+        "el" | "ar" | "fa" | "ur" | "he" | "hi" | "mr" | "bn" | "ta" | "te" | "zh" | "yue"
+        | "ja" | "ko" | "th" | "ka" | "hy" => Some(Script::Other),
+        _ => Some(Script::Latin),
+    };
+    let Some(Some(expected)) =
+        preferred
+            .iter()
+            .map(|c| of_code(c))
+            .reduce(|a, b| if a == b { a } else { None })
+    else {
+        return false;
+    };
+    if expected == Script::Other {
+        return false;
+    }
+    let (mut latin, mut cyrillic, mut other) = (0usize, 0usize, 0usize);
+    for c in text.chars().filter(|c| c.is_alphabetic()) {
+        match c as u32 {
+            0x0041..=0x024F | 0x1E00..=0x1EFF => latin += 1,
+            0x0400..=0x052F => cyrillic += 1,
+            _ => other += 1,
+        }
+    }
+    let total = latin + cyrillic + other;
+    let matching = if expected == Script::Latin {
+        latin
+    } else {
+        cyrillic
+    };
+    total >= 4 && matching * 2 < total
+}
+
 pub fn is_known(code: &str) -> bool {
     code == AUTO.0 || ALL.iter().any(|(c, _)| *c == code)
 }
@@ -174,6 +219,18 @@ pub fn parse_list(input: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wrong_writing_system_is_detected() {
+        let cs_en = vec!["cs".to_string(), "en".to_string()];
+        assert!(script_mismatch("Привет, как дела?", &cs_en));
+        assert!(!script_mismatch("Ahoj, jak se máš? Hello.", &cs_en));
+        assert!(!script_mismatch("OK", &cs_en));
+        let mixed = vec!["cs".to_string(), "ru".to_string()];
+        assert!(!script_mismatch("Привет", &mixed));
+        let ru = vec!["ru".to_string(), "uk".to_string()];
+        assert!(script_mismatch("Hello there friend", &ru));
+    }
 
     #[test]
     fn whisper_names_map_to_codes() {
