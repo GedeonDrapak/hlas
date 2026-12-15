@@ -120,8 +120,7 @@ pub fn transcribe_file(
     let mut frames = 0;
     let result = crate::core::decode::stream_file(path, cancel, strictness, |block| {
         frames += block.len();
-        let pcm = crate::core::audio::file_input(&block);
-        drop(block);
+        let pcm = crate::core::audio::file_input(block);
         if let Some(pcm) = pcm {
             if cfg.engine == Engine::Local && !model::present() {
                 model::ensure(|_| {}, cancel)?;

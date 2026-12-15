@@ -43,28 +43,38 @@ pub fn padded(samples: &[f32]) -> Option<Vec<f32>> {
 /// Imported audio may include minutes of room silence and isolated clicks.
 /// Keep 600 ms on either side of speech and shorten only gaps over three
 /// seconds. Keep enough pause for preferred-language re-detection.
-pub fn file_input(samples: &[f32]) -> Option<Vec<f32>> {
+pub fn file_input(mut samples: Vec<f32>) -> Option<Vec<f32>> {
     const FRAME: usize = SAMPLE_RATE / 50;
-    let mut out = vec![0.0; LEAD_IN];
+    let mut written = 0;
     let mut start = None;
     let mut end = 0;
-    for (index, frame) in samples.chunks(FRAME).enumerate() {
+    for offset in (0..samples.len()).step_by(FRAME) {
+        let stop = (offset + FRAME).min(samples.len());
+        let frame = &samples[offset..stop];
         if frame.iter().filter(|v| v.abs() > PEAK_GATE).take(8).count() < 8 {
             continue;
         }
-        let offset = index * FRAME;
         if let Some(from) = start {
             if offset - end >= 3 * SAMPLE_RATE {
-                out.extend_from_slice(&samples[from..end + TAIL_KEEP]);
+                // Compact behind the read cursor. Future frames are untouched.
+                samples.copy_within(from..end + TAIL_KEEP, written);
+                written += end + TAIL_KEEP - from;
                 start = None;
             }
         }
         start.get_or_insert(offset.saturating_sub(TAIL_KEEP));
-        end = offset + frame.len();
+        end = stop;
     }
-    out.extend_from_slice(&samples[start?..samples.len().min(end + TAIL_KEEP)]);
-    out.resize(out.len().max(MIN_TOTAL), 0.0);
-    Some(out)
+    let from = start?;
+    let stop = samples.len().min(end + TAIL_KEEP);
+    samples.copy_within(from..stop, written);
+    written += stop - from;
+    samples.truncate(written);
+    samples.reserve_exact(LEAD_IN);
+    samples.resize((written + LEAD_IN).max(MIN_TOTAL), 0.0);
+    samples.copy_within(0..written, LEAD_IN);
+    samples[..LEAD_IN].fill(0.0);
+    Some(samples)
 }
 
 /// An empty tail transcript is suspicious only after more than 0.3 s above
@@ -186,19 +196,46 @@ mod tests {
     #[test]
     fn file_pads_a_short_tail_but_drops_long_silence_and_clicks() {
         let mut block = vec![0.0; 100 * SAMPLE_RATE];
-        assert!(file_input(&block).is_none());
+        assert!(file_input(block.clone()).is_none());
         block[..SAMPLE_RATE].fill(0.2);
         block[99 * SAMPLE_RATE] = 0.8;
-        let short = file_input(&block).unwrap();
+        let short = file_input(block.clone()).unwrap();
         assert_eq!(short.len(), LEAD_IN + SAMPLE_RATE + TAIL_KEEP);
         block[99 * SAMPLE_RATE..][..1600].fill(0.15);
-        let both = file_input(&block).unwrap();
+        let both = file_input(block.clone()).unwrap();
         assert!(both.len() < 4 * SAMPLE_RATE);
         assert_eq!(
             both.iter().filter(|v| **v > 0.01).count(),
             SAMPLE_RATE + 1600
         );
-        assert_eq!(file_input(&[0.2; 300]).unwrap().len(), MIN_TOTAL);
+        assert_eq!(file_input(vec![0.2; 300]).unwrap().len(), MIN_TOTAL);
+    }
+
+    #[test]
+    fn reuses_import_buffer_without_changing_samples() {
+        let mut block = Vec::with_capacity(SAMPLE_RATE * 120 + LEAD_IN);
+        block.resize(SAMPLE_RATE * 120, 0.25);
+        let address = block.as_ptr();
+        let pcm = file_input(block).unwrap();
+        assert_eq!(address, pcm.as_ptr());
+        assert_eq!(pcm.len(), SAMPLE_RATE * 120 + LEAD_IN);
+        assert!(pcm[..LEAD_IN].iter().all(|s| *s == 0.0));
+        assert!(pcm[LEAD_IN..].iter().all(|s| *s == 0.25));
+    }
+
+    #[test]
+    fn compact_import_preserves_quiet_margins_and_final_speech() {
+        let mut block = vec![0.0; SAMPLE_RATE * 60];
+        for i in [3, 12, 19, 50] {
+            block[i * SAMPLE_RATE..(i + 1) * SAMPLE_RATE].fill(0.1);
+        }
+        let mut expected = vec![0.0; LEAD_IN];
+        for i in [3, 12, 19, 50] {
+            expected.extend_from_slice(
+                &block[i * SAMPLE_RATE - TAIL_KEEP..(i + 1) * SAMPLE_RATE + TAIL_KEEP],
+            );
+        }
+        assert_eq!(file_input(block).unwrap(), expected);
     }
 
     #[test]

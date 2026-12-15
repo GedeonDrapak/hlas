@@ -4,7 +4,7 @@ Private preview for Android 10 and newer. A small native Java activity and
 foreground microphone service use Android MediaRecorder and MediaStore. There
 are no third-party dependencies, analytics, cloud credentials or network permission.
 
-Tap Nahrávat to record. The notification stays available while the app is in
+Tap Nahrát schůzku to record. The notification stays available while the app is in
 the background if notifications are allowed. Stop with Zastavit a uložit or
 Uložit in the notification. A completed recording is an AAC mono M4A in
 Music/Hlas. The share button opens the system chooser for the last recording.
@@ -29,3 +29,9 @@ Keep the original audio until you verify the transcript. A forced stop or
 loss of power before MediaRecorder finalizes the file may lose the current
 recording. Check background behavior, calls, low storage, microphone access
 and sharing on physical devices before distribution.
+
+## Meeting Notes on Linux
+
+Send a finished M4A to Linux. In the 0.8 preview choose Transcribe an audio file,
+then Meeting Notes and Copy Markdown. Save the draft before closing the window.
+The phone records and shares audio only. Notes are generated on the computer.

@@ -10,16 +10,15 @@ import android.net.Uri;
 import android.os.*;
 import android.view.*;
 import android.widget.*;
-import java.util.Locale;
 
 public final class Main extends Activity {
     private static final int MINT = 0xff00e67e, INK = 0xff121515, LIGHT = 0xfff5f7f6;
-    private final Handler ui = new Handler(Looper.getMainLooper());
+    private Chronometer clock;
     private LinearLayout stack;
-    private TextView status, timer;
+    private TextView status;
     private Button record, share;
     private String last;
-    private long shown = -1;
+
     private int dp(int size) { return Math.round(size * getResources().getDisplayMetrics().density); }
 
     private TextView label(String value, int size, int color, int margin) {
@@ -63,14 +62,19 @@ public final class Main extends Activity {
         root.addView(stack);
         setContentView(root);
         label("HLAS", 19, MINT, 0).setLetterSpacing(0.24f);
-        timer = label("00:00", 55, LIGHT, 56);
-        timer.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
-        timer.setFontFeatureSettings("tnum");
+        clock = new Chronometer(this);
+        clock.setTextSize(55);
+        clock.setGravity(Gravity.CENTER);
+        clock.setPadding(0, dp(56), 0, 0);
+        clock.setTextColor(LIGHT);
+        stack.addView(clock);
+        clock.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        clock.setFontFeatureSettings("tnum");
         status = label("Připraveno", 16, 0xffb7bfbe, 8);
         status.setPadding(0, dp(8), 0, dp(32));
         record = button("Nahrávat", MINT, INK);
         share = button("Sdílet poslední nahrávku", 0xff252b2a, LIGHT);
-        label("Nahrávky najdeš v Music/Hlas.\nPro přepis je přenes do počítače.", 14, 0xffa8b4b1, 28);
+        label("Schůzku najdeš v Music/Hlas.\nPošli M4A do počítače, v Hlasu ho přepiš a zvol Meeting Notes.", 14, 0xffa8b4b1, 28);
         record.setOnClickListener(v -> {
             if (Recorder.started != 0) {
                 startService(new Intent(this, Recorder.class).setAction(Recorder.STOP));
@@ -102,20 +106,29 @@ public final class Main extends Activity {
     private void refresh() {
         long start = Recorder.started;
         boolean active = start != 0;
-        if (start != shown || Recorder.error != null) {
-            shown = start;
-            last = getSharedPreferences("hlas", 0).getString("last", null);
-            status.setText(Recorder.error != null ? Recorder.error :
-                active ? "Nahrávám do telefonu" : last == null ? "Připraveno" : "Uloženo v Music/Hlas");
-            Recorder.error = null;
-            record.setText(active ? "Zastavit a uložit" : "Nahrávat");
-            share.setVisibility(!active && last != null ? View.VISIBLE : View.GONE);
+        last = getSharedPreferences("hlas", 0).getString("last", null);
+        status.setText(Recorder.error != null ? Recorder.error :
+            active ? "Nahrávám do telefonu" : last == null ? "Připraveno" : "Uloženo v Music/Hlas");
+        Recorder.error = null;
+        record.setText(active ? "Zastavit a uložit" : "Nahrát schůzku");
+        share.setVisibility(!active && last != null ? View.VISIBLE : View.GONE);
+        if (active) {
+            clock.setBase(start);
+            clock.start();
+        } else {
+            clock.stop();
+            clock.setText("00:00");
         }
-        long seconds = active ? (SystemClock.elapsedRealtime() - start) / 1000 : 0;
-        timer.setText(String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60));
-        ui.postDelayed(this::refresh, 500);
     }
 
-    @Override public void onResume() { super.onResume(); shown = -1; refresh(); }
-    @Override public void onPause() { ui.removeCallbacksAndMessages(null); super.onPause(); }
+    @Override public void onResume() {
+        super.onResume();
+        Recorder.onChange = this::refresh;
+        refresh();
+    }
+    @Override public void onPause() {
+        Recorder.onChange = null;
+        clock.stop();
+        super.onPause();
+    }
 }

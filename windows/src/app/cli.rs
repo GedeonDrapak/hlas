@@ -1,7 +1,7 @@
 //! Command-line mode, used by CI and for scripting:
 //!
 //!   hlas.exe --transcribe <audio> [--out <file>] [--engine local|hlascloud|groq|openai|gemini]
-//!            [--language cs|auto] [--smart]
+//!            [--language cs|auto] [--smart | --meeting-notes]
 //!   hlas.exe --download-model
 //!   hlas.exe --version
 //!
@@ -54,7 +54,7 @@ pub fn run(args: &[String]) -> i32 {
     }
     if args.iter().any(|a| a == "--help") {
         let executable = if cfg!(windows) { "hlas.exe" } else { "hlas" };
-        println!("{executable} --transcribe <audio> [--out <file>] [--engine local|hlascloud|groq|openai|gemini] [--language <code>|auto] [--smart]");
+        println!("{executable} --transcribe <audio> [--out <file>] [--engine local|hlascloud|groq|openai|gemini] [--language <code>|auto] [--smart | --meeting-notes]");
         println!("{executable} --watch <folder> [--model turbo|large-v3]    offline only, writes .txt next to stable audio files");
         println!("{executable} --download-model [--model turbo|large-v3]");
         #[cfg(target_os = "linux")]
@@ -102,6 +102,11 @@ pub fn run(args: &[String]) -> i32 {
     }
     let smart = args.iter().any(|a| a == "--smart");
 
+    let notes = args.iter().any(|a| a == "--meeting-notes");
+    if notes && (smart || !args.iter().any(|a| a == "--transcribe")) {
+        eprintln!("Use --meeting-notes with --transcribe and without --smart");
+        return 2;
+    }
     if args.iter().any(|a| a == "--watch") {
         let Some(dir) = value(args, "--watch") else {
             eprintln!("--watch needs a folder");
@@ -179,6 +184,9 @@ pub fn run(args: &[String]) -> i32 {
             raw
         });
         let mut out = text::apply_replacements(&cfg.replacements, &filtered);
+        if notes {
+            return Ok(crate::core::meeting::markdown(&out));
+        }
         if smart && duration > 600.0 {
             eprintln!("Smart text skipped to preserve the full transcript.");
         } else if smart {

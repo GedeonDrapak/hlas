@@ -59,10 +59,13 @@ struct MeetingTests {
         note.actions[0].complete = true
         note.personalNotes = "Poznámka"
         try store.put(note)
+        #expect(store.get(note.id) == note)
+        #expect(store.get(UUID()) == nil)
         #expect(try store.all() == [note])
         #expect(note.markdown(czech: true).contains("- [x] Zítra pošlu návrh."))
         #expect(try FileManager.default.contentsOfDirectory(atPath: root.path) == [note.id.uuidString + ".json"])
         try store.delete(note)
+        #expect(store.get(note.id) == nil)
         #expect(try store.all().isEmpty)
     }
 

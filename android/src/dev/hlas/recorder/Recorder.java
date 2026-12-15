@@ -13,6 +13,7 @@ import java.util.*;
 public final class Recorder extends Service {
     static final String STOP = "dev.hlas.STOP";
     static long started;
+    static Runnable onChange;
     static String error;
     private static final String CHANNEL = "recording";
     private MediaRecorder recorder;
@@ -63,6 +64,7 @@ public final class Recorder extends Service {
             recorder.prepare();
             recorder.start();
             started = SystemClock.elapsedRealtime();
+            if (onChange != null) onChange.run();
         } catch (Exception e) {
             error = "Nahrávání se nepodařilo spustit. Zkontroluj mikrofon a místo v telefonu.";
             finishRecording();
@@ -100,6 +102,7 @@ public final class Recorder extends Service {
             error = "Telefon nedokončil uložení nahrávky.";
         }
         pending = null;
+        if (onChange != null) onChange.run();
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
     }

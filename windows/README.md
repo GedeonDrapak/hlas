@@ -170,3 +170,22 @@ automatically select the GPU. See [Vulkan instructions](packaging/linux/VULKAN.m
 ## License
 
 MIT. whisper.cpp and the Whisper model are MIT licensed by their authors.
+
+## Meeting Notes preview
+
+In the Linux desktop app, transcribe an audio file and click **Meeting Notes**
+in the result window. The draft uses the current text. In History, select a
+recording and click **Meeting Notes** to use the original transcript. Edit
+the draft and click **Copy Markdown** before closing it. The draft is not
+saved automatically. Automatic speaker labels are not included on Linux.
+
+For a local Markdown file on Linux or Windows, use a fresh output path.
+
+```sh
+hlas --transcribe meeting.m4a --engine local --language cs --meeting-notes --out meeting.md
+```
+
+With the local model installed this requires no network. The notes select
+existing sentences, flag possible decisions and actions, and retain the whole
+transcript. Check them against the recording. The text may contain mistakes.
+The folder watcher continues to produce plain text.

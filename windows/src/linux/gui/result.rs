@@ -46,9 +46,14 @@ fn build() -> Rc<ResultWindow> {
     original_row.set_hexpand(true);
     let spacer = hbox(0);
     spacer.set_hexpand(true);
+    let notes = button("Meeting Notes", "");
+    notes.set_tooltip_text(Some(
+        "Create a local Markdown draft from the text above. Copy it to save.",
+    ));
     let close = button("Close", "flat");
     let copy = button("Copy text", "hlas-primary");
-    let footer = line(12, &[&original_row, &spacer, &close, &copy]);
+    root.append(&original_row);
+    let footer = line(12, &[&notes, &spacer, &close, &copy]);
     root.append(&footer);
     window.set_child(Some(&root));
     let ui = Rc::new(ResultWindow {
@@ -59,6 +64,12 @@ fn build() -> Rc<ResultWindow> {
         show_original,
         copy,
         content: RefCell::new((String::new(), String::new())),
+    });
+    common::on_click(&ui, &notes, |ui| {
+        let text = buffer_text(&ui.buffer);
+        if !text.trim().is_empty() {
+            show_notes(&text);
+        }
     });
     common::on_click(&ui, &close, |ui| ui.window.set_visible(false));
     common::on_click(&ui, &ui.copy, |ui| {
@@ -75,4 +86,27 @@ fn build() -> Rc<ResultWindow> {
         gtk::glib::Propagation::Proceed
     });
     ui
+}
+
+pub(super) fn show_notes(text: &str) {
+    let window = window("Meeting Notes", 620, 550);
+    window.set_hide_on_close(false);
+    let root = vbox(12);
+    pad(&root, 20);
+    root.append(&dim(
+        "Local draft. Edit and copy to keep your notes before closing.",
+    ));
+    let (scroll, view) = text_area(220, true);
+    scroll.set_vexpand(true);
+    let buffer = view.buffer();
+    buffer.set_text(&crate::core::meeting::markdown(text));
+    root.append(&scroll);
+    let copy = button("Copy Markdown", "hlas-primary");
+    copy.connect_clicked(move |button| {
+        style::copy(button, &buffer_text(&buffer));
+        style::flash(button, "Copied", "Copy Markdown");
+    });
+    root.append(&copy);
+    window.set_child(Some(&root));
+    window.present();
 }

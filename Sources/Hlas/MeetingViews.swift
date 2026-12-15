@@ -31,6 +31,11 @@ private func tr(_ cs: String, _ en: String) -> String {
 
     func path(for item: Meeting) -> String { files.root.appendingPathComponent(item.id.uuidString + ".json").path }
 
+    func markdown(for id: UUID) async -> String? {
+        let files = files
+        return await Task.detached(priority: .utility) { files.get(id)?.markdown(czech: false) }.value
+    }
+
     func load() async {
         let version = revision
         let files = files
@@ -186,7 +191,8 @@ struct MeetingShelf: View {
     @State private var removing: Meeting?
     @Binding var selected: Meeting?
     private var visible: [Meeting] {
-        book.meetings.filter {
+        if filter.isEmpty && search.isEmpty { return book.meetings }
+        return book.meetings.filter {
             (filter.isEmpty || $0.folder == filter) &&
             (search.isEmpty || $0.title.localizedCaseInsensitiveContains(search)
              || $0.transcript.localizedCaseInsensitiveContains(search)

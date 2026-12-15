@@ -109,6 +109,8 @@ fn build() -> Rc<HistoryWindow> {
     let spacer = hbox(0);
     spacer.set_hexpand(true);
     let clear = button("Clear all", "hlas-danger");
+    let notes = button("Meeting Notes", "");
+    root.append(&notes);
     let buttons = line(10, &[&copy, &copy_original, &smart, &spacer, &clear]);
     root.append(&buttons);
     let note = dim("");
@@ -142,6 +144,11 @@ fn build() -> Rc<HistoryWindow> {
             if !ui.reloading.get() {
                 ui.show_selected();
             }
+        }
+    });
+    common::on_click(&ui, &notes, |ui| {
+        if let Some(entry) = ui.selected() {
+            super::result::show_notes(entry.original());
         }
     });
     common::on_click(&ui, &ui.copy, |ui| ui.copy_selected(false));

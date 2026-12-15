@@ -586,17 +586,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             guard let item = items.first(where: { $0.id.uuidString == command.id }) else { throw Failure("Unknown dictation.") }
             return textPage(item.text)
-        case "meetings", "notes":
+        case "notes":
+            try checkTextAccess()
+            guard let id = UUID(uuidString: command.id ?? ""),
+                  let text = await meetings.book.markdown(for: id) else { throw Failure("Unknown meeting.") }
+            try checkTextAccess()
+            return textPage(text)
+        case "meetings":
             try checkTextAccess()
             await meetings.book.load()
             try checkTextAccess()
-            let items = meetings.book.meetings
-            if command.action == "meetings" {
-                return page(items.map { ["id": $0.id.uuidString, "date": $0.date.ISO8601Format(), "title": $0.title,
-                                          "folder": $0.folder, "recording": $0.recordingName ?? ""] })
-            }
-            guard let item = items.first(where: { $0.id.uuidString == command.id }) else { throw Failure("Unknown meeting.") }
-            return textPage(item.markdown(czech: false))
+            return page(meetings.book.meetings.map { ["id": $0.id.uuidString, "date": $0.date.ISO8601Format(), "title": $0.title,
+                                                       "folder": $0.folder, "recording": $0.recordingName ?? ""] })
         case "add_word":
             let word = (command.value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             guard !word.isEmpty, word.count <= 100, !word.contains(where: { $0.isNewline }) else { throw Failure("Invalid word.") }

@@ -15,6 +15,7 @@ pub mod hotkeys;
 pub mod inbox;
 pub mod keys;
 pub mod languages;
+pub mod meeting;
 pub mod model;
 pub mod press;
 pub mod shared;

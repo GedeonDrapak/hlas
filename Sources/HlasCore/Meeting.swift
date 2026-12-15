@@ -53,42 +53,59 @@ public struct Meeting: Identifiable, Codable, Equatable, Sendable {
     }
 
     public static func words(_ text: String) -> Int {
-        text.split(whereSeparator: { $0.isWhitespace }).count
+        var count = 0, inside = false
+        for char in text {
+            if char.isWhitespace { inside = false }
+            else if !inside { count += 1; inside = true }
+        }
+        return count
+    }
+
+    // Compile the immutable phrase rules once, outside the per-sentence loop.
+    private enum Rule {
+        static let task = try! NSRegularExpression(pattern: #"\b(ukol|to do|todo|action item|musim|musime|potrebujeme|treba zaridit|zaridim|pripravim|poslu|posli|zajistim|dodelam|zavolam|overim|doda|posle|pripravi|pripravit|udelat|zkontrolovat|prosim o|nezapomen|poslem|zabezpecim|we need to|i will|i'll|we'll|please send|please prepare|follow up|will send|will prepare|will check|assigned to)\b"#)
+        static let decision = try! NSRegularExpression(pattern: #"\b(dohodli|domluvili|rozhodli|schvalili|schvaleno|plati ze|dohoda|rozhodnuti|zustaneme|vybrali|potvrdili|approved|we agreed|we decided|decision is|confirmed|we chose)\b"#)
+        static let negate = try! NSRegularExpression(pattern: #"\b(nemusime|nemusim|nemusi|nebudeme|neplati|zruseno|zrusili|odmitli|not approved|no need to|do not|don't|cancelled|rejected|not confirmed|not agreed)\b"#)
+        static let important = try! NSRegularExpression(pattern: #"\b(cil|tema|plan|termin|rozpocet|cena|problem|pristi|priste|vysledek|dulezite|risk|deadline|budget|next|goal|milestone|problem|plan|project|launch)\b"#)
     }
 
     private static func extract(_ text: String) -> ([String], [String], [String]) {
-        var lines: [String] = []
+        var seen = Set<String>(), decisions = [String](), tasks = [String]()
+        var best: [(index: Int, score: Int, line: String)] = []
+        let locale = Locale(identifier: "cs_CZ")
+        var index = 0
         text.enumerateSubstrings(in: text.startIndex..., options: .bySentences) { value, _, _, _ in
             guard let value else { return }
             for part in value.split(whereSeparator: { $0.isNewline }) {
-                let sentence = part.trimmingCharacters(in: .whitespacesAndNewlines)
-                if sentence.count >= 4 { lines.append(sentence) }
+                let line = part.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard line.count >= 4 else { continue }
+                let i = index
+                index += 1
+                let normalized = line.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: locale)
+                    .replacingOccurrences(of: "’", with: "'")
+                guard seen.insert(normalized).inserted else { continue }
+                let range = NSRange(location: 0, length: normalized.utf16.count)
+                func matches(_ rule: NSRegularExpression) -> Bool {
+                    rule.firstMatch(in: normalized, range: range) != nil
+                }
+                let decision = matches(Rule.decision)
+                let task = matches(Rule.task)
+                if (decision || task) && !line.hasSuffix("?") && !matches(Rule.negate) {
+                    if decision { decisions.append(line) }
+                    if task { tasks.append(line) }
+                    continue
+                }
+                let score = (matches(Rule.important) ? 5 : 0) + (line.contains(where: \.isNumber) ? 2 : 0)
+                    + (line.count >= 24 ? 1 : 0) + (i == 0 ? 1 : 0)
+                // Keep the five highest scores, preserving the first occurrence on ties.
+                let rank = best.firstIndex { $0.score < score } ?? best.count
+                if rank < 5 {
+                    best.insert((i, score, line), at: rank)
+                    if best.count > 5 { best.removeLast() }
+                }
             }
         }
-        let task = /\b(ukol|to do|todo|action item|musim|musime|potrebujeme|treba zaridit|zaridim|pripravim|poslu|posli|zajistim|dodelam|zavolam|overim|doda|posle|pripravi|pripravit|udelat|zkontrolovat|prosim o|nezapomen|poslem|zabezpecim|we need to|i will|i'll|we'll|please send|please prepare|follow up|will send|will prepare|will check|assigned to)\b/
-        let decision = /\b(dohodli|domluvili|rozhodli|schvalili|schvaleno|plati ze|dohoda|rozhodnuti|zustaneme|vybrali|potvrdili|approved|we agreed|we decided|decision is|confirmed|we chose)\b/
-        let negate = /\b(nemusime|nemusim|nemusi|nebudeme|neplati|zruseno|zrusili|odmitli|not approved|no need to|do not|don't|cancelled|rejected|not confirmed|not agreed)\b/
-        let important = /\b(cil|tema|plan|termin|rozpocet|cena|problem|pristi|priste|vysledek|dulezite|risk|deadline|budget|next|goal|milestone|problem|plan|project|launch)\b/
-        var seen = Set<String>(), decisions = [String](), tasks = [String]()
-        var candidates: [(index: Int, score: Int)] = []
-        let locale = Locale(identifier: "cs_CZ")
-        for (i, line) in lines.enumerated() {
-            let normalized = line.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: locale)
-                .replacingOccurrences(of: "’", with: "'")
-            guard seen.insert(normalized).inserted else { continue }
-            let positive = !normalized.contains(negate) && !line.hasSuffix("?")
-            let isDecision = positive && normalized.contains(decision)
-            let isTask = positive && normalized.contains(task)
-            if isDecision { decisions.append(line) }
-            if isTask { tasks.append(line) }
-            if isDecision || isTask { continue }
-            let score = (normalized.contains(important) ? 5 : 0) + (line.contains(where: \.isNumber) ? 2 : 0)
-                + (line.count >= 24 ? 1 : 0) + (i == 0 ? 1 : 0)
-            candidates.append((i, score))
-        }
-        let best = candidates.sorted { $0.score == $1.score ? $0.index < $1.index : $0.score > $1.score }
-            .prefix(5).map(\.index).sorted().map { lines[$0] }
-        return (best, decisions, tasks)
+        return (best.sorted { $0.index < $1.index }.map(\.line), decisions, tasks)
     }
 
     public func markdown(czech: Bool) -> String {
@@ -127,6 +144,16 @@ public struct MeetingFiles: Sendable {
     }
 
     public func delete(_ item: Meeting) throws { try FileManager.default.removeItem(at: url(item.id)) }
+
+    /// Read one saved note without decoding the rest of the library.
+    public func get(_ id: UUID) -> Meeting? {
+        let file = url(id)
+        guard (try? file.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])).map({
+            $0.isSymbolicLink == false && $0.isRegularFile == true
+        }) == true, let data = try? Data(contentsOf: file),
+        let note = try? JSONDecoder().decode(Meeting.self, from: data), note.id == id else { return nil }
+        return note
+    }
 
     public func all() throws -> [Meeting] {
         let fm = FileManager.default

@@ -98,6 +98,7 @@ pub fn stream_file(
         .map_err(|_| LocalError::UnsupportedAudio)?;
 
     let mut mono: Vec<f32> = Vec::new();
+    let mut scratch: Option<SampleBuffer<f32>> = None;
     loop {
         if cancel.load(Ordering::Relaxed) {
             return Err(LocalError::Cancelled.into());
@@ -120,10 +121,29 @@ pub fn stream_file(
                     return Err(LocalError::UnsupportedAudio.into());
                 }
                 rate = spec.rate as usize;
-                let mut buf = SampleBuffer::<f32>::new(decoded.capacity() as u64, spec);
+                let channels = spec.channels.count();
+                if channels == 0 {
+                    return Err(LocalError::UnsupportedAudio.into());
+                }
+                let needed = decoded
+                    .capacity()
+                    .checked_mul(channels)
+                    .ok_or(LocalError::UnsupportedAudio)?;
+                if scratch.as_ref().is_none_or(|buf| buf.capacity() < needed) {
+                    scratch = Some(SampleBuffer::<f32>::new(decoded.capacity() as u64, spec));
+                }
+                let buf = scratch.as_mut().unwrap();
                 buf.copy_interleaved_ref(decoded);
                 decoded_frames += (buf.samples().len() / spec.channels.count()) as u64;
-                mono.extend(audio::downmix(buf.samples(), spec.channels.count()));
+                if channels == 1 {
+                    mono.extend_from_slice(buf.samples());
+                } else {
+                    mono.extend(
+                        buf.samples()
+                            .chunks_exact(channels)
+                            .map(|frame| frame.iter().sum::<f32>() / channels as f32),
+                    );
+                }
                 // Whole seconds avoid cumulative sample rounding across packets.
                 while mono.len() >= rate * 4 {
                     pcm.extend(audio::resample(
