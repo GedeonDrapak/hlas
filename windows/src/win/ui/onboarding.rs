@@ -453,14 +453,19 @@ impl Onboarding {
                             } else {
                                 input.trim().to_string()
                             };
-                            if let Some(problem) =
-                                crate::core::keys::format_problem(ui.engine(), &key)
+                            let stored = keystore::read_key(account);
+                            // A key saved earlier never blocks a returning user.
+                            let unchanged = stored
+                                .as_ref()
+                                .is_ok_and(|s| s.as_deref() == Some(key.as_str()));
+                            if let Some(problem) = (!unchanged)
+                                .then(|| crate::core::keys::format_problem(ui.engine(), &key))
+                                .flatten()
                             {
                                 ui.engine_note.set_text(problem);
                                 return;
                             }
                             let key = key.as_str();
-                            let stored = keystore::read_key(account);
                             let saved = match stored {
                                 Ok(value) => {
                                     value.as_deref() == Some(key)

@@ -6,7 +6,7 @@
 //! 30 fps timer drains. Painting is double-buffered GDI, scaled to the
 //! monitor's DPI, and every GDI object is released after use.
 
-use super::single_instance::{ACTIVATED_MESSAGE, QUIT_MESSAGE, QUIT_REQUESTED, SHOW_MESSAGE};
+use super::single_instance::{ACTIVATED_MESSAGE, QUIT_MESSAGE, QUIT_REQUESTED_AT, SHOW_MESSAGE};
 use super::wide;
 use crossbeam_channel::{Receiver, Sender};
 use once_cell::sync::OnceCell;
@@ -146,7 +146,10 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
     }
     if msg == *QUIT_MESSAGE {
         // The tray loop quits once the coordinator is idle.
-        QUIT_REQUESTED.store(true, std::sync::atomic::Ordering::SeqCst);
+        QUIT_REQUESTED_AT.store(
+            super::single_instance::now_secs(),
+            std::sync::atomic::Ordering::SeqCst,
+        );
         return LRESULT(0);
     }
     if msg == *ACTIVATED_MESSAGE {

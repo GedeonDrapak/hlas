@@ -20,12 +20,17 @@ const CONSENT_TIMEOUT: Duration = Duration::from_secs(60);
 const RESTORE_DELAY: Duration = Duration::from_secs(1);
 /// Wayland cannot tell which window has focus. After a slow transcription the
 /// user has likely moved on, so do not paste blindly into another window.
+/// A CPU needs about as long as the recording, so the limit grows with it.
 const WAYLAND_STALE: Duration = Duration::from_secs(8);
+fn stale_after(recorded: Duration) -> Duration {
+    WAYLAND_STALE + recorded.mul_f32(1.5)
+}
 
 #[derive(Debug, Clone)]
 pub struct Target {
     backend: Backend,
     cancellation: Arc<Cancellation>,
+    started: Instant,
     stopped: Arc<std::sync::OnceLock<Instant>>,
 }
 
@@ -139,6 +144,7 @@ impl Target {
         Some(Self {
             backend,
             cancellation,
+            started: Instant::now(),
             stopped: Arc::default(),
         })
     }
@@ -196,9 +202,11 @@ pub fn insert(text: &str, target: Option<&Target>) -> Result<(), Blocked> {
         return Err(Blocked::WindowChanged);
     }
     if matches!(backend, Some(Backend::Wayland(_)))
-        && target
-            .and_then(|t| t.stopped.get())
-            .is_some_and(|at| at.elapsed() > WAYLAND_STALE)
+        && target.is_some_and(|t| {
+            t.stopped
+                .get()
+                .is_some_and(|at| at.elapsed() > stale_after(at.duration_since(t.started)))
+        })
     {
         return Err(Blocked::Stale);
     }
@@ -496,6 +504,8 @@ mod tests {
         let target = Target {
             backend: Backend::X11(Some(7)),
             cancellation: Arc::new(Cancellation::new()),
+            started: Instant::now(),
+            stopped: Default::default(),
         };
         let worker_target = target.clone();
         let (_tx, rx) = bounded(1);

@@ -21,11 +21,17 @@ pub fn create(command: &str) -> Result<()> {
     let current = gsettings(&["get", SCHEMA, "custom-keybindings"])?;
     let list = with_hlas(&current).context("Unexpected GNOME shortcut list")?;
     let item = format!("{ITEM}:{PATH}");
-    gsettings(&["set", &item, "name", "Hlas dictation"])?;
-    gsettings(&["set", &item, "command", command])?;
-    gsettings(&["set", &item, "binding", BINDING])?;
+    gsettings(&["set", &item, "name", &gvariant("Hlas dictation")])?;
+    gsettings(&["set", &item, "command", &gvariant(command)])?;
+    gsettings(&["set", &item, "binding", &gvariant(BINDING)])?;
     gsettings(&["set", SCHEMA, "custom-keybindings", &list])?;
     Ok(())
+}
+
+/// gsettings parses its value as GVariant text. A shell-quoted command such
+/// as `'/opt/Hlas.AppImage' --toggle` must be one quoted string, not parsed.
+fn gvariant(text: &str) -> String {
+    format!("'{}'", text.replace('\\', "\\\\").replace('\'', "\\'"))
 }
 
 /// Adds the Hlas entry to a GVariant string list like `['/a/', '/b/']` or `@as []`.
@@ -69,5 +75,6 @@ mod tests {
         assert_eq!(both, format!("['{other}', '{PATH}']"));
         assert_eq!(with_hlas(&both).unwrap(), both);
         assert!(with_hlas("garbage").is_none());
+        assert_eq!(gvariant("'/a b'\\x --toggle"), "'\\'/a b\\'\\\\x --toggle'");
     }
 }

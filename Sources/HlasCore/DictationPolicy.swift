@@ -60,10 +60,12 @@ public enum WritingContext: String, Sendable {
     public static func needsReview(_ edited: String, original: String) -> Bool {
         func facts(_ input: String) -> [String] {
             var text = input.lowercased()
-            // "10 000" and "10000" are the same amount.
+            // "10 000" and "10000" are the same amount, "10 %" and "10%", and
+            // the Czech date "1. 12. 2026" and "1.12.2026".
             while text.contains(#/(\d)[ \u{a0}\u{202f}](\d{3})\b/#) {
                 text = text.replacing(#/(\d)[ \u{a0}\u{202f}](\d{3})\b/#) { "\($0.output.1)\($0.output.2)" }
             }
+            text = text.replacing(#/(\d\.?)[ \u{a0}\u{202f}]+(%|\d)/#) { "\($0.output.1)\($0.output.2)" }
             return text.matches(of: #/https?:\/\/[^\s]+|[\w.+-]+@[\w.-]+\w|[-+]?\d+(?:[.,:\/]\d+)*%?/#).map { match in
                 var fact = String(match.output)
                 while let last = fact.last, ".,;:!?)".contains(last) { fact.removeLast() }

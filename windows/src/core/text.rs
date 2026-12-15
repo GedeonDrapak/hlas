@@ -306,6 +306,8 @@ pub fn needs_review(original: &str, edited: &str) -> bool {
     use std::sync::LazyLock;
     static GROUPS: LazyLock<regex::Regex> =
         LazyLock::new(|| regex::Regex::new(r"(\d)[ \u{a0}\u{202f}](\d{3})\b").unwrap());
+    static TIGHT: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(r"(\d\.?)[ \u{a0}\u{202f}]+(%|\d)").unwrap());
     static MARKER: LazyLock<regex::Regex> =
         LazyLock::new(|| regex::Regex::new(r"(?m)^[ \t]*\d+[.)][ \t]+").unwrap());
     static FACT: LazyLock<regex::Regex> = LazyLock::new(|| {
@@ -313,10 +315,12 @@ pub fn needs_review(original: &str, edited: &str) -> bool {
     });
     let facts = |text: &str| -> Vec<String> {
         let mut text = text.to_lowercase();
-        // "10 000" and "10000" are the same amount.
+        // "10 000" and "10000" are the same amount, "10 %" and "10%", and
+        // the Czech date "1. 12. 2026" and "1.12.2026".
         while GROUPS.is_match(&text) {
             text = GROUPS.replace_all(&text, "$1$2").into_owned();
         }
+        text = TIGHT.replace_all(&text, "$1$2").into_owned();
         FACT.find_iter(&text)
             .map(|m| {
                 let fact = m
@@ -380,6 +384,9 @@ fn smart_text_reviews_facts() {
 
 #[test]
 fn smart_text_formatting_is_not_a_changed_fact() {
+    assert!(!needs_review("sleva 10 %", "Sleva 10%."));
+    assert!(!needs_review("od 1. 12. 2026", "Od 1.12.2026."));
+    assert!(needs_review("od 1. 12. 2026", "Od 2.12.2026."));
     // Spoken numbers written as digits, a numbered list and punctuation.
     assert!(!needs_review("kupte pět jablek", "Kupte 5 jablek."));
     assert!(!needs_review(

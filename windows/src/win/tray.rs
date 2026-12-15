@@ -264,7 +264,7 @@ pub fn run() -> Result<()> {
                 return Ok(());
             }
         }
-        if super::single_instance::QUIT_REQUESTED.load(std::sync::atomic::Ordering::SeqCst)
+        if super::single_instance::quit_requested()
             && crate::app::coordinator::phase() == crate::app::coordinator::Phase::Idle
         {
             log::info!("quitting for the installer");

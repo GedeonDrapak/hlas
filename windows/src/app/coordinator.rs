@@ -747,7 +747,15 @@ fn process(
         began.elapsed().as_millis(),
         raw.chars().count()
     );
-    deliver(raw, duration + prefix_secs, cfg, mode, target, cancel, source)
+    deliver(
+        raw,
+        duration + prefix_secs,
+        cfg,
+        mode,
+        target,
+        cancel,
+        source,
+    )
 }
 
 fn deliver(
