@@ -66,7 +66,9 @@ private struct Actions: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack {
-                Label("HLAS", systemImage: "waveform").font(.caption.bold()).tracking(2)
+                if family != .systemSmall {
+                    Label("HLAS", systemImage: "waveform").font(.caption.bold()).tracking(2)
+                }
                 Spacer()
                 Button(intent: SwitchActions()) {
                     Image(systemName: entry.more ? "chevron.left" : "ellipsis")

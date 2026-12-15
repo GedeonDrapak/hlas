@@ -1,6 +1,5 @@
 import AppKit
 import AVFoundation
-import AVKit
 #if canImport(HlasSpeakers)
 import HlasSpeakers
 #endif
@@ -8,7 +7,7 @@ import Combine
 import HlasCore
 import SwiftUI
 
-@MainActor final class MacMeetings: NSObject, ObservableObject, AVAudioRecorderDelegate {
+@MainActor final class MacMeetings: NSObject, ObservableObject, AVAudioRecorderDelegate, NSWindowDelegate {
     enum Page: String, CaseIterable { case record = "Record", notes = "Notes", stats = "Overview" }
     static let shared = MacMeetings()
     let book = MeetingBook()
@@ -73,7 +72,7 @@ import SwiftUI
         }.value
         guard !candidates.isEmpty else { return }
         await book.load()
-        guard !busy, book.warning.isEmpty, playback?.isVisible != true,
+        guard !busy, book.warning.isEmpty, playback == nil,
               UserDefaults.standard.double(forKey: "meetingCleanupSince") == since else { return }
         let safe = RecordingList.transcribedNames(book.meetings)
         for file in candidates where safe.contains(file.lastPathComponent) {
@@ -172,6 +171,7 @@ import SwiftUI
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 530, height: 558),
                              styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
+            w.delegate = self
             w.title = "Hlas · Meetings"
             w.titleVisibility = .hidden
             w.titlebarAppearsTransparent = true
@@ -192,7 +192,14 @@ import SwiftUI
         window?.makeKeyAndOrderFront(nil)
     }
 
-    private var playback: RecordingPlayer?
+    @Published private(set) var playback: RecordingPlayer?
+
+    func closePlayer() {
+        playback?.close()
+        playback = nil
+    }
+
+    func windowWillClose(_ notification: Notification) { closePlayer() }
 
     func savedAudio() -> [URL] {
         RecordingList.files(in: root, excluding: current)
@@ -214,9 +221,14 @@ import SwiftUI
             show()
             return
         }
-        playback?.close()
-        playback = RecordingPlayer(url)
-        playback?.show()
+        closePlayer()
+        if window?.isVisible != true { show() }
+        else { window?.makeKeyAndOrderFront(nil) }
+        do {
+            let player = try RecordingPlayer(url)
+            playback = player
+            player.toggle()
+        } catch { message = "Could not play this recording." }
     }
 
     func showRecordingsFolder() {
@@ -238,7 +250,7 @@ import SwiftUI
     func start(system: Bool? = nil) async {
         guard !busy else { return }
         guard mayRecord?() == true else { message = "Finish your current dictation first."; return }
-        playback?.close()
+        closePlayer()
         let useSystem = system ?? includeSystem
         automaticProvider = offline ? (UserDefaults.standard.bool(forKey: "skipLocalMeetingNotes") ? nil : "local")
             : (automaticRemote == providerID ? providerID : nil)
@@ -375,7 +387,7 @@ import SwiftUI
                 book.warning = "Audio unavailable. Choose Delete notes only to remove this note."
                 return
             }
-            playback?.close()
+            if playback?.url == file { closePlayer() }
             do {
                 try FileManager.default.trashItem(at: file, resultingItemURL: nil)
                 refresh()
@@ -392,6 +404,7 @@ import SwiftUI
 
     func trash(_ url: URL) {
         guard !busy, audio.contains(url) else { return }
+        if playback?.url == url { closePlayer() }
         do { try FileManager.default.trashItem(at: url, resultingItemURL: nil); refresh() }
         catch { message = error.localizedDescription }
     }
@@ -480,30 +493,39 @@ private struct MeetingsView: View {
     @State private var deleting: Meeting?
     @State private var selectedFile: URL?
     @State private var selectedProvider = ""
+    @Environment(\.accessibilityReduceMotion) private var reduced
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                if model.selected != nil {
-                    Button { model.selected = nil } label: {
-                        Image(systemName: "chevron.left").frame(width: 32, height: 32)
-                    }.buttonStyle(.plain).help("Back to notes").accessibilityLabel("Back to notes")
-                } else {
-                    HlasMark().fill(DS.brand).frame(width: 18, height: 24)
+            ZStack {
+                HStack {
+                    if model.selected != nil {
+                        Button { model.selected = nil } label: {
+                            Image(systemName: "chevron.left").frame(width: 32, height: 32)
+                        }.buttonStyle(.plain).help("Back to notes").accessibilityLabel("Back to notes")
+                    } else {
+                        HlasMark().fill(DS.brand).frame(width: 18, height: 24)
+                    }
+                    Text("Meetings").font(DS.text(21, weight: .bold))
+                    Spacer()
+                    if let note = model.selected {
+                        if let file = model.audio.first(where: { $0.lastPathComponent == note.recordingName }), model.playback?.url != file {
+                            PlayRecording(model: model, file: file)
+                        }
+                        Button { deleting = note } label: {
+                            Image(systemName: "trash").frame(width: 36, height: 36).contentShape(Rectangle())
+                        }.buttonStyle(.plain).help("Delete meeting…").accessibilityLabel("Delete meeting")
+                            .disabled(model.busy)
+                    } else {
+                        Picker("Section", selection: $model.page) {
+                            ForEach(MacMeetings.Page.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                        }.labelsHidden().pickerStyle(.segmented).frame(width: 245).disabled(model.busy)
+                    }
                 }
-                Text("Meetings").font(DS.text(21, weight: .bold))
-                Spacer()
-                if let note = model.selected {
-                    Button { deleting = note } label: {
-                        Image(systemName: "trash").frame(width: 36, height: 36).contentShape(Rectangle())
-                    }.buttonStyle(.plain).help("Delete meeting…").accessibilityLabel("Delete meeting")
-                        .disabled(model.busy)
-                } else {
-                    Picker("Section", selection: $model.page) {
-                        ForEach(MacMeetings.Page.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }.labelsHidden().pickerStyle(.segmented).frame(width: 245).disabled(model.busy)
-                }
-            }.padding(.horizontal, 20).padding(.vertical, 12)
+                .id(model.selected?.id)
+                .transition(reduced ? .opacity : .blurReplaceLite)
+            }.animation(reduced ? nil : .smooth(duration: 0.24), value: model.selected?.id)
+            .padding(.horizontal, 20).padding(.vertical, 12)
             if let selected = model.selected {
                 MeetingDetail(book: book, item: selected).id(selected.id)
             } else {
@@ -517,6 +539,16 @@ private struct MeetingsView: View {
                     }.frame(maxWidth: 650, alignment: .leading).padding(22)
                 }
             }
+            VStack(spacing: 0) {
+                if let player = model.playback {
+                    PlaybackBar(player: player,
+                        title: book.meetings.first { $0.recordingName == player.url.lastPathComponent }?.title,
+                        close: model.closePlayer)
+                        .id(player.url)
+                        .padding(.horizontal, 20).padding(.bottom, 14)
+                        .transition(reduced ? .opacity : .blurReplaceLite.combined(with: .move(edge: .bottom)))
+                }
+            }.animation(reduced ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: 0.32), value: model.playback?.url)
         }
         .background(Color(white: 0.105).ignoresSafeArea())
         .tint(DS.brand)
@@ -632,12 +664,7 @@ private struct MeetingsView: View {
                     HStack {
                         Text(file.deletingPathExtension().lastPathComponent.dropLast(7)).lineLimit(1)
                         Spacer()
-                        Button { model.play(file) } label: {
-                            Image(systemName: "play.fill").font(.system(size: 12, weight: .semibold))
-                                .offset(x: 1).frame(width: 32, height: 32)
-                                .foregroundStyle(DS.brand).background(DS.brand.opacity(0.12), in: Circle())
-                                .contentShape(Circle())
-                        }.buttonStyle(.plain).help("Play recording").accessibilityLabel("Play recording")
+                        PlayRecording(model: model, file: file)
                         Button("Show") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
                         if let saved = book.meetings.first(where: { $0.recordingName == file.lastPathComponent }) {
                             Button("Open notes") { model.page = .notes; model.selected = saved }
@@ -699,30 +726,168 @@ enum RecordingList {
     }
 }
 
-@MainActor private final class RecordingPlayer: NSObject, NSWindowDelegate {
-    private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 80),
-                                  styleMask: [.titled, .closable], backing: .buffered, defer: false)
-    private let view = AVPlayerView()
-    init(_ url: URL) {
+@MainActor final class RecordingPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
+    let url: URL
+    let title: String
+    private let audio: AVAudioPlayer
+    @Published private(set) var playing = false
+    @Published private(set) var finished = false
+    @Published private(set) var failed = false
+    @Published var rate: Float = 1 { didSet { audio.rate = rate } }
+    @Published var volume: Float = 1 { didSet { audio.volume = volume } }
+    var duration: Double { audio.duration }
+    var position: Double { finished ? duration : audio.currentTime }
+
+    init(_ url: URL) throws {
+        self.url = url
+        let stamp = url.deletingPathExtension().lastPathComponent
+        title = stamp.count == 26 ? String(stamp.dropLast(7)) : stamp
+        audio = try AVAudioPlayer(contentsOf: url)
         super.init()
-        window.delegate = self
-        window.isReleasedWhenClosed = false
-        window.title = RecordingList.title(url)
-        window.contentView = view
-        view.controlsStyle = .inline
-        view.player = AVPlayer(url: url)
-        window.center()
+        audio.enableRate = true
+        audio.delegate = self
     }
-    func show() {
-        NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
-        view.player?.play()
+
+    func toggle() {
+        if playing {
+            audio.pause()
+            playing = false
+        } else {
+            if finished { seek(0) }
+            playing = audio.play()
+            failed = !playing
+        }
     }
-    var isVisible: Bool { window.isVisible }
-    func close() { window.close() }
-    func windowWillClose(_ notification: Notification) {
-        view.player?.pause()
-        view.player = nil
+
+    func seek(_ seconds: Double) {
+        guard seconds.isFinite else { return }
+        let target = min(duration, max(0, seconds))
+        if target >= duration { audio.pause(); playing = false }
+        audio.currentTime = target
+        finished = target >= duration
+    }
+
+    func close() {
+        audio.delegate = nil
+        audio.stop()
+        playing = false
+    }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        Task { @MainActor [weak self] in
+            guard let self, !self.audio.isPlaying else { return }
+            self.playing = false
+            self.finished = flag
+            self.failed = !flag
+        }
+    }
+
+    static func time(_ seconds: Double) -> String {
+        let n = max(0, Int(seconds))
+        return n >= 3600 ? String(format: "%d:%02d:%02d", n/3600, n/60%60, n%60)
+                         : String(format: "%d:%02d", n/60, n%60)
+    }
+}
+
+private struct PlaybackBar: View {
+    @ObservedObject var player: RecordingPlayer
+    let title: String?
+    let close: () -> Void
+    @State private var showVolume = false
+    @State private var scrub: Double?
+
+    var body: some View {
+        VStack(spacing: 5) {
+            HStack(spacing: 6) {
+                Button { player.toggle() } label: {
+                    Image(systemName: player.playing ? "pause.fill" : player.finished ? "arrow.counterclockwise" : "play.fill")
+                        .foregroundStyle(DS.bg).frame(width: 34, height: 34).background(DS.brand, in: Circle())
+                }.help(player.playing ? "Pause" : "Play").accessibilityLabel(player.playing ? "Pause" : "Play")
+                action("gobackward.10", "Back 10 seconds") { player.seek(player.position - 10) }
+                action("goforward.10", "Forward 10 seconds") { player.seek(player.position + 10) }
+                Text(player.failed ? "Playback failed" : title ?? player.title)
+                    .font(DS.text(12, weight: .medium)).lineLimit(1).truncationMode(.middle)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Menu {
+                    ForEach([Float(0.75), 1, 1.25, 1.5, 1.75, 2], id: \.self) { rate in
+                        Button { player.rate = rate } label: {
+                            if player.rate == rate { Label(String(format: "%g×", rate), systemImage: "checkmark") }
+                            else { Text(String(format: "%g×", rate)) }
+                        }
+                    }
+                } label: {
+                    Text(String(format: "%g×", player.rate)).font(.system(size: 12, weight: .semibold))
+                        .frame(width: 46, height: 25).background(DS.fg.opacity(0.08), in: Capsule())
+                }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("Playback speed")
+                action(player.volume == 0 ? "speaker.slash" : "speaker.wave.2", "Volume") { showVolume.toggle() }
+                    .popover(isPresented: $showVolume) {
+                        Slider(value: $player.volume, in: 0...1).accessibilityLabel("Volume").frame(width: 130).padding(14)
+                    }
+                action("xmark", "Close player", close)
+            }
+            TimelineView(.animation(minimumInterval: 0.2, paused: !player.playing)) { _ in
+                let position = scrub ?? player.position
+                HStack(spacing: 10) {
+                    Text(RecordingPlayer.time(position)).foregroundStyle(DS.brand)
+                    GeometryReader { geo in
+                        let width = max(1, geo.size.width - 10)
+                        let x = width * min(1, max(0, position / max(player.duration, 0.001)))
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(DS.fg.opacity(0.16)).frame(height: 4)
+                            Capsule().fill(DS.brand).frame(width: x + 5, height: 4)
+                            Circle().fill(DS.brand).frame(width: 10, height: 10).offset(x: x)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .gesture(DragGesture(minimumDistance: 0)
+                            .onChanged { value in scrub = min(1, max(0, (value.location.x - 5) / width)) * player.duration }
+                            .onEnded { _ in if let scrub { player.seek(scrub) }; scrub = nil })
+                    }.frame(height: 22)
+                        .accessibilityElement().accessibilityLabel("Playback position")
+                        .accessibilityValue(RecordingPlayer.time(position))
+                        .accessibilityAdjustableAction { player.seek(position + ($0 == .increment ? 5 : -5)) }
+                    Text(RecordingPlayer.time(player.duration)).foregroundStyle(DS.fg2)
+                }.font(.system(size: 11, weight: .medium, design: .monospaced))
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 15).padding(.top, 12).padding(.bottom, 8)
+        .background(Color(white: 0.16), in: RoundedRectangle(cornerRadius: 19))
+    }
+
+    private func action(_ image: String, _ label: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            Image(systemName: image).font(.system(size: 15, weight: .medium))
+                .frame(width: 30, height: 32).contentShape(Rectangle())
+        }.help(label).accessibilityLabel(label)
+    }
+}
+
+private struct PlayRecording: View {
+    @ObservedObject var model: MacMeetings
+    let file: URL
+    var body: some View {
+        if let current = model.playback, current.url == file {
+            ActivePlayButton(player: current)
+        } else {
+            Button { model.play(file) } label: {
+                Image(systemName: "play.fill").font(.system(size: 12, weight: .semibold))
+                    .offset(x: 1).frame(width: 32, height: 32)
+                    .foregroundStyle(DS.brand).background(DS.brand.opacity(0.12), in: Circle())
+                    .contentShape(Circle())
+            }.buttonStyle(.plain).help("Play recording").accessibilityLabel("Play recording")
+        }
+    }
+}
+
+private struct ActivePlayButton: View {
+    @ObservedObject var player: RecordingPlayer
+    var body: some View {
+        Button { player.toggle() } label: {
+            Image(systemName: player.playing ? "pause.fill" : "play.fill")
+                .frame(width: 32, height: 32).foregroundStyle(DS.bg).background(DS.brand, in: Circle())
+                .contentShape(Circle())
+        }.buttonStyle(.plain).help(player.playing ? "Pause" : "Play")
     }
 }
 
@@ -784,6 +949,12 @@ private final class MeetingHost: NSHostingView<MeetingControls> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
+private extension AnyTransition {
+    static var blurReplaceLite: AnyTransition {
+        .modifier(active: ControlBlur(radius: 6), identity: ControlBlur(radius: 0)).combined(with: .opacity)
+    }
+}
+
 private struct ControlBlur: ViewModifier {
     let radius: CGFloat
     func body(content: Content) -> some View { content.blur(radius: radius) }
@@ -803,7 +974,7 @@ private struct MeetingControls: View {
                     if !tiny {
                         Text(model.pausedAt == nil ? model.sourceLabel : "Paused")
                             .font(.system(size: 10, weight: .medium)).foregroundStyle(DS.fg2)
-                            .transition(.opacity)
+                            .transition(reduced ? .opacity : .blurReplaceLite)
                     }
                     if let start = model.started {
                         TimelineView(.periodic(from: .now, by: 1)) { tick in
@@ -830,7 +1001,7 @@ private struct MeetingControls: View {
                             .frame(width: 30, height: 30).background(DS.brand, in: Circle())
                             .frame(width: 36, height: 40).contentShape(Rectangle())
                     }.help("Stop and save").accessibilityLabel("Stop and save")
-                }.transition(reduced ? .opacity : .modifier(active: ControlBlur(radius: 5), identity: ControlBlur(radius: 0)).combined(with: .opacity))
+                }.transition(reduced ? .opacity : .blurReplaceLite)
             }
             if mini {
                 Button { model.toggleCompact() } label: {
