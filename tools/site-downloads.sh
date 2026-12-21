@@ -23,7 +23,7 @@ set -euo pipefail
 
 ROOT="${0:A:h:h}"
 cd "$ROOT"
-VERSION="$(awk '/CFBundleShortVersionString:/ {print $2}' project.yml)"
+VERSION="$(awk '/CFBundleShortVersionString:/ {print $2; exit}' project.yml)"
 OUT=web/download
 
 DMG="dist/Hlas-$VERSION-arm64.dmg"
