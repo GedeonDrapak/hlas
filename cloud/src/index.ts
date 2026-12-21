@@ -548,6 +548,7 @@ async function meetingPack(request: Request, env: Env): Promise<Response> {
   const who = await licensee(request, env);
   if (!who) return apiError(401, "invalid_license", "Unknown Hlas Cloud license key");
   if (isTrial(who.stripe_customer_id) || !who.entitled) return apiError(404, "no_subscription", "Meeting hours need an active subscription");
+  if (!env.ELEVENLABS_API_KEY) return apiError(503, "pack_unavailable", "Meeting hours cannot be bought right now");
   try {
     return json({ url: await packSession(env, who.stripe_customer_id, {
       cents: Number(env.PACK_CENTS || 1000), hours: Number(env.PACK_HOURS || 25), returnUrl: env.PORTAL_RETURN_URL }) });
