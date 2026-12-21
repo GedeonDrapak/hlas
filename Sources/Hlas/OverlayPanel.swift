@@ -15,7 +15,8 @@ enum OverlayState: Equatable {
 final class OverlayModel: ObservableObject {
     @Published var state: OverlayState = .hidden
     weak var meter: MeterView?
-    var levels: [Float] = Array(repeating: 0, count: 24)
+    weak var orb: VoiceOrbView?
+    private(set) var signal = VoiceSignal()
     /// Set when recording from anything other than the built-in mic.
     @Published var preview = ""
     @Published private var seconds = 0
@@ -28,9 +29,15 @@ final class OverlayModel: ObservableObject {
     @Published var sourceName: String?
 
     func push(level: Float) {
-        levels.removeFirst()
-        levels.append(level)
-        meter?.push(level)
+        signal.push(level)
+        meter?.display(signal)
+        orb?.display(signal)
+    }
+
+    func resetMeter() {
+        signal = VoiceSignal()
+        meter?.display(signal, immediately: true)
+        orb?.display(signal, immediately: true)
     }
 }
 
@@ -57,7 +64,7 @@ final class OverlayPanel {
 
     func hide() {
         model.state = .hidden
-        model.levels = Array(repeating: 0, count: model.levels.count)
+        model.resetMeter()
         panel?.orderOut(nil)
     }
 
@@ -188,11 +195,11 @@ struct OverlayView: View {
                 Text("Smart text…").font(DS.text(12)).foregroundStyle(DS.fg2)
                 Text("Esc to cancel").font(DS.text(10)).foregroundStyle(DS.fg3)
             case .recording:
-                OverlayOrb(recording: true, reduced: reduceMotion)
+                OverlayOrb(model: model, recording: true, reduced: reduceMotion)
                     .frame(width: 20, height: 20)
                 if model.preview.isEmpty {
                     OverlayMeter(model: model, reduced: reduceMotion)
-                        .frame(width: CGFloat(model.levels.count) * 5, height: 24)
+                        .frame(width: CGFloat(VoiceSignal.count) * 5, height: 24)
                 } else {
                     Text(model.preview).font(DS.text(12)).lineLimit(1).truncationMode(.head)
                         .foregroundStyle(DS.fg).frame(maxWidth: 188)
@@ -210,7 +217,7 @@ struct OverlayView: View {
                     .frame(maxWidth: 110)
                 }
             case .transcribing:
-                OverlayOrb(recording: false, reduced: reduceMotion)
+                OverlayOrb(model: model, recording: false, reduced: reduceMotion)
                     .frame(width: 20, height: 20)
                 Text("Transcribing…")
                     .font(DS.text(13))
