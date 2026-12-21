@@ -34,7 +34,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .output: "output smart text transcript clean-up cleanup filler breaks labs symbols formatting punctuation"
         case .vocabulary: "dictionary text replacements spelling import export words names team"
         case .privacy: "offline only recording retention clear history delete privacy"
-        case .general: "updates support diagnostics login start notices help welcome tour mcp local automation agents claude codex antigravity"
+        case .general: "updates support diagnostics login start notices help welcome tour language jazyk rozhraní mcp local automation agents claude codex antigravity"
         }
     }
 
@@ -47,7 +47,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     func matches(_ text: String) -> Bool {
         let term = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return term.isEmpty || (rawValue + " " + keywords).localizedCaseInsensitiveContains(term)
+        return term.isEmpty || (L(rawValue) + " " + rawValue + " " + keywords).localizedCaseInsensitiveContains(term)
     }
 }
 
@@ -132,6 +132,7 @@ struct SettingsView: View {
     @State private var newWord = ""
     @State private var replaceFrom = ""
     @State private var replaceTo = ""
+    @AppStorage(InterfaceLanguage.key) private var interfaceLanguage = InterfaceLanguage.system
     @State private var launchAtLogin = false
     @State private var launchAtLoginError: String?
     @State private var confirmClear = false
@@ -143,7 +144,7 @@ struct SettingsView: View {
 
     private var paneTitle: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            Text(navigation.current.rawValue)
+            Text(L(navigation.current.rawValue))
                 .font(DS.text(17, weight: .bold))
                 .accessibilityAddTraits(.isHeader)
         }
@@ -179,7 +180,7 @@ struct SettingsView: View {
                                 Image(systemName: pane.symbol)
                                     .frame(width: 19)
                                     .foregroundStyle(selected ? DS.brand : DS.fg2)
-                                Text(pane.rawValue)
+                                Text(L(pane.rawValue))
                                     .font(DS.text(14, weight: selected ? .bold : .medium))
                                     .foregroundStyle(selected ? DS.fg : Color(white: 0.81))
                                     .lineLimit(1)
@@ -202,7 +203,7 @@ struct SettingsView: View {
                             Image(systemName: settings.engine == .local ? "desktopcomputer" : "cloud")
                                 .foregroundStyle(DS.brand)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(settings.engine == .local ? "Local Whisper" : settings.engine.displayName)
+                                Text(L(settings.engine == .local ? "Local Whisper" : settings.engine.displayName))
                                     .font(DS.text(13, weight: .bold)).lineLimit(1)
                                 Text(settings.languagePreferences.summary).font(DS.text(11)).foregroundStyle(DS.fg2)
                             }
@@ -267,6 +268,10 @@ struct SettingsView: View {
         }
         .navigationSplitViewStyle(.balanced)
         .preferredColorScheme(.dark)
+        .interfaceLocale()
+        .onChange(of: interfaceLanguage) {
+            (NSApp.delegate as? AppDelegate)?.reloadMenuLanguage()
+        }
         .background(Button("Find a setting") { searching = true }.keyboardShortcut("f", modifiers: .command).hidden())
         .tint(DS.brand)
         .toggleStyle(.switch)
@@ -286,7 +291,7 @@ struct SettingsView: View {
     @ViewBuilder private var dictation: some View {
         Section("Keyboard") {
             LabeledContent("Hold to dictate") { HotkeyPicker().frame(width: 190) }
-            toggle("Hands-free dictation", detail: "Tap \(settings.hotkey.shortName) once to start and again to stop.", isOn: $settings.quickTapEnabled)
+            toggle("Hands-free dictation", detail: L("Tap %@ once to start and again to stop.", settings.hotkey.shortName), isOn: $settings.quickTapEnabled)
             LabeledContent("Paste last dictation") {
                 HStack(spacing: 5) {
                     ForEach(["⌃", "⌥", "V"], id: \.self) { key in
@@ -314,8 +319,8 @@ struct SettingsView: View {
                 Button("Offline only is on. Open Privacy to change it.") { navigation.go(.privacy) }
                     .buttonStyle(.link)
             } else if settings.engine.isOwnKey, let path = settings.engine.apiKeyPath {
-                apiKeyField("\(settings.engine.shortName) API key", text: $settings[dynamicMember: path],
-                            hint: "\(settings.engine.modelName) · Audio goes to \(settings.engine.shortName). Key saved in Keychain.").id(settings.engine)
+                apiKeyField(L("%@ API key", settings.engine.shortName), text: $settings[dynamicMember: path],
+                            hint: L("%@ · Audio goes to %@. Key saved in Keychain.", settings.engine.modelName, settings.engine.shortName)).id(settings.engine)
                 if settings.engine == .gemini {
                     Text("Google may use audio from free-tier API keys to improve its products.").font(.caption).foregroundStyle(DS.fg2)
                     phraseToggle
@@ -340,7 +345,7 @@ struct SettingsView: View {
             HStack {
                 Image(systemName: settings.engine == kind ? "largecircle.fill.circle" : "circle")
                     .foregroundStyle(settings.engine == kind ? DS.brand : DS.fg2)
-                Text(label).font(DS.text(14, weight: .bold))
+                Text(L(label)).font(DS.text(14, weight: .bold))
                 Spacer()
             }.contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityValue(settings.engine == kind ? "Selected" : "Not selected")
@@ -349,7 +354,7 @@ struct SettingsView: View {
     @ViewBuilder private var output: some View {
         Section("Output") {
             Picker("Output mode", selection: $settings.outputMode) {
-                ForEach(OutputMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                ForEach(OutputMode.allCases, id: \.self) { Text(L($0.title)).tag($0) }
             }.pickerStyle(.segmented).labelsHidden().disabled(settings.offlineOnly)
             if settings.outputMode == .smart {
                 Text(SmartTextProcessor.configured().map { "Text goes to \($0.provider) for editing. Chat, email and notes use different formatting. Code editors keep the transcript." }
@@ -443,6 +448,14 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var general: some View {
+        Section("Appearance") {
+            Picker("Interface language", selection: $interfaceLanguage) {
+                Text("System").tag(InterfaceLanguage.system)
+                ForEach(InterfaceLanguage.supported, id: \.self) { code in
+                    Text(InterfaceLanguage.name(code)).tag(code)
+                }
+            }
+        }
         Section("Startup and updates") {
             toggle("Start Hlas at login", detail: "Keep it ready in the menu bar.",
                    isOn: Binding(get: { launchAtLogin }, set: updateLaunchAtLogin))
@@ -462,7 +475,7 @@ struct SettingsView: View {
             }
         }
         Section("About Hlas") {
-            Text(.init("Made by [Gedeon Drapák](\(Credits.creatorURL.absoluteString)) and [Edenmakers](\(Credits.studioURL.absoluteString)) in Prague."))
+            Text(.init(InterfaceLanguage.code == "cs" ? "V Praze vytvořili [Gedeon Drapák](\(Credits.creatorURL.absoluteString)) a [Edenmakers](\(Credits.studioURL.absoluteString))." : "Made by [Gedeon Drapák](\(Credits.creatorURL.absoluteString)) and [Edenmakers](\(Credits.studioURL.absoluteString)) in Prague."))
             HStack {
                 Button("Privacy") { LegalDocuments.open("Privacy") }
                 Button("Third-party notices") { LegalDocuments.open("ThirdPartyNotices") }
@@ -515,20 +528,20 @@ struct SettingsView: View {
 
     private func apiKeyField(_ label: String, text: Binding<String>, hint: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            SecureField(label, text: text, prompt: Text(label))
+            SecureField(label, text: text, prompt: Text(L(label)))
                 .labelsHidden()
                 .textFieldStyle(.plain)
                 .padding(8)
                 .background(RoundedRectangle(cornerRadius: DS.radiusSm).fill(DS.surfaceHover))
-            Text(hint).font(.system(size: 12)).foregroundStyle(DS.fg2)
+            Text(L(hint)).font(.system(size: 12)).foregroundStyle(DS.fg2)
         }
     }
 
     private func toggle(_ title: String, detail: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(DS.text(14, weight: .medium)).foregroundStyle(DS.fg)
-                Text(detail).font(.system(size: 12)).foregroundStyle(DS.fg2)
+                Text(L(title)).font(DS.text(14, weight: .medium)).foregroundStyle(DS.fg)
+                Text(L(detail)).font(.system(size: 12)).foregroundStyle(DS.fg2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

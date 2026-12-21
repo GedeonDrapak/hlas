@@ -169,6 +169,7 @@ struct OnboardingView: View {
             .ignoresSafeArea()
         )
         .preferredColorScheme(.dark)
+        .interfaceLocale()
         .onAppear { permissions.startPolling() }
         .onDisappear { permissions.stopPolling() }
         .animation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.25), value: permissions.mic)
@@ -278,7 +279,7 @@ struct OnboardingView: View {
                             .foregroundStyle(i == step ? .white : .white.opacity(0.8))
                     }
                 }
-                Text(Self.stepTitles[i])
+                Text(L(Self.stepTitles[i]))
                     .font(.system(size: 12, weight: i == step ? .semibold : .regular))
                     .foregroundStyle(i == step ? Color(hex: 0x0F0F0F) : .white.opacity(0.85))
                 Spacer()
@@ -343,7 +344,7 @@ struct OnboardingView: View {
                 granted: permissions.accessibility,
                 icon: "keyboard",
                 title: "Accessibility",
-                detail: "To catch the \(settings.hotkey.shortName) key globally and paste text at your cursor.",
+                detail: L("To catch the %@ key globally and paste text at your cursor.", settings.hotkey.shortName),
                 action: permissions.requestAccessibility
             )
             if permissions.accessibilityStuck {
@@ -372,8 +373,8 @@ struct OnboardingView: View {
                 .symbolEffect(.bounce, value: granted)
                 .frame(width: 30)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(DS.fg)
-                Text(detail).font(.system(size: 11)).foregroundStyle(DS.fg3)
+                Text(L(title)).font(.system(size: 13, weight: .semibold)).foregroundStyle(DS.fg)
+                Text(L(detail)).font(.system(size: 11)).foregroundStyle(DS.fg3)
             }
             Spacer()
             if !granted {
@@ -539,7 +540,7 @@ struct OnboardingView: View {
 
     private var tryItStep: some View {
         VStack(alignment: .leading, spacing: 14) {
-            stepHeader("Try it now", "Hold \(settings.hotkey.shortName), say a sentence, then release.")
+            stepHeader("Try it now", L("Hold %@, say a sentence, then release.", settings.hotkey.shortName))
 
             TryItField(text: $testText)
                 .onChange(of: testText) {
@@ -593,7 +594,7 @@ struct OnboardingView: View {
     private func tipRow(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Circle().fill(DS.brand).frame(width: 4, height: 4).padding(.top, 6)
-            Text(.init(text)).font(.system(size: 12)).foregroundStyle(DS.fg2)
+            Text(.init(L(text))).font(.system(size: 12)).foregroundStyle(DS.fg2)
         }
     }
 
@@ -601,10 +602,10 @@ struct OnboardingView: View {
 
     private func stepHeader(_ title: String, _ subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title)
+            Text(L(title))
                 .font(DS.text(22, weight: .bold))
                 .foregroundStyle(DS.fg)
-            Text(subtitle)
+            Text(L(subtitle))
                 .font(DS.text(13))
                 .foregroundStyle(DS.fg2)
                 .fixedSize(horizontal: false, vertical: true)

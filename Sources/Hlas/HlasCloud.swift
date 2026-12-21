@@ -159,8 +159,8 @@ enum HlasCloud {
             let alert = NSAlert()
             alert.messageText = question.title
             alert.informativeText = question.detail
-            alert.addButton(withTitle: "Use Hlas Cloud")
-            alert.addButton(withTitle: "Cancel")
+            alert.addButton(withTitle: L("Use Hlas Cloud"))
+            alert.addButton(withTitle: L("Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else {
                 Log.write("Hlas Cloud activation link declined")
                 return false

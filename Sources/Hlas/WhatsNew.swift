@@ -129,8 +129,8 @@ private struct ReleaseView: View {
                         .background(DS.brand.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(item.title).font(DS.text(16, weight: .bold))
-                        Text(item.detail).font(DS.text(14)).foregroundStyle(Color(white: 0.73))
+                        Text(L(item.title)).font(DS.text(16, weight: .bold))
+                        Text(L(item.detail)).font(DS.text(14)).foregroundStyle(Color(white: 0.73))
                             .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -153,6 +153,7 @@ private struct ReleaseView: View {
                                          center: .topTrailing, startRadius: 0, endRadius: 310))
         }
         .ignoresSafeArea()
+        .interfaceLocale()
         .onAppear { entered = true }
         .onExitCommand(perform: close)
     }

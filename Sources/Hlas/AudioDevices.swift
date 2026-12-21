@@ -177,7 +177,7 @@ struct InputDevicePicker: View {
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: currentIcon).font(.system(size: 11)).foregroundStyle(DS.fg2)
-                    Text(currentLabel).font(.system(size: 12)).foregroundStyle(DS.fg)
+                    Text(L(currentLabel)).font(.system(size: 12)).foregroundStyle(DS.fg)
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down").font(.system(size: 9)).foregroundStyle(DS.fg3)
                 }
@@ -199,7 +199,7 @@ struct InputDevicePicker: View {
     private func row(_ title: String, checked: Bool) -> some View {
         HStack {
             if checked { Image(systemName: "checkmark") }
-            Text(title)
+            Text(L(title))
         }
     }
 

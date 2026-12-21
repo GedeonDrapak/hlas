@@ -30,10 +30,10 @@ import SwiftUI
         let id = providerID
         guard !offline else { return }
         let alert = NSAlert()
-        alert.messageText = "Automatically transcribe future meetings with " + provider + "?"
-        alert.informativeText = "When you stop a meeting, Hlas will send the full audio to this provider and save the notes on this Mac. Usage limits and charges may apply. You can turn this off in Meetings."
-        alert.addButton(withTitle: "Cancel")
-        alert.addButton(withTitle: "Enable Automatic Transcription")
+        alert.messageText = L("Automatically transcribe future meetings with %@?", provider)
+        alert.informativeText = L("When you stop a meeting, Hlas will send the full audio to this provider and save the notes on this Mac. Usage limits and charges may apply. You can turn this off in Meetings.")
+        alert.addButton(withTitle: L("Cancel"))
+        alert.addButton(withTitle: L("Enable Automatic Transcription"))
         if alert.runModal() == .alertSecondButtonReturn, id == providerID { automaticRemote = id }
     }
     var sourceLabel: String { (recordingSource ?? includeSystem) ? "Mac + Mic" : "Mic only" }
@@ -354,12 +354,12 @@ import SwiftUI
             // The first stop also covers recordings started in the menu bar.
             let id = providerID
             let alert = NSAlert()
-            alert.messageText = "Transcribe with " + provider + "?"
-            alert.informativeText = "Your recording is saved. Transcription sends the entire audio to this provider. Usage limits and charges may apply."
+            alert.messageText = L("Transcribe with %@?", provider)
+            alert.informativeText = L("Your recording is saved. Transcription sends the entire audio to this provider. Usage limits and charges may apply.")
             alert.showsSuppressionButton = true
-            alert.suppressionButton?.title = "Automatically send future meetings to this provider when I stop"
-            alert.addButton(withTitle: "Keep Audio Only")
-            alert.addButton(withTitle: "Transcribe and Save")
+            alert.suppressionButton?.title = L("Automatically send future meetings to this provider when I stop")
+            alert.addButton(withTitle: L("Keep Audio Only"))
+            alert.addButton(withTitle: L("Transcribe and Save"))
             NSApp.activate(ignoringOtherApps: true)
             let choice = alert.runModal()
             guard providerID == id else { return }
@@ -394,7 +394,7 @@ import SwiftUI
     func trash(_ url: URL) {
         guard !busy, audio.contains(url) else { return }
         if playback?.url == url { closePlayer() }
-        do { try FileManager.default.trashItem(at: url, resultingItemURL: nil); refresh() }
+        do { try FileManager.default.trashItem(at: url, resultingItemURL: nil); names.remove(url); refresh() }
         catch { message = error.localizedDescription }
     }
 
@@ -453,11 +453,15 @@ import SwiftUI
                 guard !clean.isEmpty else { message = "No speech found. Your recording is saved."; return }
                 var item = await book.create(clean, duration: result.1, folder: folder)
                 item.recordingName = file.lastPathComponent
+                if let title = book.meetings.first(where: { $0.recordingName == file.lastPathComponent })?.title ?? names.read(file) {
+                    item.title = title
+                }
                 try Task.checkCancellation()
                 guard request == id else { return }
                 item.turns = result.2?.turns
                 item.uncertainSpeakers = result.2?.uncertain
                 if book.save(item) {
+                    names.remove(file)
                     saved = true
                     message = "Transcript saved in Notes."
                     page = .notes
@@ -480,6 +484,7 @@ struct MeetingsView: View {
     @State private var installingSpeakers = false
     @AppStorage("meetingCleanupSince") private var cleanupSince = 0.0
     @State private var deleting: Meeting?
+    @State private var trashFile: URL?
     @State private var selectedFile: URL?
     @State private var selectedProvider = ""
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -502,7 +507,7 @@ struct MeetingsView: View {
                             .disabled(model.busy)
                     } else {
                         Picker("Section", selection: $model.page) {
-                            ForEach(MacMeetings.Page.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                            ForEach(MacMeetings.Page.allCases, id: \.self) { Text(L($0.rawValue)).tag($0) }
                         }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 350).disabled(model.busy)
                     }
                 }
@@ -526,7 +531,7 @@ struct MeetingsView: View {
             VStack(spacing: 0) {
                 if let player = model.playback {
                     PlaybackBar(player: player,
-                        title: book.meetings.first { $0.recordingName == player.url.lastPathComponent }?.title,
+                        title: model.displayName(player.url),
                         close: model.closePlayer)
                         .id(player.url)
                         .padding(.horizontal, 20).padding(.bottom, 14)
@@ -536,6 +541,11 @@ struct MeetingsView: View {
         }
         .background(Color(hex: 0x141517))
         .tint(DS.brand)
+        .alert("Move this recording to Trash?", isPresented: Binding(
+            get: { trashFile != nil }, set: { if !$0 { trashFile = nil } }), presenting: trashFile) { file in
+            Button("Move to Trash", role: .destructive) { model.trash(file) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in Text("Saved notes and transcripts will be kept.") }
         .alert("Delete this meeting?", isPresented: Binding(
             get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { note in
             Button("Delete notes only", role: .destructive) { model.deleteMeeting(note, includingRecording: false) }
@@ -546,9 +556,9 @@ struct MeetingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { note in
-            Text("The transcript, tasks and notes for “" + note.title + "” will be deleted permanently. Other notes are kept.")
+            Text(L("The transcript, tasks and notes for “%@” will be deleted permanently. Other notes are kept.", note.title))
         }
-        .alert("Send this recording to " + selectedProvider + "?", isPresented: Binding(
+        .alert(L("Send this recording to %@?", selectedProvider), isPresented: Binding(
             get: { selectedFile != nil }, set: { if !$0 { selectedFile = nil } }), presenting: selectedFile) { file in
             Button("Transcribe") {
                 guard selectedProvider == model.provider else { model.message = "Provider changed. Choose the file again."; return }
@@ -579,9 +589,9 @@ struct MeetingsView: View {
                     Text("Microphone").tag(false)
                     Text("Mac + Mic").tag(true)
                 }.pickerStyle(.segmented).disabled(model.configuring)
-                Text(model.includeSystem ?
+                Text(L(model.includeSystem ?
                     "Includes other people on the call and all Mac sounds. Use headphones and mute notifications. Hlas saves audio only. Get everyone’s permission first." :
-                    "For a meeting in the room. Get everyone’s permission before you record. Audio stays on this Mac until you choose to send it.")
+                    "For a meeting in the room. Get everyone’s permission before you record. Audio stays on this Mac until you choose to send it."))
                     .foregroundStyle(DS.fg2).fixedSize(horizontal: false, vertical: true)
                 TextField("Folder for notes", text: $model.folder).textFieldStyle(.roundedBorder)
                 if !model.offline && settings.engine == .gemini {
@@ -616,8 +626,8 @@ struct MeetingsView: View {
                         get: { model.automaticRemote == model.providerID },
                         set: { if $0 { model.requestAutomaticRemote() } else { model.automaticRemote = "manual" } }
                     )).disabled(model.configuring)
-                    Text(model.automaticRemote == model.providerID ? "Full audio will go to " + model.provider + "." :
-                        "Audio stays on this Mac unless you approve transcription with " + model.provider + ".")
+                    Text(model.automaticRemote == model.providerID ? L("Full audio will go to %@.", model.provider) :
+                        L("Audio stays on this Mac unless you approve transcription with %@.", model.provider))
                         .font(.callout).foregroundStyle(DS.fg2)
                 }
                 Button { Task { await model.start() } } label: {
@@ -630,7 +640,7 @@ struct MeetingsView: View {
         }
         .padding(20).frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(white: 0.145), in: RoundedRectangle(cornerRadius: 19))
-        if !model.message.isEmpty { Text(model.message).textSelection(.enabled) }
+        if !model.message.isEmpty { Text(L(model.message)).textSelection(.enabled) }
         if !model.busy {
             VStack(alignment: .leading, spacing: 5) {
                 Toggle("Move transcribed audio to Trash after 60 days", isOn: Binding(
@@ -645,23 +655,59 @@ struct MeetingsView: View {
             Text("On this Mac").font(.headline)
             LazyVStack(spacing: 9) {
                 ForEach(model.audio, id: \.self) { file in
-                    HStack {
-                        Text(file.deletingPathExtension().lastPathComponent.dropLast(7)).lineLimit(1)
-                        Spacer()
-                        PlayRecording(model: model, file: file)
-                        Button("Show") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
-                        if let saved = book.meetings.first(where: { $0.recordingName == file.lastPathComponent }) {
-                            Button("Open notes") { model.page = .notes; model.selected = saved }
-                                .contextMenu { Button("Transcribe again…") { choose(file) } }
-                        } else {
-                            Button("Transcribe") { choose(file) }
-                        }
-                        Button { model.trash(file) } label: { Image(systemName: "trash") }.help("Move recording to Trash")
-                    }.padding(12).background(DS.surface, in: RoundedRectangle(cornerRadius: 13))
+                    RecordingRow(model: model, file: file,
+                                 note: book.meetings.first { $0.recordingName == file.lastPathComponent },
+                                 transcribe: { choose(file) }, trash: { trashFile = file })
                 }
             }
         }
     }
+}
+
+private struct RecordingRow: View {
+    @ObservedObject var model: MacMeetings
+    let file: URL
+    let note: Meeting?
+    let transcribe: () -> Void
+    let trash: () -> Void
+
+    var body: some View {
+        let title = model.displayName(file)
+        HStack(spacing: 10) {
+            Text(title).lineLimit(1).truncationMode(.middle).help(title)
+            Spacer(minLength: 0)
+            PlayRecording(model: model, file: file)
+            Button("Show") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
+            if let note {
+                Button("Open notes") { model.page = .notes; model.selected = note }
+            } else {
+                Button("Transcribe", action: transcribe)
+            }
+            Button(action: trash) { Image(systemName: "trash") }.help("Move recording to Trash")
+        }
+        .padding(12).background(DS.surface, in: RoundedRectangle(cornerRadius: 13))
+        .contentShape(Rectangle())
+        .contextMenu {
+            if let note {
+                MeetingActions(item: note, selected: $model.selected) { pendingDelete = true }
+            } else {
+                Button("Rename…") { model.editLabel(note: nil, file: file) }
+                Button("Play recording") { model.play(file) }
+                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
+            }
+            Button(note == nil ? "Transcribe" : "Transcribe again…", action: transcribe)
+            Divider()
+            Button("Move recording to Trash…", role: .destructive, action: trash)
+        }
+        .alert("Delete notes only?", isPresented: $pendingDelete) {
+            Button("Delete notes only", role: .destructive) {
+                if let note { model.book.remove(note) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("The audio recording is kept. The transcript, notes and tasks will be deleted.") }
+    }
+
+    @State private var pendingDelete = false
 }
 
 enum RecordingList {
@@ -843,7 +889,7 @@ private struct PlaybackBar: View {
         Button(action: run) {
             Image(systemName: image).font(.system(size: 15, weight: .medium))
                 .frame(width: 30, height: 32).contentShape(Rectangle())
-        }.help(label).accessibilityLabel(label)
+        }.help(L(label)).accessibilityLabel(L(label))
     }
 }
 
@@ -901,7 +947,7 @@ private struct MeetingDragHandle: NSViewRepresentable {
     func makeNSView(context: Context) -> Handle {
         let view = Handle()
         view.model = model
-        view.toolTip = "Drag to a corner"
+        view.toolTip = L("Drag to a corner")
         return view
     }
     func updateNSView(_ view: Handle, context: Context) {}
@@ -956,7 +1002,7 @@ private struct MeetingControls: View {
                 Circle().fill(model.pausedAt == nil ? DS.brand : DS.fg2).frame(width: 7, height: 7)
                 VStack(alignment: .leading, spacing: 0) {
                     if !tiny {
-                        Text(model.pausedAt == nil ? model.sourceLabel : "Paused")
+                        Text(L(model.pausedAt == nil ? model.sourceLabel : "Paused"))
                             .font(.system(size: 10, weight: .medium)).foregroundStyle(DS.fg2)
                             .transition(reduced ? .opacity : .blurReplaceLite)
                     }
@@ -1005,7 +1051,7 @@ private struct MeetingControls: View {
         .contextMenu {
             if mini {
                 ForEach(MeetingCorner.allCases, id: \.self) { corner in
-                    Button(corner.rawValue) { model.dock(corner) }
+                    Button(L(corner.rawValue)) { model.dock(corner) }
                 }
             }
         }

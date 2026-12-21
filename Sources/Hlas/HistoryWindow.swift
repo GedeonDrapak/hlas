@@ -20,7 +20,7 @@ final class HistoryWindow {
             window.backgroundColor = .clear
             window.minSize = NSSize(width: 420, height: 360)
             window.isReleasedWhenClosed = false
-            window.contentView = NSHostingView(rootView: HistoryView())
+            window.contentView = NSHostingView(rootView: HistoryView().interfaceLocale())
             window.center()
             self.window = window
         }
@@ -130,7 +130,7 @@ private struct HistoryView: View {
                 do { try history.delete(entry.id) } catch { deleteFailed = true }
             }
         } message: { entry in
-            Text("This removes just this entry and its original text from History.\n\n" +
+            Text(L("This removes just this entry and its original text from History.") + "\n\n" +
                  String(entry.text.prefix(110)) + (entry.text.prefix(111).count > 110 ? "…" : ""))
         }
         .alert("Could not save changes to History.", isPresented: $deleteFailed) { Button("OK") {} }

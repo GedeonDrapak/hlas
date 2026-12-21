@@ -225,11 +225,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appItem = NSMenuItem()
         mainMenu.addItem(appItem)
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "About Hlas", action: #selector(showAbout), keyEquivalent: "")
-        let cancelItem = appMenu.addItem(withTitle: "Cancel dictation", action: #selector(cancelActiveDictation), keyEquivalent: "\u{1b}")
+        appMenu.addItem(withTitle: L("About Hlas"), action: #selector(showAbout), keyEquivalent: "")
+        let cancelItem = appMenu.addItem(withTitle: L("Cancel dictation"), action: #selector(cancelActiveDictation), keyEquivalent: "\u{1b}")
         cancelItem.keyEquivalentModifierMask = []
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Quit Hlas", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: L("Quit Hlas"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appMenu.items.forEach { $0.target = self }
         appMenu.items.last?.target = NSApp
         appItem.submenu = appMenu
@@ -237,26 +237,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let fileItem = NSMenuItem()
         mainMenu.addItem(fileItem)
         let file = NSMenu(title: "File")
-        let openAudio = file.addItem(withTitle: "Transcribe audio file…", action: #selector(importAudio), keyEquivalent: "o")
+        let openAudio = file.addItem(withTitle: L("Transcribe audio file…"), action: #selector(importAudio), keyEquivalent: "o")
         openAudio.target = self
         fileItem.submenu = file
 
         let editItem = NSMenuItem()
         mainMenu.addItem(editItem)
         let edit = NSMenu(title: "Edit")
-        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
-        edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(withTitle: L("Undo"), action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: L("Redo"), action: Selector(("redo:")), keyEquivalent: "Z")
         edit.addItem(.separator())
-        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(withTitle: L("Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: L("Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: L("Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: L("Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editItem.submenu = edit
 
         let windowItem = NSMenuItem()
         mainMenu.addItem(windowItem)
         let windowMenu = NSMenu(title: "Window")
-        windowMenu.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowMenu.addItem(withTitle: L("Close Window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         windowItem.submenu = windowMenu
 
         NSApp.mainMenu = mainMenu
@@ -267,67 +267,74 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         setIcon(recording: false)
+        reloadMenuLanguage()
+    }
+
+    func reloadMenuLanguage() {
+        guard statusItem != nil else { return }
+        statusItem.menu = nil
+        recordingsMenu.removeAllItems()
         let menu = NSMenu()
-        let summary = menu.addItem(withTitle: "Hlas", action: nil, keyEquivalent: "")
+        let summary = menu.addItem(withTitle: L("Hlas"), action: nil, keyEquivalent: "")
         statusSummaryItem = summary
         menu.addItem(.separator())
         // Daily actions on top; everything you need once lives under Help.
         for mode in OutputMode.allCases {
-            let item = menu.addItem(withTitle: mode.title, action: #selector(selectOutputMode(_:)), keyEquivalent: "")
+            let item = menu.addItem(withTitle: L(mode.title), action: #selector(selectOutputMode(_:)), keyEquivalent: "")
             item.representedObject = mode.rawValue
         }
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Retry Failed Dictation", action: #selector(retryFailed), keyEquivalent: "").isHidden = true
-        menu.addItem(withTitle: "Recover with Local Whisper", action: #selector(retryLocal), keyEquivalent: "").isHidden = true
-        menu.addItem(withTitle: "Discard Failed Recording", action: #selector(discardFailed), keyEquivalent: "").isHidden = true
-        let pasteLast = menu.addItem(withTitle: "Paste Last Dictation", action: #selector(pasteLastText), keyEquivalent: "v")
+        menu.addItem(withTitle: L("Retry Failed Dictation"), action: #selector(retryFailed), keyEquivalent: "").isHidden = true
+        menu.addItem(withTitle: L("Recover with Local Whisper"), action: #selector(retryLocal), keyEquivalent: "").isHidden = true
+        menu.addItem(withTitle: L("Discard Failed Recording"), action: #selector(discardFailed), keyEquivalent: "").isHidden = true
+        let pasteLast = menu.addItem(withTitle: L("Paste Last Dictation"), action: #selector(pasteLastText), keyEquivalent: "v")
         pasteLast.keyEquivalentModifierMask = [.control, .option]
-        menu.addItem(withTitle: "Show Last Dictation…", action: #selector(showLastText), keyEquivalent: "")
+        menu.addItem(withTitle: L("Show Last Dictation…"), action: #selector(showLastText), keyEquivalent: "")
         menu.addItem(.separator())
         for alternate in [false, true] {
-            let item = menu.addItem(withTitle: "Start Meeting", action: #selector(startMeeting(_:)), keyEquivalent: "")
+            let item = menu.addItem(withTitle: L("Start Meeting"), action: #selector(startMeeting(_:)), keyEquivalent: "")
             if alternate {
                 item.keyEquivalentModifierMask = .option
                 item.isAlternate = true
             }
             item.image = NSImage(systemSymbolName: "record.circle", accessibilityDescription: nil)
-            item.toolTip = "Get permission before recording. Hold Option for the other audio source."
+            item.toolTip = L("Get permission before recording. Hold Option for the other audio source.")
         }
-        let stop = menu.addItem(withTitle: "Stop and Save Meeting", action: #selector(stopMeeting), keyEquivalent: "")
+        let stop = menu.addItem(withTitle: L("Stop and Save Meeting"), action: #selector(stopMeeting), keyEquivalent: "")
         stop.image = NSImage(systemSymbolName: "stop.circle.fill", accessibilityDescription: nil)
         stop.isHidden = true
-        menu.addItem(withTitle: "Meetings…", action: #selector(openMeetings), keyEquivalent: "")
+        menu.addItem(withTitle: L("Meetings…"), action: #selector(openMeetings), keyEquivalent: "")
         recordingsMenu.delegate = self
-        recordingsMenu.addItem(withTitle: "Show All in Finder…", action: #selector(showRecordings), keyEquivalent: "").target = self
+        recordingsMenu.addItem(withTitle: L("Show All in Finder…"), action: #selector(showRecordings), keyEquivalent: "").target = self
         recordingsMenu.addItem(.separator())
-        recordingsMenu.addItem(withTitle: "Transcribe Audio File…", action: #selector(importAudio), keyEquivalent: "o").target = self
-        recordingsMenu.addItem(withTitle: "Watch Folder Offline…", action: #selector(watchFolder), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Recordings", action: nil, keyEquivalent: "").submenu = recordingsMenu
+        recordingsMenu.addItem(withTitle: L("Transcribe Audio File…"), action: #selector(importAudio), keyEquivalent: "o").target = self
+        recordingsMenu.addItem(withTitle: L("Watch Folder Offline…"), action: #selector(watchFolder), keyEquivalent: "").target = self
+        menu.addItem(withTitle: L("Recordings"), action: nil, keyEquivalent: "").submenu = recordingsMenu
         menu.addItem(.separator())
-        menu.addItem(withTitle: "History…", action: #selector(openHistory), keyEquivalent: "")
-        menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        menu.addItem(withTitle: L("History…"), action: #selector(openHistory), keyEquivalent: "")
+        menu.addItem(withTitle: L("Settings…"), action: #selector(openSettings), keyEquivalent: ",")
         let help = NSMenu()
-        help.addItem(withTitle: "About Hlas", action: #selector(showAbout), keyEquivalent: "")
+        help.addItem(withTitle: L("About Hlas"), action: #selector(showAbout), keyEquivalent: "")
         if highlights != nil {
-            help.addItem(withTitle: "What’s New…", action: #selector(openWhatsNew), keyEquivalent: "")
+            help.addItem(withTitle: L("What’s New…"), action: #selector(openWhatsNew), keyEquivalent: "")
         }
-        help.addItem(withTitle: "Connect AI Agents…", action: #selector(openAgents), keyEquivalent: "")
-        help.addItem(withTitle: "Welcome Tour…", action: #selector(openOnboarding), keyEquivalent: "")
+        help.addItem(withTitle: L("Connect AI Agents…"), action: #selector(openAgents), keyEquivalent: "")
+        help.addItem(withTitle: L("Welcome Tour…"), action: #selector(openOnboarding), keyEquivalent: "")
         if ProcessInfo.processInfo.environment["HLAS_OPEN"] == nil, Updater.shared.isAvailable {
-            help.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+            help.addItem(withTitle: L("Check for Updates…"), action: #selector(checkForUpdates), keyEquivalent: "")
         }
-        help.addItem(withTitle: "Export Diagnostics…", action: #selector(exportDiagnostics), keyEquivalent: "")
+        help.addItem(withTitle: L("Export Diagnostics…"), action: #selector(exportDiagnostics), keyEquivalent: "")
         help.addItem(.separator())
-        help.addItem(withTitle: "Privacy", action: #selector(openPrivacy), keyEquivalent: "")
-        help.addItem(withTitle: "Third-party Notices", action: #selector(openThirdPartyNotices), keyEquivalent: "")
+        help.addItem(withTitle: L("Privacy"), action: #selector(openPrivacy), keyEquivalent: "")
+        help.addItem(withTitle: L("Third-party Notices"), action: #selector(openThirdPartyNotices), keyEquivalent: "")
         help.addItem(.separator())
-        help.addItem(withTitle: "Made by Gedeon Drapák", action: nil, keyEquivalent: "").isEnabled = false
-        help.addItem(withTitle: "gedeondrapak.com", action: #selector(openCreatorSite), keyEquivalent: "")
-        help.addItem(withTitle: "Edenmakers - AI Film & Advertising", action: #selector(openStudioSite), keyEquivalent: "")
+        help.addItem(withTitle: L("Made by Gedeon Drapák"), action: nil, keyEquivalent: "").isEnabled = false
+        help.addItem(withTitle: L("gedeondrapak.com"), action: #selector(openCreatorSite), keyEquivalent: "")
+        help.addItem(withTitle: L("Edenmakers - AI Film & Advertising"), action: #selector(openStudioSite), keyEquivalent: "")
         help.items.forEach { $0.target = self }
-        menu.addItem(withTitle: "Help", action: nil, keyEquivalent: "").submenu = help
+        menu.addItem(withTitle: L("Help"), action: nil, keyEquivalent: "").submenu = help
         menu.addItem(.separator())
-        let quit = menu.addItem(withTitle: "Quit Hlas", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = menu.addItem(withTitle: L("Quit Hlas"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.items.forEach { $0.target = self }
         // terminate(_:) lives on NSApplication, not the delegate - with
         // target = self the item fails validation and shows up disabled.
@@ -343,7 +350,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.button?.contentTintColor = recording
             ? NSColor(red: 0, green: 0.9, blue: 0.5, alpha: 1)
             : nil
-        statusItem.button?.toolTip = recording ? "Hlas is recording" : "Hlas is ready"
+        statusItem.button?.toolTip = L(recording ? "Hlas is recording" : "Hlas is ready")
         statusItem.button?.setAccessibilityLabel("Hlas")
         statusItem.button?.setAccessibilityValue(recording ? "Recording" : "Ready")
     }
@@ -455,8 +462,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let alert = NSAlert()
             alert.messageText = title
             alert.informativeText = detail
-            alert.addButton(withTitle: "Cancel")
-            alert.addButton(withTitle: "Allow once")
+            alert.addButton(withTitle: L("Cancel"))
+            alert.addButton(withTitle: L("Allow once"))
             NSApp.activate(ignoringOtherApps: true)
             guard alert.runModal() == .alertSecondButtonReturn, LocalControl.shared.enabled else {
                 throw Failure("Not approved in Hlas.")
@@ -660,10 +667,10 @@ extension AppDelegate: NSMenuDelegate {
             menu.removeItem(at: 0)
         }
         let files = MacMeetings.shared.recentRecordings()
-        menu.insertItem(withTitle: files.isEmpty ? "No saved meetings yet" : "Recent meetings",
+        menu.insertItem(withTitle: L(files.isEmpty ? "No saved meetings yet" : "Recent meetings"),
                         action: nil, keyEquivalent: "", at: 0)
         for (index, file) in files.enumerated() {
-            let item = menu.insertItem(withTitle: RecordingList.title(file), action: #selector(playRecording(_:)),
+            let item = menu.insertItem(withTitle: MacMeetings.shared.displayName(file), action: #selector(playRecording(_:)),
                                        keyEquivalent: "", at: index + 1)
             item.representedObject = file
             item.target = self
@@ -679,12 +686,12 @@ extension AppDelegate: NSMenuDelegate {
             if item.action == #selector(startMeeting(_:)) {
                 let system = meeting.includeSystem != item.isAlternate
                 item.representedObject = system
-                item.title = meeting.configuring ? "Preparing Meeting…" : "Start Meeting · " + (system ? "Mac + Mic" : "Mic only")
+                item.title = meeting.configuring ? L("Preparing Meeting…") : L("Start Meeting") + " · " + L(system ? "Mac + Mic" : "Mic only")
                 item.isHidden = meeting.started != nil
             }
             if item.action == #selector(stopMeeting) { item.isHidden = meeting.started == nil }
             if let watch = item.submenu?.items.first(where: { $0.action == #selector(watchFolder) }) {
-                watch.title = watchTask == nil ? "Watch Folder Offline…" : "Stop Watching Folder"
+                watch.title = L(watchTask == nil ? "Watch Folder Offline…" : "Stop Watching Folder")
             }
             if item.action == #selector(retryFailed) || item.action == #selector(discardFailed) {
                 item.isHidden = !coordinator.canRetry
@@ -696,13 +703,13 @@ extension AppDelegate: NSMenuDelegate {
             }
         }
         if MacMeetings.shared.started != nil {
-            statusSummaryItem?.title = "Recording · " + MacMeetings.shared.sourceLabel
+            statusSummaryItem?.title = L("Recording") + " · " + L(MacMeetings.shared.sourceLabel)
             return
         }
         let mic = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
         let accessibility = Hotkey.hasAccessibilityPermission(prompt: false)
         if !mic || !accessibility {
-            statusSummaryItem?.title = "Hlas · Permission needed"
+            statusSummaryItem?.title = L("Hlas · Permission needed")
             return
         }
         let engine = Settings.shared.engine.displayName

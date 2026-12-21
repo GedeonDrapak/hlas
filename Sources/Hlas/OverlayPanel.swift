@@ -110,7 +110,7 @@ final class OverlayPanel {
         // floating windows.
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = Self.collectionBehavior
-        panel.contentView = NSHostingView(rootView: OverlayView(model: model))
+        panel.contentView = NSHostingView(rootView: OverlayView(model: model).interfaceLocale())
         self.panel = panel
     }
 

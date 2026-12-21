@@ -31,7 +31,7 @@ struct TeamWords: View {
         alert.messageText = "Add \(added.count) team terms?"
         alert.informativeText = added.prefix(7).joined(separator: ", ") + (added.count > 7 ? "…" : "") +
             "\nTerms may be sent to your selected cloud engine with dictations."
-        alert.addButton(withTitle: "Add"); alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: L("Add")); alert.addButton(withTitle: L("Cancel"))
         if alert.runModal() == .alertFirstButtonReturn { settings.vocabulary = words; message = "Added \(added.count) terms." }
     }
     private func save() {
@@ -60,7 +60,7 @@ struct TeamWords: View {
     }
     stack.frame.size = stack.fittingSize
     alert.accessoryView = stack
-    alert.addButton(withTitle: "Remember"); alert.addButton(withTitle: "Cancel")
+    alert.addButton(withTitle: L("Remember")); alert.addButton(withTitle: L("Cancel"))
     alert.window.initialFirstResponder = fields[0]
     while alert.runModal() == .alertFirstButtonReturn {
         let values = fields.map { $0.stringValue.trimmingCharacters(in: .whitespacesAndNewlines) }

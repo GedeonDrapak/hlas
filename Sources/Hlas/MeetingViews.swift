@@ -6,7 +6,8 @@ private func tr(_ cs: String, _ en: String) -> String {
     #if os(iOS)
     cs
     #else
-    en
+    if en == "en_US" { return InterfaceLanguage.code }
+    return InterfaceLanguage.code == "cs" ? cs : L(en)
     #endif
 }
 
@@ -241,6 +242,10 @@ struct MeetingShelf: View {
                         }.padding(15)
                         #if os(macOS)
                         .background(Color(white: 0.15), in: RoundedRectangle(cornerRadius: 19))
+                        .contentShape(Rectangle())
+                        .contextMenu {
+                            MeetingActions(item: item, selected: $selected) { removing = item }
+                        }
                         #else
                         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 19))
                         #endif

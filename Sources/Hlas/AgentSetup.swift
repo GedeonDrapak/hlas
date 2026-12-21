@@ -85,13 +85,13 @@ struct AgentSetup: View {
                         Spacer()
                         Button("Connect") {
                             guard let path = Bundle.main.executablePath, path == "/Applications/Hlas.app/Contents/MacOS/Hlas" else {
-                                note = "Install Hlas in Applications before connecting."
+                                note = L("Install Hlas in Applications before connecting.")
                                 return
                             }
                             do {
                                 let added = try client.connect(home: FileManager.default.homeDirectoryForCurrentUser, binary: path)
-                                note = added ? "Added to " + client.rawValue + ". Restart the client and ask for hlas_status." :
-                                    "An entry for Hlas already exists in " + client.rawValue + ". It was left unchanged."
+                                note = added ? L("Added to %@. Restart the client and ask for hlas_status.", client.rawValue) :
+                                    L("An entry for Hlas already exists in %@. It was left unchanged.", client.rawValue)
                             } catch { note = error.localizedDescription }
                         }
                     }

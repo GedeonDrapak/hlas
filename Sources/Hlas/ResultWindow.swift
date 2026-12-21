@@ -47,6 +47,6 @@ private struct ResultView: View {
                     copied = true
                 }.buttonStyle(.borderedProminent).tint(DS.brand)
             }
-        }.padding(24).background(DS.bg).preferredColorScheme(.dark)
+        }.padding(24).background(DS.bg).preferredColorScheme(.dark).interfaceLocale()
     }
 }
