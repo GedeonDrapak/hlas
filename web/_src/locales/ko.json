@@ -5,10 +5,10 @@
   "dec": ".",
   "meta": {
     "kw": "맥 음성 입력",
-    "title": "Hlas: 맥, 윈도우, Linux용 음성 입력 앱, 오프라인도 15 MB로",
-    "description": "Fn을 누른 채 말하고 떼면 끝. 앱 15 MB, 대기 중 메모리 80 MB, 오프라인 지원. Hlas Cloud · 연간 60시간 · 35 €.",
+    "title": "Hlas: 맥, 윈도우, Linux용 음성 입력 앱, 오프라인도 20 MB로",
+    "description": "Fn을 누른 채 말하고 떼면 끝. 앱 20 MB, 대기 중 메모리 80 MB, 오프라인 지원. Hlas Cloud · 연간 60시간 · 35 €.",
     "ogTitle": "Hlas: 맥, 윈도우, Linux를 위한 음성 입력",
-    "ogDescription": "Fn을 누른 채 말하고 떼면 끝. 앱 15 MB, 대기 중 메모리 80 MB, 오프라인 지원."
+    "ogDescription": "Fn을 누른 채 말하고 떼면 끝. 앱 20 MB, 대기 중 메모리 80 MB, 오프라인 지원."
   },
   "nav": {
     "features": "기능",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "신규: Gemini Transcribe 1과 Linux용 Hlas",
     "h1": "*한국어*로 말하는|맥·윈도우·Linux 음성 입력.",
-    "sub": "<kbd>Fn</kbd>을 누른 채 말하고 떼면 끝. 어떤 앱이든 커서가 있는 곳에 글자가 입력돼요. 앱 용량은 15 MB, 대기 중에는 메모리 80 MB만 써요.",
+    "sub": "<kbd>Fn</kbd>을 누른 채 말하고 떼면 끝. 어떤 앱이든 커서가 있는 곳에 글자가 입력돼요. 앱 용량은 20 MB, 대기 중에는 메모리 80 MB만 써요.",
     "dlMac": "Mac용 무료 다운로드",
     "dlWin": "Windows (베타)",
-    "note": "Apple Silicon, macOS 15 이상 · 15 MB · Windows 10, 11과 Linux는 베타, 설치 파일은 아직 서명 전이에요",
+    "note": "Apple Silicon, macOS 15 이상 · 20 MB · Windows 10, 11과 Linux는 베타, 설치 파일은 아직 서명 전이에요",
     "privacy": "로컬 모드에서는 계정이 필요 없고, 음성은 컴퓨터 밖으로 나가지 않아요.",
     "dlLinux": "Linux (베타)",
     "linuxNote": "Linux (Ubuntu 22.04 이상, Debian 12 이상):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "574 MB 모델을 내려받을 필요 없음",
         "모델이 메모리에 올라가지 않아 배터리 걱정 없음",
-        "오래되거나 사양이 낮은 컴퓨터에서도 빠름"
+        "오래되거나 사양이 낮은 컴퓨터에서도 빠름",
+        "회의와 파일 연간 30시간, 25시간 추가는 10 €"
       ],
       "cta": "구독하기 · 35 €",
       "manage": "이미 구독 중이신가요? 인보이스와 해지",

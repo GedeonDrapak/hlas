@@ -62,15 +62,15 @@ ${footer(t, code)}
     const rows = COMPETITORS.map((c) => `<tr${c.name === 'Hlas' ? ' class="me"' : ''}><th scope="row">${c.url.startsWith('http') ? `<a href="${c.url}" rel="nofollow noopener">${esc(c.name)}</a>` : esc(c.name)}</th><td>${esc(c.free[code])}</td><td>${esc(c.paid[code])}</td><td>${esc(cs ? c.year : c.yearEn)}</td><td>${esc(c.note[code])}</td></tr>`).join('');
     const items = cs ? [
       ['Je Hlas nejlevnější diktovací aplikace?', 'Ne vždy. Hlas Cloud za 35 € ročně je levnější než roční předplatné Superwhisperu (76,90 €), Wispr Flow a Willow (130,29 €) i Aqua Voice (108,58 €). Jednorázové licence VoiceInk (22,62 €) a Spokenly Local+ (26,24 €) vyjdou levněji, a Šeptem i lokální Hlas jsou zdarma.'],
-      ['Kdy je lepší Superwhisper?', 'Když chcete jednorázovou doživotní licenci, iOS aplikaci nebo módy s vlastními prompty. Hlas je menší (15 MB), v klidu bere méně paměti a česky má vlastní ladění.'],
+      ['Kdy je lepší Superwhisper?', 'Když chcete jednorázovou doživotní licenci, iOS aplikaci nebo módy s vlastními prompty. Hlas je menší (20 MB), v klidu bere méně paměti a česky má vlastní ladění.'],
       ['Kdy je lepší Wispr Flow?', 'Když potřebujete synchronizaci mezi více zařízeními a týmové funkce. Wispr Flow běží v cloudu, Hlas umí přepisovat i offline přímo v počítači.'],
       ['Kdy je lepší Šeptem?', 'Když chcete zápisy ze schůzek nebo Mac s Intelem. Hlas má lokální režim bez internetu, je podepsaný a notarizovaný Applem a běží i na Windows.'],
-      ['Kdy je lepší MacWhisper?', 'Když hlavně přepisujete dlouhé nahrávky a schůzky. Hlas je stavěný na diktování do kurzoru, zvukové soubory umí do 10 minut.'],
+      ['Kdy je lepší MacWhisper?', 'Když chcete u nahrávek titulky, export do SRT nebo dávkové zpracování. Hlas je stavěný na diktování do kurzoru, od verze 0.8 ale přepíše i dlouhé nahrávky a na Macu nahraje schůzku se zápisem.'],
     ] : [
       ['Is Hlas the cheapest dictation app?', 'Not always. Hlas Cloud at €35 a year costs less than the yearly plans of Superwhisper (€76.90), Wispr Flow and Willow (€130.29) and Aqua Voice (€108.58). One-time licences of VoiceInk (€22.62) and Spokenly Local+ (€26.24) are cheaper, and Šeptem and local Hlas are free.'],
-      ['When is Superwhisper the better choice?', 'When you want a lifetime licence, an iOS app or modes with custom prompts. Hlas is smaller (15 MB), uses less memory when idle and has extra tuning for Czech and Slovak.'],
+      ['When is Superwhisper the better choice?', 'When you want a lifetime licence, an iOS app or modes with custom prompts. Hlas is smaller (20 MB), uses less memory when idle and has extra tuning for Czech and Slovak.'],
       ['When is Wispr Flow the better choice?', 'When you need sync across devices and team features. Wispr Flow runs in the cloud; Hlas can also transcribe offline on your computer.'],
-      ['When is MacWhisper the better choice?', 'When you mostly transcribe long recordings and meetings. Hlas is built for dictating into the cursor and handles audio files up to 10 minutes.'],
+      ['When is MacWhisper the better choice?', 'When you need subtitles, SRT export or batch processing. Hlas is built for dictating into the cursor, but since version 0.8 it also transcribes long recordings and, on Mac, records meetings with notes.'],
     ];
     shell({
       code, path: cs ? '/srovnani/' : '/en/compare/', alternates: pair('/srovnani/', '/en/compare/'),
@@ -100,16 +100,20 @@ ${qa(items)}`,
     const items = cs ? [
       ['Co zůstane v počítači?', 'Lokální přepis funguje bez účtu a telemetrie. Po testu na Macu lze dobrovolně nahlásit úspěch bez obsahu diktátu. U Cloudu počítáme využití zkoušky a pozdější přechod na předplatné na stejné instalaci. Smart text může poslat text do OpenAI nebo Groq. Přepis při pauzách v Cloudu posílá úseky už během řeči. Dlouhé nahrávky se mohou dočasně uložit u Googlu. Po zpracování Hlas požádá o smazání. Neúspěšný diktát lze na Macu po dobu 5 minut obnovit z RAM.'],
       ['Co se děje s vlastním API klíčem?', 'Zvuk jde přímo k poskytovateli, kterého jste vybrali (Gemini, Groq, OpenAI, Soniox nebo Fish Audio), a řídí se jeho podmínkami. Klíč je uložený v systémové klíčence a přes naše servery nejde.'],
-      ['Co se děje s Hlas Cloud?', 'Zvuk jde z aplikace přes náš server na Cloudflare ke Googlu (Gemini Transcribe), který ho přepíše a vrátí text. Když Google není dostupný, přepis převezme Groq. Náš server zvuk ani text neukládá. Ukládáme jen to, co je nutné pro předplatné: identifikátor zákazníka ve Stripe, e-mail, šifrovaný licenční klíč a počet sekund zvuku za den kvůli férovému užívání.'],
+      ['Co se děje s Hlas Cloud?', 'Zvuk jde z aplikace přes náš server na Cloudflare ke Googlu (Gemini Transcribe), který ho přepíše a vrátí text. Když Google není dostupný, přepis převezme Groq. Schůzky a zvukové soubory přepisuje ElevenLabs (Scribe, USA), který rozliší i mluvčí. Hned po dokončení náš server hotový přepis u ElevenLabs smaže. Náš server zvuk ani text neukládá. Ukládáme jen to, co je nutné pro předplatné: identifikátor zákazníka ve Stripe, e-mail, šifrovaný licenční klíč počet sekund zvuku za den kvůli férovému užívání a hodiny schůzek v daném roce.'],
+      ['Co se děje s nahrávkami schůzek?', 'Schůzku nahraješ jen ty, samostatným tlačítkem. Mac zachytí mikrofon a podle volby i zvuk počítače, obrazovku nikdy. O nahrávání předem řekni všem, kdo mluví. Zvuk i zápisy se ukládají v tvém Macu. K poskytovateli přepisu odejdou až po tvém potvrzení, nebo když si automatické odesílání zapneš. S místním Whisperem neodejdou nikam. Rozhodnutí a úkoly vybírá Hlas přímo v počítači.'],
+      ['Kdo může Hlas ovládat?', 'Na Macu je zapnuté místní ovládání pro AI agenty (MCP). Pracuje jen uvnitř počítače, nic neposlouchá na síti. Spuštění nahrávky a odeslání zvuku musíš pokaždé potvrdit. Když chce agent poprvé číst tvoje přepisy, Hlas se zeptá a bez souhlasu nic nevydá. Připojený agent může text poslat svému poskytovateli AI. Vše vypneš v Nastavení, Obecné.'],
       ['Měříte návštěvnost?', 'Návštěvnost měří Cloudflare Web Analytics. Neukládá cookies ani IP adresu a nesleduje tě napříč weby. Navíc, když na webu klikneš na stažení nebo předplatné, náš server přičte jedničku k počítadlu tlačítka a jazyka stránky, bez jakéhokoli identifikátoru. Google Analytics a reklamní pixely (Google, Meta) se načtou jen tehdy, když jim v liště dole na stránce dáš souhlas; volbu změníš odkazem Cookies v patičce. U zkušební verze Hlas Cloud si aplikace vytvoří náhodné ID instalace, aby šla zkouška spustit jen jednou; ukládáme z něj jen otisk (hash). Stejný otisk slouží k limitu 5 počítačů na jedno předplatné.'],
-      ['Kdo zpracovává údaje?', 'Správcem je Eden Makers s.r.o., IČO 24518344, Plzeňská 3352/156, 150 00 Praha. Zpracovateli jsou Stripe (platby a faktury), Cloudflare (server, databáze a měření návštěvnosti bez cookies), Google a Groq (přepis zvuku v Hlas Cloud). S tvým souhlasem také Google (Analytics, Ads) a Meta (reklamní pixel).'],
+      ['Kdo zpracovává údaje?', 'Správcem je Eden Makers s.r.o., IČO 24518344, Plzeňská 3352/156, 150 00 Praha. Zpracovateli jsou Stripe (platby a faktury), Cloudflare (server, databáze a měření návštěvnosti bez cookies), Google, Groq a ElevenLabs (přepis zvuku v Hlas Cloud). S tvým souhlasem také Google (Analytics, Ads) a Meta (reklamní pixel).'],
       ['Používá web cookies?', 'Bez tvého souhlasu ne: měření návštěvnosti přes Cloudflare cookies nepoužívá. Google Analytics a reklamní pixely, které cookies používají, se načtou jen se souhlasem. Platební stránka Stripe má vlastní podmínky.'],
     ] : [
       ['What stays on my computer?', 'Local transcription needs no account or telemetry. You can optionally report a successful setup on Mac without sending any dictation content. For Cloud, we count trial use and later paid use on the same install. Smart text may send text to OpenAI or Groq. Cloud phrase transcription sends audio while you speak. Long recordings may be temporarily uploaded to Google. Hlas requests deletion after processing. Failed Mac dictations can be retried from memory for 5 minutes.'],
       ['What happens with my own API key?', 'Audio goes straight to the provider you picked (Gemini, Groq, OpenAI, Soniox or Fish Audio) under their terms. The key is stored in the system keychain and never passes through our servers.'],
-      ['What happens with Hlas Cloud?', 'Audio goes from the app through our server on Cloudflare to Google (Gemini Transcribe), which transcribes it and returns the text. When Google is unavailable, Groq takes over. Our server stores neither the audio nor the text. We only keep what the subscription needs: the Stripe customer ID, your email, an encrypted licence key and the seconds of audio per day for fair use.'],
+      ['What happens with Hlas Cloud?', 'Audio goes from the app through our server on Cloudflare to Google (Gemini Transcribe), which transcribes it and returns the text. When Google is unavailable, Groq takes over. Meetings and audio files are transcribed by ElevenLabs (Scribe, USA), which also tells speakers apart. As soon as the transcript arrives, our server deletes it from ElevenLabs. Our server stores neither the audio nor the text. We only keep what the subscription needs: the Stripe customer ID, your email, an encrypted licence key, the seconds of audio per day for fair use and the meeting hours in the current year.'],
+      ['What happens with meeting recordings?', 'Only you start a meeting recording, with its own button. The Mac captures the microphone and, if you choose, the computer sound, never the screen. Tell everyone who speaks before you record. Audio and notes are stored on your Mac. They go to a transcription provider only after you confirm, or when you turn on automatic sending. With local Whisper they go nowhere. Decisions and tasks are picked out on your computer.'],
+      ['Who can control Hlas?', 'On Mac, local control for AI agents (MCP) is on. It works only inside the computer and nothing listens on the network. Starting a recording and sending audio need your confirmation every time. The first time an agent wants to read your transcripts, Hlas asks, and gives nothing without your consent. A connected agent may send the text to its own AI provider. You can turn all of it off in Settings, General.'],
       ['Do you track visitors?', 'Visits are measured with Cloudflare Web Analytics. It sets no cookies, stores no IP address and does not follow you across sites. When you click download or subscribe, our server also adds one to a counter for that button and the page language, with no identifier. Google Analytics and ad pixels (Google, Meta) load only if you allow them in the bar at the bottom of the page; change your choice with the Cookies link in the footer. For the Hlas Cloud trial the app creates a random install ID so a trial can start only once; we keep only a hash of it. The same hash enforces the limit of 5 computers per subscription.'],
-      ['Who processes the data?', 'The controller is Eden Makers s.r.o., company ID 24518344, Plzeňská 3352/156, 150 00 Prague, Czech Republic. Processors are Stripe (payments and invoices), Cloudflare (server, database and cookieless visit measurement), Google and Groq (audio transcription in Hlas Cloud). With your consent also Google (Analytics, Ads) and Meta (ad pixel).'],
+      ['Who processes the data?', 'The controller is Eden Makers s.r.o., company ID 24518344, Plzeňská 3352/156, 150 00 Prague, Czech Republic. Processors are Stripe (payments and invoices), Cloudflare (server, database and cookieless visit measurement), Google, Groq and ElevenLabs (audio transcription in Hlas Cloud). With your consent also Google (Analytics, Ads) and Meta (ad pixel).'],
       ['Does the website use cookies?', 'Not without your consent: the Cloudflare visit measurement uses no cookies. Google Analytics and ad pixels, which do use cookies, load only if you allow them. The Stripe checkout page has its own terms.'],
     ];
     shell({
@@ -144,7 +148,7 @@ ${qa(items)}`,
       title: cs ? 'Časté otázky: cena, soukromí, jazyky | Hlas' : 'FAQ: price, privacy, languages | Hlas',
       description: cs ? 'Odpovědi na otázky o Hlasu: cena a faktury, offline režim, RAM, Intel, Windows, Claude Code a Cursor, kam jde zvuk a jaké limity má Hlas Cloud.' : 'Answers about Hlas: price and invoices, offline mode, RAM, Intel, Windows, Claude Code and Cursor, where audio goes and Hlas Cloud limits.',
       h1: cs ? 'Časté otázky' : 'Frequently asked questions',
-      lead: cs ? 'Hlas je 15MB diktovací aplikace pro Mac, Windows a Linux. Zdarma přepisuje offline přímo v počítači, Hlas Cloud za 35 € ročně přepisuje bez klíčů a bez stahování modelu.' : 'Hlas is a 15 MB dictation app for Mac, Windows and Linux. For free it transcribes offline on your computer; Hlas Cloud at €35 a year transcribes without keys or a model download.',
+      lead: cs ? 'Hlas je 20MB diktovací aplikace pro Mac, Windows a Linux. Zdarma přepisuje offline přímo v počítači, Hlas Cloud za 35 € ročně přepisuje bez klíčů a bez stahování modelu.' : 'Hlas is a 20 MB dictation app for Mac, Windows and Linux. For free it transcribes offline on your computer; Hlas Cloud at €35 a year transcribes without keys or a model download.',
       body: qa(items.map(([q, a]) => [q, esc(a)])),
       jsonld: [faqLd(items)],
     });
@@ -153,8 +157,8 @@ ${qa(items)}`,
   /* ---------- about ---------- */
   for (const code of ['cs', 'en']) {
     const cs = code === 'cs';
-    const facts = cs ? [['Název', 'Hlas'], ['Verze', '0.8.0'], ['Systémy', 'macOS 15+ na Apple Silicon, Windows 10 a 11 a Linux (beta)'], ['Velikost', '15 MB, v klidu asi 80 MB RAM'], ['Cena', 'Zdarma, Hlas Cloud 35 € ročně + DPH'], ['Jazyky', 'Čeština, slovenština a angličtina s laděním, 60+ dalších přes Whisper'], ['Autor', 'Gedeon Drapák'], ['Firma', 'Eden Makers s.r.o., IČO 24518344, Praha'], ['Zdrojový kód', 'github.com/GedeonDrapak/hlas']]
-      : [['Name', 'Hlas'], ['Version', '0.8.0'], ['Platforms', 'macOS 15+ on Apple Silicon, Windows 10 and 11 and Linux (beta)'], ['Size', '15 MB, about 80 MB RAM when idle'], ['Price', 'Free, Hlas Cloud €35 a year + VAT'], ['Languages', 'Czech, Slovak and English with extra tuning, 60+ more via Whisper'], ['Author', 'Gedeon Drapák'], ['Company', 'Eden Makers s.r.o., company ID 24518344, Prague'], ['Source code', 'github.com/GedeonDrapak/hlas']];
+    const facts = cs ? [['Název', 'Hlas'], ['Verze', '0.8.0'], ['Systémy', 'macOS 15+ na Apple Silicon, Windows 10 a 11 a Linux (beta)'], ['Velikost', '20 MB, v klidu asi 80 MB RAM'], ['Cena', 'Zdarma, Hlas Cloud 35 € ročně + DPH'], ['Jazyky', 'Čeština, slovenština a angličtina s laděním, 60+ dalších přes Whisper'], ['Autor', 'Gedeon Drapák'], ['Firma', 'Eden Makers s.r.o., IČO 24518344, Praha'], ['Zdrojový kód', 'github.com/GedeonDrapak/hlas']]
+      : [['Name', 'Hlas'], ['Version', '0.8.0'], ['Platforms', 'macOS 15+ on Apple Silicon, Windows 10 and 11 and Linux (beta)'], ['Size', '20 MB, about 80 MB RAM when idle'], ['Price', 'Free, Hlas Cloud €35 a year + VAT'], ['Languages', 'Czech, Slovak and English with extra tuning, 60+ more via Whisper'], ['Author', 'Gedeon Drapák'], ['Company', 'Eden Makers s.r.o., company ID 24518344, Prague'], ['Source code', 'github.com/GedeonDrapak/hlas']];
     const table = `<div class="doc-table"><table><tbody>${facts.map(([a, b]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div>`;
     shell({
       code, path: cs ? '/o-nas/' : '/en/about/', alternates: pair('/o-nas/', '/en/about/'),
@@ -172,8 +176,8 @@ ${qa(items)}`,
   /* ---------- press ---------- */
   for (const code of ['cs', 'en']) {
     const cs = code === 'cs';
-    const quotes = cs ? ['Hlas je 15MB diktovací aplikace pro Mac, Windows a Linux, která píše česky s háčky a čárkami tam, kam míří kurzor.', 'Lokální režim je zdarma a funguje bez internetu. Hlas Cloud stojí 35 € ročně, o 54 až 73 % méně než roční předplatné Superwhisperu, Wispr Flow nebo Willow.', 'V klidu bere Hlas asi 80 MB RAM, 11 sekund řeči přepíše na Apple Silicon za 1,7 sekundy.']
-      : ['Hlas is a 15 MB dictation app for Mac, Windows and Linux that types where your cursor is, with extra tuning for Czech and Slovak.', 'Local mode is free and works offline. Hlas Cloud costs €35 a year, 54 to 73 % less than the yearly plans of Superwhisper, Wispr Flow or Willow.', 'Idle, Hlas uses about 80 MB of RAM; on Apple Silicon it transcribes 11 seconds of speech in 1.7 seconds.'];
+    const quotes = cs ? ['Hlas je 20MB diktovací aplikace pro Mac, Windows a Linux, která píše česky s háčky a čárkami tam, kam míří kurzor.', 'Lokální režim je zdarma a funguje bez internetu. Hlas Cloud stojí 35 € ročně, o 54 až 73 % méně než roční předplatné Superwhisperu, Wispr Flow nebo Willow.', 'V klidu bere Hlas asi 80 MB RAM, 11 sekund řeči přepíše na Apple Silicon za 1,7 sekundy.']
+      : ['Hlas is a 20 MB dictation app for Mac, Windows and Linux that types where your cursor is, with extra tuning for Czech and Slovak.', 'Local mode is free and works offline. Hlas Cloud costs €35 a year, 54 to 73 % less than the yearly plans of Superwhisper, Wispr Flow or Willow.', 'Idle, Hlas uses about 80 MB of RAM; on Apple Silicon it transcribes 11 seconds of speech in 1.7 seconds.'];
     shell({
       code, path: cs ? '/press/' : '/en/press/', alternates: pair('/press/', '/en/press/'),
       title: cs ? 'Press kit: fakta, citace a obrázky | Hlas' : 'Press kit: facts, quotes and images | Hlas',
@@ -200,8 +204,9 @@ ${qa(items)}`,
       ['Přepis souborů bez limitu délky', yes, yes, yes],
       ['Zápis ze schůzky z hotové nahrávky', yes, yes, yes],
       ['Nahrávání schůzky i se zvukem počítače', yes, no, no],
-      ['Knihovna schůzek, přehrávač, mluvčí', yes, no, no],
-      ['Ovládání přes AI agenty (MCP) a widgety', yes, no, no],
+      ['Knihovna schůzek a přehrávač', yes, no, no],
+      ['Rozlišení mluvčích', 'Ano, v počítači i přes Hlas Cloud', 'Ano, přes Hlas Cloud', 'Ano, přes Hlas Cloud'],
+      ['Ovládání přes AI agenty (MCP), widgety', yes, no, no],
       ['Rozhraní v češtině', yes, no, no],
     ] : [
       ['Dictate into any app', yes, yes, 'Yes, on Wayland text to copy by default'],
@@ -212,11 +217,12 @@ ${qa(items)}`,
       ['Audio files of any length', yes, yes, yes],
       ['Meeting notes from a recording', yes, yes, yes],
       ['Record a meeting with computer sound', yes, no, no],
-      ['Meeting library, player, speakers', yes, no, no],
+      ['Meeting library and player', yes, no, no],
+      ['Telling speakers apart', 'Yes, on the Mac or with Hlas Cloud', 'Yes, with Hlas Cloud', 'Yes, with Hlas Cloud'],
       ['Control by AI agents (MCP) and widgets', yes, no, no],
       ['App in Czech, English and German (beta)', yes, 'English', 'English'],
     ];
-    const table = `<div class="table-scroll"><table class="doc-table"><thead><tr><th>${cs ? 'Funkce' : 'Feature'}</th><th>Mac</th><th>Windows</th><th>Linux</th></tr></thead><tbody>${rows.map(([f, ...c]) => `<tr><th scope="row">${esc(f)}</th>${c.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const table = `<div class="doc-table"><table><thead><tr><th>${cs ? 'Funkce' : 'Feature'}</th><th>Mac</th><th>Windows</th><th>Linux</th></tr></thead><tbody>${rows.map(([f, ...c]) => `<tr><th scope="row">${esc(f)}</th>${c.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     const news = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: cs ? 'Hlas 0.8 dělá ze schůzek zápisy' : 'Hlas 0.8 turns meetings into notes', datePublished: UPDATED, dateModified: UPDATED, inLanguage: code, image: `${SITE}/assets/og.jpg`, author: { '@type': 'Person', name: 'Gedeon Drapák', url: 'https://gedeondrapak.com' }, publisher: { '@type': 'Organization', name: 'Eden Makers s.r.o.', url: SITE } };
     shell({
       code, path: cs ? '/press/hlas-0-8/' : '/en/press/hlas-0-8/', alternates: pair('/press/hlas-0-8/', '/en/press/hlas-0-8/'), jsonld: [news],
@@ -226,30 +232,34 @@ ${qa(items)}`,
       lead: cs ? 'Praha, 22. prosince 2026. Česká diktovací aplikace Hlas vychází ve verzi 0.8 pro Mac, Windows a Linux. Z nahrávky schůzky vytáhne rozhodnutí a úkoly, a to i bez internetu.' : 'Prague, 22 December 2026. The Czech dictation app Hlas is out in version 0.8 for Mac, Windows and Linux. It pulls decisions and tasks out of a meeting recording, even without the internet.',
       body: cs ? `
 <h2>Schůzka, přepis, úkoly</h2>
-<p>Na Macu Hlas nahraje mikrofon i zvuk počítače, záznam přepíše a připraví zápis s hlavními body, rozhodnutími a úkoly. Zápis se dá upravit, sdílet a přehrát spolu s nahrávkou. Ve Windows a na Linuxu vznikne zápis z hotové nahrávky. S lokálním modelem Whisper nic neopustí počítač. Zápis vybírá věty přímo z přepisu, nic si nedomýšlí.</p>
+<p>Na Macu Hlas nahraje mikrofon i zvuk počítače, záznam přepíše a připraví zápis s hlavními body, rozhodnutími a úkoly. Zápis se dá upravit, sdílet a přehrát spolu s nahrávkou. Ve Windows a na Linuxu vznikne zápis z hotové nahrávky. S lokálním modelem Whisper nic neopustí počítač. Zápis vybírá věty přímo z přepisu, nic si nedomýšlí. S Hlas Cloudem přepíše celou nahrávku model Scribe v3 od ElevenLabs a rozliší až 32 mluvčích. Nahrávka dlouhá 43 minut byla v našem testu hotová za 21 sekund.</p>
 <h2>Text už během řeči</h2>
 <p>S Gemini a Hlas Cloudem se každá věta přepíše v okamžiku, kdy se mluvčí odmlčí. Na konci diktátu je tak většina práce hotová. Funkce je volitelná.</p>
+<h2>Hlas poslouchá i AI agenty</h2>
+<p>Claude Code, Codex a další agenti mohou na Macu spustit nahrávání nebo pracovat se zápisy přes místní rozhraní MCP. Nahrávání, odeslání zvuku i první čtení textu musí člověk potvrdit.</p>
 <h2>Nahrávka se neztratí</h2>
 <p>Když vypadne internet nebo služba, diktát zůstane pět minut v paměti a jde ho přepsat lokálně. Hlas také upozorní, když úprava textu změní nadiktované číslo, e-mail nebo zápor.</p>
 <h2>Linux jako plnohodnotná verze</h2>
 <p>Linux dostal nastavení, historii a průvodce, diktování s podržením klávesy a zrychlení na grafické kartě. Na Radeonu RX 9060 XT trvá přepis 8,7 sekundy řeči jednu sekundu, na procesoru 8,9 sekundy. Linuxovou verzi vyvinul Daniel Lošák, který ji pro Hlas píše jako open source.</p>
 <h2>Co umí která platforma</h2>${table}
 <h2>Cena a dostupnost</h2>
-<p>Hlas je zdarma s lokálním modelem i s vlastním API klíčem. Hlas Cloud stojí 35 € ročně bez DPH a nové předplatné zahrnuje 60 hodin přepisu na rok. Vyzkoušet ho jde 5 dní bez karty. Verze pro Mac potřebuje Apple Silicon a macOS 15, verze pro Windows a Linux jsou v betě.</p>
+<p>Hlas je zdarma s lokálním modelem i s vlastním API klíčem. Hlas Cloud stojí 35 € ročně bez DPH: diktování až 3 hodiny denně a 30 hodin schůzek a souborů ročně, dalších 25 hodin za 10 €. Vyzkoušet ho jde 5 dní bez karty. Verze pro Mac potřebuje Apple Silicon a macOS 15, verze pro Windows a Linux jsou v betě.</p>
 <p><a href="/#download">Stáhnout Hlas 0.8</a> · <a href="/changelog/">Všechny změny</a> · <a href="${GITHUB}">Zdrojový kód</a></p>
 <h2>O Hlasu</h2>
 <p>Hlas je diktovací aplikace z Prahy laděná na češtinu. Vyvíjí ji Gedeon Drapák, vydává Eden Makers s.r.o. a zdrojový kód je veřejný pod licencí MIT. Obrázky a fakta jsou v <a href="/press/">sekci pro média</a>.</p>` : `
 <h2>Meeting, transcript, tasks</h2>
-<p>On Mac, Hlas records the microphone and the computer's sound, transcribes the recording and prepares notes with highlights, decisions and tasks. You can edit the notes, share them and play the recording next to them. On Windows and Linux, notes are made from an existing recording. With the local Whisper model nothing leaves the computer. Notes are sentences taken from the transcript, so nothing is made up.</p>
+<p>On Mac, Hlas records the microphone and the computer's sound, transcribes the recording and prepares notes with highlights, decisions and tasks. You can edit the notes, share them and play the recording next to them. On Windows and Linux, notes are made from an existing recording. With the local Whisper model nothing leaves the computer. Notes are sentences taken from the transcript, so nothing is made up. With Hlas Cloud, Scribe v3 by ElevenLabs transcribes the whole recording and tells up to 32 speakers apart. In our test, a 43-minute recording was ready in 21 seconds.</p>
 <h2>Text while you speak</h2>
 <p>With Gemini and Hlas Cloud, each phrase is transcribed the moment you pause, so most of the work is done when you finish. The option is yours to turn on.</p>
+<h2>Works with AI agents</h2>
+<p>On Mac, Claude Code, Codex and other agents can start a recording or work with your notes through a local MCP interface. Recording, sending audio and the first reading of text need a person to confirm.</p>
 <h2>A recording is not lost</h2>
 <p>When the internet or a service fails, the dictation stays in memory for five minutes and can be transcribed locally. Hlas also asks you to review the text when editing changes a dictated number, e-mail or negation.</p>
 <h2>Linux grows up</h2>
 <p>Linux gets settings, history and a welcome tour, hold-to-talk and graphics card acceleration. On a Radeon RX 9060 XT, 8.7 seconds of speech take one second, compared with 8.9 seconds on the processor. The Linux version is built by Daniel Lošák as an open source contribution.</p>
 <h2>What each platform can do</h2>${table}
 <h2>Price and availability</h2>
-<p>Hlas is free with the local model or your own API key. Hlas Cloud costs €35 a year without VAT, and a new subscription includes 60 hours of transcription a year. The trial lasts 5 days and needs no card. The Mac version needs Apple Silicon and macOS 15. Windows and Linux are in beta.</p>
+<p>Hlas is free with the local model or your own API key. Hlas Cloud costs €35 a year without VAT: dictation up to 3 hours a day and 30 hours of meetings and files a year, another 25 hours for €10. The trial lasts 5 days and needs no card. The Mac version needs Apple Silicon and macOS 15. Windows and Linux are in beta.</p>
 <p><a href="/en/#download">Download Hlas 0.8</a> · <a href="/changelog/">All changes</a> · <a href="${GITHUB}">Source code</a></p>
 <h2>About Hlas</h2>
 <p>Hlas is a dictation app from Prague, tuned for Czech. It is developed by Gedeon Drapák and published by Eden Makers s.r.o. The source code is public under the MIT licence. Images and facts are in the <a href="/en/press/">press kit</a>.</p>`,

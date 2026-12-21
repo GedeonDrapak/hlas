@@ -6,9 +6,9 @@
   "meta": {
     "kw": "sanelu Mac",
     "title": "Hlas: sanelu suomeksi Macille, Windowsille ja Linuxille",
-    "description": "Pidä Fn pohjassa, puhu, päästä irti. 15 MB sovellus, 80 MB RAM levossa, toimii offline. Hlas Cloud · 60 tuntia vuodessa · 35 €.",
+    "description": "Pidä Fn pohjassa, puhu, päästä irti. 20 MB sovellus, 80 MB RAM levossa, toimii offline. Hlas Cloud · 60 tuntia vuodessa · 35 €.",
     "ogTitle": "Hlas: sanelu Macille, Windowsille ja Linuxille, joka puhuu suomea",
-    "ogDescription": "Pidä Fn pohjassa, puhu, päästä irti. 15 MB sovellus, 80 MB RAM levossa, toimii offline."
+    "ogDescription": "Pidä Fn pohjassa, puhu, päästä irti. 20 MB sovellus, 80 MB RAM levossa, toimii offline."
   },
   "nav": {
     "features": "Ominaisuudet",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Uutta: Gemini Transcribe 1 ja Hlas Linuxille",
     "h1": "Sanelu Macille, Windowsille ja Linuxille,|joka puhuu *suomea*.",
-    "sub": "Pidä <kbd>Fn</kbd> pohjassa, puhu, päästä irti. Teksti ilmestyy kursorin kohdalle missä tahansa sovelluksessa. Sovellus vie 15 MB ja levossa 80 MB RAM-muistia.",
+    "sub": "Pidä <kbd>Fn</kbd> pohjassa, puhu, päästä irti. Teksti ilmestyy kursorin kohdalle missä tahansa sovelluksessa. Sovellus vie 20 MB ja levossa 80 MB RAM-muistia.",
     "dlMac": "Lataa ilmaiseksi Macille",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 ja 11 sekä Linux betassa, asennusohjelmia ei ole vielä allekirjoitettu",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 ja 11 sekä Linux betassa, asennusohjelmia ei ole vielä allekirjoitettu",
     "privacy": "Paikallisessa tilassa et tarvitse tiliä, eikä äänesi koskaan poistu tietokoneelta.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Ei 574 MB:n mallia ladattavaksi",
         "Malli ei koskaan lataudu RAM-muistiisi, säästää akkua",
-        "Nopea myös vanhemmilla ja heikommilla koneilla"
+        "Nopea myös vanhemmilla ja heikommilla koneilla",
+        "30 tuntia kokouksia ja tiedostoja vuodessa, 25 lisätuntia 10 €"
       ],
       "cta": "Tilaa · 35 €",
       "manage": "Jo tilaaja? Laskut ja peruutus",

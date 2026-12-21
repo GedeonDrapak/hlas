@@ -6,9 +6,9 @@
   "meta": {
     "kw": "programa de dictado por voz para Mac en español",
     "title": "Hlas: dictado por voz en español para Mac, Windows y Linux",
-    "description": "Mantén Fn, habla y suelta. App de 15 MB, 80 MB de RAM en reposo, funciona sin conexión. Hlas Cloud · 60 horas al año · 35 €.",
+    "description": "Mantén Fn, habla y suelta. App de 20 MB, 80 MB de RAM en reposo, funciona sin conexión. Hlas Cloud · 60 horas al año · 35 €.",
     "ogTitle": "Hlas: dictado para Mac, Windows y Linux que habla español",
-    "ogDescription": "Mantén Fn, habla y suelta. App de 15 MB, 80 MB de RAM en reposo, funciona sin conexión."
+    "ogDescription": "Mantén Fn, habla y suelta. App de 20 MB, 80 MB de RAM en reposo, funciona sin conexión."
   },
   "nav": {
     "features": "Funciones",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Nuevo: Gemini Transcribe 1 y Hlas para Linux",
     "h1": "Dictado para Mac, Windows y Linux|que habla *español*.",
-    "sub": "Mantén <kbd>Fn</kbd>, habla y suelta. El texto aparece justo donde está el cursor, en cualquier app. Pesa 15 MB y en reposo usa solo 80 MB de RAM.",
+    "sub": "Mantén <kbd>Fn</kbd>, habla y suelta. El texto aparece justo donde está el cursor, en cualquier app. Pesa 20 MB y en reposo usa solo 80 MB de RAM.",
     "dlMac": "Descargar gratis para Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10, 11 y Linux en beta, instaladores aún sin firmar",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10, 11 y Linux en beta, instaladores aún sin firmar",
     "privacy": "En modo local no necesitas cuenta y tu voz nunca sale de tu ordenador.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Sin descargar un modelo de 574 MB",
         "El modelo nunca se carga en tu RAM, tu batería lo agradece",
-        "Rápido también en equipos antiguos o menos potentes"
+        "Rápido también en equipos antiguos o menos potentes",
+        "30 horas de reuniones y archivos al año, 25 horas más por 10 €"
       ],
       "cta": "Suscríbete · 35 €",
       "manage": "¿Ya estás suscrito? Facturas y cancelación",

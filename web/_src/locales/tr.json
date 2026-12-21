@@ -6,9 +6,9 @@
   "meta": {
     "kw": "Mac sesle yazma programı",
     "title": "Hlas: Mac, Windows ve Linux için sesle yazma, internetsiz de",
-    "description": "Fn'e basılı tut, konuş, bırak. 15 MB uygulama, boştayken 80 MB RAM, internetsiz çalışır. Hlas Cloud · Yılda 60 saat · 35 €.",
+    "description": "Fn'e basılı tut, konuş, bırak. 20 MB uygulama, boştayken 80 MB RAM, internetsiz çalışır. Hlas Cloud · Yılda 60 saat · 35 €.",
     "ogTitle": "Hlas: Mac, Windows ve Linux için Türkçe bilen dikte",
-    "ogDescription": "Fn'e basılı tut, konuş, bırak. 15 MB uygulama, boştayken 80 MB RAM, internetsiz çalışır."
+    "ogDescription": "Fn'e basılı tut, konuş, bırak. 20 MB uygulama, boştayken 80 MB RAM, internetsiz çalışır."
   },
   "nav": {
     "features": "Özellikler",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Yeni: Gemini Transcribe 1 ve Linux için Hlas",
     "h1": "Mac, Windows ve Linux için|*Türkçe* konuşan dikte uygulaması.",
-    "sub": "<kbd>Fn</kbd>'e basılı tut, konuş, bırak. Yazı imlecin olduğu yere düşer, hangi uygulamada olursan ol. Uygulama 15 MB ve boştayken sadece 80 MB RAM kullanır.",
+    "sub": "<kbd>Fn</kbd>'e basılı tut, konuş, bırak. Yazı imlecin olduğu yere düşer, hangi uygulamada olursan ol. Uygulama 20 MB ve boştayken sadece 80 MB RAM kullanır.",
     "dlMac": "Mac için ücretsiz indir",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10, 11 ve Linux beta aşamasında, yükleyiciler henüz imzalı değil",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10, 11 ve Linux beta aşamasında, yükleyiciler henüz imzalı değil",
     "privacy": "Yerel modda hesap gerekmez ve sesin bilgisayarından asla çıkmaz.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "574 MB model indirmek yok",
         "Model asla RAM'ine yüklenmez, pili yormaz",
-        "Eski ve zayıf bilgisayarlarda da hızlı"
+        "Eski ve zayıf bilgisayarlarda da hızlı",
+        "Yılda 30 saat toplantı ve dosya, 25 saat daha 10 €"
       ],
       "cta": "Abone ol · 35 €",
       "manage": "Zaten abone misin? Faturalar ve iptal",

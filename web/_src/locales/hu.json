@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "title": "Hlas: magyar diktálás Macre, Windowsra és Linuxra, offline is",
-    "description": "Tartsd lenyomva az Fn-t, beszélj, engedd el. 15 MB-os app, 80 MB RAM üresjáratban, offline is működik. Hlas Cloud · Évi 60 óra · 35 €.",
+    "description": "Tartsd lenyomva az Fn-t, beszélj, engedd el. 20 MB-os app, 80 MB RAM üresjáratban, offline is működik. Hlas Cloud · Évi 60 óra · 35 €.",
     "ogTitle": "Hlas: diktálás Macre, Windowsra és Linuxra, amely magyarul is ír",
-    "ogDescription": "Tartsd lenyomva az Fn-t, beszélj, engedd el. 15 MB-os app, 80 MB RAM üresjáratban, offline is működik.",
+    "ogDescription": "Tartsd lenyomva az Fn-t, beszélj, engedd el. 20 MB-os app, 80 MB RAM üresjáratban, offline is működik.",
     "kw": "magyar diktálás Mac"
   },
   "nav": {
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Újdonság: Gemini Transcribe 1 és Hlas Linuxra",
     "h1": "Diktálás Macre, Windowsra és Linuxra,|amely *magyarul* is ír.",
-    "sub": "Tartsd lenyomva az <kbd>Fn</kbd> billentyűt, beszélj, engedd el. A szöveg oda kerül, ahol a kurzor áll, bármelyik appban. Az app 15 MB, és üresjáratban 80 MB RAM-ot használ.",
+    "sub": "Tartsd lenyomva az <kbd>Fn</kbd> billentyűt, beszélj, engedd el. A szöveg oda kerül, ahol a kurzor áll, bármelyik appban. Az app 20 MB, és üresjáratban 80 MB RAM-ot használ.",
     "dlMac": "Ingyenes letöltés Macre",
     "dlWin": "Windows (béta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 és 11, valamint Linux bétában, a telepítők még nincsenek aláírva",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 és 11, valamint Linux bétában, a telepítők még nincsenek aláírva",
     "privacy": "Helyi módban nem kell fiók, és a hangod soha nem hagyja el a gépedet.",
     "dlLinux": "Linux (béta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Nem kell letölteni az 574 MB-os modellt",
         "A modell sosem töltődik a RAM-ba, kíméli az akkumulátort",
-        "Régebbi és gyengébb gépeken is gyors"
+        "Régebbi és gyengébb gépeken is gyors",
+        "Évi 30 óra megbeszélés és fájl, további 25 óra 10 €"
       ],
       "cta": "Előfizetés · 35 €",
       "manage": "Már előfizetsz? Számlák és lemondás",

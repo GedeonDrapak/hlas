@@ -4,10 +4,10 @@
   "langNameEn": "English",
   "dec": ".",
   "meta": {
-    "title": "Hlas: offline dictation for Mac, Windows and Linux, 15 MB",
+    "title": "Hlas: offline dictation for Mac, Windows and Linux, 20 MB",
     "description": "Hlas is free with your own API key. Your provider may charge for API usage. Whisper, Gemini, Groq, OpenAI, Soniox, Fish Audio.",
     "ogTitle": "Hlas: dictation for Mac, Windows and Linux",
-    "ogDescription": "Hold Fn, speak, release. 15 MB app, 80 MB RAM when idle, works offline."
+    "ogDescription": "Hold Fn, speak, release. 20 MB app, 80 MB RAM when idle, works offline."
   },
   "nav": {
     "features": "Features",
@@ -287,7 +287,8 @@
         "On Mac, phrases appear as you pause",
         "No model download or API keys",
         "Smart text adapts to the app on Mac",
-        "Fast on older and weaker machines too"
+        "Fast on older and weaker machines too",
+        "30 hours of meetings and files a year, 25 more hours for €10"
       ],
       "cta": "Subscribe for €35 a year",
       "manage": "Already subscribed? Invoices and cancellation",

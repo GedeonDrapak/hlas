@@ -6,9 +6,9 @@
   "meta": {
     "kw": "aplikasi taip suara Mac",
     "title": "Hlas: aplikasi taip suara untuk Mac, Windows dan Linux",
-    "description": "Tahan Fn, bercakap, lepaskan. Aplikasi 15 MB, 80 MB RAM ketika rehat, berfungsi luar talian. Hlas Cloud · 60 jam setahun · 35 €.",
+    "description": "Tahan Fn, bercakap, lepaskan. Aplikasi 20 MB, 80 MB RAM ketika rehat, berfungsi luar talian. Hlas Cloud · 60 jam setahun · 35 €.",
     "ogTitle": "Hlas: dikte untuk Mac, Windows dan Linux yang faham bahasa Melayu",
-    "ogDescription": "Tahan Fn, bercakap, lepaskan. Aplikasi 15 MB, 80 MB RAM ketika rehat, berfungsi luar talian."
+    "ogDescription": "Tahan Fn, bercakap, lepaskan. Aplikasi 20 MB, 80 MB RAM ketika rehat, berfungsi luar talian."
   },
   "nav": {
     "features": "Ciri",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Baharu: Gemini Transcribe 1 dan Hlas untuk Linux",
     "h1": "Dikte untuk Mac, Windows dan Linux|yang faham *bahasa Melayu*.",
-    "sub": "Tahan <kbd>Fn</kbd>, bercakap, lepaskan. Teks terus muncul di tempat kursor anda, dalam apa jua aplikasi. Aplikasinya hanya 15 MB dan menggunakan 80 MB RAM ketika rehat.",
+    "sub": "Tahan <kbd>Fn</kbd>, bercakap, lepaskan. Teks terus muncul di tempat kursor anda, dalam apa jua aplikasi. Aplikasinya hanya 20 MB dan menggunakan 80 MB RAM ketika rehat.",
     "dlMac": "Muat turun percuma untuk Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 dan 11 serta Linux dalam beta, pemasang belum ditandatangani",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 dan 11 serta Linux dalam beta, pemasang belum ditandatangani",
     "privacy": "Dalam mod tempatan, tiada akaun diperlukan dan audio anda tidak pernah keluar dari komputer.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Tiada model 574 MB untuk dimuat turun",
         "Model tidak pernah dimuatkan ke RAM anda, jimat bateri",
-        "Pantas juga pada mesin lama dan kurang berkuasa"
+        "Pantas juga pada mesin lama dan kurang berkuasa",
+        "30 jam mesyuarat dan fail setahun, tambahan 25 jam untuk 10 €"
       ],
       "cta": "Langgan · 35 €",
       "manage": "Sudah melanggan? Invois dan pembatalan",

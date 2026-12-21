@@ -29,8 +29,8 @@ export const VS = [
       en: 'Superwhisper offers a lifetime licence ($249.99), many modes and settings and a long track record on the Mac. If you want to pay once and enjoy tweaking modes, it is a strong pick.',
     },
     pickHlas: {
-      cs: 'Hlas je malý (15 MB, v klidu asi 80 MB RAM) a lokální přepis je zdarma bez limitu. Cloudový přepis bez klíčů stojí 35 € ročně proti 84,99 $ ročně u Superwhisper Pro, tedy asi o 54 % méně. Hlas běží i na Windows.',
-      en: 'Hlas is tiny (15 MB, about 80 MB of RAM when idle) and local transcription is free with no limit. Cloud transcription without keys is €35 a year against $84.99 a year for Superwhisper Pro, about 54 % less. Hlas also runs on Windows.',
+      cs: 'Hlas je malý (20 MB, v klidu asi 80 MB RAM) a lokální přepis je zdarma bez limitu. Cloudový přepis bez klíčů stojí 35 € ročně proti 84,99 $ ročně u Superwhisper Pro, tedy asi o 54 % méně. Hlas běží i na Windows a Linuxu.',
+      en: 'Hlas is tiny (20 MB, about 80 MB of RAM when idle) and local transcription is free with no limit. Cloud transcription without keys is €35 a year against $84.99 a year for Superwhisper Pro, about 54 % less. Hlas also runs on Windows and Linux.',
     },
   },
   {
@@ -54,7 +54,7 @@ export const VS = [
     },
     pickHlas: {
       cs: 'Hlas Cloud bez limitu slov stojí 35 € ročně, asi o 68 % méně než Aqua Voice Pro při roční platbě. Lokální přepis v Hlasu je zdarma bez limitu.',
-      en: 'Hlas Cloud with 60 h/year is €35 a year, about 68 % less than Aqua Voice Pro billed yearly. Local transcription in Hlas is free with no limit.',
+      en: 'Hlas Cloud with no word limit is €35 a year, about 68 % less than Aqua Voice Pro billed yearly. Local transcription in Hlas is free with no limit.',
     },
   },
   {
@@ -193,7 +193,7 @@ ${ctaBand(cs, DMG, EXE)}
     const cs = code === 'cs';
     const groups = [
       [cs ? 'Zdarma' : 'Free', [
-        ['Hlas', cs ? 'Lokální přepis bez limitu, nebo vlastní API klíč. Mac a Windows.' : 'Local transcription with no limit, or your own API key. Mac and Windows.', '0'],
+        ['Hlas', cs ? 'Lokální přepis bez limitu, nebo vlastní API klíč. Mac, Windows a Linux.' : 'Local transcription with no limit, or your own API key. Mac, Windows and Linux.', '0'],
         ['Šeptem', cs ? 'Zdarma, platíte jen Groqu za vlastní klíč. Česká, beta, Mac.' : 'Free, you only pay Groq for your own key. Czech, beta, Mac.', '0'],
         ['VoiceInk', cs ? 'Open source, když si ho sestavíte sami.' : 'Open source if you build it yourself.', '0'],
       ]],
@@ -204,7 +204,7 @@ ${ctaBand(cs, DMG, EXE)}
         ['Superwhisper', cs ? '249,99 $ doživotně' : '$249.99 lifetime', cs ? '226,19' : '226.19'],
       ]],
       [cs ? 'Předplatné za rok' : 'Subscription per year', [
-        ['Hlas Cloud', cs ? '60 h ročně (max. 3 h denně), bez klíčů a modelu' : '60 h/year (up to 3 h/day), no keys or model', cs ? '35,00' : '35.00'],
+        ['Hlas Cloud', cs ? 'Diktování bez ročního limitu (max. 3 h denně), 30 h schůzek ročně, bez klíčů a modelu' : 'Dictation with no yearly limit (up to 3 h/day), 30 h of meetings a year, no keys or model', cs ? '35,00' : '35.00'],
         ['Superwhisper Pro', '84,99 $', cs ? '76,90' : '76.90'],
         ['Aqua Voice Pro', cs ? '10 $ měsíčně ročně' : '$10 a month yearly', cs ? '108,58' : '108.58'],
         ['Wispr Flow', cs ? '12 $ měsíčně ročně' : '$12 a month yearly', cs ? '130,29' : '130.29'],
@@ -214,15 +214,15 @@ ${ctaBand(cs, DMG, EXE)}
     ];
     const tables = groups.map(([label, rows]) => `<h2>${esc(label)}</h2><div class="doc-table"><table><thead><tr><th>${cs ? 'Aplikace' : 'App'}</th><th>${cs ? 'Co dostanete' : 'What you get'}</th><th>${cs ? '€ bez DPH' : '€ without VAT'}</th></tr></thead><tbody>${rows.map(([n, d, p]) => `<tr${n.startsWith('Hlas') ? ' class="me"' : ''}><th scope="row">${esc(n)}</th><td>${esc(d)}</td><td>${esc(p)}</td></tr>`).join('')}</tbody></table></div>`).join('\n');
     const items = cs ? [
-      ['Jaká je nejlevnější aplikace na diktování?', 'Úplně zdarma je lokální diktování: Hlas (Mac a Windows) přepisuje přes Whisper přímo v počítači bez limitu a bez účtu. Nejlevnější předplatné bez API klíčů je Hlas Cloud za 35 € ročně. Z jednorázových licencí je nejlevnější VoiceInk za 25 $.'],
+      ['Jaká je nejlevnější aplikace na diktování?', 'Úplně zdarma je lokální diktování: Hlas (Mac, Windows a Linux) přepisuje přes Whisper přímo v počítači bez limitu a bez účtu. Nejlevnější předplatné bez API klíčů je Hlas Cloud za 35 € ročně. Z jednorázových licencí je nejlevnější VoiceInk za 25 $.'],
       ['Jde diktovat česky zdarma?', 'Ano. Hlas je zdarma a čeština v něm má vlastní ladění: primovací prompty, slovník, mluvené symboly a zalomení řádků. Lokální model funguje i bez internetu.'],
       ['Kolik stojí přepis přes vlastní API klíč?', 'Groq účtuje model whisper-large-v3-turbo asi 0,04 $ za hodinu zvuku. Hodina diktování denně tak vyjde zhruba na 1,20 $ měsíčně. Hlas vlastní klíč Groq i OpenAI podporuje zdarma.'],
-      ['Proč je Hlas Cloud tak levný?', 'Hlas je malá nativní aplikace bez vlastní infrastruktury navíc: zvuk jde přes náš server na Cloudflare rovnou ke Groq. Nic neukládáme a neplatíme za drahé vlastní modely, takže cena může zůstat nízko.'],
+      ['Proč je Hlas Cloud tak levný?', 'Hlas je malá nativní aplikace bez vlastní infrastruktury navíc: zvuk jde přes náš server na Cloudflare rovnou ke Googlu, záložně ke Groq, a schůzky do ElevenLabs. Nic neukládáme a neplatíme za drahé vlastní modely, takže cena může zůstat nízko.'],
     ] : [
-      ['What is the cheapest dictation app?', 'Fully free is local dictation: Hlas (Mac and Windows) transcribes with Whisper on your computer, with no limit and no account. The cheapest subscription without API keys is Hlas Cloud at €35 a year. The cheapest one-time licence is VoiceInk at $25.'],
-      ['Is there free speech to text for Mac and Windows?', 'Yes. Hlas is free for local use on Mac and Windows and works offline. Czech, Slovak and English get extra tuning; 60+ more languages run through Whisper large-v3.'],
+      ['What is the cheapest dictation app?', 'Fully free is local dictation: Hlas (Mac, Windows and Linux) transcribes with Whisper on your computer, with no limit and no account. The cheapest subscription without API keys is Hlas Cloud at €35 a year. The cheapest one-time licence is VoiceInk at $25.'],
+      ['Is there free speech to text for Mac, Windows and Linux?', 'Yes. Hlas is free for local use on Mac, Windows and Linux and works offline. Czech, Slovak and English get extra tuning; 60+ more languages run through Whisper large-v3.'],
       ['How much does transcription with my own API key cost?', 'Groq charges about $0.04 per hour of audio for whisper-large-v3-turbo. An hour of dictation a day comes to roughly $1.20 a month. Hlas supports your own Groq or OpenAI key for free.'],
-      ['Why is Hlas Cloud so cheap?', 'Hlas is a small native app with no extra infrastructure: audio goes through our server on Cloudflare straight to Groq. We store nothing and do not pay for expensive custom models, so the price can stay low.'],
+      ['Why is Hlas Cloud so cheap?', 'Hlas is a small native app with no extra infrastructure: audio goes through our server on Cloudflare straight to Google, with Groq as backup, and meetings to ElevenLabs. We store nothing and do not pay for expensive custom models, so the price can stay low.'],
     ];
     shell({
       code,

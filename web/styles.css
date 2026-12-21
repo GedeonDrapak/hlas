@@ -287,10 +287,10 @@ h2 { font-size:clamp(30px,4.200vw,54px); font-weight:500; line-height:1.08; lett
 .morph.swap span { opacity:0; transform:translateY(8px); filter:blur(6px); }
 
 .checks { list-style:none; display:flex; flex-direction:column; gap:11px; font-size:15.5px; }
-.checks li { position:relative; padding-left:28px; color:rgba(237,237,237,.86); }
-.checks li::before { content:''; position:absolute; left:0; top:.28em; width:17px; height:17px; border-radius:50%; background:rgba(0,230,122,.14);
+.checks li { position:relative; padding-inline-start:28px; color:rgba(237,237,237,.86); }
+.checks li::before { content:''; position:absolute; inset-inline-start:0; top:.28em; width:17px; height:17px; border-radius:50%; background:rgba(0,230,122,.14);
   -webkit-mask:none; }
-.checks li::after { content:''; position:absolute; left:5.500px; top:.58em; width:6px; height:3.500px; border-left:1.800px solid var(--brand); border-bottom:1.800px solid var(--brand); transform:rotate(-45deg); }
+.checks li::after { content:''; position:absolute; inset-inline-start:5.5px; top:.58em; width:6px; height:3.500px; border-left:1.800px solid var(--brand); border-bottom:1.800px solid var(--brand); transform:rotate(-45deg); }
 
 .marq { margin:6px -28px; overflow:hidden; -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent); mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent); flex:1; display:flex; align-items:center; }
 .marq-in { display:flex; gap:10px; width:max-content; animation:marq 26s linear infinite; }

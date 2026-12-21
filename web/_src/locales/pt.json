@@ -6,9 +6,9 @@
   "meta": {
     "kw": "aplicativo de ditado por voz para Mac em português",
     "title": "Hlas: ditado por voz em português para Mac, Windows e Linux",
-    "description": "Segure Fn, fale e solte. App de 15 MB, 80 MB de RAM em repouso, funciona offline. Hlas Cloud · 60 horas por ano · 35 €.",
+    "description": "Segure Fn, fale e solte. App de 20 MB, 80 MB de RAM em repouso, funciona offline. Hlas Cloud · 60 horas por ano · 35 €.",
     "ogTitle": "Hlas: ditado para Mac, Windows e Linux que fala português",
-    "ogDescription": "Segure Fn, fale e solte. App de 15 MB, 80 MB de RAM em repouso, funciona offline."
+    "ogDescription": "Segure Fn, fale e solte. App de 20 MB, 80 MB de RAM em repouso, funciona offline."
   },
   "nav": {
     "features": "Recursos",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Novidade: Gemini Transcribe 1 e Hlas para Linux",
     "h1": "Ditado para Mac, Windows e Linux|que fala *português*.",
-    "sub": "Segure <kbd>Fn</kbd>, fale e solte. O texto aparece onde está o seu cursor, em qualquer app. São só 15 MB e 80 MB de RAM em repouso.",
+    "sub": "Segure <kbd>Fn</kbd>, fale e solte. O texto aparece onde está o seu cursor, em qualquer app. São só 20 MB e 80 MB de RAM em repouso.",
     "dlMac": "Baixar grátis para Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 e 11 e Linux em beta, instaladores ainda sem assinatura",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 e 11 e Linux em beta, instaladores ainda sem assinatura",
     "privacy": "No modo local você não precisa de conta e o seu áudio nunca sai do computador.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Sem baixar um modelo de 574 MB",
         "O modelo nunca carrega na sua RAM, poupando bateria",
-        "Rápido até em computadores mais antigos e fracos"
+        "Rápido até em computadores mais antigos e fracos",
+        "30 horas de reuniões e arquivos por ano, mais 25 horas por 10 €"
       ],
       "cta": "Assinar · 35 €",
       "manage": "Já é assinante? Faturas e cancelamento",

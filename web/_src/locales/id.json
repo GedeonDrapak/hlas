@@ -6,9 +6,9 @@
   "meta": {
     "kw": "aplikasi dikte Mac",
     "title": "Hlas: aplikasi dikte untuk Mac, Windows, dan Linux, bisa offline",
-    "description": "Tahan Fn, bicara, lepas. Aplikasi 15 MB, 80 MB RAM saat diam, bisa offline. Hlas Cloud · 60 jam per tahun · 35 €.",
+    "description": "Tahan Fn, bicara, lepas. Aplikasi 20 MB, 80 MB RAM saat diam, bisa offline. Hlas Cloud · 60 jam per tahun · 35 €.",
     "ogTitle": "Hlas: dikte untuk Mac, Windows, dan Linux yang paham bahasa Indonesia",
-    "ogDescription": "Tahan Fn, bicara, lepas. Aplikasi 15 MB, 80 MB RAM saat diam, bisa offline."
+    "ogDescription": "Tahan Fn, bicara, lepas. Aplikasi 20 MB, 80 MB RAM saat diam, bisa offline."
   },
   "nav": {
     "features": "Fitur",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Baru: Gemini Transcribe 1 dan Hlas untuk Linux",
     "h1": "Dikte untuk Mac, Windows, dan Linux|yang paham *bahasa Indonesia*.",
-    "sub": "Tahan <kbd>Fn</kbd>, bicara, lepas. Teks langsung muncul di posisi kursor, di aplikasi apa pun. Aplikasinya cuma 15 MB dan saat diam hanya memakai 80 MB RAM.",
+    "sub": "Tahan <kbd>Fn</kbd>, bicara, lepas. Teks langsung muncul di posisi kursor, di aplikasi apa pun. Aplikasinya cuma 20 MB dan saat diam hanya memakai 80 MB RAM.",
     "dlMac": "Unduh gratis untuk Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 dan 11 serta Linux masih beta, installer belum ditandatangani",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 dan 11 serta Linux masih beta, installer belum ditandatangani",
     "privacy": "Di mode lokal kamu tidak perlu akun dan suaramu tidak pernah keluar dari komputer.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Tidak perlu unduh model 574 MB",
         "Model tidak pernah dimuat ke RAM-mu, hemat baterai",
-        "Tetap cepat di komputer lama dan yang kurang bertenaga"
+        "Tetap cepat di komputer lama dan yang kurang bertenaga",
+        "30 jam rapat dan file per tahun, tambahan 25 jam seharga 10 €"
       ],
       "cta": "Berlangganan · 35 €",
       "manage": "Sudah berlangganan? Faktur dan pembatalan",

@@ -6,9 +6,9 @@
   "meta": {
     "kw": "aplicació de dictat per veu Mac en català",
     "title": "Hlas: dictat per veu en català per a Mac, Windows i Linux",
-    "description": "Mantén Fn, parla i deixa anar. App de 15 MB, 80 MB de RAM en repòs, funciona sense connexió. Hlas Cloud · 60 hores l’any · 35 €.",
+    "description": "Mantén Fn, parla i deixa anar. App de 20 MB, 80 MB de RAM en repòs, funciona sense connexió. Hlas Cloud · 60 hores l’any · 35 €.",
     "ogTitle": "Hlas: dictat per a Mac, Windows i Linux que parla català",
-    "ogDescription": "Mantén Fn, parla i deixa anar. App de 15 MB, 80 MB de RAM en repòs, funciona sense connexió."
+    "ogDescription": "Mantén Fn, parla i deixa anar. App de 20 MB, 80 MB de RAM en repòs, funciona sense connexió."
   },
   "nav": {
     "features": "Funcions",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Novetat: Gemini Transcribe 1 i Hlas per a Linux",
     "h1": "Dictat per a Mac, Windows i Linux|que parla *català*.",
-    "sub": "Mantén <kbd>Fn</kbd>, parla i deixa anar. El text apareix just on tens el cursor, a qualsevol app. Ocupa 15 MB i en repòs només fa servir 80 MB de RAM.",
+    "sub": "Mantén <kbd>Fn</kbd>, parla i deixa anar. El text apareix just on tens el cursor, a qualsevol app. Ocupa 20 MB i en repòs només fa servir 80 MB de RAM.",
     "dlMac": "Baixa'l gratis per a Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10, 11 i Linux en beta, instal·ladors encara sense signar",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10, 11 i Linux en beta, instal·ladors encara sense signar",
     "privacy": "En mode local no et cal cap compte i la teva veu no surt mai de l'ordinador.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Sense baixar un model de 574 MB",
         "El model no es carrega mai a la teva RAM, la bateria t'ho agraeix",
-        "Ràpid també en ordinadors antics o menys potents"
+        "Ràpid també en ordinadors antics o menys potents",
+        "30 hores de reunions i fitxers l'any, 25 hores més per 10 €"
       ],
       "cta": "Subscriu-t’hi · 35 €",
       "manage": "Ja hi estàs subscrit? Factures i cancel·lació",

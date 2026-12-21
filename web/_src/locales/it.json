@@ -6,9 +6,9 @@
   "meta": {
     "kw": "programma di dettatura vocale per Mac in italiano",
     "title": "Hlas: dettatura vocale in italiano per Mac, Windows e Linux",
-    "description": "Tieni premuto Fn, parla, rilascia. App da 15 MB, 80 MB di RAM a riposo, funziona offline. Hlas Cloud · 60 ore all’anno · 35 €.",
+    "description": "Tieni premuto Fn, parla, rilascia. App da 20 MB, 80 MB di RAM a riposo, funziona offline. Hlas Cloud · 60 ore all’anno · 35 €.",
     "ogTitle": "Hlas: la dettatura per Mac, Windows e Linux che parla italiano",
-    "ogDescription": "Tieni premuto Fn, parla, rilascia. App da 15 MB, 80 MB di RAM a riposo, funziona offline."
+    "ogDescription": "Tieni premuto Fn, parla, rilascia. App da 20 MB, 80 MB di RAM a riposo, funziona offline."
   },
   "nav": {
     "features": "Funzioni",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Novità: Gemini Transcribe 1 e Hlas per Linux",
     "h1": "La dettatura per Mac, Windows e Linux|che parla *italiano*.",
-    "sub": "Tieni premuto <kbd>Fn</kbd>, parla, rilascia. Il testo compare dove si trova il cursore, in qualsiasi app. Pesa 15 MB e a riposo usa solo 80 MB di RAM.",
+    "sub": "Tieni premuto <kbd>Fn</kbd>, parla, rilascia. Il testo compare dove si trova il cursore, in qualsiasi app. Pesa 20 MB e a riposo usa solo 80 MB di RAM.",
     "dlMac": "Scarica gratis per Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10, 11 e Linux in beta, installer non ancora firmati",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10, 11 e Linux in beta, installer non ancora firmati",
     "privacy": "In modalità locale non serve un account e la tua voce non lascia mai il computer.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Nessun modello da 574 MB da scaricare",
         "Il modello non si carica mai nella tua RAM, la batteria ringrazia",
-        "Veloce anche su computer più vecchi e meno potenti"
+        "Veloce anche su computer più vecchi e meno potenti",
+        "30 ore di riunioni e file all'anno, altre 25 ore per 10 €"
       ],
       "cta": "Abbonati · 35 €",
       "manage": "Sei già abbonato? Fatture e disdetta",

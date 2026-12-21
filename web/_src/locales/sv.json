@@ -6,9 +6,9 @@
   "meta": {
     "kw": "tal till text Mac",
     "title": "Hlas: tal till text på svenska för Mac, Windows och Linux",
-    "description": "Håll in Fn, prata, släpp. 15 MB stor app, 80 MB RAM i vila, fungerar offline. Hlas Cloud · 60 timmar per år · 35 €.",
+    "description": "Håll in Fn, prata, släpp. 20 MB stor app, 80 MB RAM i vila, fungerar offline. Hlas Cloud · 60 timmar per år · 35 €.",
     "ogTitle": "Hlas: diktering för Mac, Windows och Linux som talar svenska",
-    "ogDescription": "Håll in Fn, prata, släpp. 15 MB stor app, 80 MB RAM i vila, fungerar offline."
+    "ogDescription": "Håll in Fn, prata, släpp. 20 MB stor app, 80 MB RAM i vila, fungerar offline."
   },
   "nav": {
     "features": "Funktioner",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Nyhet: Gemini Transcribe 1 och Hlas för Linux",
     "h1": "Diktering för Mac, Windows och Linux|som talar *svenska*.",
-    "sub": "Håll in <kbd>Fn</kbd>, prata, släpp. Texten hamnar där markören står, i vilken app som helst. Appen är 15 MB och drar 80 MB RAM i vila.",
+    "sub": "Håll in <kbd>Fn</kbd>, prata, släpp. Texten hamnar där markören står, i vilken app som helst. Appen är 20 MB och drar 80 MB RAM i vila.",
     "dlMac": "Ladda ner gratis för Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 och 11 samt Linux i beta, installationsfilerna är inte signerade än",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 och 11 samt Linux i beta, installationsfilerna är inte signerade än",
     "privacy": "I lokalt läge behövs inget konto och ditt ljud lämnar aldrig datorn.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Ingen 574 MB stor modell att ladda ner",
         "Modellen laddas aldrig in i ditt RAM, skonsamt mot batteriet",
-        "Snabbt även på äldre och svagare datorer"
+        "Snabbt även på äldre och svagare datorer",
+        "30 timmar möten och filer per år, 25 timmar till för 10 €"
       ],
       "cta": "Prenumerera · 35 €",
       "manage": "Prenumererar du redan? Fakturor och uppsägning",

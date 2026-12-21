@@ -6,9 +6,9 @@
   "meta": {
     "kw": "narekovanje besedila Mac",
     "title": "Hlas: narekovanje besedila v slovenščini, Mac, Windows in Linux",
-    "description": "Drži Fn, govori, spusti. Aplikacija s 15 MB, 80 MB RAM-a v mirovanju, deluje brez povezave. Hlas Cloud · 60 ur na leto · 35 €.",
+    "description": "Drži Fn, govori, spusti. Aplikacija s 20 MB, 80 MB RAM-a v mirovanju, deluje brez povezave. Hlas Cloud · 60 ur na leto · 35 €.",
     "ogTitle": "Hlas: narekovanje za Mac, Windows in Linux, ki govori slovensko",
-    "ogDescription": "Drži Fn, govori, spusti. Aplikacija s 15 MB, 80 MB RAM-a v mirovanju, deluje brez povezave."
+    "ogDescription": "Drži Fn, govori, spusti. Aplikacija s 20 MB, 80 MB RAM-a v mirovanju, deluje brez povezave."
   },
   "nav": {
     "features": "Funkcije",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Novo: Gemini Transcribe 1 in Hlas za Linux",
     "h1": "Narekovanje za Mac, Windows in Linux,|ki govori *slovensko*.",
-    "sub": "Drži <kbd>Fn</kbd>, govori, spusti. Besedilo se pojavi tam, kjer je kazalec, v katerikoli aplikaciji. Aplikacija ima 15 MB in v mirovanju porabi 80 MB RAM-a.",
+    "sub": "Drži <kbd>Fn</kbd>, govori, spusti. Besedilo se pojavi tam, kjer je kazalec, v katerikoli aplikaciji. Aplikacija ima 20 MB in v mirovanju porabi 80 MB RAM-a.",
     "dlMac": "Prenesi brezplačno za Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 in 11 ter Linux v beti, namestitveni programi še niso podpisani",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 in 11 ter Linux v beti, namestitveni programi še niso podpisani",
     "privacy": "V lokalnem načinu ne potrebuješ računa in tvoj zvok nikoli ne zapusti računalnika.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Brez prenosa 574 MB velikega modela",
         "Model se nikoli ne naloži v tvoj RAM, varčuje z baterijo",
-        "Hitro tudi na starejših in šibkejših računalnikih"
+        "Hitro tudi na starejših in šibkejših računalnikih",
+        "30 ur sestankov in datotek na leto, dodatnih 25 ur za 10 €"
       ],
       "cta": "Naroči se · 35 €",
       "manage": "Si že naročnik? Računi in preklic",

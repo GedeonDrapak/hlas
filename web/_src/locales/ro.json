@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "title": "Hlas: dictare în română pentru Mac, Windows și Linux, inclusiv offline",
-    "description": "Ține apăsat Fn, vorbește, eliberează. Aplicație de 15 MB, 80 MB RAM în repaus, merge offline. Hlas Cloud · 60 de ore pe an · 35 €.",
+    "description": "Ține apăsat Fn, vorbește, eliberează. Aplicație de 20 MB, 80 MB RAM în repaus, merge offline. Hlas Cloud · 60 de ore pe an · 35 €.",
     "ogTitle": "Hlas: dictare pentru Mac, Windows și Linux care vorbește românește",
-    "ogDescription": "Ține apăsat Fn, vorbește, eliberează. Aplicație de 15 MB, 80 MB RAM în repaus, merge offline.",
+    "ogDescription": "Ține apăsat Fn, vorbește, eliberează. Aplicație de 20 MB, 80 MB RAM în repaus, merge offline.",
     "kw": "dictare vocală în română pe Mac"
   },
   "nav": {
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Nou: Gemini Transcribe 1 și Hlas pentru Linux",
     "h1": "Dictare pentru Mac, Windows și Linux|care vorbește *românește*.",
-    "sub": "Ține apăsat <kbd>Fn</kbd>, vorbește, eliberează. Textul apare acolo unde e cursorul, în orice aplicație. Aplicația are 15 MB și în repaus folosește 80 MB RAM.",
+    "sub": "Ține apăsat <kbd>Fn</kbd>, vorbește, eliberează. Textul apare acolo unde e cursorul, în orice aplicație. Aplicația are 20 MB și în repaus folosește 80 MB RAM.",
     "dlMac": "Descarcă gratuit pentru Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 și 11 și Linux în beta, instalatoarele nu sunt încă semnate",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 și 11 și Linux în beta, instalatoarele nu sunt încă semnate",
     "privacy": "În modul local nu ai nevoie de cont, iar vocea ta nu părăsește niciodată calculatorul.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Fără modelul de 574 MB de descărcat",
         "Modelul nu se încarcă niciodată în RAM, cruță bateria",
-        "Rapid și pe calculatoare mai vechi și mai slabe"
+        "Rapid și pe calculatoare mai vechi și mai slabe",
+        "30 de ore de întâlniri și fișiere pe an, încă 25 de ore pentru 10 €"
       ],
       "cta": "Abonează-te · 35 €",
       "manage": "Ai deja abonament? Facturi și anulare",

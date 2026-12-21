@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "title": "Hlas: dyktowanie po polsku na Maca, Windows i Linuxa, też offline",
-    "description": "Przytrzymaj Fn, mów, puść. Aplikacja 15 MB, 80 MB RAM w spoczynku, działa offline. Hlas Cloud · 60 godzin rocznie · 35 €.",
+    "description": "Przytrzymaj Fn, mów, puść. Aplikacja 20 MB, 80 MB RAM w spoczynku, działa offline. Hlas Cloud · 60 godzin rocznie · 35 €.",
     "ogTitle": "Hlas: dyktowanie na Maca, Windows i Linuxa, które mówi po polsku",
-    "ogDescription": "Przytrzymaj Fn, mów, puść. Aplikacja 15 MB, 80 MB RAM w spoczynku, działa offline.",
+    "ogDescription": "Przytrzymaj Fn, mów, puść. Aplikacja 20 MB, 80 MB RAM w spoczynku, działa offline.",
     "kw": "dyktowanie po polsku na Macu"
   },
   "nav": {
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Nowość: Gemini Transcribe 1 i Hlas na Linuxa",
     "h1": "Dyktowanie na Maca, Windows i Linuxa,|które mówi *po polsku*.",
-    "sub": "Przytrzymaj <kbd>Fn</kbd>, mów, puść. Tekst pojawia się tam, gdzie stoi kursor, w każdej aplikacji. Apka waży 15 MB i w spoczynku zajmuje 80 MB RAM.",
+    "sub": "Przytrzymaj <kbd>Fn</kbd>, mów, puść. Tekst pojawia się tam, gdzie stoi kursor, w każdej aplikacji. Apka waży 20 MB i w spoczynku zajmuje 80 MB RAM.",
     "dlMac": "Pobierz za darmo na Maca",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 i 11 oraz Linux w becie, instalatory jeszcze niepodpisane",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 i 11 oraz Linux w becie, instalatory jeszcze niepodpisane",
     "privacy": "W trybie lokalnym nie zakładasz konta, a twój głos nigdy nie opuszcza komputera.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Bez pobierania modelu 574 MB",
         "Model nigdy nie ładuje się do RAM, oszczędza baterię",
-        "Szybko także na starszych i słabszych komputerach"
+        "Szybko także na starszych i słabszych komputerach",
+        "30 godzin spotkań i plików rocznie, kolejne 25 godzin za 10 €"
       ],
       "cta": "Subskrybuj · 35 €",
       "manage": "Masz już subskrypcję? Faktury i rezygnacja",

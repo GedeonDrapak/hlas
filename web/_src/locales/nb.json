@@ -6,9 +6,9 @@
   "meta": {
     "kw": "tale til tekst Mac",
     "title": "Hlas: tale til tekst på norsk for Mac, Windows og Linux",
-    "description": "Hold inne Fn, snakk, slipp. 15 MB app, 80 MB RAM i ro, virker offline. Hlas Cloud · 60 timer i året · 35 €.",
+    "description": "Hold inne Fn, snakk, slipp. 20 MB app, 80 MB RAM i ro, virker offline. Hlas Cloud · 60 timer i året · 35 €.",
     "ogTitle": "Hlas: diktering for Mac, Windows og Linux som snakker norsk",
-    "ogDescription": "Hold inne Fn, snakk, slipp. 15 MB app, 80 MB RAM i ro, virker offline."
+    "ogDescription": "Hold inne Fn, snakk, slipp. 20 MB app, 80 MB RAM i ro, virker offline."
   },
   "nav": {
     "features": "Funksjoner",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Nyhet: Gemini Transcribe 1 og Hlas for Linux",
     "h1": "Diktering for Mac, Windows og Linux|som snakker *norsk*.",
-    "sub": "Hold inne <kbd>Fn</kbd>, snakk, slipp. Teksten havner der markøren står, i hvilken som helst app. Appen er på 15 MB og bruker 80 MB RAM i ro.",
+    "sub": "Hold inne <kbd>Fn</kbd>, snakk, slipp. Teksten havner der markøren står, i hvilken som helst app. Appen er på 20 MB og bruker 80 MB RAM i ro.",
     "dlMac": "Last ned gratis for Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 og 11 samt Linux i beta, installasjonsfilene er ikke signert ennå",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 og 11 samt Linux i beta, installasjonsfilene er ikke signert ennå",
     "privacy": "I lokal modus trenger du ingen konto, og lyden din forlater aldri datamaskinen.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Ingen modell på 574 MB å laste ned",
         "Modellen lastes aldri inn i RAM-en din, skåner batteriet",
-        "Rask også på eldre og svakere maskiner"
+        "Rask også på eldre og svakere maskiner",
+        "30 timer møter og filer i året, 25 timer til for 10 €"
       ],
       "cta": "Abonner · 35 €",
       "manage": "Abonnerer du allerede? Fakturaer og oppsigelse",

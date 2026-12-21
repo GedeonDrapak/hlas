@@ -6,9 +6,9 @@
   "meta": {
     "kw": "diktiranje teksta Mac",
     "title": "Hlas: diktiranje teksta na hrvatskom za Mac, Windows i Linux",
-    "description": "Drži Fn, govori, pusti. Aplikacija od 15 MB, 80 MB RAM-a u mirovanju, radi i offline. Hlas Cloud · 60 sati godišnje · 35 €.",
+    "description": "Drži Fn, govori, pusti. Aplikacija od 20 MB, 80 MB RAM-a u mirovanju, radi i offline. Hlas Cloud · 60 sati godišnje · 35 €.",
     "ogTitle": "Hlas: diktiranje za Mac, Windows i Linux koje govori hrvatski",
-    "ogDescription": "Drži Fn, govori, pusti. Aplikacija od 15 MB, 80 MB RAM-a u mirovanju, radi i offline."
+    "ogDescription": "Drži Fn, govori, pusti. Aplikacija od 20 MB, 80 MB RAM-a u mirovanju, radi i offline."
   },
   "nav": {
     "features": "Značajke",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Novo: Gemini Transcribe 1 i Hlas za Linux",
     "h1": "Diktiranje za Mac, Windows i Linux|koje govori *hrvatski*.",
-    "sub": "Drži <kbd>Fn</kbd>, govori, pusti. Tekst se pojavi tamo gdje ti je kursor, u bilo kojoj aplikaciji. Aplikacija ima 15 MB i u mirovanju troši 80 MB RAM-a.",
+    "sub": "Drži <kbd>Fn</kbd>, govori, pusti. Tekst se pojavi tamo gdje ti je kursor, u bilo kojoj aplikaciji. Aplikacija ima 20 MB i u mirovanju troši 80 MB RAM-a.",
     "dlMac": "Preuzmi besplatno za Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 i 11 te Linux u beti, instalacijski programi još nisu potpisani",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 i 11 te Linux u beti, instalacijski programi još nisu potpisani",
     "privacy": "U lokalnom načinu rada ne trebaš račun, a tvoj zvuk nikad ne napušta računalo.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Bez preuzimanja modela od 574 MB",
         "Model se nikad ne učitava u tvoj RAM, štedi bateriju",
-        "Brzo i na starijim i slabijim računalima"
+        "Brzo i na starijim i slabijim računalima",
+        "30 sati sastanaka i datoteka godišnje, dodatnih 25 sati za 10 €"
       ],
       "cta": "Pretplati se · 35 €",
       "manage": "Već si pretplaćen? Računi i otkazivanje",

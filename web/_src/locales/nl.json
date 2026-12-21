@@ -6,9 +6,9 @@
   "meta": {
     "kw": "dicteer app Mac Nederlands offline",
     "title": "Hlas: dicteer-app voor Mac, Windows en Linux in het Nederlands",
-    "description": "Houd Fn ingedrukt, praat, laat los. App van 15 MB, 80 MB RAM in rust, werkt offline. Hlas Cloud · 60 uur per jaar · 35 €.",
+    "description": "Houd Fn ingedrukt, praat, laat los. App van 20 MB, 80 MB RAM in rust, werkt offline. Hlas Cloud · 60 uur per jaar · 35 €.",
     "ogTitle": "Hlas: dicteren op Mac, Windows en Linux, ook in het Nederlands",
-    "ogDescription": "Houd Fn ingedrukt, praat, laat los. App van 15 MB, 80 MB RAM in rust, werkt offline."
+    "ogDescription": "Houd Fn ingedrukt, praat, laat los. App van 20 MB, 80 MB RAM in rust, werkt offline."
   },
   "nav": {
     "features": "Functies",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Nieuw: Gemini Transcribe 1 en Hlas voor Linux",
     "h1": "Dicteren op Mac, Windows en Linux,|gewoon in het *Nederlands*.",
-    "sub": "Houd <kbd>Fn</kbd> ingedrukt, praat, laat los. De tekst verschijnt waar je cursor staat, in elke app. 15 MB groot en in rust maar 80 MB RAM.",
+    "sub": "Houd <kbd>Fn</kbd> ingedrukt, praat, laat los. De tekst verschijnt waar je cursor staat, in elke app. 20 MB groot en in rust maar 80 MB RAM.",
     "dlMac": "Gratis downloaden voor Mac",
     "dlWin": "Windows (bèta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10, 11 en Linux in bèta, installatieprogramma's nog niet ondertekend",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10, 11 en Linux in bèta, installatieprogramma's nog niet ondertekend",
     "privacy": "In de lokale modus heb je geen account nodig en verlaat je audio nooit je computer.",
     "dlLinux": "Linux (bèta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Geen model van 574 MB om te downloaden",
         "Het model komt nooit in je RAM, dat spaart je batterij",
-        "Ook snel op oudere en minder krachtige computers"
+        "Ook snel op oudere en minder krachtige computers",
+        "30 uur vergaderingen en bestanden per jaar, 25 uur extra voor 10 €"
       ],
       "cta": "Abonneren · 35 €",
       "manage": "Al abonnee? Facturen en opzeggen",

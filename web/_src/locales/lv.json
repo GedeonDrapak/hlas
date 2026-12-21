@@ -6,9 +6,9 @@
   "meta": {
     "kw": "diktēšanas programma Mac",
     "title": "Hlas: diktēšanas programma Mac, Windows un Linux latviski",
-    "description": "Turiet Fn, runājiet, atlaidiet. 15 MB lietotne, 80 MB RAM miera stāvoklī, darbojas bezsaistē. Hlas Cloud · 60 stundas gadā · 35 €.",
+    "description": "Turiet Fn, runājiet, atlaidiet. 20 MB lietotne, 80 MB RAM miera stāvoklī, darbojas bezsaistē. Hlas Cloud · 60 stundas gadā · 35 €.",
     "ogTitle": "Hlas: diktēšana Mac, Windows un Linux, kas runā latviski",
-    "ogDescription": "Turiet Fn, runājiet, atlaidiet. 15 MB lietotne, 80 MB RAM miera stāvoklī, darbojas bezsaistē."
+    "ogDescription": "Turiet Fn, runājiet, atlaidiet. 20 MB lietotne, 80 MB RAM miera stāvoklī, darbojas bezsaistē."
   },
   "nav": {
     "features": "Iespējas",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Jaunums: Gemini Transcribe 1 un Hlas Linux sistēmai",
     "h1": "Diktēšana Mac, Windows un Linux,|kas runā *latviski*.",
-    "sub": "Turiet <kbd>Fn</kbd>, runājiet, atlaidiet. Teksts parādās tur, kur ir kursors, jebkurā lietotnē. Lietotne aizņem 15 MB un miera stāvoklī izmanto 80 MB RAM.",
+    "sub": "Turiet <kbd>Fn</kbd>, runājiet, atlaidiet. Teksts parādās tur, kur ir kursors, jebkurā lietotnē. Lietotne aizņem 20 MB un miera stāvoklī izmanto 80 MB RAM.",
     "dlMac": "Lejupielādēt bez maksas Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 un 11, kā arī Linux beta versijā, instalētāji vēl nav parakstīti",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 un 11, kā arī Linux beta versijā, instalētāji vēl nav parakstīti",
     "privacy": "Lokālajā režīmā konts nav vajadzīgs, un jūsu audio nekad neatstāj datoru.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Nav jālejupielādē 574 MB modelis",
         "Modelis nekad netiek ielādēts jūsu RAM, saudzē akumulatoru",
-        "Ātrs arī vecākos un vājākos datoros"
+        "Ātrs arī vecākos un vājākos datoros",
+        "30 stundas sapulču un failu gadā, vēl 25 stundas par 10 €"
       ],
       "cta": "Abonēt · 35 €",
       "manage": "Jau abonējat? Rēķini un atcelšana",

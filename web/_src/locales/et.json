@@ -6,9 +6,9 @@
   "meta": {
     "kw": "kõne tekstiks Mac",
     "title": "Hlas: kõne tekstiks eesti keeles, Mac, Windows ja Linux",
-    "description": "Hoia Fn all, räägi, lase lahti. 15 MB rakendus, puhkeolekus 80 MB RAM-i, töötab ka võrguta. Hlas Cloud · 60 tundi aastas · 35 €.",
+    "description": "Hoia Fn all, räägi, lase lahti. 20 MB rakendus, puhkeolekus 80 MB RAM-i, töötab ka võrguta. Hlas Cloud · 60 tundi aastas · 35 €.",
     "ogTitle": "Hlas: dikteerimine Macile, Windowsile ja Linuxile, mis räägib eesti keelt",
-    "ogDescription": "Hoia Fn all, räägi, lase lahti. 15 MB rakendus, puhkeolekus 80 MB RAM-i, töötab ka võrguta."
+    "ogDescription": "Hoia Fn all, räägi, lase lahti. 20 MB rakendus, puhkeolekus 80 MB RAM-i, töötab ka võrguta."
   },
   "nav": {
     "features": "Funktsioonid",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Uus: Gemini Transcribe 1 ja Hlas Linuxile",
     "h1": "Dikteerimine Macile, Windowsile ja Linuxile,|mis räägib *eesti keelt*.",
-    "sub": "Hoia <kbd>Fn</kbd> all, räägi, lase lahti. Tekst ilmub sinna, kus on kursor, igas rakenduses. Rakendus on 15 MB ja kasutab puhkeolekus 80 MB RAM-i.",
+    "sub": "Hoia <kbd>Fn</kbd> all, räägi, lase lahti. Tekst ilmub sinna, kus on kursor, igas rakenduses. Rakendus on 20 MB ja kasutab puhkeolekus 80 MB RAM-i.",
     "dlMac": "Laadi Macile tasuta",
     "dlWin": "Windows (beeta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 ja 11 ning Linux beetas, paigaldajad pole veel allkirjastatud",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 ja 11 ning Linux beetas, paigaldajad pole veel allkirjastatud",
     "privacy": "Kohalikus režiimis pole kontot vaja ja sinu heli ei lahku kunagi arvutist.",
     "dlLinux": "Linux (beeta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Pole vaja alla laadida 574 MB mudelit",
         "Mudel ei laadita kunagi sinu RAM-i, säästab akut",
-        "Kiire ka vanematel ja nõrgematel arvutitel"
+        "Kiire ka vanematel ja nõrgematel arvutitel",
+        "30 tundi koosolekuid ja faile aastas, veel 25 tundi 10 € eest"
       ],
       "cta": "Telli · 35 €",
       "manage": "Juba tellija? Arved ja tühistamine",

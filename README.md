@@ -7,7 +7,7 @@
 **Dictation for Mac, Windows and Linux that just works.**
 
 Hold **Fn**, speak, release. The text lands where your cursor is, in any app.
-A 15 MB app that idles at 80 MB of RAM. Local mode is free, offline and needs no account.
+A 20 MB app that idles at 80 MB of RAM. Local mode is free, offline and needs no account.
 
 ### [⬇︎ Download for Mac](https://hlas.dev/download/Hlas-mac-arm64.dmg) &nbsp;·&nbsp; [Windows (beta)](https://hlas.dev/download/Hlas-windows-x64-setup.exe) &nbsp;·&nbsp; [Linux (beta)](https://github.com/GedeonDrapak/hlas/releases/latest/download/Hlas-linux-x64.deb)
 
@@ -44,7 +44,7 @@ tccutil reset Accessibility com.gedeon.hlas
 ## Three ways to transcribe
 
 - **Local (default, free):** whisper.cpp `large-v3-turbo` on your computer (Metal on Mac). One-time 574 MB download, works offline, audio never leaves your computer. The model loads when you dictate and unloads after 3 minutes idle.
-- **Hlas Cloud (35 € a year):** no keys, no model download, 60 hours per billing year for new subscriptions, up to 3 hours per day. 5 days free, no card. [Details on hlas.dev](https://hlas.dev/en/#pricing).
+- **Hlas Cloud (35 € a year):** no keys, no model download. Dictation up to 3 hours a day, 30 hours of meetings and audio files a year. 5 days free, no card. [Details on hlas.dev](https://hlas.dev/en/#pricing).
 - **Your own key:** Gemini Transcribe 1 (`gemini-transcribe-1`, ~$0.19 per hour of audio, new in 0.7.0), Groq (~$0.04 per hour), OpenAI, and on Mac also Soniox and Fish Audio. Keys stay in the macOS Keychain, Windows Credential Manager or the Linux Secret Service.
 
 ## Stop renting your own voice
@@ -73,7 +73,7 @@ Choose the languages you speak together. For example, select Czech and English o
 
 Choose **Transcript** to insert exactly what you said, with punctuation, or **Smart text** to clean up the dictation and pick readable paragraphs or lists. No style presets to manage. Smart text sends the text to OpenAI or Groq with your key, or runs through Hlas Cloud. Hold Option (Shift on Windows) when you start to get a plain transcript once.
 
-Filler sounds (ehm, eee, hmm, um) and spoken line breaks ("nový řádek", "nový odstavec") are handled offline, in both modes. Originals stay in History. You can reprocess an entry, define exact text replacements, turn history off or set it to expire. The Mac menu also imports audio files up to 10 minutes long.
+Filler sounds (ehm, eee, hmm, um) and spoken line breaks ("nový řádek", "nový odstavec") are handled offline, in both modes. Originals stay in History. You can reprocess an entry, define exact text replacements, turn history off or set it to expire. Audio files of any length can be transcribed too.
 
 ## A whole dictation app. About fifteen megabytes.
 

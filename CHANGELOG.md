@@ -1,17 +1,34 @@
 # Changelog
 
-## 0.8.0 - release candidate
+## 0.8.0 - 2026-12-22
 
-- Mac first run now offers free offline Whisper or a five-day Hlas Cloud trial. You can also use your own key. The microphone turns off immediately by default.
-- Hlas Cloud and Gemini can transcribe phrases at pauses while you talk. On Mac the pill shows a preview. Final text is inserted only once. This option sends audio before release.
-- On failure, recover the last unfinished recording from memory within five minutes. Mac offers retry or local transcription. Windows and Linux offer local recovery in the tray.
-- Mac adds offline-only dictation, confirmed corrections from History, shared word lists and Smart text formatting for chat, email and notes.
-- Windows adds opt-in update checks at launch. Linux adds GTK 4 settings and onboarding, X11 hold-to-talk and AppImage activation fixes contributed by Daniel Lošák.
-- Languages: if you had one fixed language and other favourite languages, Hlas now detects among all your preferred languages in each dictation instead of always using the fixed one. Keep a single preferred language to pin it. Local Whisper and Groq only pick from your preferred languages, and an OpenAI transcript in the wrong alphabet (Czech heard as Russian) is redone in your first language.
-- Smart text goes to review when a dictated number, address or e-mail changes or a negation disappears ("nepůjdu" to "půjdu"). Numbers spoken as words and numbered lists paste normally.
-- A recording you open yourself is transcribed even if a packet is damaged or the file is cut off. Only the watched folder waits for a complete file.
-- Windows and Linux check the format of Groq, OpenAI and Gemini keys before saving and ask the provider whether a newly saved key works. GNOME gets a Create shortcut button. On Wayland with automatic paste, Hlas does not paste after a slow transcription into whatever window is now active. Windows Settings can turn on phrases while speaking. A silent Windows upgrade waits for a dictation to finish.
-- Trial terms for new installs are five days, 30 min/day, no card. New Cloud subscriptions include 60 hours per billing year at €35 + VAT, up to three hours a day.
+Mac, new:
+
+- Meetings. Choose Start Meeting in the menu and Hlas records the microphone and, if you want, the computer sound. It never records the screen. You get the transcript with highlights, decisions and suggested tasks, all picked from what was said on your Mac. Play the recording, jump to a sentence, rename speakers, export Markdown.
+- Speakers. On your Mac with optional speaker models, or with Hlas Cloud, where Scribe v3 by ElevenLabs transcribes the whole recording at once and tells up to 32 voices apart. A 43-minute recording took 21 seconds in our test.
+- An interrupted recording is not lost. If Hlas or the Mac stops in the middle, the next start recovers what was recorded.
+- Recordings of any length. The 10-minute limit is gone, for meetings and for audio files you open yourself.
+- Control from AI agents. A local MCP server lets Claude Code, Codex and other agents check the status, start a recording or work with your notes. It is on by default, works only inside your Mac, and asks you before a recording starts, before audio is sent and before an agent reads your text for the first time. Turn it off in Settings > General.
+- Widgets and Shortcuts actions.
+- Hlas speaks Czech and English, following your system. German is a beta you can pick by hand.
+- Offline only: one switch keeps all dictation on local Whisper and blocks Smart text.
+- Confirm a correction in History and Hlas remembers it. Share a word list with your team. Smart text can follow the style of chat, email or notes.
+- First run offers free offline Whisper, a five-day Hlas Cloud trial or your own key.
+
+Mac, better:
+
+- The microphone turns off right after a dictation by default, also for people who update.
+- The text can be ready sooner: Hlas Cloud and Gemini can transcribe each phrase when you pause, and the pill shows a preview. The final text is pasted once. This option sends audio before you release the key.
+- When a transcription fails, the recording stays in memory for five minutes. Retry it or transcribe it locally.
+- Several preferred languages: Hlas picks among them in each dictation. Keep one to pin it. Local Whisper and Groq choose only from your list, and a Groq or OpenAI transcript in a language you do not use is redone in your first one. An update keeps the language you had.
+- Smart text goes to review when a dictated number, address or e-mail changes or a negation disappears ("nepůjdu" to "půjdu").
+- A damaged or cut-off recording that you open yourself is transcribed as far as it goes.
+- The app installs at 20 MB.
+
+Hlas Cloud:
+
+- The trial is five days, 30 minutes a day, no card.
+- €35 a year + VAT: dictation without a yearly limit, up to three hours a day, and 30 hours of meetings and audio files a year. Another 25 hours cost €10 + VAT.
 
 ## 0.7.0 - 2026-12-11
 

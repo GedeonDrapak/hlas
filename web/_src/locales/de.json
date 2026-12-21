@@ -6,9 +6,9 @@
   "meta": {
     "kw": "Diktier-App Mac Deutsch offline",
     "title": "Hlas: Diktier-App für Mac, Windows und Linux auf Deutsch, offline",
-    "description": "Fn halten, sprechen, loslassen. 15 MB App, 80 MB RAM im Leerlauf, funktioniert offline. Hlas Cloud · 60 Stunden pro Jahr · 35 €.",
+    "description": "Fn halten, sprechen, loslassen. 20 MB App, 80 MB RAM im Leerlauf, funktioniert offline. Hlas Cloud · 60 Stunden pro Jahr · 35 €.",
     "ogTitle": "Hlas: Diktieren auf Mac, Windows und Linux, auch auf Deutsch",
-    "ogDescription": "Fn halten, sprechen, loslassen. 15 MB App, 80 MB RAM im Leerlauf, funktioniert offline."
+    "ogDescription": "Fn halten, sprechen, loslassen. 20 MB App, 80 MB RAM im Leerlauf, funktioniert offline."
   },
   "nav": {
     "features": "Funktionen",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Neu: Gemini Transcribe 1 und Hlas für Linux",
     "h1": "Die Diktier-App für Mac, Windows und Linux,|die *Deutsch* spricht.",
-    "sub": "<kbd>Fn</kbd> halten, sprechen, loslassen. Der Text landet genau dort, wo dein Cursor steht, in jeder App. 15 MB groß, im Leerlauf nur 80 MB RAM.",
+    "sub": "<kbd>Fn</kbd> halten, sprechen, loslassen. Der Text landet genau dort, wo dein Cursor steht, in jeder App. 20 MB groß, im Leerlauf nur 80 MB RAM.",
     "dlMac": "Kostenlos für Mac laden",
     "dlWin": "Windows (Beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 und 11 sowie Linux in der Beta, Installer noch nicht signiert",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 und 11 sowie Linux in der Beta, Installer noch nicht signiert",
     "privacy": "Im lokalen Modus brauchst du kein Konto und deine Aufnahmen verlassen nie deinen Rechner.",
     "dlLinux": "Linux (Beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Kein 574-MB-Modell zum Herunterladen",
         "Das Modell landet nie in deinem RAM, schont den Akku",
-        "Schnell auch auf älteren und schwächeren Rechnern"
+        "Schnell auch auf älteren und schwächeren Rechnern",
+        "30 Stunden Meetings und Dateien im Jahr, 25 weitere Stunden für 10 €"
       ],
       "cta": "Abonnieren · 35 €",
       "manage": "Schon dabei? Rechnungen und Kündigung",

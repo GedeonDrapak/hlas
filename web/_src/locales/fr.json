@@ -6,9 +6,9 @@
   "meta": {
     "kw": "logiciel de dictée Mac français hors ligne",
     "title": "Hlas : dictée vocale en français pour Mac, Windows et Linux",
-    "description": "Maintenez Fn, parlez, relâchez. Une app de 15 Mo, 80 Mo de RAM au repos, fonctionne hors ligne. Hlas Cloud · 60 heures par an · 35 €.",
+    "description": "Maintenez Fn, parlez, relâchez. Une app de 20 Mo, 80 Mo de RAM au repos, fonctionne hors ligne. Hlas Cloud · 60 heures par an · 35 €.",
     "ogTitle": "Hlas : la dictée pour Mac, Windows et Linux qui parle français",
-    "ogDescription": "Maintenez Fn, parlez, relâchez. Une app de 15 Mo, 80 Mo de RAM au repos, fonctionne hors ligne."
+    "ogDescription": "Maintenez Fn, parlez, relâchez. Une app de 20 Mo, 80 Mo de RAM au repos, fonctionne hors ligne."
   },
   "nav": {
     "features": "Fonctionnalités",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Nouveau : Gemini Transcribe 1 et Hlas pour Linux",
     "h1": "La dictée pour Mac, Windows et Linux|qui parle *français*.",
-    "sub": "Maintenez <kbd>Fn</kbd>, parlez, relâchez. Le texte apparaît là où se trouve votre curseur, dans n'importe quelle app. 15 Mo, et seulement 80 Mo de RAM au repos.",
+    "sub": "Maintenez <kbd>Fn</kbd>, parlez, relâchez. Le texte apparaît là où se trouve votre curseur, dans n'importe quelle app. 20 Mo, et seulement 80 Mo de RAM au repos.",
     "dlMac": "Télécharger gratuitement pour Mac",
     "dlWin": "Windows (bêta)",
-    "note": "Apple Silicon, macOS 15+ · 15 Mo · Windows 10 et 11 ainsi que Linux en bêta, installeurs pas encore signés",
+    "note": "Apple Silicon, macOS 15+ · 20 Mo · Windows 10 et 11 ainsi que Linux en bêta, installeurs pas encore signés",
     "privacy": "En mode local, aucun compte n'est nécessaire et votre voix ne quitte jamais votre ordinateur.",
     "dlLinux": "Linux (bêta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+) :"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Pas de modèle de 574 Mo à télécharger",
         "Le modèle ne se charge jamais dans votre RAM, votre batterie vous remercie",
-        "Rapide même sur des machines anciennes ou modestes"
+        "Rapide même sur des machines anciennes ou modestes",
+        "30 heures de réunions et de fichiers par an, 25 heures de plus pour 10 €"
       ],
       "cta": "S’abonner · 35 €",
       "manage": "Déjà abonné ? Factures et résiliation",

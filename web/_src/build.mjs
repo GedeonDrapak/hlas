@@ -226,7 +226,7 @@ function softwareLd(t, code) {
     inLanguage: code,
     url: `${SITE}${homePath(code)}`,
     downloadUrl: DMG,
-    fileSize: '15MB',
+    fileSize: '20MB',
     offers: [
       { '@type': 'Offer', name: 'Hlas', price: '0', priceCurrency: 'EUR' },
       { '@type': 'Offer', name: 'Hlas Cloud', price: '35', priceCurrency: 'EUR', description: 'Yearly subscription, price without VAT' },
@@ -361,7 +361,7 @@ function home(t, code, hreflang, dir, locales) {
 ${meetings(t.meet, code === 'cs' ? '/press/hlas-0-8/' : '/en/press/hlas-0-8/')}
 ${['cs','en'].includes(code) ? proof(code === 'cs') : ''}
 <section class="stats wrap">
-  <div class="stat reveal"><b><span class="count" data-to="15">15</span> MB</b><span>${esc(t.stats.app)}</span></div>
+  <div class="stat reveal"><b><span class="count" data-to="20">20</span> MB</b><span>${esc(t.stats.app)}</span></div>
   <div class="stat reveal"><b><span class="count" data-to="80">80</span> MB</b><span>${esc(t.stats.ram)}</span></div>
   <div class="stat reveal"><b><span class="count" data-to="1.7" data-dec="1">${n('1.7')}</span> s</b><span>${esc(t.stats.speed)}</span></div>
   <div class="stat reveal"><b><span class="count" data-to="60">60</span>+</b><span>${esc(t.stats.langs)}</span></div>
@@ -408,7 +408,7 @@ ${['cs','en'].includes(code) ? proof(code === 'cs') : ''}
         </div>
         <p class="foot">${esc(p.ram.foot)}</p>
       </div>
-      <div class="cell c-size spot reveal"><h3>${esc(p.size.h3)}</h3><div class="size-viz"><div class="size-big"><i></i><span>574 MB</span></div><div class="size-me"><i></i><span>15 MB</span></div></div><p>${esc(p.size.p)}</p></div>
+      <div class="cell c-size spot reveal"><h3>${esc(p.size.h3)}</h3><div class="size-viz"><div class="size-big"><i></i><span>574 MB</span></div><div class="size-me"><i></i><span>20 MB</span></div></div><p>${esc(p.size.p)}</p></div>
       <div class="cell c-speed spot reveal" id="speed"><h3>${esc(p.speed.h3)}</h3><div class="race"><div class="race-row"><span>${esc(p.speed.speak)}</span><div class="track"><i class="t-speak"></i></div><b>11 s</b></div><div class="race-row"><span>${esc(p.speed.writes)}</span><div class="track"><i class="t-hlas"></i></div><b>${n('1.7')} s</b></div></div><p>${esc(p.speed.p)}</p></div>
       <div class="cell c-fill spot reveal"><h3>${esc(p.fill.h3)}</h3><p class="filler" id="filler">${p.fill.html}</p><p>${esc(p.fill.p)}</p></div>
       <div class="cell c-sym spot reveal"><h3>${esc(p.sym.h3)}</h3><div class="morph" id="morph"><span class="m-say"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="m-get"></span></div><p>${esc(p.sym.p)}</p></div>
@@ -553,10 +553,10 @@ Sitemap: ${SITE}/sitemap.xml
 
 Key facts (as of ${UPDATED}):
 - Version ${VERSION}, released 22 December 2026. Mac: Apple Silicon, macOS 15 or later, signed with Apple Developer ID and notarized. Windows 10 and 11 (x64): beta, installer not code-signed yet.
-- App size about 15 MB installed on Mac. Approx. 80 MB idle RSS in a Mac benchmark, about 1 GB while the local model is loaded; the model unloads after 3 minutes of silence.
+- App size about 20 MB installed on Mac. Approx. 80 MB idle RSS in a Mac benchmark, about 1 GB while the local model is loaded; the model unloads after 3 minutes of silence.
 - Local transcription with whisper.cpp (Whisper large-v3 turbo, 574 MB download) works offline; audio does not leave the computer.
 - Hlas Free requires no subscription. Use local Whisper or your own API key for Gemini, Groq or OpenAI. Mac also supports Soniox and Fish Audio. Providers may charge for API use.
-- Hlas Cloud: EUR 35 a year without VAT (EUR 42.35 for EU consumers incl. 21 % Czech VAT), 60 hours per billing year for new subscriptions, up to 3 hours per day, Mac, Windows and Linux, 5-day free trial without a card in the app. Audio goes through the Hlas server to Gemini Transcribe 1 with Groq as backup and is not stored by Hlas.
+- Hlas Cloud: EUR 35 a year without VAT (EUR 42.35 for EU consumers incl. 21 % Czech VAT), dictation up to 3 hours per day with no yearly limit, 30 hours of meetings and audio files per year (25 more hours cost EUR 10 without VAT), Mac, Windows and Linux, 5-day free trial without a card in the app. Dictation goes through the Hlas server to Gemini Transcribe 1 with Groq as backup, meetings and files to ElevenLabs Scribe v3. Hlas stores neither audio nor text.
 - Source code: ${GITHUB}
 
 ## Pages

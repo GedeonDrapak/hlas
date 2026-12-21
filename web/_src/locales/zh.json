@@ -5,10 +5,10 @@
   "dec": ".",
   "meta": {
     "kw": "Mac 语音输入",
-    "title": "Hlas: Mac、Windows 和 Linux 语音输入软件，离线可用，仅 15 MB",
-    "description": "按住 Fn 说话，松开即可。15 MB 安装包，空闲内存 80 MB，支持离线。 Hlas Cloud · 每年60小时 · 35 €.",
+    "title": "Hlas: Mac、Windows 和 Linux 语音输入软件，离线可用，仅 20 MB",
+    "description": "按住 Fn 说话，松开即可。20 MB 安装包，空闲内存 80 MB，支持离线。 Hlas Cloud · 每年60小时 · 35 €.",
     "ogTitle": "Hlas: Mac、Windows 和 Linux 语音输入",
-    "ogDescription": "按住 Fn 说话，松开即可。15 MB 安装包，空闲内存 80 MB，支持离线。"
+    "ogDescription": "按住 Fn 说话，松开即可。20 MB 安装包，空闲内存 80 MB，支持离线。"
   },
   "nav": {
     "features": "功能",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "新上线: Gemini Transcribe 1 和 Linux 版 Hlas",
     "h1": "会说*中文*的|Mac、Windows 和 Linux 语音输入。",
-    "sub": "按住 <kbd>Fn</kbd> 说话，松开即可。文字直接出现在光标所在位置，任何应用都能用。软件仅 15 MB，空闲时只占 80 MB 内存。",
+    "sub": "按住 <kbd>Fn</kbd> 说话，松开即可。文字直接出现在光标所在位置，任何应用都能用。软件仅 20 MB，空闲时只占 80 MB 内存。",
     "dlMac": "免费下载 Mac 版",
     "dlWin": "Windows (测试版)",
-    "note": "Apple Silicon，macOS 15 及以上 · 15 MB · Windows 10、11 和 Linux 为测试版，安装程序暂未签名",
+    "note": "Apple Silicon，macOS 15 及以上 · 20 MB · Windows 10、11 和 Linux 为测试版，安装程序暂未签名",
     "privacy": "本地模式无需注册账号，你的语音永远不会离开电脑。",
     "dlLinux": "Linux (测试版)",
     "linuxNote": "Linux (Ubuntu 22.04+、Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "不用下载 574 MB 的模型",
         "模型不占用你的内存，更省电",
-        "旧电脑、低配电脑也一样快"
+        "旧电脑、低配电脑也一样快",
+        "每年 30 小时会议和文件，另加 25 小时 10 €"
       ],
       "cta": "订阅 · 35 €",
       "manage": "已订阅？查看发票和取消订阅",

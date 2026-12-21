@@ -6,9 +6,9 @@
   "meta": {
     "kw": "diktavimo programa Mac",
     "title": "Hlas: diktavimo programa Mac, Windows ir Linux lietuviškai",
-    "description": "Laikykite Fn, kalbėkite, atleiskite. 15 MB programa, 80 MB RAM ramybės būsenoje, veikia be interneto. Hlas Cloud · 60 valandų per metus · 35 €.",
+    "description": "Laikykite Fn, kalbėkite, atleiskite. 20 MB programa, 80 MB RAM ramybės būsenoje, veikia be interneto. Hlas Cloud · 60 valandų per metus · 35 €.",
     "ogTitle": "Hlas: diktavimas Mac, Windows ir Linux, kuris kalba lietuviškai",
-    "ogDescription": "Laikykite Fn, kalbėkite, atleiskite. 15 MB programa, 80 MB RAM ramybės būsenoje, veikia be interneto."
+    "ogDescription": "Laikykite Fn, kalbėkite, atleiskite. 20 MB programa, 80 MB RAM ramybės būsenoje, veikia be interneto."
   },
   "nav": {
     "features": "Funkcijos",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Naujiena: Gemini Transcribe 1 ir Hlas Linux sistemai",
     "h1": "Diktavimas Mac, Windows ir Linux,|kuris kalba *lietuviškai*.",
-    "sub": "Laikykite <kbd>Fn</kbd>, kalbėkite, atleiskite. Tekstas atsiranda ten, kur yra žymeklis, bet kurioje programoje. Programa užima 15 MB, o ramybės būsenoje naudoja 80 MB RAM.",
+    "sub": "Laikykite <kbd>Fn</kbd>, kalbėkite, atleiskite. Tekstas atsiranda ten, kur yra žymeklis, bet kurioje programoje. Programa užima 20 MB, o ramybės būsenoje naudoja 80 MB RAM.",
     "dlMac": "Atsisiųsti nemokamai Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10 ir 11 bei Linux beta versijos, diegimo programos dar nepasirašytos",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 ir 11 bei Linux beta versijos, diegimo programos dar nepasirašytos",
     "privacy": "Vietiniu režimu paskyros nereikia, o jūsų garsas niekada nepalieka kompiuterio.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Nereikia siųstis 574 MB modelio",
         "Modelis niekada neįkeliamas į jūsų RAM, tausoja bateriją",
-        "Greitai veikia ir senesniuose bei silpnesniuose kompiuteriuose"
+        "Greitai veikia ir senesniuose bei silpnesniuose kompiuteriuose",
+        "30 valandų susitikimų ir failų per metus, dar 25 valandos už 10 €"
       ],
       "cta": "Prenumeruoti · 35 €",
       "manage": "Jau prenumeruojate? Sąskaitos ir atšaukimas",

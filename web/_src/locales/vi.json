@@ -6,9 +6,9 @@
   "meta": {
     "kw": "gõ bằng giọng nói trên Mac",
     "title": "Hlas: gõ bằng giọng nói trên Mac, Windows và Linux, chạy cả offline",
-    "description": "Giữ Fn, nói, thả ra. Ứng dụng 15 MB, 80 MB RAM khi rảnh, chạy được offline. Hlas Cloud · 60 giờ mỗi năm · 35 €.",
+    "description": "Giữ Fn, nói, thả ra. Ứng dụng 20 MB, 80 MB RAM khi rảnh, chạy được offline. Hlas Cloud · 60 giờ mỗi năm · 35 €.",
     "ogTitle": "Hlas: gõ bằng giọng nói cho Mac, Windows và Linux",
-    "ogDescription": "Giữ Fn, nói, thả ra. Ứng dụng 15 MB, 80 MB RAM khi rảnh, chạy được offline."
+    "ogDescription": "Giữ Fn, nói, thả ra. Ứng dụng 20 MB, 80 MB RAM khi rảnh, chạy được offline."
   },
   "nav": {
     "features": "Tính năng",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Mới: Gemini Transcribe 1 và Hlas cho Linux",
     "h1": "Gõ bằng giọng nói cho Mac, Windows và Linux,|nói được *tiếng Việt*.",
-    "sub": "Giữ <kbd>Fn</kbd>, nói, thả ra. Chữ hiện ngay tại con trỏ, trong mọi ứng dụng. Ứng dụng chỉ 15 MB và dùng 80 MB RAM khi rảnh.",
+    "sub": "Giữ <kbd>Fn</kbd>, nói, thả ra. Chữ hiện ngay tại con trỏ, trong mọi ứng dụng. Ứng dụng chỉ 20 MB và dùng 80 MB RAM khi rảnh.",
     "dlMac": "Tải miễn phí cho Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 15 MB · Windows 10, 11 và Linux đang beta, các bộ cài chưa được ký",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10, 11 và Linux đang beta, các bộ cài chưa được ký",
     "privacy": "Ở chế độ cục bộ, bạn không cần tài khoản và giọng nói không bao giờ rời khỏi máy.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -288,7 +288,8 @@
         "Gemini Transcribe 1 + Smart text",
         "Không phải tải mô hình 574 MB",
         "Mô hình không chiếm RAM của bạn, đỡ tốn pin",
-        "Nhanh cả trên máy cũ và máy yếu"
+        "Nhanh cả trên máy cũ và máy yếu",
+        "30 giờ họp và tệp mỗi năm, thêm 25 giờ với giá 10 €"
       ],
       "cta": "Đăng ký · 35 €",
       "manage": "Đã đăng ký? Hóa đơn và hủy gói",
