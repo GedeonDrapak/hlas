@@ -15,6 +15,9 @@ struct SettingsNavigationTests {
         #expect(SettingsPane.find("text replacements") == .vocabulary)
         #expect(SettingsPane.find("microphone") == .dictation)
         #expect(SettingsPane.find("diagnostics") == .general)
+        for name in ["Meetings", "notes", "recordings", "speakers", "schůzky"] {
+            #expect(SettingsPane.find(name) == .meetings)
+        }
         #expect(SettingsPane.find("history") == .privacy)
         #expect(SettingsPane.find("nonsense") == nil)
     }

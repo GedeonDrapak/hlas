@@ -16,6 +16,27 @@ final class VoiceSignalTests: XCTestCase {
         XCTAssertTrue(indices.allSatisfy { signal.height(at: $0) == 3 })
     }
 
+    @MainActor func testGlobeOpensOnceAndKeepsResponding() throws {
+        let orb = VoiceOrbView(frame: NSRect(x: 0, y: 0, width: 20, height: 20))
+        orb.configure(recording: true)
+        let ring = try XCTUnwrap(orb.layer?.sublayers)
+        orb.prepareGlobe()
+        let globe = try XCTUnwrap(orb.layer?.sublayers?.last)
+        XCTAssertTrue(ring.allSatisfy(\.isHidden))
+        XCTAssertFalse(globe.sublayers?.isEmpty ?? true)
+        orb.openRing()
+        XCTAssertTrue(ring.allSatisfy { !$0.isHidden })
+        let initial = ring.map(\.position)
+        var signal = VoiceSignal()
+        signal.push(0.9)
+        orb.display(signal)
+        XCTAssertNotEqual(initial, ring.map(\.position))
+        orb.openRing()
+        XCTAssertTrue(ring.allSatisfy { !$0.isHidden })
+        orb.setReduced(true)
+        XCTAssertTrue(ring.allSatisfy { $0.animationKeys() == nil || $0.animationKeys()?.isEmpty == true })
+    }
+
     @MainActor func testFixedBarsAndReactiveDots() throws {
         let model = OverlayModel()
         let meter = MeterView()

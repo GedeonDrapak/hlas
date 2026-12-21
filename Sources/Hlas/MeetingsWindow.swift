@@ -7,7 +7,7 @@ import Combine
 import HlasCore
 import SwiftUI
 
-@MainActor final class MacMeetings: NSObject, ObservableObject, AVAudioRecorderDelegate, NSWindowDelegate {
+@MainActor final class MacMeetings: NSObject, ObservableObject, AVAudioRecorderDelegate {
     enum Page: String, CaseIterable { case record = "Record", notes = "Notes", stats = "Overview" }
     static let shared = MacMeetings()
     let book = MeetingBook()
@@ -81,7 +81,7 @@ import SwiftUI
         }
         refresh()
     }
-    private var window: NSWindow?
+    private var window: NSWindow? { SettingsWindow.shared.meetingWindow }
     private var compact: NSPanel?
     private var restoreAfterStop = false
     @Published private(set) var pausedAt: Date?
@@ -165,31 +165,22 @@ import SwiftUI
     var provider: String { offline ? "Local Whisper" : Settings.shared.engine.displayName }
 
     func show(_ destination: Page = .record) {
-        if started != nil { floatControls(); return }
+        guard let delegate = NSApp.delegate as? AppDelegate else { return }
         if !busy { page = destination; selected = nil }
-        if window == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 530, height: 558),
-                             styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
-                             backing: .buffered, defer: false)
-            w.delegate = self
-            w.title = "Hlas · Meetings"
-            w.titleVisibility = .hidden
-            w.titlebarAppearsTransparent = true
-            w.isOpaque = true
-            w.backgroundColor = NSColor(white: 0.105, alpha: 1)
-            w.isMovableByWindowBackground = true
-            w.isReleasedWhenClosed = false
-            w.minSize = NSSize(width: 475, height: 470)
-            w.appearance = NSAppearance(named: .darkAqua)
-            w.contentView = NSHostingView(rootView: MeetingsView(model: self, book: book))
-            w.center()
-            window = w
+        let alreadyVisible = window?.isVisible == true
+        SettingsWindow.shared.show(appDelegate: delegate, pane: .meetings)
+        if alreadyVisible { reloadLibrary() }
+    }
 
-        }
+    private var loadingLibrary = false
+    func reloadLibrary() {
         if !ownsMic { refresh() }
-        Task { await book.load() }
-        NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
+        guard !loadingLibrary else { return }
+        loadingLibrary = true
+        Task {
+            await book.load()
+            loadingLibrary = false
+        }
     }
 
     @Published private(set) var playback: RecordingPlayer?
@@ -198,8 +189,6 @@ import SwiftUI
         playback?.close()
         playback = nil
     }
-
-    func windowWillClose(_ notification: Notification) { closePlayer() }
 
     func savedAudio() -> [URL] {
         RecordingList.files(in: root, excluding: current)
@@ -481,7 +470,7 @@ import SwiftUI
     }
 }
 
-private struct MeetingsView: View {
+struct MeetingsView: View {
     @ObservedObject var model: MacMeetings
     @ObservedObject var book: MeetingBook
     @ObservedObject private var settings = Settings.shared
@@ -499,16 +488,11 @@ private struct MeetingsView: View {
         VStack(spacing: 0) {
             ZStack {
                 HStack {
-                    if model.selected != nil {
-                        Button { model.selected = nil } label: {
-                            Image(systemName: "chevron.left").frame(width: 32, height: 32)
-                        }.buttonStyle(.plain).help("Back to notes").accessibilityLabel("Back to notes")
-                    } else {
-                        HlasMark().fill(DS.brand).frame(width: 18, height: 24)
-                    }
-                    Text("Meetings").font(DS.text(21, weight: .bold))
-                    Spacer()
                     if let note = model.selected {
+                        Button { model.selected = nil } label: {
+                            Label("Notes", systemImage: "chevron.left").frame(minHeight: 32)
+                        }.buttonStyle(.plain).help("Back to notes").accessibilityLabel("Back to notes")
+                        Spacer()
                         if let file = model.audio.first(where: { $0.lastPathComponent == note.recordingName }), model.playback?.url != file {
                             PlayRecording(model: model, file: file)
                         }
@@ -519,7 +503,7 @@ private struct MeetingsView: View {
                     } else {
                         Picker("Section", selection: $model.page) {
                             ForEach(MacMeetings.Page.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                        }.labelsHidden().pickerStyle(.segmented).frame(width: 245).disabled(model.busy)
+                        }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 350).disabled(model.busy)
                     }
                 }
                 .id(model.selected?.id)
@@ -536,7 +520,7 @@ private struct MeetingsView: View {
                         case .notes: MeetingShelf(book: book, selected: $model.selected)
                         case .stats: StatsPanel(book: book)
                         }
-                    }.frame(maxWidth: 650, alignment: .leading).padding(22)
+                    }.frame(maxWidth: 650, alignment: .leading).padding(.horizontal, 20).padding(.bottom, 20)
                 }
             }
             VStack(spacing: 0) {
@@ -550,7 +534,7 @@ private struct MeetingsView: View {
                 }
             }.animation(reduced ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: 0.32), value: model.playback?.url)
         }
-        .background(Color(white: 0.105).ignoresSafeArea())
+        .background(Color(hex: 0x141517))
         .tint(DS.brand)
         .alert("Delete this meeting?", isPresented: Binding(
             get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { note in

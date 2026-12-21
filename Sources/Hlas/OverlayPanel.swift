@@ -194,9 +194,8 @@ struct OverlayView: View {
             case .starting, .recording:
                 // Keep one layout while the capture session warms up.
                 let preparing = model.state == .starting
-                OverlayOrb(model: model, recording: true, reduced: reduceMotion)
+                OverlayOrb(model: model, recording: true, reduced: reduceMotion, preparing: preparing)
                     .frame(width: 20, height: 20)
-                    .opacity(preparing ? 0.55 : 1)
                 if model.preview.isEmpty {
                     OverlayMeter(model: model, reduced: reduceMotion)
                         .frame(width: CGFloat(VoiceSignal.count) * 5, height: 24)

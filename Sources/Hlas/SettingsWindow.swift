@@ -6,6 +6,7 @@ import HlasCore
 enum SettingsPane: String, CaseIterable, Identifiable {
     case dictation = "Dictation"
     case engine = "Transcription"
+    case meetings = "Meetings"
     case output = "Text & formatting"
     case vocabulary = "Vocabulary"
     case privacy = "Privacy & history"
@@ -17,6 +18,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .dictation: "waveform"
         case .engine: "cpu"
+        case .meetings: "person.2"
         case .output: "text.alignleft"
         case .vocabulary: "character.book.closed"
         case .privacy: "lock"
@@ -28,6 +30,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .dictation: "hotkey shortcut microphone mic language keyboard hands-free input quick tap fn"
         case .engine: "engine provider whisper local cloud gemini api key soniox openai groq fish audio model license trial memory live"
+        case .meetings: "recordings meeting notes overview speakers tasks schůzky zápisy"
         case .output: "output smart text transcript clean-up cleanup filler breaks labs symbols formatting punctuation"
         case .vocabulary: "dictionary text replacements spelling import export words names team"
         case .privacy: "offline only recording retention clear history delete privacy"
@@ -48,10 +51,15 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     }
 }
 
-@MainActor final class SettingsWindow: NSWindowController {
+@MainActor final class SettingsWindow: NSWindowController, NSWindowDelegate {
     static let shared = SettingsWindow()
     private let navigation = SettingsNavigation()
     private weak var appDelegate: AppDelegate?
+    var meetingWindow: NSWindow? { navigation.current == .meetings ? window : nil }
+
+    func windowWillClose(_ notification: Notification) {
+        MacMeetings.shared.closePlayer()
+    }
 
     private init() { super.init(window: nil) }
     required init?(coder: NSCoder) { nil }
@@ -63,6 +71,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
             let frame = NSRect(x: 0, y: 0, width: 796, height: 624)
             let panel = NSWindow(contentRect: frame, styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
                                  backing: .buffered, defer: false)
+            panel.delegate = self
             panel.title = "Hlas Settings"
             panel.titleVisibility = .hidden
             panel.toolbarStyle = .unified
@@ -78,6 +87,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
             panel.setFrameAutosaveName("HlasSettingsSplit")
             window = panel
         }
+        if navigation.current == .meetings && window?.isVisible != true { MacMeetings.shared.reloadLibrary() }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
@@ -206,28 +216,39 @@ struct SettingsView: View {
             .navigationSplitViewColumnWidth(216)
             .toolbar(removing: .sidebarToggle)
         } detail: {
-            Form {
-                if !settings.unavailableKeys.isEmpty {
-                    Section {
-                        Text("Keychain unavailable. Your saved keys have not been removed.")
-                        Button("Try Keychain again") { settings.retryKeychain() }
+            Group {
+                if navigation.current == .meetings {
+                    MeetingsView(model: .shared, book: MacMeetings.shared.book)
+                        .onDisappear { MacMeetings.shared.closePlayer() }
+                } else {
+                    Form {
+                        if !settings.unavailableKeys.isEmpty {
+                            Section {
+                                Text("Keychain unavailable. Your saved keys have not been removed.")
+                                Button("Try Keychain again") { settings.retryKeychain() }
+                            }
+                        } else if !settings.unsavedKeys.isEmpty {
+                            Text("Keychain could not save your change. Check access and enter the key again.")
+                        }
+                        switch navigation.current {
+                        case .meetings: EmptyView()
+                        case .dictation: dictation
+                        case .engine: transcription
+                        case .output: output
+                        case .vocabulary: vocabulary
+                        case .privacy: privacy
+                        case .general: general
+                        }
                     }
-                } else if !settings.unsavedKeys.isEmpty {
-                    Text("Keychain could not save your change. Check access and enter the key again.")
-                }
-                switch navigation.current {
-                case .dictation: dictation
-                case .engine: transcription
-                case .output: output
-                case .vocabulary: vocabulary
-                case .privacy: privacy
-                case .general: general
+                    .id(navigation.current)
+                    .formStyle(.grouped)
+                    .scrollContentBackground(.hidden)
+                    .contentMargins(.top, 8, for: .scrollContent)
                 }
             }
-            .id(navigation.current)
-            .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
-            .contentMargins(.top, 8, for: .scrollContent)
+            .onChange(of: navigation.current) {
+                if navigation.current == .meetings { MacMeetings.shared.reloadLibrary() }
+            }
             .background(Color(hex: 0x141517))
             .navigationTitle("Hlas Settings")
             .toolbar {
