@@ -113,6 +113,7 @@ struct OverlayOrb: NSViewRepresentable {
 }
 
 final class VoiceOrbView: NSView {
+    private let rotor = CALayer()
     private var dots = [CALayer]()
     private var recording = false
     private var reduced = false
@@ -120,8 +121,8 @@ final class VoiceOrbView: NSView {
     private var globe: CALayer?
     private static let sphere = orbFrame(state: .searching, size: .px20, t: 0.8).dots
 
-    // A single frozen globe pose while the microphone opens. Each point
-    // travels out along its own radius. No spin or per-frame drawing.
+    // The globe and ring share a rotating coordinate space so points
+    // land smoothly even when microphone startup takes longer.
     func prepareGlobe() {
         guard recording, !reduced, globe == nil else { return }
         let group = CALayer()
@@ -138,7 +139,7 @@ final class VoiceOrbView: NSView {
                 point.opacity = Float(0.32 + 0.68 * (d.z + 1) / 2)
                 group.addSublayer(point)
             }
-            layer?.addSublayer(group)
+            rotor.addSublayer(group)
             dots.forEach { $0.isHidden = true }
         }
         globe = group
@@ -192,6 +193,8 @@ final class VoiceOrbView: NSView {
     func configure(recording: Bool) {
         self.recording = recording
         wantsLayer = true
+        rotor.frame = CGRect(x: 0, y: 0, width: 20, height: 20)
+        layer?.addSublayer(rotor)
         for d in PillSignal.dots {
             let dot = CALayer()
             let v = min(0.96, max(0.06, 1 - d.white))
@@ -201,27 +204,57 @@ final class VoiceOrbView: NSView {
             dot.bounds.size = CGSize(width: d.r * 2, height: d.r * 2)
             dot.cornerRadius = d.r
             dot.position = CGPoint(x: d.x, y: d.y)
-            layer?.addSublayer(dot)
+            rotor.addSublayer(dot)
             dots.append(dot)
         }
     }
 
     func setReduced(_ value: Bool) {
         reduced = value
-        if value { openRing(); dots.forEach { $0.removeAllAnimations() } }
-        if recording || value || dots.first?.animation(forKey: "pulse") != nil { return }
-        // While waiting for the transcript, pulse from the centre out.
+        if value {
+            rotor.removeAllAnimations()
+            openRing()
+            dots.forEach { $0.removeAllAnimations() }
+            return
+        }
+        guard rotor.animation(forKey: "orbit") == nil else { return }
+        let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+        spin.fromValue = 0
+        spin.toValue = 2 * Double.pi
+        spin.duration = recording ? 15 : 10
+        spin.repeatCount = .infinity
+        spin.timingFunction = CAMediaTimingFunction(name: .linear)
+        rotor.add(spin, forKey: "orbit")
+
+        // The compositor samples closed loops. Additive offsets leave the
+        // live voice envelope in charge of the underlying position and size.
         let now = CACurrentMediaTime()
-        for dot in dots {
-            let pulse = CABasicAnimation(keyPath: "opacity")
-            pulse.fromValue = 1
-            pulse.toValue = 0.34
-            pulse.duration = PillSignal.breathDuration
-            pulse.beginTime = now + hypot(dot.position.x - 10, dot.position.y - 10) * 0.045
-            pulse.autoreverses = true
-            pulse.repeatCount = .infinity
-            pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            dot.add(pulse, forKey: "pulse")
+        for (i, dot) in dots.enumerated() {
+            let d = PillSignal.dots[i]
+            let angle = atan2(d.y - 10, d.x - 10)
+            let phase = Double(i) * 2.39996323
+            let drift = CAKeyframeAnimation(keyPath: "position")
+            drift.isAdditive = true
+            drift.values = (0...24).map { frame -> NSValue in
+                let t = Double(frame) * .pi / 12
+                let radial = 0.68 * sin(t + phase) + 0.24 * cos(2 * t - phase)
+                let tangent = 0.36 * sin(t * 2 + phase)
+                return NSValue(point: NSPoint(x: radial * cos(angle) - tangent * sin(angle),
+                                               y: radial * sin(angle) + tangent * cos(angle)))
+            }
+            drift.duration = 2.2 + Double((i * 3) % 7) * 0.23
+            drift.repeatCount = .infinity
+            dot.add(drift, forKey: "drift")
+
+            // A soft travelling highlight, phase locked to the ring.
+            let light = CAKeyframeAnimation(keyPath: "opacity")
+            light.isAdditive = true
+            light.values = recording ? [0.23, 0.06, -0.13, -0.05, 0.23] : [0, -0.25, -0.62, -0.44, 0]
+            light.keyTimes = [0, 0.14, 0.49, 0.80, 1]
+            light.duration = recording ? 3.2 : 1.9
+            light.beginTime = now - (angle + .pi) / (2 * .pi) * light.duration
+            light.repeatCount = .infinity
+            dot.add(light, forKey: "light")
         }
     }
 
@@ -232,13 +265,13 @@ final class VoiceOrbView: NSView {
         lastLevel = energy
         updateLayers(immediately: immediately || reduced) {
             for (i, dot) in dots.enumerated() {
-                if immediately { dot.removeAllAnimations() }
+                if immediately { dot.removeAnimation(forKey: "reveal") }
                 let d = PillSignal.dots[i]
                 let blend = CGFloat((i * 3) % 7) / 6
                 let power = signal.fast * blend + signal.slow * (1 - blend)
                 // A syllable opens the fast dots first, then the softer ones catch up.
                 let accent = (signal.fast - signal.slow) * (blend - 0.5)
-                let spread = reduced ? 1 : min(1.13, max(0.66, 0.70 + power * 0.43 + accent * 0.48))
+                let spread = reduced ? 1 : min(1.08, max(0.65, 0.70 + power * 0.38 + accent * 0.78))
                 dot.position = CGPoint(x: 10 + (d.x - 10) * spread, y: 10 + (d.y - 10) * spread)
                 dot.opacity = Float(0.52 + 0.48 * power)
                 let scale = reduced ? 1 : 0.84 + power * 0.56

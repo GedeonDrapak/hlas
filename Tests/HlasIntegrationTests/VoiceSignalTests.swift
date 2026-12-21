@@ -19,9 +19,9 @@ final class VoiceSignalTests: XCTestCase {
     @MainActor func testGlobeOpensOnceAndKeepsResponding() throws {
         let orb = VoiceOrbView(frame: NSRect(x: 0, y: 0, width: 20, height: 20))
         orb.configure(recording: true)
-        let ring = try XCTUnwrap(orb.layer?.sublayers)
+        let ring = try XCTUnwrap(orb.layer?.sublayers?.first?.sublayers)
         orb.prepareGlobe()
-        let globe = try XCTUnwrap(orb.layer?.sublayers?.last)
+        let globe = try XCTUnwrap(orb.layer?.sublayers?.first?.sublayers?.last)
         XCTAssertTrue(ring.allSatisfy(\.isHidden))
         XCTAssertFalse(globe.sublayers?.isEmpty ?? true)
         orb.openRing()
@@ -37,6 +37,27 @@ final class VoiceSignalTests: XCTestCase {
         XCTAssertTrue(ring.allSatisfy { $0.animationKeys() == nil || $0.animationKeys()?.isEmpty == true })
     }
 
+    @MainActor func testOrbMotionIsIndependentOfAudioAndStopsWithReducedMotion() throws {
+        let orb = VoiceOrbView()
+        orb.configure(recording: true)
+        orb.setReduced(false)
+        let rotor = try XCTUnwrap(orb.layer?.sublayers?.first)
+        let dots = try XCTUnwrap(rotor.sublayers)
+        XCTAssertEqual(rotor.animation(forKey: "orbit")?.duration, 15)
+        let drift = try XCTUnwrap(dots.first?.animation(forKey: "drift") as? CAKeyframeAnimation)
+        XCTAssertTrue(drift.isAdditive)
+        XCTAssertNotEqual(drift.duration, dots[1].animation(forKey: "drift")?.duration)
+        var signal = VoiceSignal()
+        signal.push(1)
+        orb.display(signal)
+        XCTAssertTrue(dots.allSatisfy { $0.animation(forKey: "light") != nil })
+        orb.setReduced(true)
+        XCTAssertNil(rotor.animation(forKey: "orbit"))
+        XCTAssertTrue(dots.allSatisfy { ($0.animationKeys() ?? []).isEmpty })
+        orb.setReduced(false)
+        XCTAssertNotNil(rotor.animation(forKey: "orbit"))
+    }
+
     @MainActor func testFixedBarsAndReactiveDots() throws {
         let model = OverlayModel()
         let meter = MeterView()
@@ -46,7 +67,7 @@ final class VoiceSignalTests: XCTestCase {
         orb.configure(recording: true)
         model.orb = orb
         let bars = try XCTUnwrap(meter.layer?.sublayers)
-        let dots = try XCTUnwrap(orb.layer?.sublayers)
+        let dots = try XCTUnwrap(orb.layer?.sublayers?.first?.sublayers)
         XCTAssertEqual(bars.count, VoiceSignal.count)
         XCTAssertFalse(dots.isEmpty)
         model.resetMeter()
