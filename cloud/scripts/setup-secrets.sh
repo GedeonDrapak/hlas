@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 
 WORKER_URL="https://hlas-cloud.nepal-chance-to-choose.workers.dev"
 EVENTS=(
-  checkout.session.completed
+  checkout.session.completed checkout.session.async_payment_succeeded
   customer.subscription.created customer.subscription.updated customer.subscription.deleted
   customer.subscription.paused customer.subscription.resumed
   customer.updated

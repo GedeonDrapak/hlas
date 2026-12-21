@@ -80,6 +80,8 @@ export async function portalSession(env: StripeEnv, customer: string, returnUrl:
 /** Checkout page for a pack of meeting hours, billed to the same customer with VAT and an invoice. */
 export async function packSession(env: StripeEnv, customer: string, opts: { cents: number; hours: number; returnUrl: string }): Promise<string> {
   const s = await call<{ url: string }>(env, "POST", "/v1/checkout/sessions", {
+    // Cards and wallets confirm at once. A bank transfer would pay days later.
+    "payment_method_types[0]": "card",
     mode: "payment", customer, success_url: opts.returnUrl, cancel_url: opts.returnUrl,
     "line_items[0][quantity]": "1",
     "line_items[0][price_data][currency]": "eur",

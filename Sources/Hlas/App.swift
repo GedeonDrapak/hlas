@@ -39,6 +39,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private weak var statusSummaryItem: NSMenuItem?
     private var hotkeyCancellable: AnyCancellable?
     private var inputDeviceCancellable: AnyCancellable?
+    /// The meeting an agent started. It may end that one without asking.
+    private var agentMeeting: String?
     private var audioEnvironmentCancellable: AnyCancellable?
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -560,7 +562,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else {
                 let provider = meetings.providerID
                 if !meetings.offline {
-                    try allow("Send audio to " + meetings.provider + "?", RecordingList.title(file) + ". The entire recording will be sent for transcription. Charges may apply.")
+                    try allow(L("Send audio to %@?", meetings.provider), RecordingList.title(file) + ". " + L("The entire recording will be sent for transcription. Charges may apply."))
                 }
                 guard provider == meetings.providerID, !meetings.busy else { throw Failure("Provider changed or Hlas is busy.") }
                 meetings.transcribe(file, localOnly: meetings.offline)
@@ -572,14 +574,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 throw Failure("Choose mic or mac_and_mic while Hlas is idle.")
             }
             let system = command.value == "mac_and_mic"
-            try allow("Start recording a meeting?", (system ? "Microphone and all Mac audio." : "Microphone only.") +
-                      " Get permission from everyone first. Your automatic transcription settings apply.")
+            try allow("Start recording a meeting?", L(system ? "Microphone and all Mac audio." : "Microphone only.") + " " +
+                      L("Get permission from everyone first. Your automatic transcription settings apply."))
             guard !meetings.busy, coordinator.state == .idle else { throw Failure("Hlas is busy.") }
             await meetings.quickStart(system: system)
             guard let id = meetings.recordingID else { throw Failure("Meeting did not start. Check Hlas.") }
+            agentMeeting = id
             return try await receipt(id)
         case "stop_meeting":
             guard let id = meetings.recordingID, !meetings.configuring else { throw Failure("No active meeting.") }
+            if id != agentMeeting {
+                try allow("Stop recording the meeting?", "An app wants to end the recording you started. What you recorded so far is saved.")
+                guard meetings.recordingID == id else { throw Failure("No active meeting.") }
+            }
             await meetings.stop()
             return try await receipt(id, wait: true)
         case "cancel_transcription":
@@ -587,7 +594,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             meetings.cancelTranscription()
         case "start_dictation":
             guard !meetings.busy, coordinator.state == .idle else { throw Failure("Hlas is busy.") }
-            try allow("Start a dictation?", "Uses " + meetings.provider + " and your current text settings. The result will open for review.")
+            try allow("Start a dictation?", L("Uses %@ and your current text settings. The result will open for review.", meetings.provider))
             guard !meetings.busy, coordinator.state == .idle else { throw Failure("Hlas is busy.") }
             coordinator.startForReview()
         case "stop_dictation":

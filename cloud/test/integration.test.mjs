@@ -403,6 +403,10 @@ const daily = () => {
 test("a meeting goes to Scribe whole, comes back with speakers and is deleted there", async () => {
   execFileSync("npx", ["wrangler", "d1", "execute", "hlas-cloud", "--local", "--command", "UPDATE usage SET audio_seconds=0"], { cwd: root, stdio: "ignore" });
   const before = daily();
+  const sql = (c) => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hlas-cloud", "--local", "--json", "--command", c], { cwd: root }).toString())[0].results;
+  // A recording whose client vanished an hour ago gives its hours back.
+  sql("INSERT INTO meeting_hours VALUES('cus_1',4000000000,20,0) ON CONFLICT(customer) DO UPDATE SET used=20, extra=0, period_end=4000000000");
+  sql("INSERT INTO meeting_jobs VALUES('gone','cus_1',NULL,15,1000)");
   state.scribeCalls = [];
   const res = await meeting(key, { seconds: 20, language: "cs", terms: ["Edenmakers", "<bad>", "x".repeat(60)] });
   assert.equal(res.status, 200);
@@ -419,8 +423,10 @@ test("a meeting goes to Scribe whole, comes back with speakers and is deleted th
   assert.equal((post.body.match(/A{40000}/) ?? []).length, 1);
   await new Promise((r) => setTimeout(r, 300));
   assert.equal(state.scribeCalls.find((c) => c.method === "DELETE").path, "/eleven/v1/speech-to-text/transcripts/tr%2F1");
-  // Fair use counts the real 12 s, not the declared 20 s.
-  assert.equal(Math.round(daily() - before), 12);
+  // The hours count the real 12 s, not the declared 20 s. Dictation is untouched.
+  assert.equal(sql("SELECT used FROM meeting_hours WHERE customer='cus_1'")[0].used, 5 + 12);
+  assert.equal(sql("SELECT count(*) n FROM meeting_jobs")[0].n, 0);
+  assert.equal(Math.round(daily() - before), 0);
 });
 
 test("a slow meeting keeps the connection alive", async () => {
@@ -445,6 +451,11 @@ test("a failed meeting is an error object and costs no fair use", async () => {
 test("meeting limits", async () => {
   assert.equal((await meeting("hlas_NOPE", { seconds: 5 })).status, 401);
   assert.equal((await meeting(key, { seconds: 20_000 })).status, 429);
+  // 7 s are left. Without a length, 100 kB may be 12 s of compressed audio, but only 3 s of WAV.
+  assert.equal((await meeting(key, {}, 100_000)).status, 429);
+  const wav = await meeting(key, {}, 100_000, "audio/wav");
+  assert.equal(wav.status, 200);
+  await wav.text();
   assert.equal((await meeting(key, { seconds: 5 }, 40_000, "text/html")).status, 415);
   assert.equal((await meeting(key, { seconds: 5 }, 10)).status, 400);
 });

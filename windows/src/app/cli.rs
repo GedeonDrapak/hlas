@@ -86,8 +86,12 @@ pub fn run(args: &[String]) -> i32 {
         };
     }
 
-    let mut cfg = Config::load();
+    let mut cfg = Config::load().for_dictation();
     if let Some(e) = value(args, "--engine") {
+        if cfg.offline_only && e != "local" {
+            eprintln!("Offline only is on in Settings. Turn it off to use {e}.");
+            return 2;
+        }
         cfg.engine = match e.as_str() {
             "groq" => Engine::Groq,
             "openai" => Engine::OpenAI,
@@ -101,6 +105,10 @@ pub fn run(args: &[String]) -> i32 {
         cfg.language = l;
     }
     let smart = args.iter().any(|a| a == "--smart");
+    if smart && cfg.offline_only {
+        eprintln!("Offline only is on in Settings. Smart text needs an online provider.");
+        return 2;
+    }
 
     let notes = args.iter().any(|a| a == "--meeting-notes");
     if notes && (smart || !args.iter().any(|a| a == "--transcribe")) {

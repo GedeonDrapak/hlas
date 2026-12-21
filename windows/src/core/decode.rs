@@ -48,6 +48,31 @@ pub enum Strictness {
     Complete,
 }
 
+/// Length from the file header, without decoding. Good enough for an estimate.
+pub fn duration(path: &Path) -> Option<f64> {
+    let mut hint = Hint::new();
+    if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+        hint.with_extension(ext);
+    }
+    let file = std::fs::File::open(path).ok()?;
+    let format = symphonia::default::get_probe()
+        .format(
+            &hint,
+            MediaSourceStream::new(Box::new(file), Default::default()),
+            &FormatOptions::default(),
+            &MetadataOptions::default(),
+        )
+        .ok()?
+        .format;
+    let params = &format
+        .tracks()
+        .iter()
+        .find(|t| t.codec_params.codec != CODEC_TYPE_NULL)?
+        .codec_params;
+    let seconds = params.n_frames? as f64 / f64::from(params.sample_rate?);
+    (seconds.is_finite() && seconds > 0.0).then_some(seconds)
+}
+
 pub fn stream_file(
     path: &Path,
     cancel: &AtomicBool,
@@ -288,6 +313,23 @@ mod tests {
             assert!(lenient > 0, "lenient {name} decoded nothing");
         }
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn length_from_the_header() {
+        let path = std::env::temp_dir().join(format!("header-{}.wav", std::process::id()));
+        stereo_wav(&path, 8000, 61.5);
+        assert!((duration(&path).unwrap() - 61.5).abs() < 0.1);
+        std::fs::write(&path, b"no audio here").unwrap();
+        assert!(duration(&path).is_none());
+        std::fs::remove_file(path).unwrap();
+        // HLAS_LENGTH_FILES="a.m4a:b.mp3", each 61 s long.
+        for file in std::env::var("HLAS_LENGTH_FILES")
+            .iter()
+            .flat_map(|v| v.split(':'))
+        {
+            println!("{file}: {:?}", duration(Path::new(file)));
+        }
     }
 
     #[test]

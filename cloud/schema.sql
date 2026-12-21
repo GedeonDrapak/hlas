@@ -118,6 +118,15 @@ CREATE TABLE IF NOT EXISTS meeting_hours (
   used REAL NOT NULL DEFAULT 0,
   extra REAL NOT NULL DEFAULT 0
 );
+-- Hours reserved for a recording that is being transcribed. Removed when the
+-- real length is known; an abandoned one is refunded after an hour.
+CREATE TABLE IF NOT EXISTS meeting_jobs (
+  id TEXT PRIMARY KEY,
+  customer TEXT NOT NULL,
+  day TEXT,
+  seconds REAL NOT NULL,
+  created_at INTEGER NOT NULL
+);
 -- One row per paid pack, so a repeated webhook never credits twice.
 CREATE TABLE IF NOT EXISTS meeting_packs (
   session_id TEXT PRIMARY KEY,

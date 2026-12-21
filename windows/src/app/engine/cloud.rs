@@ -151,6 +151,21 @@ fn request(
     Ok((text.trim().to_string(), detected))
 }
 
+/// A file that stops being readable once the user cancels.
+struct Upload {
+    file: std::fs::File,
+    cancel: std::sync::Arc<AtomicBool>,
+}
+
+impl std::io::Read for Upload {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.cancel.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err(std::io::Error::other("cancelled"));
+        }
+        self.file.read(buf)
+    }
+}
+
 /// A whole recording to Hlas Cloud in one upload, with speakers. `None` when
 /// this file or server cannot do it, so the caller sends blocks instead.
 pub fn meeting(
@@ -158,7 +173,7 @@ pub fn meeting(
     key: &str,
     language: Option<&str>,
     vocabulary: &[String],
-    cancel: &AtomicBool,
+    cancel: &std::sync::Arc<AtomicBool>,
 ) -> Result<Option<(String, f64)>> {
     const MAX_BYTES: u64 = 95 * 1024 * 1024;
     let extension = path
@@ -176,10 +191,19 @@ pub fn meeting(
         _ => return Ok(None),
     };
     let file = std::fs::File::open(path)?;
-    if file.metadata()?.len() > MAX_BYTES {
+    let size = file.metadata()?.len();
+    if size > MAX_BYTES {
         return Ok(None);
     }
-    let options = serde_json::json!({ "language": language, "terms": vocabulary });
+    let options = serde_json::json!({
+        "language": language,
+        "terms": vocabulary,
+        "seconds": crate::core::decode::duration(path).map(f64::ceil),
+    });
+    let upload = Upload {
+        file,
+        cancel: cancel.clone(),
+    };
     let request = reqwest::blocking::Client::builder()
         .connect_timeout(Duration::from_secs(15))
         // Hours of audio take minutes. The server sends a space every 5 s.
@@ -193,8 +217,8 @@ pub fn meeting(
             "X-Hlas-Options",
             crate::core::cloud::header_value(&options.to_string()),
         )
-        .body(file);
-    // Esc must not wait for the network. An abandoned upload ends on its own.
+        .body(reqwest::blocking::Body::sized(upload, size));
+    // Esc must not wait for the network. It also breaks off the upload.
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let _ = tx.send(request.send().and_then(|r| {

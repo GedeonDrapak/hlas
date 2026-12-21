@@ -10,14 +10,16 @@ export interface Meeting { text: string; duration: number; language: string; tur
 export const MAX_MEETING_BYTES = 95 * 1024 * 1024;
 
 /** Client options travel in one header, so vocabulary never lands in a URL log. */
-export function meetingOptions(header: string | null, bytes: number): MeetingOptions {
+export function meetingOptions(header: string | null, bytes: number, mime: string): MeetingOptions {
   let raw: { seconds?: unknown; language?: unknown; terms?: unknown } = {};
   try { raw = JSON.parse(decodeURIComponent(header ?? "")) ?? {}; } catch { /* defaults */ }
   const declared = Number(raw.seconds);
   return {
-    // Never below what the size implies at 256 kbit/s. The real length from
-    // the provider corrects the reservation afterwards.
-    seconds: Math.max(1, bytes / 32_000, Number.isFinite(declared) ? declared : 0),
+    // Never below what the size implies at 256 kbit/s. An app that does not say
+    // how long a compressed file is gets a careful guess of 64 kbit/s. The real
+    // length from the provider corrects the reservation afterwards.
+    seconds: Math.max(1, bytes / 32_000, declared > 0 && Number.isFinite(declared) ? declared
+      : /wav|flac|aiff/i.test(mime) ? 0 : bytes / 8_000),
     language: typeof raw.language === "string" && /^[a-z]{2,3}$/.test(raw.language) ? raw.language : "",
     terms: (Array.isArray(raw.terms) ? raw.terms : [])
       .filter((t): t is string => typeof t === "string")

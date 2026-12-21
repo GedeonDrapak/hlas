@@ -127,6 +127,7 @@ export default {
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(dailyReport(env));
+    ctx.waitUntil(releaseAbandoned(env));
   },
 };
 
@@ -410,7 +411,8 @@ async function transcribe(request: Request, env: Env, ctx: ExecutionContext): Pr
 }
 
 async function record(env: Env, customer: string, day: string, provider: string, trial: boolean, seconds: number): Promise<void> {
-  await env.DB.prepare("UPDATE usage SET requests=requests+1 WHERE stripe_customer_id=? AND day=?").bind(customer, day).run()
+  await env.DB.prepare(`INSERT INTO usage (stripe_customer_id, day, audio_seconds, requests) VALUES(?,?,0,1)
+    ON CONFLICT(stripe_customer_id,day) DO UPDATE SET requests=requests+1`).bind(customer, day).run()
     .catch((e) => console.error("usage count", e instanceof Error ? e.message : e));
   await env.DB.prepare(`INSERT INTO provider_usage VALUES(?,?,?,?,1)
     ON CONFLICT(day,provider,tier) DO UPDATE SET seconds=seconds+excluded.seconds, requests=requests+1`)
@@ -436,52 +438,56 @@ async function meeting(request: Request, env: Env, ctx: ExecutionContext): Promi
 
   const burst = await burstLimited(env.MEETING_LIMITER, who);
   if (burst) return burst;
-  const options = meetingOptions(request.headers.get("X-Hlas-Options"), bytes);
+  const options = meetingOptions(request.headers.get("X-Hlas-Options"), bytes, mime);
   const customer = who.stripe_customer_id;
   const trial = isTrial(customer);
   const day = today();
-  const cap = Number(trial ? env.TRIAL_DAILY_AUDIO_SECONDS || 1800 : env.DAILY_AUDIO_SECONDS);
-  const daily = await env.DB.prepare(`INSERT INTO usage (stripe_customer_id, day, audio_seconds, requests)
-    SELECT ?1,?2,?3,0 WHERE ?3 <= ?4
-    ON CONFLICT(stripe_customer_id,day) DO UPDATE SET audio_seconds=audio_seconds+?3
-    WHERE audio_seconds+?3 <= ?4`).bind(customer, day, options.seconds, cap).run();
-  if (!daily.meta.changes) return apiError(429, "fair_use_limit", "Daily Hlas Cloud limit reached, resets at midnight UTC");
-  const settle = (actual: number) => env.DB.prepare(
-    "UPDATE usage SET audio_seconds=max(0,audio_seconds+?) WHERE stripe_customer_id=? AND day=?",
-  ).bind(actual - options.seconds, customer, day).run().catch((e) => console.error("settle", e instanceof Error ? e.message : e));
+  const job = crypto.randomUUID();
 
-  // Dictation has no yearly limit. Whole recordings do, because hours of
-  // meetings a week would cost more than the subscription.
-  if (!trial) {
-    const reserved = await reserveMeeting(env, customer, who.period_end ?? 0, options.seconds)
-      .catch((e) => { console.error("meeting hours", e instanceof Error ? e.message : e); return null; });
-    if (!reserved) {
-      await settle(0);
-      return reserved === null
-        ? apiError(503, "meetings_unavailable", "Meeting transcription is not available")
-        : apiError(429, "meeting_limit", "Meeting hours for this year are used up");
+  // A trial spends its daily minutes. A subscription has hours for whole
+  // recordings, because hours of meetings a week would cost more than it
+  // brings in; its daily dictation allowance stays untouched.
+  const refused = await (async () => {
+    await releaseAbandoned(env);
+    if (trial) {
+      const cap = Number(env.TRIAL_DAILY_AUDIO_SECONDS || 1800);
+      const daily = await env.DB.prepare(`INSERT INTO usage (stripe_customer_id, day, audio_seconds, requests)
+        SELECT ?1,?2,?3,0 WHERE ?3 <= ?4
+        ON CONFLICT(stripe_customer_id,day) DO UPDATE SET audio_seconds=audio_seconds+?3
+        WHERE audio_seconds+?3 <= ?4`).bind(customer, day, options.seconds, cap).run();
+      if (!daily.meta.changes) return apiError(429, "fair_use_limit", "Daily Hlas Cloud limit reached, resets at midnight UTC");
+    } else if (!await reserveMeeting(env, customer, who.period_end ?? 0, options.seconds)) {
+      return apiError(429, "meeting_limit", "Meeting hours for this year are used up");
     }
-  }
-  const settleMeeting = (actual: number) => trial ? Promise.resolve() : env.DB.prepare(
-    "UPDATE meeting_hours SET used=max(0,used+?) WHERE customer=?",
-  ).bind(actual - options.seconds, customer).run().then(() => {}, (e) => console.error("settle meeting", e instanceof Error ? e.message : e));
-
-  const { result } = await startScribe({
-    apiKey: env.ELEVENLABS_API_KEY, base: env.ELEVENLABS_API_BASE, model: env.MEETING_MODEL || "scribe_v3",
-    bytes, mime, options,
-  }, request.body, (p) => ctx.waitUntil(p));
+    await env.DB.prepare("INSERT INTO meeting_jobs VALUES(?,?,?,?,?)").bind(job, customer, trial ? day : null, options.seconds, now()).run();
+    return null;
+  })().catch((e) => {
+    console.error("meeting hours", e instanceof Error ? e.message : e);
+    return apiError(503, "meetings_unavailable", "Meeting transcription is not available");
+  });
+  if (refused) return refused;
+  const settle = (actual: number) => settleMeeting(env, { id: job, customer, day: trial ? day : null, seconds: options.seconds }, actual)
+    .catch((e) => console.error("settle meeting", e instanceof Error ? e.message : e));
 
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
   const out = writable.getWriter();
   const enc = new TextEncoder();
-  const beat = setInterval(() => { out.write(enc.encode(" ")).catch(() => {}); }, 5000);
+  const started = startScribe({
+    apiKey: env.ELEVENLABS_API_KEY, base: env.ELEVENLABS_API_BASE, model: env.MEETING_MODEL || "scribe_v3",
+    bytes, mime, options,
+  }, request.body, (p) => ctx.waitUntil(p));
+  // Registered before the upload is awaited: a client that disconnects in the
+  // middle still gets its hours back.
   ctx.waitUntil((async () => {
     let answer: unknown;
+    let beat: ReturnType<typeof setInterval> | undefined;
     try {
+      const { result } = await started;
+      beat = setInterval(() => { out.write(enc.encode(" ")).catch(() => {}); }, 5000);
       const m = await result;
-      await settle(m.duration || options.seconds);
-      await settleMeeting(m.duration || options.seconds);
-      await record(env, customer, day, "scribe", trial, m.duration || options.seconds);
+      const seconds = m.duration || options.seconds;
+      await settle(seconds);
+      await record(env, customer, day, "scribe", trial, seconds);
       ctx.waitUntil(count(env, "transcribe-scribe"));
       ctx.waitUntil(usageAlert(env));
       answer = m;
@@ -489,15 +495,39 @@ async function meeting(request: Request, env: Env, ctx: ExecutionContext): Promi
       const status = e instanceof ScribeError ? e.status : 0;
       console.error("scribe meeting", status || "network");
       await settle(0);
-      await settleMeeting(0);
       ctx.waitUntil(count(env, "scribe-error"));
       if (status === 401 || status === 402 || status === 429) ctx.waitUntil(alert(env, "scribe", `ElevenLabs answered ${status}. Meetings use the block path.`));
       answer = { error: { code: "upstream_error", message: "Meeting transcription unavailable" } };
-    } finally { clearInterval(beat); }
+    } finally { if (beat !== undefined) clearInterval(beat); }
     await out.write(enc.encode(JSON.stringify(answer))).catch(() => {});
     await out.close().catch(() => {});
   })());
+  await started.catch(() => {});
   return new Response(readable, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+}
+
+interface MeetingJob { id: string; customer: string; day: string | null; seconds: number }
+
+/** Replaces the reservation with the real length, once: the job row is the receipt. `day` is set for trials. */
+async function settleMeeting(env: Env, job: MeetingJob, actual: number): Promise<void> {
+  const open = "EXISTS (SELECT 1 FROM meeting_jobs WHERE id=?)";
+  const change = actual - job.seconds;
+  await env.DB.batch([
+    job.day
+      ? env.DB.prepare(`UPDATE usage SET audio_seconds=max(0,audio_seconds+?) WHERE stripe_customer_id=? AND day=? AND ${open}`).bind(change, job.customer, job.day, job.id)
+      : env.DB.prepare(`UPDATE meeting_hours SET used=max(0,used+?) WHERE customer=? AND ${open}`).bind(change, job.customer, job.id),
+    env.DB.prepare("DELETE FROM meeting_jobs WHERE id=?").bind(job.id),
+  ]);
+}
+
+/**
+ * Cloudflare stops a request 30 s after its client disconnects, so a closed
+ * laptop can leave a reservation behind. No recording takes an hour.
+ */
+async function releaseAbandoned(env: Env): Promise<void> {
+  const { results } = await env.DB.prepare("SELECT id,customer,day,seconds FROM meeting_jobs WHERE created_at < ? LIMIT 50")
+    .bind(now() - 3600).all<MeetingJob>();
+  for (const job of results) await settleMeeting(env, job, 0);
 }
 
 const meetingSeconds = (env: Env) => Number(env.MEETING_HOURS || 30) * 3600;
