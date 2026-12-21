@@ -69,9 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { throw LocalControl.Failure("Hlas is closing.") }
             return try await self.localCommand(command)
         }
-        if env["HLAS_OPEN"] == nil && UserDefaults.standard.bool(forKey: "enableLocalMCP") {
-            LocalControl.shared.setEnabled(true)
-        }
+        if env["HLAS_OPEN"] == nil { LocalControl.shared.startByDefault() }
         if env["HLAS_OPEN"] == nil, env["HLAS_STEP"] == nil, let highlights {
             WhatsNewWindow.shared.schedule(highlights) { [weak self] in
                 self?.coordinator.state == .idle && !MacMeetings.shared.busy && !OnboardingWindow.shared.visible
@@ -460,8 +458,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         func allow(_ title: String, _ detail: String) throws {
             guard NSApp.modalWindow == nil else { throw Failure("Close the current dialog in Hlas first.") }
             let alert = NSAlert()
-            alert.messageText = title
-            alert.informativeText = detail
+            alert.messageText = L(title)
+            alert.informativeText = L(detail)
             alert.addButton(withTitle: L("Cancel"))
             alert.addButton(withTitle: L("Allow once"))
             NSApp.activate(ignoringOtherApps: true)
@@ -470,7 +468,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         func checkTextAccess() throws {
-            guard UserDefaults.standard.bool(forKey: "mcpAllowText") else {
+            let defaults = UserDefaults.standard
+            if defaults.object(forKey: "mcpAllowText") == nil {
+                // Local control is on by default, so the first agent that wants
+                // your words has to ask. The answer is kept in General.
+                guard NSApp.modalWindow == nil else { throw Failure("Close the current dialog in Hlas first.") }
+                let alert = NSAlert()
+                alert.messageText = L("Let AI agents read your transcripts?")
+                alert.informativeText = L("An app on this Mac wants to read your dictations or meeting notes. Agents you connect may send that text to their AI provider. You can change this in Settings > General.")
+                alert.addButton(withTitle: L("Don't Allow"))
+                alert.addButton(withTitle: L("Allow"))
+                NSApp.activate(ignoringOtherApps: true)
+                defaults.set(alert.runModal() == .alertSecondButtonReturn, forKey: "mcpAllowText")
+            }
+            guard defaults.bool(forKey: "mcpAllowText") else {
                 throw Failure("Text access is off. Enable it in Hlas > Settings > General.")
             }
         }

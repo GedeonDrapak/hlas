@@ -131,15 +131,6 @@ fn request(
     let status = resp.status();
     if !status.is_success() {
         log::warn!("{name} transcription HTTP {}", status.as_u16());
-        if matches!(provider, Provider::HlasCloud)
-            && status.as_u16() == 429
-            && resp
-                .json::<serde_json::Value>()
-                .ok()
-                .is_some_and(|v| v["error"]["code"] == "annual_limit")
-        {
-            return Err(NetError::YearlyLimit.into());
-        }
         return Err(NetError::Http {
             status: status.as_u16(),
             provider: name,
@@ -158,6 +149,71 @@ fn request(
         .and_then(|l| l.as_str())
         .map(str::to_string);
     Ok((text.trim().to_string(), detected))
+}
+
+/// A whole recording to Hlas Cloud in one upload, with speakers. `None` when
+/// this file or server cannot do it, so the caller sends blocks instead.
+pub fn meeting(
+    path: &std::path::Path,
+    key: &str,
+    language: Option<&str>,
+    vocabulary: &[String],
+    cancel: &AtomicBool,
+) -> Result<Option<(String, f64)>> {
+    const MAX_BYTES: u64 = 95 * 1024 * 1024;
+    let extension = path
+        .extension()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_ascii_lowercase();
+    let mime = match extension.as_str() {
+        "m4a" | "mp4" => "audio/mp4",
+        "aac" => "audio/aac",
+        "mp3" => "audio/mpeg",
+        "wav" => "audio/wav",
+        "flac" => "audio/flac",
+        "ogg" => "audio/ogg",
+        _ => return Ok(None),
+    };
+    let file = std::fs::File::open(path)?;
+    if file.metadata()?.len() > MAX_BYTES {
+        return Ok(None);
+    }
+    let options = serde_json::json!({ "language": language, "terms": vocabulary });
+    let request = reqwest::blocking::Client::builder()
+        .connect_timeout(Duration::from_secs(15))
+        // Hours of audio take minutes. The server sends a space every 5 s.
+        .timeout(Duration::from_secs(1800))
+        .build()?
+        .post(crate::core::cloud::meeting_endpoint())
+        .bearer_auth(key)
+        .header(crate::core::cloud::DEVICE_HEADER, install_id())
+        .header("Content-Type", mime)
+        .header(
+            "X-Hlas-Options",
+            crate::core::cloud::header_value(&options.to_string()),
+        )
+        .body(file);
+    // Esc must not wait for the network. An abandoned upload ends on its own.
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(request.send().and_then(|r| {
+            let status = r.status().as_u16();
+            r.text().map(|body| (status, body))
+        }));
+    });
+    let answer = loop {
+        if cancel.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err(crate::core::errors::LocalError::Cancelled.into());
+        }
+        match rx.recv_timeout(Duration::from_millis(100)) {
+            Ok(answer) => break answer,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            Err(_) => return Ok(None),
+        }
+    };
+    let (status, body) = answer.map_err(|e| classify(&e, "Hlas Cloud"))?;
+    crate::core::cloud::parse_meeting(status, &body)
 }
 
 /// Asks the server about a licence key. Blocking; call it off the UI thread.

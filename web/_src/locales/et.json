@@ -160,6 +160,31 @@
       "p": "Otsitav, kohalik ja kustutatav. Kleebi viimane dikteering uuesti ühe otseteega."
     }
   ],
+  "meet": {
+    "eyebrow": "Uut versioonis 0.8",
+    "h2": "Tee koosolekust märkmed.",
+    "p": "Macis salvesta oma mikrofon ja arvuti heli. Hlas transkribeerib salvestise ja toob välja otsused ja ülesanded.",
+    "points": [
+      "Whisperiga toimub kõik sinu arvutis",
+      "Kuula salvestist, muuda märkmeid, märgi ülesanded tehtuks",
+      "Windowsis ja Linuxis tee märkmed olemasolevast salvestisest"
+    ],
+    "note": "Märkmed on transkriptsioonist võetud laused. Vaata need enne jagamist üle ja ütle kõigile rääkijatele, et salvestad.",
+    "more": "Kõik uuendused Hlas 0.8 versioonis (inglise keeles)",
+    "lang": "et",
+    "card": {
+      "title": "Reklaamklipi ülevaatus",
+      "decisions": "Otsused",
+      "d": [
+        "Leppisime kokku teises montaažis."
+      ],
+      "tasks": "Ülesanded",
+      "t": [
+        "Saadan hinnapakkumise reedeks.",
+        "Koostame kliendile uue lähteülesande."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Jõudlus",
     "h2": "Kergem kui see vaheleht, mille sulgeda unustasid.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "aastas + käibemaks",
-      "sub": "60 tundi aastas · 3 h/päev",
+      "sub": "See teeb 2,92 € kuus, vähemalt 54 % vähem kui Superwhisper või Wispr Flow. Piiramatu dikteerimine meie API kaudu.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Pole vaja alla laadida 574 MB mudelit",
@@ -310,8 +335,8 @@
         "a": "Pärast makset saadab Stripe sulle e-postiga käibemaksuarve, mille väljastab Eden Makers s.r.o. ELi ettevõtted saavad maksmisel sisestada oma käibemaksukohustuslase numbri. Kaarti vahetad, arveid laadid alla või tellimuse tühistad kliendiportaalis; tellimus kehtib siis makstud aasta lõpuni."
       },
       {
-        "q": "Hlas Cloud · 60 tundi aastas?",
-        "a": "60 tundi aastas · 3 h/päev (UTC). 5 päeva tasuta ilma kaardita · 30 min/päev."
+        "q": "Kui piiramatu on piiramatu?",
+        "a": "Hlas Cloudil pole minutiloendurit ega pakette. Et hind saaks jääda 35 € aastas, kehtib mõistlik kasutus kuni 3 tundi dikteerimist päevas ja limiit nullitakse UTC keskööl."
       },
       {
         "q": "Kuhu mu heli läheb?",

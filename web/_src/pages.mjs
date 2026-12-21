@@ -44,7 +44,7 @@ export function contentPages(ctx) {
   <h1>${esc(h1)}</h1>
   <p class="doc-lead">${lead}</p>
   ${body}
-  <p class="doc-updated">${code === 'cs' ? 'Aktualizováno' : 'Updated'} ${code === 'cs' ? '15. 11. 2026' : '15 November 2026'}</p>
+  <p class="doc-updated">${code === 'cs' ? 'Aktualizováno' : 'Updated'} ${code === 'cs' ? '22. 12. 2026' : '22 December 2026'}</p>
 </main>
 ${footer(t, code)}
 </body>
@@ -180,9 +180,79 @@ ${qa(items)}`,
       description: cs ? 'Vše pro novináře o Hlasu: jedna věta, klíčová čísla, citovatelné věty, obrázky a kontakt.' : 'Everything journalists need about Hlas: one-liner, key numbers, quotable lines, images and contact.',
       h1: cs ? 'Pro média' : 'Press kit',
       lead: cs ? 'Hlas je nejlehčí diktování pro Mac, Windows a Linux, které rozumí češtině: zdarma a offline, nebo v cloudu za 35 € ročně bez klíčů.' : 'Hlas is the lightest dictation app for Mac, Windows and Linux that understands Czech: free and offline, or in the cloud for €35 a year with no keys.',
-      body: `<h2>${cs ? 'Citovatelné věty' : 'Quotable lines'}</h2><ul>${quotes.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>
+      body: `<h2>${cs ? 'Tiskové zprávy' : 'Press releases'}</h2><p><a href="${cs ? '/press/hlas-0-8/' : '/en/press/hlas-0-8/'}">${cs ? 'Hlas 0.8 dělá ze schůzek zápisy (22. 12. 2026)' : 'Hlas 0.8 turns meetings into notes (22 December 2026)'}</a></p>
+<h2>${cs ? 'Citovatelné věty' : 'Quotable lines'}</h2><ul>${quotes.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>
 <h2>${cs ? 'Obrázky' : 'Images'}</h2><p><a href="/assets/og.jpg">${cs ? 'Náhledový obrázek 1200 x 630' : 'Preview image 1200 x 630'}</a> · <a href="/assets/hero.jpg">${cs ? 'Hlavní obrázek webu' : 'Website hero image'}</a></p>
 <h2>${cs ? 'Kontakt' : 'Contact'}</h2><p>${cs ? 'Gedeon Drapák, <a href="https://gedeondrapak.com">gedeondrapak.com</a>. Novinky v aplikaci najdete v <a href="/changelog/">changelogu</a>.' : 'Gedeon Drapák, <a href="https://gedeondrapak.com">gedeondrapak.com</a>. App news is in the <a href="/changelog/">changelog</a>.'}</p>`,
+    });
+  }
+
+  /* ---------- press release 0.8 ---------- */
+  for (const code of ['cs', 'en']) {
+    const cs = code === 'cs';
+    const yes = cs ? 'Ano' : 'Yes', no = cs ? 'Ne' : 'No';
+    const rows = cs ? [
+      ['Diktování do libovolné aplikace', yes, yes, 'Ano, na Waylandu výchozí text ke zkopírování'],
+      ['Offline přepis (Whisper)', 'Ano, Metal', 'Ano, GPU verze zvlášť', 'Ano, Vulkan i procesor'],
+      ['Režim jen offline', yes, yes, yes],
+      ['Přepis během řeči', 'Ano, s náhledem', yes, yes],
+      ['Záchrana nahrávky po chybě', yes, yes, yes],
+      ['Přepis souborů bez limitu délky', yes, yes, yes],
+      ['Zápis ze schůzky z hotové nahrávky', yes, yes, yes],
+      ['Nahrávání schůzky i se zvukem počítače', yes, no, no],
+      ['Knihovna schůzek, přehrávač, mluvčí', yes, no, no],
+      ['Ovládání přes AI agenty (MCP) a widgety', yes, no, no],
+      ['Rozhraní v češtině', yes, no, no],
+    ] : [
+      ['Dictate into any app', yes, yes, 'Yes, on Wayland text to copy by default'],
+      ['Offline transcription (Whisper)', 'Yes, Metal', 'Yes, separate GPU build', 'Yes, Vulkan and CPU'],
+      ['Offline only mode', yes, yes, yes],
+      ['Phrases while speaking', 'Yes, with preview', yes, yes],
+      ['Recover a recording after an error', yes, yes, yes],
+      ['Audio files of any length', yes, yes, yes],
+      ['Meeting notes from a recording', yes, yes, yes],
+      ['Record a meeting with computer sound', yes, no, no],
+      ['Meeting library, player, speakers', yes, no, no],
+      ['Control by AI agents (MCP) and widgets', yes, no, no],
+      ['App in Czech, English and German (beta)', yes, 'English', 'English'],
+    ];
+    const table = `<div class="table-scroll"><table class="doc-table"><thead><tr><th>${cs ? 'Funkce' : 'Feature'}</th><th>Mac</th><th>Windows</th><th>Linux</th></tr></thead><tbody>${rows.map(([f, ...c]) => `<tr><th scope="row">${esc(f)}</th>${c.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const news = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: cs ? 'Hlas 0.8 dělá ze schůzek zápisy' : 'Hlas 0.8 turns meetings into notes', datePublished: UPDATED, dateModified: UPDATED, inLanguage: code, image: `${SITE}/assets/og.jpg`, author: { '@type': 'Person', name: 'Gedeon Drapák', url: 'https://gedeondrapak.com' }, publisher: { '@type': 'Organization', name: 'Eden Makers s.r.o.', url: SITE } };
+    shell({
+      code, path: cs ? '/press/hlas-0-8/' : '/en/press/hlas-0-8/', alternates: pair('/press/hlas-0-8/', '/en/press/hlas-0-8/'), jsonld: [news],
+      title: cs ? 'Hlas 0.8: zápisy ze schůzek a rychlejší diktování | Tisková zpráva' : 'Hlas 0.8: meeting notes and faster dictation | Press release',
+      description: cs ? 'Hlas 0.8 pro Mac, Windows a Linux dělá ze schůzek zápisy, přepisuje už během řeči a zachrání nahrávku, když přepis selže.' : 'Hlas 0.8 for Mac, Windows and Linux turns meetings into notes, transcribes while you speak and saves a recording when transcription fails.',
+      h1: cs ? 'Hlas 0.8 dělá ze schůzek zápisy' : 'Hlas 0.8 turns meetings into notes',
+      lead: cs ? 'Praha, 22. prosince 2026. Česká diktovací aplikace Hlas vychází ve verzi 0.8 pro Mac, Windows a Linux. Z nahrávky schůzky vytáhne rozhodnutí a úkoly, a to i bez internetu.' : 'Prague, 22 December 2026. The Czech dictation app Hlas is out in version 0.8 for Mac, Windows and Linux. It pulls decisions and tasks out of a meeting recording, even without the internet.',
+      body: cs ? `
+<h2>Schůzka, přepis, úkoly</h2>
+<p>Na Macu Hlas nahraje mikrofon i zvuk počítače, záznam přepíše a připraví zápis s hlavními body, rozhodnutími a úkoly. Zápis se dá upravit, sdílet a přehrát spolu s nahrávkou. Ve Windows a na Linuxu vznikne zápis z hotové nahrávky. S lokálním modelem Whisper nic neopustí počítač. Zápis vybírá věty přímo z přepisu, nic si nedomýšlí.</p>
+<h2>Text už během řeči</h2>
+<p>S Gemini a Hlas Cloudem se každá věta přepíše v okamžiku, kdy se mluvčí odmlčí. Na konci diktátu je tak většina práce hotová. Funkce je volitelná.</p>
+<h2>Nahrávka se neztratí</h2>
+<p>Když vypadne internet nebo služba, diktát zůstane pět minut v paměti a jde ho přepsat lokálně. Hlas také upozorní, když úprava textu změní nadiktované číslo, e-mail nebo zápor.</p>
+<h2>Linux jako plnohodnotná verze</h2>
+<p>Linux dostal nastavení, historii a průvodce, diktování s podržením klávesy a zrychlení na grafické kartě. Na Radeonu RX 9060 XT trvá přepis 8,7 sekundy řeči jednu sekundu, na procesoru 8,9 sekundy. Linuxovou verzi vyvinul Daniel Lošák, který ji pro Hlas píše jako open source.</p>
+<h2>Co umí která platforma</h2>${table}
+<h2>Cena a dostupnost</h2>
+<p>Hlas je zdarma s lokálním modelem i s vlastním API klíčem. Hlas Cloud stojí 35 € ročně bez DPH a nové předplatné zahrnuje 60 hodin přepisu na rok. Vyzkoušet ho jde 5 dní bez karty. Verze pro Mac potřebuje Apple Silicon a macOS 15, verze pro Windows a Linux jsou v betě.</p>
+<p><a href="/#download">Stáhnout Hlas 0.8</a> · <a href="/changelog/">Všechny změny</a> · <a href="${GITHUB}">Zdrojový kód</a></p>
+<h2>O Hlasu</h2>
+<p>Hlas je diktovací aplikace z Prahy laděná na češtinu. Vyvíjí ji Gedeon Drapák, vydává Eden Makers s.r.o. a zdrojový kód je veřejný pod licencí MIT. Obrázky a fakta jsou v <a href="/press/">sekci pro média</a>.</p>` : `
+<h2>Meeting, transcript, tasks</h2>
+<p>On Mac, Hlas records the microphone and the computer's sound, transcribes the recording and prepares notes with highlights, decisions and tasks. You can edit the notes, share them and play the recording next to them. On Windows and Linux, notes are made from an existing recording. With the local Whisper model nothing leaves the computer. Notes are sentences taken from the transcript, so nothing is made up.</p>
+<h2>Text while you speak</h2>
+<p>With Gemini and Hlas Cloud, each phrase is transcribed the moment you pause, so most of the work is done when you finish. The option is yours to turn on.</p>
+<h2>A recording is not lost</h2>
+<p>When the internet or a service fails, the dictation stays in memory for five minutes and can be transcribed locally. Hlas also asks you to review the text when editing changes a dictated number, e-mail or negation.</p>
+<h2>Linux grows up</h2>
+<p>Linux gets settings, history and a welcome tour, hold-to-talk and graphics card acceleration. On a Radeon RX 9060 XT, 8.7 seconds of speech take one second, compared with 8.9 seconds on the processor. The Linux version is built by Daniel Lošák as an open source contribution.</p>
+<h2>What each platform can do</h2>${table}
+<h2>Price and availability</h2>
+<p>Hlas is free with the local model or your own API key. Hlas Cloud costs €35 a year without VAT, and a new subscription includes 60 hours of transcription a year. The trial lasts 5 days and needs no card. The Mac version needs Apple Silicon and macOS 15. Windows and Linux are in beta.</p>
+<p><a href="/en/#download">Download Hlas 0.8</a> · <a href="/changelog/">All changes</a> · <a href="${GITHUB}">Source code</a></p>
+<h2>About Hlas</h2>
+<p>Hlas is a dictation app from Prague, tuned for Czech. It is developed by Gedeon Drapák and published by Eden Makers s.r.o. The source code is public under the MIT licence. Images and facts are in the <a href="/en/press/">press kit</a>.</p>`,
     });
   }
 

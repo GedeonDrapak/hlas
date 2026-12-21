@@ -160,6 +160,31 @@
       "p": "Haettava, paikallinen ja tyhjennettävä. Liitä viimeisin sanelu uudelleen yhdellä pikanäppäimellä."
     }
   ],
+  "meet": {
+    "eyebrow": "Uutta versiossa 0.8",
+    "h2": "Tee kokouksesta muistiinpanot.",
+    "p": "Macilla voit tallentaa mikrofonin ja tietokoneen äänen. Hlas litteroi tallenteen ja poimii päätökset ja tehtävät.",
+    "points": [
+      "Whisperin kanssa kaikki tapahtuu omalla tietokoneellasi",
+      "Toista tallenne, muokkaa muistiinpanoja, merkitse tehtävät tehdyiksi",
+      "Windowsissa ja Linuxissa teet muistiinpanot valmiista tallenteesta"
+    ],
+    "note": "Muistiinpanot ovat litteroinnista poimittuja lauseita. Tarkista ne ennen jakamista ja kerro kaikille puhujille, että tallennat.",
+    "more": "Kaikki Hlas 0.8:n uutuudet (englanniksi)",
+    "lang": "fi",
+    "card": {
+      "title": "Mainosspotin katselmus",
+      "decisions": "Päätökset",
+      "d": [
+        "Sovimme toisesta leikkausversiosta."
+      ],
+      "tasks": "Tehtävät",
+      "t": [
+        "Lähetän tarjouksen perjantaihin mennessä.",
+        "Valmistelemme asiakkaalle uuden briiffin."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Suorituskyky",
     "h2": "Kevyempi kuin välilehti, jonka unohdit sulkea.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "vuodessa + ALV",
-      "sub": "60 tuntia vuodessa · 3 h/päivä",
+      "sub": "Se on 2,92 € kuukaudessa, vähintään 54 % vähemmän kuin Superwhisper tai Wispr Flow. Rajaton sanelu meidän API:mme kautta.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Ei 574 MB:n mallia ladattavaksi",
@@ -310,8 +335,8 @@
         "a": "Maksun jälkeen Stripe lähettää sinulle sähköpostilla ALV-laskun, jonka on laatinut Eden Makers s.r.o. EU-yritykset voivat syöttää ALV-tunnisteensa kassalla. Vaihda korttia, lataa laskuja tai peru tilaus asiakasportaalissa; tilaus on silloin voimassa maksetun vuoden loppuun."
       },
       {
-        "q": "Hlas Cloud · 60 tuntia vuodessa?",
-        "a": "60 tuntia vuodessa · 3 h/päivä (UTC). 5 päivää ilmaiseksi ilman korttia · 30 min/päivä."
+        "q": "Kuinka rajaton rajaton on?",
+        "a": "Hlas Cloudissa ei ole minuuttilaskuria eikä tasoja. Jotta hinta pysyy 35 eurossa vuodessa, kohtuullinen käyttö tarkoittaa enintään 3 tuntia sanelua päivässä, ja raja nollautuu keskiyöllä UTC-aikaa."
       },
       {
         "q": "Minne ääneni menee?",

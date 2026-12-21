@@ -5,9 +5,12 @@ enum InterfaceLanguage {
     static let system = "system"
     static let supported = Array(Set(Bundle.main.localizations.filter { $0 != "Base" } + ["en"])).sorted()
 
+    /// Checked by a person. Machine translations are offered, never chosen for the user.
+    static let reviewed: Set = ["cs", "en"]
+
     static func resolve(_ selection: String, preferred: [String], available: [String]) -> String {
         if available.contains(selection) { return selection }
-        return Bundle.preferredLocalizations(from: available, forPreferences: preferred + ["en"]).first ?? "en"
+        return Bundle.preferredLocalizations(from: available.filter(reviewed.contains), forPreferences: preferred + ["en"]).first ?? "en"
     }
 
     static let systemCode = resolve(system, preferred: Locale.preferredLanguages, available: supported)
@@ -19,7 +22,7 @@ enum InterfaceLanguage {
     static func name(_ code: String) -> String {
         let locale = Locale(identifier: code)
         let title = locale.localizedString(forIdentifier: code)?.capitalized(with: locale) ?? code
-        return ["cs", "en"].contains(code) ? title : title + " · Beta"
+        return reviewed.contains(code) ? title : title + " · Beta"
     }
 
     static let bundles: [String: Bundle] = Dictionary(uniqueKeysWithValues: supported.compactMap { code in

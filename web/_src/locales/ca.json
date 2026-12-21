@@ -160,6 +160,31 @@
       "p": "Amb cerca, local i esborrable. Torna a enganxar l'últim dictat amb una sola drecera."
     }
   ],
+  "meet": {
+    "eyebrow": "Novetat a la versió 0.8",
+    "h2": "Converteix una reunió en notes.",
+    "p": "Al Mac, grava el micròfon i el so de l'ordinador. Hlas transcriu la gravació i n'extreu les decisions i les tasques.",
+    "points": [
+      "Amb Whisper, tot passa al teu ordinador",
+      "Reprodueix la gravació, edita les notes i marca les tasques fetes",
+      "A Windows i Linux, crea notes a partir d'una gravació existent"
+    ],
+    "note": "Les notes són frases extretes de la transcripció. Revisa-les abans de compartir-les i avisa tothom qui parli que estàs gravant.",
+    "more": "Totes les novetats de Hlas 0.8 (en anglès)",
+    "lang": "ca",
+    "card": {
+      "title": "Revisió de l'espot",
+      "decisions": "Decisions",
+      "d": [
+        "Hem acordat quedar-nos amb el segon muntatge."
+      ],
+      "tasks": "Tasques",
+      "t": [
+        "Enviaré el pressupost abans de divendres.",
+        "Prepararem un brífing nou per al client."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Rendiment",
     "h2": "Més lleuger que la pestanya que et vas oblidar de tancar.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "l'any + IVA",
-      "sub": "60 hores l’any · 3 h/dia",
+      "sub": "Són 2,92 € al mes, com a mínim un 54 % menys que Superwhisper o Wispr Flow. Dictat il·limitat a través de la nostra API.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Sense baixar un model de 574 MB",
@@ -310,8 +335,8 @@
         "a": "Després del pagament, Stripe t'envia per correu una factura amb IVA d'Eden Makers s.r.o. Les empreses de la UE poden introduir el seu NIF-IVA en pagar. Canvia la targeta, baixa factures o cancel·la des del portal de client; la subscripció continua fins al final de l'any pagat."
       },
       {
-        "q": "Hlas Cloud · 60 hores l’any?",
-        "a": "60 hores l’any · 3 h/dia (UTC). 5 dies gratis sense targeta · 30 min/dia."
+        "q": "Fins a quin punt és il·limitat?",
+        "a": "Hlas Cloud no té comptador de minuts ni nivells. Per mantenir el preu a 35 € l'any, l'ús raonable arriba fins a 3 hores de dictat al dia, i es reinicia a mitjanit UTC."
       },
       {
         "q": "On va la meva veu?",

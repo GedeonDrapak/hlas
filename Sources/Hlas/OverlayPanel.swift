@@ -231,7 +231,7 @@ struct OverlayView: View {
                     .foregroundStyle(DS.fg2)
             case .error(let message):
                 Circle().fill(DS.destructive).frame(width: 7, height: 7)
-                Text(message)
+                Text(L(message))
                     .font(DS.label())
                     .foregroundStyle(DS.fg2)
                     .lineLimit(1)

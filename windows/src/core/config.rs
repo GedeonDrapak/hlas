@@ -197,13 +197,22 @@ impl Config {
     pub fn from_json(text: &str) -> Config {
         // Notepad and PowerShell 5 write a UTF-8 BOM that serde rejects.
         let text = text.trim_start_matches('\u{feff}');
-        let mut cfg: Config = serde_json::from_str(text).unwrap_or_default();
+        let parsed = serde_json::from_str::<Config>(text);
+        let before_0_8 = parsed.is_ok() && !text.contains("\"live_phrases\"");
+        let mut cfg = parsed.unwrap_or_default();
         if let Some(old) = cfg.languages.take() {
             let old: Vec<String> = old.into_iter().filter(|l| !l.trim().is_empty()).collect();
             if !old.is_empty() {
                 cfg.language = old[0].clone();
                 cfg.favorite_languages = old;
             }
+        } else if before_0_8 {
+            // Written before 0.8, when favourites were only shortcuts in the
+            // tray. Auto stays auto and one chosen language stays the only one.
+            cfg.favorite_languages = match cfg.language.trim() {
+                "" | "auto" => Vec::new(),
+                code => vec![code.to_string()],
+            };
         }
         cfg.sanitize();
         cfg
@@ -339,8 +348,24 @@ mod tests {
     }
 
     #[test]
+    fn an_update_from_0_7_keeps_auto_and_a_pinned_language() {
+        let auto = Config::from_json(r#"{"language":"auto","favorite_languages":["cs","en"]}"#);
+        assert_eq!(auto.whisper_language(), None);
+        assert!(auto.preferred().is_empty());
+        let czech = Config::from_json(r#"{"language":"cs","favorite_languages":["cs","en"]}"#);
+        assert_eq!(czech.whisper_language(), Some("cs"));
+        // Saved once by 0.8, the list means what Settings shows.
+        let mut chosen = czech;
+        chosen.set_preferred(vec!["cs".into(), "en".into()], "auto".into());
+        let again = Config::from_json(&serde_json::to_string(&chosen).unwrap());
+        assert_eq!(again.preferred(), vec!["cs", "en"]);
+    }
+
+    #[test]
     fn mixed_languages_are_detected_and_cli_can_override() {
-        let mut c = Config::from_json(r#"{"language":"cs","favorite_languages":["cs","en"]}"#);
+        let mut c = Config::from_json(
+            r#"{"language":"cs","favorite_languages":["cs","en"],"live_phrases":false}"#,
+        );
         assert_eq!(c.whisper_language(), None);
         c.toggle_preferred("en".into());
         assert_eq!(c.whisper_language(), Some("cs"));
@@ -402,7 +427,7 @@ mod tests {
     fn corrupt_or_empty_falls_back_to_defaults() {
         assert_eq!(Config::from_json("{not json"), Config::default());
         let cfg = Config::from_json(
-            r#"{"language":"","favorite_languages":["auto","","de"],"hotkey_vk":0}"#,
+            r#"{"language":"","favorite_languages":["auto","","de"],"hotkey_vk":0,"live_phrases":false}"#,
         );
         assert_eq!(cfg.language, "auto");
         assert_eq!(cfg.whisper_language(), Some("de"));

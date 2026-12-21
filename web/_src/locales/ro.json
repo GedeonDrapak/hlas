@@ -160,6 +160,31 @@
       "p": "Căutabil, local, ștergibil. Lipești din nou ultima dictare cu o singură scurtătură."
     }
   ],
+  "meet": {
+    "eyebrow": "Nou în versiunea 0.8",
+    "h2": "Transformă o ședință în notițe.",
+    "p": "Pe Mac, înregistrează microfonul și sunetul computerului. Hlas transcrie înregistrarea și scoate deciziile și sarcinile.",
+    "points": [
+      "Cu Whisper, totul se întâmplă pe computerul tău",
+      "Ascultă înregistrarea, editează notițele, bifează sarcinile",
+      "Pe Windows și Linux, faci notițe dintr-o înregistrare existentă"
+    ],
+    "note": "Notițele sunt propoziții preluate din transcriere. Verifică-le înainte să le distribui și spune-le tuturor celor care vorbesc că înregistrezi.",
+    "more": "Toate noutățile din Hlas 0.8 (în engleză)",
+    "lang": "ro",
+    "card": {
+      "title": "Analiza spotului",
+      "decisions": "Decizii",
+      "d": [
+        "Am convenit asupra celui de-al doilea montaj."
+      ],
+      "tasks": "Sarcini",
+      "t": [
+        "Trimit oferta până vineri.",
+        "Vom pregăti un brief nou pentru client."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Performanță",
     "h2": "Mai ușor decât tabul pe care ai uitat să-l închizi.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "pe an + TVA",
-      "sub": "60 de ore pe an · 3 h/zi",
+      "sub": "Adică 2,92 € pe lună, cu cel puțin 54% mai puțin decât Superwhisper sau Wispr Flow. Dictare nelimitată prin API-ul nostru.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Fără modelul de 574 MB de descărcat",
@@ -310,8 +335,8 @@
         "a": "După plată, Stripe îți trimite pe e-mail o factură cu TVA de la Eden Makers s.r.o. Firmele din UE își pot introduce codul de TVA la plată. Schimbi cardul, descarci facturi sau anulezi din portalul clienților, iar abonamentul rămâne activ până la finalul anului plătit."
       },
       {
-        "q": "Hlas Cloud · 60 de ore pe an?",
-        "a": "60 de ore pe an · 3 h/zi (UTC). 5 zile gratuite fără card · 30 min/zi."
+        "q": "Cât de nelimitat e nelimitat?",
+        "a": "Hlas Cloud nu are contor de minute sau niveluri. Ca prețul să rămână 35 € pe an, utilizarea corectă înseamnă până la 3 ore de dictare pe zi, iar limita se resetează la miezul nopții UTC."
       },
       {
         "q": "Unde ajunge vocea mea?",

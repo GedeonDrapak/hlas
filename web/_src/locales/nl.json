@@ -160,6 +160,31 @@
       "p": "Doorzoekbaar, lokaal, wisbaar. Plak het laatste dictaat opnieuw met één sneltoets."
     }
   ],
+  "meet": {
+    "eyebrow": "Nieuw in versie 0.8",
+    "h2": "Maak van een vergadering notities.",
+    "p": "Op de Mac neem je je microfoon en het computergeluid op. Hlas schrijft de opname uit en haalt de besluiten en taken eruit.",
+    "points": [
+      "Met Whisper gebeurt alles op je eigen computer",
+      "Speel de opname af, bewerk de notities, vink taken af",
+      "Op Windows en Linux maak je notities van een bestaande opname"
+    ],
+    "note": "De notities zijn zinnen uit het transcript. Controleer ze voordat je ze deelt en vertel iedereen die spreekt dat je opneemt.",
+    "more": "Alles wat nieuw is in Hlas 0.8 (in het Engels)",
+    "lang": "nl",
+    "card": {
+      "title": "Bespreking van de spot",
+      "decisions": "Besluiten",
+      "d": [
+        "We zijn het eens over de tweede montage."
+      ],
+      "tasks": "Taken",
+      "t": [
+        "Ik stuur de offerte uiterlijk vrijdag.",
+        "We maken een nieuwe briefing voor de klant."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Prestaties",
     "h2": "Lichter dan het tabblad dat je vergat te sluiten.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "per jaar excl. btw",
-      "sub": "60 uur per jaar · 3 h/dag",
+      "sub": "Dat is € 2,92 per maand, minstens 54% goedkoper dan Superwhisper of Wispr Flow. Onbeperkt dicteren via onze API.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Geen model van 574 MB om te downloaden",
@@ -310,8 +335,8 @@
         "a": "Na de betaling stuurt Stripe je per mail een btw-factuur van Eden Makers s.r.o. Bedrijven uit de EU kunnen bij het afrekenen hun btw-nummer invullen. Je pas wijzigen, facturen downloaden of opzeggen doe je in het klantportaal; het abonnement loopt dan door tot het einde van het betaalde jaar."
       },
       {
-        "q": "Hlas Cloud · 60 uur per jaar?",
-        "a": "60 uur per jaar · 3 h/dag (UTC). 5 dagen gratis zonder kaart · 30 min/dag."
+        "q": "Hoe onbeperkt is onbeperkt?",
+        "a": "Hlas Cloud heeft geen minutenteller en geen niveaus. Om de prijs op € 35 per jaar te houden, geldt redelijk gebruik tot 3 uur dicteren per dag, gereset om middernacht UTC."
       },
       {
         "q": "Waar gaat mijn audio naartoe?",

@@ -160,6 +160,31 @@
       "p": "Søgbar, lokal og kan ryddes. Indsæt den seneste diktering igen med én genvej."
     }
   ],
+  "meet": {
+    "eyebrow": "Nyt i version 0.8",
+    "h2": "Gør et møde til noter.",
+    "p": "På Mac kan du optage din mikrofon og computerens lyd. Hlas transskriberer optagelsen og trækker beslutninger og opgaver ud.",
+    "points": [
+      "Med Whisper sker alt på din computer",
+      "Afspil optagelsen, rediger noterne, kryds opgaver af",
+      "På Windows og Linux laver du noter af en eksisterende optagelse"
+    ],
+    "note": "Noterne er sætninger taget fra transskriptionen. Gennemgå dem, før du deler dem, og fortæl alle, der taler, at du optager.",
+    "more": "Alt nyt i Hlas 0.8 (på engelsk)",
+    "lang": "da",
+    "card": {
+      "title": "Gennemgang af spot",
+      "decisions": "Beslutninger",
+      "d": [
+        "Vi blev enige om det andet klip."
+      ],
+      "tasks": "Opgaver",
+      "t": [
+        "Jeg sender tilbuddet senest fredag.",
+        "Vi laver et nyt brief til kunden."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Ydeevne",
     "h2": "Lettere end fanen, du glemte at lukke.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "om året + moms",
-      "sub": "60 timer om året · 3 h/dag",
+      "sub": "Det er 2,92 € om måneden, mindst 54 % billigere end Superwhisper eller Wispr Flow. Ubegrænset diktering via vores API.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Ingen model på 574 MB at hente",
@@ -310,8 +335,8 @@
         "a": "Efter betalingen mailer Stripe dig en momsfaktura fra Eden Makers s.r.o. Virksomheder i EU kan angive deres momsnummer ved betalingen. Skift kort, hent fakturaer eller opsig i kundeportalen; abonnementet løber derefter til udgangen af det betalte år."
       },
       {
-        "q": "Hlas Cloud · 60 timer om året?",
-        "a": "60 timer om året · 3 h/dag (UTC). 5 dage gratis uden kort · 30 min/dag."
+        "q": "Hvor ubegrænset er ubegrænset?",
+        "a": "Hlas Cloud har ingen minuttæller og ingen niveauer. For at holde prisen på 35 € om året gælder rimelig brug op til 3 timers diktering om dagen, som nulstilles ved midnat UTC."
       },
       {
         "q": "Hvor ender min lyd?",

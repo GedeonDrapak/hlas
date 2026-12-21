@@ -160,6 +160,31 @@
       "p": "Søkbar, lokal og kan tømmes. Lim inn den siste dikteringen på nytt med én snarvei."
     }
   ],
+  "meet": {
+    "eyebrow": "Nytt i versjon 0.8",
+    "h2": "Gjør et møte om til notater.",
+    "p": "På Mac kan du ta opp mikrofonen og lyden fra datamaskinen. Hlas transkriberer opptaket og henter ut beslutninger og oppgaver.",
+    "points": [
+      "Med Whisper skjer alt på din egen datamaskin",
+      "Spill av opptaket, rediger notatene, huk av oppgaver",
+      "På Windows og Linux lager du notater fra et eksisterende opptak"
+    ],
+    "note": "Notatene er setninger hentet fra transkripsjonen. Se over dem før du deler, og si fra til alle som snakker om at du tar opp.",
+    "more": "Alt nytt i Hlas 0.8 (på engelsk)",
+    "lang": "nb",
+    "card": {
+      "title": "Gjennomgang av spoten",
+      "decisions": "Beslutninger",
+      "d": [
+        "Vi ble enige om det andre klippet."
+      ],
+      "tasks": "Oppgaver",
+      "t": [
+        "Jeg sender tilbudet innen fredag.",
+        "Vi lager en ny brief til kunden."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Ytelse",
     "h2": "Lettere enn fanen du glemte å lukke.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "per år + mva.",
-      "sub": "60 timer i året · 3 h/dag",
+      "sub": "Det er 2,92 € i måneden, minst 54 % billigere enn Superwhisper eller Wispr Flow. Ubegrenset diktering via vårt API.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Ingen modell på 574 MB å laste ned",
@@ -310,8 +335,8 @@
         "a": "Etter betaling sender Stripe deg en mva-faktura fra Eden Makers s.r.o. på e-post. Bedrifter i EU kan oppgi mva-nummeret sitt i kassen. Bytt kort, last ned fakturaer eller si opp i kundeportalen; abonnementet løper da ut det betalte året."
       },
       {
-        "q": "Hlas Cloud · 60 timer i året?",
-        "a": "60 timer i året · 3 h/dag (UTC). 5 dager gratis uten kort · 30 min/dag."
+        "q": "Hvor ubegrenset er ubegrenset?",
+        "a": "Hlas Cloud har ingen minutteller og ingen nivåer. For å holde prisen på 35 € i året gjelder rimelig bruk opptil 3 timer diktering per dag, som nullstilles ved midnatt UTC."
       },
       {
         "q": "Hvor blir det av lyden min?",

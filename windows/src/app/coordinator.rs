@@ -229,7 +229,10 @@ impl Coordinator {
 
     fn run(mut self, rx: Receiver<Event>) {
         loop {
-            match rx.recv_timeout(Duration::from_millis(50)) {
+            // The level meter and phrase cuts need 20 ticks a second. An idle
+            // Hlas only waits for the next key.
+            let wait = if self.phase == Phase::Idle { 1000 } else { 50 };
+            match rx.recv_timeout(Duration::from_millis(wait)) {
                 Ok(event) => self.handle(event),
                 Err(crossbeam_channel::RecvTimeoutError::Timeout) => {}
                 Err(crossbeam_channel::RecvTimeoutError::Disconnected) => return,
@@ -556,7 +559,34 @@ impl Coordinator {
                 crate::core::decode::Strictness::Lenient,
                 &cancel,
             ) {
-                Ok((raw, duration)) => deliver(
+                Ok(engine::FileText {
+                    text,
+                    seconds,
+                    stopped: Some(e),
+                }) => {
+                    let minutes = format!("{}:{:02}", seconds as u64 / 60, seconds as u64 % 60);
+                    let reason = if cancel.load(Ordering::SeqCst) {
+                        String::new()
+                    } else {
+                        format!(" {}", user_message(&e))
+                    };
+                    state::add_history(&cfg, &text, &text, OutputMode::Transcript, Some(seconds));
+                    // Esc superseded this session, so its own result window
+                    // is the only way left to show what was finished.
+                    ui::send(Command::ShowResult {
+                        original: text.clone(),
+                        text,
+                        message: format!(
+                            "Stopped at {minutes}. This is the text up to there.{reason}"
+                        ),
+                    });
+                    Outcome::Hidden
+                }
+                Ok(engine::FileText {
+                    text: raw,
+                    seconds: duration,
+                    stopped: None,
+                }) => deliver(
                     raw,
                     duration,
                     &cfg,

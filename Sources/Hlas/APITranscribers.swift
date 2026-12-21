@@ -52,11 +52,6 @@ enum CloudHTTP {
         try Task.checkCancellation()
         let status = (response as? HTTPURLResponse)?.statusCode ?? -1
         guard (200..<300).contains(status) else {
-            if provider == "Hlas Cloud", status == 429,
-               let body = try? JSONSerialization.jsonObject(with: data) as? [String: [String: String]],
-               body["error"]?["code"] == "annual_limit" {
-                throw NSError(domain: "Hlas", code: 429, userInfo: [NSLocalizedDescriptionKey: "Yearly Cloud time used. Switch to Local."])
-            }
             throw TranscriptionNetworkError.http(statusCode: remap(status, data), provider: provider)
         }
         return data

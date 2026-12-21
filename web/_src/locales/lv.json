@@ -160,6 +160,31 @@
       "p": "Meklējama, lokāla, dzēšama. Pēdējo diktātu atkal ielīmēsiet ar vienu īsinājumtaustiņu."
     }
   ],
+  "meet": {
+    "eyebrow": "Jaunums versijā 0.8",
+    "h2": "Pārvērtiet sapulci piezīmēs.",
+    "p": "Mac datorā ierakstiet mikrofonu un datora skaņu. Hlas transkribē ierakstu un atlasa lēmumus un uzdevumus.",
+    "points": [
+      "Ar Whisper viss notiek jūsu datorā",
+      "Atskaņojiet ierakstu, rediģējiet piezīmes, atzīmējiet uzdevumus",
+      "Windows un Linux sistēmā izveidojiet piezīmes no gatava ieraksta"
+    ],
+    "note": "Piezīmes ir teikumi no transkripcijas. Pirms kopīgošanas pārbaudiet tās un pasakiet visiem runātājiem, ka ierakstāt.",
+    "more": "Visi Hlas 0.8 jaunumi (angļu valodā)",
+    "lang": "lv",
+    "card": {
+      "title": "Reklāmas klipa apspriede",
+      "decisions": "Lēmumi",
+      "d": [
+        "Vienojāmies par otro montāžas versiju."
+      ],
+      "tasks": "Uzdevumi",
+      "t": [
+        "Līdz piektdienai nosūtīšu cenu piedāvājumu.",
+        "Sagatavosim klientam jaunu uzdevuma aprakstu."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Veiktspēja",
     "h2": "Vieglāka par cilni, ko aizmirsāt aizvērt.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "gadā + PVN",
-      "sub": "60 stundas gadā · 3 h/dienā",
+      "sub": "Tie ir 2,92 € mēnesī, vismaz par 54 % mazāk nekā Superwhisper vai Wispr Flow. Neierobežota diktēšana caur mūsu API.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Nav jālejupielādē 574 MB modelis",
@@ -310,8 +335,8 @@
         "a": "Pēc apmaksas Stripe jums e-pastā nosūtīs PVN rēķinu no Eden Makers s.r.o. ES uzņēmumi maksājot var norādīt savu PVN numuru. Karti nomainīsiet, rēķinus lejupielādēsiet vai abonementu atcelsiet klientu portālā; abonements tad darbojas līdz apmaksātā gada beigām."
       },
       {
-        "q": "Hlas Cloud · 60 stundas gadā?",
-        "a": "60 stundas gadā · 3 h/dienā (UTC). 5 dienas bez maksas un bez kartes · 30 min/dienā."
+        "q": "Cik neierobežots ir neierobežots?",
+        "a": "Hlas Cloud nav minūšu skaitītāja un nav līmeņu. Lai cena paliktu 35 € gadā, godīga lietošana ir līdz 3 stundām diktēšanas dienā, un limits atjaunojas UTC pusnaktī."
       },
       {
         "q": "Kur nonāk mans audio?",

@@ -160,6 +160,31 @@
       "p": "Sökbar, lokal och raderbar. Klistra in senaste dikteringen igen med ett kortkommando."
     }
   ],
+  "meet": {
+    "eyebrow": "Nytt i version 0.8",
+    "h2": "Gör ett möte till anteckningar.",
+    "p": "På Mac kan du spela in mikrofonen och datorns ljud. Hlas transkriberar inspelningen och plockar ut beslut och uppgifter.",
+    "points": [
+      "Med Whisper sker allt på din dator",
+      "Spela upp inspelningen, redigera anteckningarna, bocka av uppgifter",
+      "På Windows och Linux gör du anteckningar från en befintlig inspelning"
+    ],
+    "note": "Anteckningarna är meningar hämtade ur transkriptionen. Granska dem innan du delar dem och berätta för alla som pratar att du spelar in.",
+    "more": "Allt nytt i Hlas 0.8 (på engelska)",
+    "lang": "sv",
+    "card": {
+      "title": "Genomgång av spoten",
+      "decisions": "Beslut",
+      "d": [
+        "Vi enades om det andra klippet."
+      ],
+      "tasks": "Uppgifter",
+      "t": [
+        "Jag skickar offerten senast fredag.",
+        "Vi tar fram en ny brief till kunden."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Prestanda",
     "h2": "Lättare än fliken du glömde stänga.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "per år + moms",
-      "sub": "60 timmar per år · 3 h/dag",
+      "sub": "Det blir 2,92 € i månaden, minst 54 % billigare än Superwhisper eller Wispr Flow. Obegränsad diktering via vårt API.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Ingen 574 MB stor modell att ladda ner",
@@ -310,8 +335,8 @@
         "a": "Efter betalningen mejlar Stripe dig en momsfaktura från Eden Makers s.r.o. Företag i EU kan ange sitt momsregistreringsnummer i kassan. Byt kort, ladda ner fakturor eller säg upp i kundportalen; prenumerationen löper sedan till slutet av det betalda året."
       },
       {
-        "q": "Hlas Cloud · 60 timmar per år?",
-        "a": "60 timmar per år · 3 h/dag (UTC). 5 dagar gratis utan kort · 30 min/dag."
+        "q": "Hur obegränsat är obegränsat?",
+        "a": "Hlas Cloud har ingen minutmätare och inga nivåer. För att hålla priset på 35 € om året gäller skälig användning upp till 3 timmar diktering per dag, som nollställs vid midnatt UTC."
       },
       {
         "q": "Vart tar mitt ljud vägen?",

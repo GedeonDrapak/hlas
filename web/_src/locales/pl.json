@@ -160,6 +160,31 @@
       "p": "Przeszukiwalna, lokalna, do wyczyszczenia. Ostatnie dyktowanie wkleisz ponownie jednym skrótem."
     }
   ],
+  "meet": {
+    "eyebrow": "Nowość w wersji 0.8",
+    "h2": "Zamień spotkanie w notatki.",
+    "p": "Na Macu nagrasz mikrofon i dźwięk z komputera. Hlas przepisuje nagranie i wyciąga z niego decyzje oraz zadania.",
+    "points": [
+      "Z Whisper wszystko dzieje się na Twoim komputerze",
+      "Odsłuchuj nagranie, edytuj notatki, odhaczaj zadania",
+      "Na Windows i Linuxie zrobisz notatki z gotowego nagrania"
+    ],
+    "note": "Notatki to zdania wzięte z transkrypcji. Sprawdź je przed udostępnieniem i uprzedź wszystkich rozmówców, że nagrywasz.",
+    "more": "Wszystkie nowości w Hlas 0.8 (po angielsku)",
+    "lang": "pl",
+    "card": {
+      "title": "Omówienie spotu",
+      "decisions": "Decyzje",
+      "d": [
+        "Ustaliliśmy, że zostaje druga wersja montażu."
+      ],
+      "tasks": "Zadania",
+      "t": [
+        "Wyślę wycenę do piątku.",
+        "Przygotujemy nowy brief dla klienta."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Wydajność",
     "h2": "Lżejszy niż karta, której zapomniałeś zamknąć.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "rocznie + VAT",
-      "sub": "60 godzin rocznie · 3 h/dzień",
+      "sub": "To 2,92 € miesięcznie, co najmniej 54% mniej niż Superwhisper czy Wispr Flow. Dyktowanie bez limitu przez nasze API.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Bez pobierania modelu 574 MB",
@@ -310,8 +335,8 @@
         "a": "Po płatności Stripe wyśle ci mailem fakturę VAT od Eden Makers s.r.o. Firmy z UE mogą przy płatności podać numer VAT UE. Kartę, faktury i rezygnację obsłużysz w portalu klienta, a subskrypcja działa do końca opłaconego roku."
       },
       {
-        "q": "Hlas Cloud · 60 godzin rocznie?",
-        "a": "60 godzin rocznie · 3 h/dzień (UTC). 5 dni za darmo bez karty · 30 min/dzień."
+        "q": "Jak bardzo bez limitu jest bez limitu?",
+        "a": "Hlas Cloud nie ma licznika minut ani progów. Żeby cena mogła zostać na poziomie 35 € rocznie, uczciwe korzystanie oznacza do 3 godzin dyktowania dziennie, limit zeruje się o północy UTC."
       },
       {
         "q": "Gdzie trafia mój głos?",

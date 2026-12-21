@@ -160,6 +160,31 @@
       "p": "Con búsqueda, local y borrable. Vuelve a pegar el último dictado con un solo atajo."
     }
   ],
+  "meet": {
+    "eyebrow": "Novedad en la versión 0.8",
+    "h2": "Convierte una reunión en notas.",
+    "p": "En Mac, graba tu micrófono y el sonido del ordenador. Hlas transcribe la grabación y extrae las decisiones y las tareas.",
+    "points": [
+      "Con Whisper, todo ocurre en tu ordenador",
+      "Reproduce la grabación, edita las notas y marca las tareas",
+      "En Windows y Linux, crea notas a partir de una grabación existente"
+    ],
+    "note": "Las notas son frases tomadas de la transcripción. Revísalas antes de compartirlas y avisa a todos los que hablen de que estás grabando.",
+    "more": "Todas las novedades de Hlas 0.8 (en inglés)",
+    "lang": "es",
+    "card": {
+      "title": "Revisión del spot",
+      "decisions": "Decisiones",
+      "d": [
+        "Acordamos quedarnos con el segundo montaje."
+      ],
+      "tasks": "Tareas",
+      "t": [
+        "Enviaré el presupuesto antes del viernes.",
+        "Prepararemos un nuevo briefing para el cliente."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Rendimiento",
     "h2": "Más ligero que la pestaña que olvidaste cerrar.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "al año + IVA",
-      "sub": "60 horas al año · 3 h/día",
+      "sub": "Son 2,92 € al mes, al menos un 54 % menos que Superwhisper o Wispr Flow. Dictado ilimitado a través de nuestra API.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Sin descargar un modelo de 574 MB",
@@ -310,8 +335,8 @@
         "a": "Tras el pago, Stripe te envía por correo una factura con IVA de Eden Makers s.r.o. Las empresas de la UE pueden introducir su NIF-IVA al pagar. Cambia la tarjeta, descarga facturas o cancela desde el portal de cliente. La suscripción sigue activa hasta el final del año pagado."
       },
       {
-        "q": "Hlas Cloud · 60 horas al año?",
-        "a": "60 horas al año · 3 h/día (UTC). 5 días gratis sin tarjeta · 30 min/día."
+        "q": "¿Cómo de ilimitado es ilimitado?",
+        "a": "Hlas Cloud no tiene contador de minutos ni niveles. Para mantener el precio en 35 € al año, el uso razonable llega hasta 3 horas de dictado al día, y se reinicia a medianoche UTC."
       },
       {
         "q": "¿Adónde va mi voz?",

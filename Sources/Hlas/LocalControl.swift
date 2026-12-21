@@ -27,6 +27,16 @@ import HlasCore
         init(_ text: String) { errorDescription = text }
     }
 
+    /// On unless the user turned it off. Controls work at once; reading text
+    /// is a separate permission that Hlas asks for the first time it is needed.
+    static var wanted: Bool { UserDefaults.standard.object(forKey: "enableLocalMCP") as? Bool ?? true }
+
+    func startByDefault() {
+        guard Self.wanted, !enabled else { return }
+        do { try listen(); enabled = true }
+        catch { self.error = "Unable to start local control. " + error.localizedDescription }
+    }
+
     func setEnabled(_ on: Bool) {
         guard on != enabled else { return }
         error = ""
@@ -40,10 +50,6 @@ import HlasCore
             unlink(Self.folder.appendingPathComponent("mcp.sock").path)
         }
         let defaults = UserDefaults.standard
-        if on && defaults.object(forKey: "mcpAllowText") == nil {
-            // Preserve the previous default for upgrades with MCP already active.
-            defaults.set(!defaults.bool(forKey: "enableLocalMCP"), forKey: "mcpAllowText")
-        }
         enabled = on
         defaults.set(on, forKey: "enableLocalMCP")
     }

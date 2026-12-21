@@ -20,7 +20,7 @@ q "SELECT name, SUM(count) AS total FROM events WHERE day >= date('now','-$DAYS 
 echo; echo "Customers"
 q "SELECT SUM(stripe_customer_id NOT LIKE 'trial_%' AND entitled=1) AS paying, SUM(stripe_customer_id NOT LIKE 'trial_%' AND entitled=0) AS lapsed, SUM(stripe_customer_id LIKE 'trial_%' AND period_end > unixepoch()) AS trials_running, SUM(stripe_customer_id LIKE 'trial_%') AS trials_total FROM customers"
 echo; echo "Estimated transcription cost by provider and plan (USD)"
-q "SELECT day, provider, tier, requests, round(seconds/3600.0,2) hours, round(seconds/3600.0*CASE provider WHEN 'gemini' THEN 0.245 ELSE 0.04 END,4) usd FROM provider_usage WHERE day>=date('now','-$DAYS days') ORDER BY day DESC"
+q "SELECT day, provider, tier, requests, round(seconds/3600.0,2) hours, round(seconds/3600.0*CASE provider WHEN 'gemini' THEN 0.245 WHEN 'scribe' THEN 0.25 ELSE 0.04 END,4) usd FROM provider_usage WHERE day>=date('now','-$DAYS days') ORDER BY day DESC"
 echo; echo "Cloud activity from successful requests by first UTC day, including trials"
 q "WITH active AS (SELECT stripe_customer_id id,day FROM usage WHERE requests>0), firsts AS (SELECT id,min(day) first_day FROM active GROUP BY id) SELECT first_day,COUNT(*) first_use,SUM(EXISTS (SELECT 1 FROM active a WHERE a.id=f.id AND a.day=date(first_day,'+1 day'))) d1,CASE WHEN first_day<date('now','-7 days') THEN SUM(EXISTS (SELECT 1 FROM active a WHERE a.id=f.id AND a.day=date(first_day,'+7 days'))) END d7 FROM firsts f WHERE first_day>=date('now','-$DAYS days') GROUP BY first_day ORDER BY first_day DESC"
 echo; echo "Trials and later paid use on the same install (aggregate, not web attribution)"

@@ -160,6 +160,31 @@
       "p": "Pesquisável, local e apagável. Cole o último ditado de novo com um único atalho."
     }
   ],
+  "meet": {
+    "eyebrow": "Novidade na versão 0.8",
+    "h2": "Transforme uma reunião em notas.",
+    "p": "No Mac, grave o microfone e o som do computador. O Hlas transcreve a gravação e destaca as decisões e as tarefas.",
+    "points": [
+      "Com o Whisper, tudo acontece no seu computador",
+      "Ouça a gravação, edite as notas e marque as tarefas",
+      "No Windows e no Linux, crie notas a partir de uma gravação pronta"
+    ],
+    "note": "As notas são frases tiradas da transcrição. Revise antes de compartilhar e avise todos que falarem que você está gravando.",
+    "more": "Todas as novidades do Hlas 0.8 (em inglês)",
+    "lang": "pt",
+    "card": {
+      "title": "Revisão do comercial",
+      "decisions": "Decisões",
+      "d": [
+        "Fechamos com o segundo corte."
+      ],
+      "tasks": "Tarefas",
+      "t": [
+        "Vou enviar o orçamento até sexta.",
+        "Vamos preparar um novo briefing para o cliente."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Desempenho",
     "h2": "Mais leve que a aba que você esqueceu aberta.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "por ano + IVA",
-      "sub": "60 horas por ano · 3 h/dia",
+      "sub": "Isso dá € 2,92 por mês, no mínimo 54% a menos que Superwhisper ou Wispr Flow. Ditado ilimitado pela nossa API.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Sem baixar um modelo de 574 MB",
@@ -310,8 +335,8 @@
         "a": "Depois do pagamento, a Stripe envia por e-mail uma fatura com IVA emitida pela Eden Makers s.r.o. Empresas da UE podem informar o número de IVA no checkout. Troque o cartão, baixe faturas ou cancele no portal do cliente. A assinatura continua até o fim do ano pago."
       },
       {
-        "q": "Hlas Cloud · 60 horas por ano?",
-        "a": "60 horas por ano · 3 h/dia (UTC). 5 dias grátis sem cartão · 30 min/dia."
+        "q": "Ilimitado quanto?",
+        "a": "O Hlas Cloud não tem contador de minutos nem planos por nível. Para manter o preço em € 35 ao ano, o uso justo vai até 3 horas de ditado por dia, zerando à meia-noite UTC."
       },
       {
         "q": "Para onde vai o meu áudio?",

@@ -107,13 +107,37 @@ pub fn smart_provider(cfg: &Config) -> Option<(SmartProvider, String)> {
     Some((provider, key))
 }
 
+/// A transcribed file. `stopped` holds the reason when only the beginning is
+/// done: an hour of finished, maybe paid, text must not go with one error.
+pub struct FileText {
+    pub text: String,
+    pub seconds: f64,
+    pub stopped: Option<anyhow::Error>,
+}
+
 /// Reuse one model across file blocks, including in Save memory mode.
 pub fn transcribe_file(
     cfg: &Config,
     path: &std::path::Path,
     strictness: crate::core::decode::Strictness,
     cancel: &Arc<AtomicBool>,
-) -> Result<(String, f64)> {
+) -> Result<FileText> {
+    if cfg.engine == Engine::HlasCloud {
+        let key = checked_key(
+            keystore::get_key(keystore::HLAS_CLOUD),
+            "Hlas Cloud",
+            cancel,
+        )?;
+        if let Some((text, seconds)) =
+            cloud::meeting(path, &key, cfg.whisper_language(), &cfg.vocabulary, cancel)?
+        {
+            return Ok(FileText {
+                text,
+                seconds,
+                stopped: None,
+            });
+        }
+    }
     let mut cfg = cfg.clone();
     let unload = cfg.engine == Engine::Local && cfg.model_keep_alive_secs == 0;
     if unload {
@@ -121,6 +145,7 @@ pub fn transcribe_file(
     }
     let mut raw = String::new();
     let mut frames = 0;
+    let mut done = 0;
     let result = crate::core::decode::stream_file(path, cancel, strictness, |block| {
         frames += block.len();
         let pcm = crate::core::audio::file_input(block);
@@ -131,7 +156,15 @@ pub fn transcribe_file(
             if cancel.load(std::sync::atomic::Ordering::SeqCst) {
                 return Err(crate::core::errors::LocalError::Cancelled.into());
             }
-            let part = transcribe(&cfg, &pcm, cancel)?;
+            let part = match transcribe(&cfg, &pcm, cancel) {
+                Err(e) if cfg.engine != Engine::Local && !cancel.load(Ordering::SeqCst) => {
+                    log::warn!("file block failed, trying once more: {e}");
+                    std::thread::sleep(std::time::Duration::from_secs(3));
+                    transcribe(&cfg, &pcm, cancel)?
+                }
+                other => other?,
+            };
+            done = frames;
             if !part.trim().is_empty() {
                 if !raw.is_empty() {
                     raw.push(' ');
@@ -144,8 +177,19 @@ pub fn transcribe_file(
     if unload {
         local::unload_now();
     }
-    result?;
-    Ok((raw, frames as f64 / 16000.0))
+    match result {
+        Err(e) if raw.is_empty() => Err(e),
+        Err(e) => Ok(FileText {
+            text: raw,
+            seconds: done as f64 / 16000.0,
+            stopped: Some(e),
+        }),
+        Ok(()) => Ok(FileText {
+            text: raw,
+            seconds: frames as f64 / 16000.0,
+            stopped: None,
+        }),
+    }
 }
 
 /// Keyring access can wait for an unlock dialog. Check Esc after it returns.

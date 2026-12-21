@@ -160,6 +160,31 @@
       "p": "Tìm kiếm được, lưu trên máy, xóa được. Dán lại lần đọc gần nhất chỉ với một phím tắt."
     }
   ],
+  "meet": {
+    "eyebrow": "Mới trong phiên bản 0.8",
+    "h2": "Biến cuộc họp thành ghi chú.",
+    "p": "Trên Mac, ghi âm micrô và âm thanh máy tính. Hlas chép lại bản ghi thành văn bản rồi rút ra các quyết định và việc cần làm.",
+    "points": [
+      "Với Whisper, mọi thứ diễn ra ngay trên máy tính của bạn",
+      "Nghe lại bản ghi, sửa ghi chú, đánh dấu việc đã xong",
+      "Trên Windows và Linux, tạo ghi chú từ bản ghi âm có sẵn"
+    ],
+    "note": "Ghi chú là các câu lấy từ bản chép lời. Hãy xem lại trước khi chia sẻ và báo cho mọi người đang nói biết bạn đang ghi âm.",
+    "more": "Tất cả điểm mới trong Hlas 0.8 (bằng tiếng Anh)",
+    "lang": "vi",
+    "card": {
+      "title": "Duyệt phim quảng cáo",
+      "decisions": "Quyết định",
+      "d": [
+        "Chúng ta đã chốt bản dựng thứ hai."
+      ],
+      "tasks": "Việc cần làm",
+      "t": [
+        "Tôi sẽ gửi báo giá trước thứ Sáu.",
+        "Chúng tôi sẽ chuẩn bị bản brief mới cho khách hàng."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Hiệu năng",
     "h2": "Nhẹ hơn cả cái tab bạn quên đóng.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "mỗi năm + VAT",
-      "sub": "60 giờ mỗi năm · 3 h/ngày",
+      "sub": "Tức 2,92 € mỗi tháng, rẻ hơn Superwhisper hay Wispr Flow ít nhất 54 %. Đọc không giới hạn qua API của chúng tôi.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Không phải tải mô hình 574 MB",
@@ -310,8 +335,8 @@
         "a": "Sau khi thanh toán, Stripe gửi email hóa đơn VAT từ Eden Makers s.r.o. Doanh nghiệp tại EU có thể nhập mã số VAT khi thanh toán. Đổi thẻ, tải hóa đơn hay hủy gói đều trong cổng khách hàng, gói vẫn dùng được đến hết năm đã trả."
       },
       {
-        "q": "Hlas Cloud · 60 giờ mỗi năm?",
-        "a": "60 giờ mỗi năm · 3 h/ngày (UTC). Dùng thử miễn phí 5 ngày không cần thẻ · 30 min/ngày."
+        "q": "Không giới hạn là không giới hạn đến mức nào?",
+        "a": "Hlas Cloud không đếm phút và không chia hạng. Để giữ giá 35 € mỗi năm, mức sử dụng hợp lý là tối đa 3 giờ đọc mỗi ngày, đặt lại lúc nửa đêm theo giờ UTC."
       },
       {
         "q": "Giọng nói của tôi đi đâu?",

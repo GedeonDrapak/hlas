@@ -160,6 +160,31 @@
       "p": "Paieška, saugoma vietoje, galima išvalyti. Paskutinį diktavimą vėl įklijuosite vienu spartuoju klavišu."
     }
   ],
+  "meet": {
+    "eyebrow": "Nauja 0.8 versijoje",
+    "h2": "Paverskite susitikimą užrašais.",
+    "p": "„Mac“ kompiuteryje įrašykite mikrofoną ir kompiuterio garsą. Hlas transkribuoja įrašą ir išrenka sprendimus bei užduotis.",
+    "points": [
+      "Su Whisper viskas vyksta jūsų kompiuteryje",
+      "Perklausykite įrašą, redaguokite užrašus, žymėkite atliktas užduotis",
+      "Windows ir Linux sistemose sukurkite užrašus iš turimo įrašo"
+    ],
+    "note": "Užrašai yra sakiniai iš transkripcijos. Prieš dalydamiesi juos peržiūrėkite ir visiems kalbantiems pasakykite, kad įrašinėjate.",
+    "more": "Visos Hlas 0.8 naujovės (anglų k.)",
+    "lang": "lt",
+    "card": {
+      "title": "Reklaminio klipo peržiūra",
+      "decisions": "Sprendimai",
+      "d": [
+        "Sutarėme dėl antrojo montažo."
+      ],
+      "tasks": "Užduotys",
+      "t": [
+        "Pasiūlymą atsiųsiu iki penktadienio.",
+        "Parengsime klientui naują užduoties aprašą."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Našumas",
     "h2": "Lengvesnė už skirtuką, kurį pamiršote uždaryti.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "per metus + PVM",
-      "sub": "60 valandų per metus · 3 h/dieną",
+      "sub": "Tai 2,92 € per mėnesį, bent 54 % pigiau nei Superwhisper ar Wispr Flow. Neribotas diktavimas per mūsų API.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Nereikia siųstis 574 MB modelio",
@@ -310,8 +335,8 @@
         "a": "Po apmokėjimo Stripe atsiųs jums PVM sąskaitą faktūrą nuo Eden Makers s.r.o. ES įmonės apmokėdamos gali nurodyti PVM kodą. Kortelę pakeisite, sąskaitas atsisiųsite ar prenumeratą atšauksite klientų portale; prenumerata tada galioja iki apmokėtų metų pabaigos."
       },
       {
-        "q": "Hlas Cloud · 60 valandų per metus?",
-        "a": "60 valandų per metus · 3 h/dieną (UTC). 5 dienos nemokamai be kortelės · 30 min/dieną."
+        "q": "Kiek neribotas yra neribotas?",
+        "a": "Hlas Cloud neturi minučių skaitiklio ir planų lygių. Kad kaina išliktų 35 € per metus, sąžiningas naudojimas yra iki 3 valandų diktavimo per dieną, riba nunulinama UTC vidurnaktį."
       },
       {
         "q": "Kur keliauja mano garsas?",

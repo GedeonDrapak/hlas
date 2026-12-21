@@ -160,6 +160,31 @@
       "p": "Pretraživa, lokalna, može da se obriše. Poslednje diktiranje ponovo nalepiš jednom prečicom."
     }
   ],
+  "meet": {
+    "eyebrow": "Novo u verziji 0.8",
+    "h2": "Pretvori sastanak u beleške.",
+    "p": "Na Macu snimi mikrofon i zvuk računara. Hlas transkribuje snimak i izdvaja odluke i zadatke.",
+    "points": [
+      "Uz Whisper se sve dešava na tvom računaru",
+      "Preslušaj snimak, uredi beleške, čekiraj zadatke",
+      "Na Windowsu i Linuxu napravi beleške iz postojećeg snimka"
+    ],
+    "note": "Beleške su rečenice preuzete iz transkripta. Proveri ih pre deljenja i reci svima koji govore da snimaš.",
+    "more": "Sve novo u Hlas 0.8 (na engleskom)",
+    "lang": "sr",
+    "card": {
+      "title": "Pregled spota",
+      "decisions": "Odluke",
+      "d": [
+        "Dogovorili smo se za drugu verziju montaže."
+      ],
+      "tasks": "Zadaci",
+      "t": [
+        "Poslaću ponudu do petka.",
+        "Pripremićemo novi brif za klijenta."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Performanse",
     "h2": "Lakši od taba koji si zaboravio da zatvoriš.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "godišnje + PDV",
-      "sub": "60 sati godišnje · 3 h/dan",
+      "sub": "To je 2,92 € mesečno, najmanje 54% manje od Superwhisper-a ili Wispr Flow-a. Neograničeno diktiranje preko našeg API-ja.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Bez preuzimanja modela od 574 MB",
@@ -310,8 +335,8 @@
         "a": "Posle plaćanja Stripe ti mejlom šalje račun sa PDV-om od Eden Makers s.r.o. Firme iz EU mogu pri plaćanju da unesu PDV broj. Karticu, račune i otkazivanje menjaš u korisničkom portalu, a pretplata traje do kraja plaćene godine."
       },
       {
-        "q": "Hlas Cloud · 60 sati godišnje?",
-        "a": "60 sati godišnje · 3 h/dan (UTC). 5 dana besplatno bez kartice · 30 min/dan."
+        "q": "Koliko je neograničeno zaista neograničeno?",
+        "a": "Hlas Cloud nema brojač minuta ni nivoe. Da bi cena ostala 35 € godišnje, fer korišćenje znači do 3 sata diktiranja dnevno, a limit se resetuje u ponoć po UTC."
       },
       {
         "q": "Gde ide moj glas?",

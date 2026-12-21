@@ -46,6 +46,23 @@ enum AudioFileImporter {
             return value
         }
         #endif
+        if let cloud = engine as? OpenAICompatibleTranscriber, cloud.providerName == "Hlas Cloud" {
+            let seconds = try Reader(file).duration
+            progress(0.05)
+            do {
+                let reply = try await HlasCloud.meeting(file, key: cloud.apiKey, seconds: seconds, language: language,
+                                                        terms: prompt?.components(separatedBy: ", ") ?? [])
+                progress(1)
+                var speech: SpeakerTranscript?
+                if speakers, let turns = reply.turns, !turns.isEmpty {
+                    speech = SpeakerTranscript()
+                    for turn in turns { speech?.addLocal(speaker: turn.speaker, start: turn.start, text: turn.text) }
+                }
+                return (reply.text ?? "", reply.duration ?? seconds, speech)
+            } catch HlasCloud.MeetingError.unavailable {
+                // An older server, a file over 95 MB or an outage: short blocks, no speakers.
+            }
+        }
         guard speakers, let gemini = engine as? GeminiTranscriber else {
             let value = try await transcribe(file, with: engine, language: language, prompt: prompt,
                                              keepAlive: keepAlive, blockSeconds: blockSeconds, progress: progress)

@@ -220,7 +220,7 @@ fn build() -> Rc<Onboarding> {
         "Google may use audio from free-tier API keys to improve its products.",
     ));
     let trial = button("Try 5 days free", "hlas-primary");
-    let trial_note = dim("30 min/day. Then EUR 35 + VAT for 60 h/year.");
+    let trial_note = dim("5 days, 30 min/day. Then EUR 35 a year + VAT.");
     keys[3].widget.append(&trial);
     keys[3].widget.append(&trial_note);
     let language = common::language_choice();

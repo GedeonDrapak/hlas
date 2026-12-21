@@ -149,17 +149,27 @@ final class Settings: ObservableObject {
 
         engine = EngineKind(rawValue: d.string(forKey: "engine") ?? "") ?? .local
         let saved = d.stringArray(forKey: "preferredLanguages")
-        let oldPrimary = d.string(forKey: "language").map { [$0] } ?? []
-        let defaults = oldPrimary == ["auto"] ? [] : Locale.preferredLanguages + ["en"]
-        let initial = oldPrimary + (d.stringArray(forKey: "favoriteLanguages") ?? defaults)
-        preferredLanguages = PreferredLanguages(saved ?? initial).codes.filter { code in
+        let resolved = PreferredLanguages(saved ?? Self.initialLanguages(
+            primary: d.string(forKey: "language"), favorites: d.stringArray(forKey: "favoriteLanguages"),
+            onboarded: d.bool(forKey: "hasOnboarded"), system: Locale.preferredLanguages)).codes.filter { code in
             Languages.all.contains { $0.code == code }
         }
+        preferredLanguages = resolved
+        // Saved at once: from the next launch on, this install is no longer new.
+        if saved == nil { d.set(resolved, forKey: "preferredLanguages") }
         modelKeepAliveSeconds = d.object(forKey: "modelKeepAlive") as? Double ?? 180
         vocabulary = d.stringArray(forKey: "vocabulary") ?? []
         inputDeviceUID = d.string(forKey: "inputDeviceUID") ?? "builtin"
         if offlineOnly { engine = .local; outputMode = .transcript; instantMicOff = true }
         restoreKeys(EngineKind.allCases)
+    }
+
+    /// Up to 0.7 one language was used for every dictation, Czech unless
+    /// changed, and the default was never written. An update keeps it.
+    /// A new install starts with the languages of the Mac.
+    nonisolated static func initialLanguages(primary: String?, favorites: [String]?, onboarded: Bool, system: [String]) -> [String] {
+        if let primary { return primary == "auto" ? favorites ?? [] : [primary] }
+        return onboarded ? ["cs"] : system + ["en"]
     }
 
     private func persist(_ value: String, for kind: EngineKind) {

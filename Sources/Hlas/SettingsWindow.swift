@@ -518,7 +518,7 @@ struct SettingsView: View {
                 Text("One-time download · \(OfflineModel.selected.size)")
                     .font(.system(size: 11)).foregroundStyle(DS.fg3)
                 if let error = downloader.error {
-                    Text(error).font(.system(size: 11)).foregroundStyle(DS.destructive)
+                    Text(L(error)).font(.system(size: 11)).foregroundStyle(DS.destructive)
                 }
                 Button("Download model") { downloader.start() }
                     .buttonStyle(.borderedProminent).tint(DS.brand.opacity(0.9))

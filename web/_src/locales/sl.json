@@ -160,6 +160,31 @@
       "p": "Iskalna, lokalna, izbrisljiva. Zadnji narek znova prilepiš z eno bližnjico."
     }
   ],
+  "meet": {
+    "eyebrow": "Novo v različici 0.8",
+    "h2": "Sestanek spremeni v zapiske.",
+    "p": "Na Macu posnemi mikrofon in zvok računalnika. Hlas posnetek prepiše in iz njega izlušči sklepe in naloge.",
+    "points": [
+      "Z Whisper se vse dogaja na tvojem računalniku",
+      "Predvajaj posnetek, uredi zapiske, odkljukaj naloge",
+      "V sistemih Windows in Linux naredi zapiske iz obstoječega posnetka"
+    ],
+    "note": "Zapiski so stavki iz prepisa. Preglej jih, preden jih deliš, in vsem govorcem povej, da snemaš.",
+    "more": "Vse novosti v Hlas 0.8 (v angleščini)",
+    "lang": "sl",
+    "card": {
+      "title": "Pregled oglasa",
+      "decisions": "Sklepi",
+      "d": [
+        "Dogovorili smo se za drugo montažo."
+      ],
+      "tasks": "Naloge",
+      "t": [
+        "Ponudbo pošljem do petka.",
+        "Za stranko bomo pripravili nov brief."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Zmogljivost",
     "h2": "Lažja od zavihka, ki si ga pozabil zapreti.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "na leto + DDV",
-      "sub": "60 ur na leto · 3 h/dan",
+      "sub": "To je 2,92 € na mesec, vsaj 54 % manj kot Superwhisper ali Wispr Flow. Neomejeno narekovanje prek našega API-ja.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Brez prenosa 574 MB velikega modela",
@@ -310,8 +335,8 @@
         "a": "Po plačilu ti Stripe po e-pošti pošlje račun z DDV, ki ga izda Eden Makers s.r.o. Podjetja iz EU lahko pri plačilu vnesejo svoj ID za DDV. Kartico zamenjaš, račune preneseš ali naročnino prekličeš v portalu za stranke; naročnina nato velja do konca plačanega leta."
       },
       {
-        "q": "Hlas Cloud · 60 ur na leto?",
-        "a": "60 ur na leto · 3 h/dan (UTC). 5 dni brezplačno brez kartice · 30 min/dan."
+        "q": "Kako neomejeno je neomejeno?",
+        "a": "Hlas Cloud nima števca minut ne paketov. Da cena lahko ostane 35 € na leto, poštena raba pomeni do 3 ure narekovanja na dan, omejitev pa se ponastavi ob polnoči po UTC."
       },
       {
         "q": "Kam gre moj zvok?",

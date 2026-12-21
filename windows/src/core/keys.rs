@@ -19,8 +19,12 @@ pub fn format_problem(engine: Engine, key: &str) -> Option<&'static str> {
             "This does not look like an OpenAI API key. OpenAI keys start with sk-.",
         ),
         Engine::Gemini => (
-            "AIza",
-            "This does not look like a Gemini API key. Keys from Google AI Studio start with AIza.",
+            if key.starts_with("AQ.") {
+                "AQ."
+            } else {
+                "AIza"
+            },
+            "This does not look like a Gemini API key. Keys from Google AI Studio start with AIza or AQ.",
         ),
         Engine::Local | Engine::HlasCloud => return None,
     };
@@ -45,6 +49,9 @@ mod tests {
             format_problem(Engine::Gemini, &format!(" {gemini}\n")),
             None
         );
+        // Google AI Studio issues these since May 2026.
+        let auth = format!("AQ.{}", "d".repeat(50));
+        assert_eq!(format_problem(Engine::Gemini, &auth), None);
         assert!(format_problem(Engine::Groq, "x").is_some());
         assert!(format_problem(Engine::Groq, &openai).is_some());
         assert!(format_problem(Engine::Gemini, &groq).is_some());

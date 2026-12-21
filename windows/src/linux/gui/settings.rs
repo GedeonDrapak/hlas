@@ -301,7 +301,7 @@ fn build() -> Rc<SettingsWindow> {
         &check_row,
     ]);
     let cloud_terms = dim(
-        "EUR 35 a year + VAT, 60 hours/year, up to 3 hours/day. Trial: 30 minutes/day. Audio goes via Hlas to Google or Groq. Smart text uses Groq.",
+        "EUR 35 a year + VAT: dictation up to 3 hours/day, 30 hours of audio files a year. Audio goes via Hlas to Google or Groq, files to ElevenLabs. Smart text uses Groq.",
     );
     let cloud_trial = button("Try free for 5 days", "hlas-primary");
     let cloud_buy = button("Get Hlas Cloud", "");

@@ -34,7 +34,7 @@ const CONSENT_TEXT = {
   sk: { msg: 'Aby sme vedeli, ktoré reklamy fungujú, radi by sme použili Google Analytics a reklamné pixely. Súhlasíš?', yes: 'Povoliť', no: 'Odmietnuť', more: 'Súkromie' },
   en: { msg: 'To see which ads work, we would like to use Google Analytics and ad pixels. Is that OK?', yes: 'Allow', no: 'Decline', more: 'Privacy' },
 };
-const UPDATED = '2026-12-12';
+const UPDATED = '2026-12-22';
 const VERSION = '0.8.0';
 const DMG = 'https://hlas.dev/download/Hlas-mac-arm64.dmg';
 const EXE = 'https://hlas.dev/download/Hlas-windows-x64-setup.exe';
@@ -253,6 +253,26 @@ function proof(cs) {
   </section>`;
 }
 
+/** Meetings are the headline of 0.8. The card shows the real structure of a note. */
+function meetings(m, press) {
+  const checks = (arr) => arr.map((s) => `<li>${esc(s)}</li>`).join('');
+  const li = (items, cls) => items.map((x) => `<li class="${cls}">${esc(x)}</li>`).join('');
+  return `<section class="proof meet wrap" id="meetings" aria-labelledby="meet-title">
+    <div><p class="eyebrow">${esc(m.eyebrow)}</p>
+      <h2 id="meet-title">${esc(m.h2)}</h2>
+      <p>${esc(m.p)}</p>
+      <ul class="checks meet-points">${checks(m.points)}</ul>
+      <small>${esc(m.note)}</small>
+      ${press ? `<br><a href="${press}">${esc(m.more)}</a>` : ''}
+    </div>
+    <div class="proof-panel" lang="${esc(m.lang)}" aria-hidden="true">
+      <div class="meet-top"><b>${esc(m.card.title)}</b><span>32:07</span></div>
+      <h3>${esc(m.card.decisions)}</h3><ul>${li(m.card.d, 'd')}</ul>
+      <h3>${esc(m.card.tasks)}</h3><ul>${li(m.card.t, 't')}</ul>
+    </div>
+  </section>`;
+}
+
 function freeProviders(code, plan) {
   const hints = {
     cs: ['Bez předplatného Hlasu. Poskytovatel může účtovat použití API.', 'V aplikaci vyber Hlas Free, klikni na název služby a vlož její API klíč.', 'jen na Macu'],
@@ -338,6 +358,7 @@ function home(t, code, hreflang, dir, locales) {
   </div>
 </section>
 
+${meetings(t.meet, code === 'cs' ? '/press/hlas-0-8/' : '/en/press/hlas-0-8/')}
 ${['cs','en'].includes(code) ? proof(code === 'cs') : ''}
 <section class="stats wrap">
   <div class="stat reveal"><b><span class="count" data-to="15">15</span> MB</b><span>${esc(t.stats.app)}</span></div>
@@ -435,7 +456,7 @@ ${['cs','en'].includes(code) ? proof(code === 'cs') : ''}
       <p class="yearly-title">${esc(pr.yearly.title)}</p>
       <p class="yearly-big">${esc(pr.yearly.big)}</p>
       <div class="bar-row"><span class="bar-name">Hlas Cloud</span><div class="bar"><i class="me" style="--w:26.9%"></i></div><b>35 €</b><em></em></div>
-      <div class="bar-row"><span class="bar-name">Hlas + Whisper</span><div class="bar"><i style="--w:100%"></i></div><b>~1 GB</b></div>
+      <div class="bar-row"><span class="bar-name">Superwhisper</span><div class="bar"><i style="--w:59%"></i></div><b>${n('76.90')} €</b><em>-54 %</em></div>
       <div class="bar-row"><span class="bar-name">Wispr Flow</span><div class="bar"><i style="--w:100%"></i></div><b>${n('130.29')} €</b><em>-73 %</em></div>
       <div class="bar-row"><span class="bar-name">Willow</span><div class="bar"><i style="--w:100%"></i></div><b>${n('130.29')} €</b><em>-73 %</em></div>
       <p class="foot">${esc(pr.yearly.foot)} <a href="${L.compare}">${esc(pr.compareLink)}</a></p>
@@ -531,7 +552,7 @@ Sitemap: ${SITE}/sitemap.xml
 > Hlas is a small native dictation app for Mac, Windows and Linux, made in Prague by Gedeon Drapák and Eden Makers s.r.o. Hold Fn, speak, release, and the text is typed where the cursor is, in any app. Czech, Slovak and English have extra tuning; 60+ other languages work through Whisper large-v3.
 
 Key facts (as of ${UPDATED}):
-- Version ${VERSION} (release candidate). Mac: Apple Silicon, macOS 15 or later, signed with Apple Developer ID and notarized. Windows 10 and 11 (x64): beta, installer not code-signed yet.
+- Version ${VERSION}, released 22 December 2026. Mac: Apple Silicon, macOS 15 or later, signed with Apple Developer ID and notarized. Windows 10 and 11 (x64): beta, installer not code-signed yet.
 - App size about 15 MB installed on Mac. Approx. 80 MB idle RSS in a Mac benchmark, about 1 GB while the local model is loaded; the model unloads after 3 minutes of silence.
 - Local transcription with whisper.cpp (Whisper large-v3 turbo, 574 MB download) works offline; audio does not leave the computer.
 - Hlas Free requires no subscription. Use local Whisper or your own API key for Gemini, Groq or OpenAI. Mac also supports Soniox and Fish Audio. Providers may charge for API use.

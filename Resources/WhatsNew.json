@@ -5,7 +5,7 @@
     {
       "symbol": "person.2",
       "title": "Turn meetings into notes",
-      "detail": "Choose Start Meeting in the Hlas menu. Hold Option to switch between Mac + Mic and mic only."
+      "detail": "Choose Start Meeting in the Hlas menu. Hlas records the call, then writes the notes, decisions and tasks, with speakers."
     },
     {
       "symbol": "waveform",
@@ -13,9 +13,9 @@
       "detail": "With Gemini or Hlas Cloud, turn on live transcription to preview each phrase when you pause."
     },
     {
-      "symbol": "arrow.counterclockwise",
-      "title": "Retry without repeating yourself",
-      "detail": "If a transcript fails, you have five minutes to retry from the Hlas menu or switch to local Whisper."
+      "symbol": "sparkles",
+      "title": "Ready for your AI agents",
+      "detail": "Local MCP control is on. Connect Claude Code or Codex in Settings > General. Agents ask before they read your text."
     }
   ]
 }

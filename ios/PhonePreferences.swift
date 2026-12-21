@@ -82,3 +82,8 @@ struct PhonePreferences {
         return mode.name + " · " + codes
     }
 }
+
+/// The Mac app looks shared messages up in its string catalog. The phone has none.
+func L(_ key: String, _ arguments: CVarArg...) -> String {
+    arguments.isEmpty ? key : String(format: key, arguments: arguments)
+}

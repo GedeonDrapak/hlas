@@ -67,17 +67,30 @@ fn rgb(c: u32) -> COLORREF {
     COLORREF(((c & 0xFF) << 16) | (c & 0xFF00) | ((c >> 16) & 0xFF))
 }
 
-pub fn show(pill: Pill) {
+/// The overlay window, so a new pill does not wait for the slow idle timer.
+static WINDOW: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+const WAKE: u32 = WM_APP + 1;
+const FRAME_MS: u32 = 33;
+
+fn send(pill: Pill, dur: Option<Duration>) {
     if let Some(tx) = TX.get() {
-        let _ = tx.send((pill, None));
+        let _ = tx.send((pill, dur));
+        let window = WINDOW.load(Ordering::Acquire);
+        if window != 0 {
+            unsafe {
+                let _ = PostMessageW(HWND(window as _), WAKE, WPARAM(0), LPARAM(0));
+            }
+        }
     }
+}
+
+pub fn show(pill: Pill) {
+    send(pill, None);
 }
 
 /// Shows a state and hides it automatically after `dur`.
 pub fn show_for(pill: Pill, dur: Duration) {
-    if let Some(tx) = TX.get() {
-        let _ = tx.send((pill, Some(dur)));
-    }
+    send(pill, Some(dur));
 }
 
 pub fn hide() {
@@ -126,7 +139,9 @@ unsafe fn run() {
     )
     .expect("overlay window");
     let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 246, LWA_ALPHA);
-    SetTimer(hwnd, TIMER_ID, 33, None);
+    WINDOW.store(hwnd.0 as isize, Ordering::Release);
+    // Pills sent before the window existed.
+    let _ = PostMessageW(hwnd, WAKE, WPARAM(0), LPARAM(0));
     // Make sure the broadcast id is registered before a second launch sends it.
     let _ = *SHOW_MESSAGE;
     let _ = *ACTIVATED_MESSAGE;
@@ -164,8 +179,13 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         return LRESULT(0);
     }
     match msg {
-        WM_TIMER => {
-            tick(hwnd);
+        // The timer runs only while there is something to draw or to hide.
+        WM_TIMER | WAKE => {
+            if tick(hwnd) {
+                SetTimer(hwnd, TIMER_ID, FRAME_MS, None);
+            } else {
+                let _ = KillTimer(hwnd, TIMER_ID);
+            }
             LRESULT(0)
         }
         WM_PAINT => {
@@ -181,7 +201,8 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
     }
 }
 
-unsafe fn tick(hwnd: HWND) {
+/// Returns whether another frame is needed.
+unsafe fn tick(hwnd: HWND) -> bool {
     let rx = RX.get().expect("overlay channel");
     VIEW.with(|v| {
         let mut v = v.borrow_mut();
@@ -215,7 +236,7 @@ unsafe fn tick(hwnd: HWND) {
                 let _ = ShowWindow(hwnd, SW_HIDE);
                 v.visible = false;
             }
-            return;
+            return !matches!(v.pill, Pill::Hidden);
         }
         if matches!(v.pill, Pill::Recording { .. }) {
             v.levels.rotate_left(1);
@@ -235,7 +256,8 @@ unsafe fn tick(hwnd: HWND) {
             }
             let _ = InvalidateRect(hwnd, None, false);
         }
-    });
+        true
+    })
 }
 
 /// Bottom-center of the work area of the monitor showing the active window.

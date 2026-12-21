@@ -9,13 +9,13 @@ use crate::app::{state, update};
 use crate::core::config::{Engine, OutputMode};
 use crate::core::{hotkeys, languages};
 use anyhow::Result;
-use std::time::Duration;
 use tray_icon::menu::{
     CheckMenuItem, Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem, Submenu,
 };
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 use windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, PeekMessageW, TranslateMessage, MSG, PM_REMOVE, WM_QUIT,
+    DispatchMessageW, MsgWaitForMultipleObjectsEx, PeekMessageW, TranslateMessage, MSG,
+    MWMO_INPUTAVAILABLE, PM_REMOVE, QS_ALLINPUT, WM_QUIT,
 };
 
 const IDLE: &[u8] = include_bytes!("../../assets/tray-idle.rgba");
@@ -266,6 +266,7 @@ pub fn run() -> Result<()> {
         }
         if super::single_instance::quit_requested()
             && crate::app::coordinator::phase() == crate::app::coordinator::Phase::Idle
+            && !crate::app::coordinator::can_recover()
         {
             log::info!("quitting for the installer");
             return Ok(());
@@ -289,7 +290,11 @@ pub fn run() -> Result<()> {
             busy = now_busy;
             let _ = tray.set_icon(icon(if busy { BUSY } else { IDLE }));
         }
-        std::thread::sleep(Duration::from_millis(16));
+        // Menu and tray clicks are messages and wake this at once. The
+        // timeout only picks up changes made in other threads.
+        unsafe {
+            MsgWaitForMultipleObjectsEx(None, 100, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+        }
     }
 }
 

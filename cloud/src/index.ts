@@ -20,8 +20,9 @@
 import { newLicenseKey, normalizeLicenseKey, open, seal, sha256Hex, sixDigitCode, verifyStripeSignature } from "./crypto";
 import { SMART_TEXT_PROMPT, filterHallucination, isWav, vocabularyFromPrompt } from "./text";
 import { GeminiError, geminiTranscribe } from "./gemini";
-import { noticePage, recoverPage, welcomePage } from "./pages";
-import { customerEmail, getCheckoutSession, isEntitled, periodEnd, portalSession, StripeError } from "./stripe";
+import { MAX_MEETING_BYTES, meetingOptions, ScribeError, startScribe } from "./meetings";
+import { hoursPage, noticePage, recoverPage, welcomePage } from "./pages";
+import { customerEmail, getCheckoutSession, isEntitled, packSession, periodEnd, portalSession, StripeError } from "./stripe";
 
 export interface Env {
   DB: D1Database;
@@ -41,6 +42,7 @@ export interface Env {
   // Workers Rate Limiting bindings, keyed per license (wrangler.jsonc "ratelimits").
   TRANSCRIBE_LIMITER?: RateLimit;
   SMART_LIMITER?: RateLimit;
+  MEETING_LIMITER?: RateLimit;
   TRIAL_DAILY_LIMIT?: string;
   TRIAL_NETWORK_DAILY_LIMIT?: string;
   MAX_DEVICES: string;
@@ -60,6 +62,14 @@ export interface Env {
   // Test overrides only.
   STRIPE_API_BASE?: string;
   GROQ_API_BASE?: string;
+  /** Meetings (ElevenLabs Scribe). Without the key the apps use the block path. */
+  ELEVENLABS_API_KEY?: string;
+  ELEVENLABS_API_BASE?: string;
+  MEETING_MODEL?: string;
+  /** Hours of meetings and imported files in a paid year, and one paid pack. */
+  MEETING_HOURS?: string;
+  PACK_HOURS?: string;
+  PACK_CENTS?: string;
 }
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -89,6 +99,7 @@ export default {
       if (request.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
       switch (route) {
         case "GET /": return json({ service: "hlas-cloud", ok: true });
+        case "GET /hours": return hoursPage(Number(env.PACK_HOURS || 25), Number(env.PACK_CENTS || 1000) / 100);
         case "GET /recover": return recoverPage(!!(env.EMAIL && env.EMAIL_FROM));
         case "POST /v1/trial": return await trial(request, env);
         case "POST /v1/event": return cors(await event(request, env));
@@ -98,8 +109,10 @@ export default {
         case "GET /account": return noticePage("Hotovo", "Můžeš zavřít tuto stránku a vrátit se do Hlasu.");
         case "POST /stripe/webhook": return await webhook(request, env);
         case "POST /v1/audio/transcriptions": return await transcribe(request, env, ctx);
+        case "POST /v1/meetings": return await meeting(request, env, ctx);
         case "POST /v1/chat/completions": return await chat(request, env, ctx);
         case "GET /v1/account": return await account(request, env);
+        case "POST /v1/meetings/pack": return await meetingPack(request, env);
         case "POST /v1/portal": return await portalForLicense(request, env);
         case "POST /v1/auth/email/start": return cors(await emailStart(request, env));
         case "POST /v1/auth/email/verify": return cors(await emailVerify(request, env));
@@ -247,10 +260,15 @@ async function webhook(request: Request, env: Env): Promise<Response> {
   try {
     switch (event.type) {
       case "checkout.session.completed":
-        if (obj.metadata?.app === "hlas" && obj.customer) {
+        if (obj.metadata?.app === "hlas" && obj.customer && obj.mode === "payment") {
+          if (obj.payment_status === "paid") await creditPack(env, obj);
+        } else if (obj.metadata?.app === "hlas" && obj.customer) {
           await syncCustomer(env, obj.customer, obj.customer_details?.email ?? null);
           await count(env, "purchase");
         }
+        break;
+      case "checkout.session.async_payment_succeeded":
+        if (obj.metadata?.app === "hlas" && obj.customer && obj.mode === "payment") await creditPack(env, obj);
         break;
       case "customer.subscription.created":
       case "customer.subscription.updated":
@@ -273,6 +291,19 @@ async function webhook(request: Request, env: Env): Promise<Response> {
     throw err;
   }
   return json({ received: true });
+}
+
+async function creditPack(env: Env, session: { id: string; customer: string; metadata: Record<string, string> }): Promise<void> {
+  const seconds = Math.round(Number(session.metadata.pack_hours) * 3600);
+  if (!(seconds > 0 && seconds <= 3_600_000)) return;
+  // One transaction: the pack row and its credit land together or not at all.
+  await env.DB.batch([
+    env.DB.prepare(`INSERT INTO meeting_hours(customer,period_end,extra) SELECT ?1,0,?2
+      WHERE NOT EXISTS (SELECT 1 FROM meeting_packs WHERE session_id=?3)
+      ON CONFLICT(customer) DO UPDATE SET extra=extra+?2`).bind(session.customer, seconds, session.id),
+    env.DB.prepare("INSERT OR IGNORE INTO meeting_packs VALUES(?,?,?,?)").bind(session.id, session.customer, seconds, now()),
+  ]);
+  await count(env, "meeting-pack");
 }
 
 // ---------------------------------------------------------------- proxy
@@ -318,22 +349,8 @@ async function transcribe(request: Request, env: Env, ctx: ExecutionContext): Pr
     ON CONFLICT(stripe_customer_id,day) DO UPDATE SET audio_seconds=audio_seconds+?3
     WHERE audio_seconds+?3 <= ?4`).bind(customer, day, estimate, cap).run();
   if (!daily.meta.changes) return apiError(429, "fair_use_limit", "Daily Hlas Cloud limit reached, resets at midnight UTC");
-  const period = who.period_end ?? 0;
-  let reserved = false;
   let completed = false;
   try {
-    if (!trial) {
-      const plan = await env.DB.prepare("SELECT annual_seconds FROM cloud_plans WHERE customer=?").bind(customer).first<{annual_seconds:number}>();
-      if (plan) {
-        if (!period) return apiError(503, "period_unknown", "Unable to verify billing period");
-        const annual = await env.DB.prepare(`INSERT INTO cloud_periods(customer,period_end,seconds)
-          SELECT ?1,?2,?3 WHERE ?3 <= ?4
-          ON CONFLICT(customer,period_end) DO UPDATE SET seconds=seconds+?3
-          WHERE seconds+?3 <= ?4+extra_seconds`).bind(customer, period, estimate, plan.annual_seconds).run();
-        if (!annual.meta.changes) return apiError(429, "annual_limit", "Yearly Cloud time used. Switch to Local or use your own key.");
-        reserved = true;
-      }
-    }
     const language = typeof form.get("language") === "string" ? (form.get("language") as string).slice(0, 16) : "";
     const prompt = typeof form.get("prompt") === "string" ? (form.get("prompt") as string).slice(0, 2000) : "";
 
@@ -378,23 +395,135 @@ async function transcribe(request: Request, env: Env, ctx: ExecutionContext): Pr
       raw = result.text ?? "";
     }
     const text = filterHallucination(raw.trim());
-    await env.DB.batch([
-      env.DB.prepare("UPDATE usage SET requests=requests+1 WHERE stripe_customer_id=? AND day=?").bind(customer, day),
-      env.DB.prepare(`INSERT INTO provider_usage VALUES(?,?,?,?,1)
-        ON CONFLICT(day,provider,tier) DO UPDATE SET seconds=seconds+excluded.seconds, requests=requests+1`)
-        .bind(day, provider, trial ? "trial" : "paid", seconds)
-    ]);
+    // The customer has a transcript now. Bookkeeping must not turn it into an error.
     completed = true;
+    ctx.waitUntil(record(env, customer, day, provider, trial, seconds));
     ctx.waitUntil(count(env, `transcribe-${provider}`));
     ctx.waitUntil(count(env, (text ? "result-" : "empty-") + platform(request.headers.get("X-Hlas-Device") ?? "")));
     ctx.waitUntil(usageAlert(env));
     return json({ text });
   } finally {
     if (!completed) {
-      const undo = [env.DB.prepare("UPDATE usage SET audio_seconds=max(0,audio_seconds-?) WHERE stripe_customer_id=? AND day=?").bind(estimate, customer, day)];
-      if (reserved) undo.push(env.DB.prepare("UPDATE cloud_periods SET seconds=max(0,seconds-?) WHERE customer=? AND period_end=?").bind(estimate, customer, period));
-      await env.DB.batch(undo);
+      await env.DB.prepare("UPDATE usage SET audio_seconds=max(0,audio_seconds-?) WHERE stripe_customer_id=? AND day=?").bind(estimate, customer, day).run();
     }
+  }
+}
+
+async function record(env: Env, customer: string, day: string, provider: string, trial: boolean, seconds: number): Promise<void> {
+  await env.DB.prepare("UPDATE usage SET requests=requests+1 WHERE stripe_customer_id=? AND day=?").bind(customer, day).run()
+    .catch((e) => console.error("usage count", e instanceof Error ? e.message : e));
+  await env.DB.prepare(`INSERT INTO provider_usage VALUES(?,?,?,?,1)
+    ON CONFLICT(day,provider,tier) DO UPDATE SET seconds=seconds+excluded.seconds, requests=requests+1`)
+    .bind(day, provider, trial ? "trial" : "paid", seconds).run()
+    .catch((e) => console.error("provider usage", e instanceof Error ? e.message : e));
+}
+
+/**
+ * A whole recording in one request. Options are in X-Hlas-Options, the audio
+ * file is the raw body. The answer starts once the upload has been passed on
+ * and carries spaces until Scribe is done, so no proxy closes a quiet
+ * connection. A late failure is therefore an `error` object with status 200.
+ */
+async function meeting(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const who = await requireActive(request, env);
+  if (who instanceof Response) return who;
+  if (!env.ELEVENLABS_API_KEY) return apiError(503, "meetings_unavailable", "Meeting transcription is not available");
+  const bytes = Number(request.headers.get("Content-Length"));
+  if (!request.body || !Number.isSafeInteger(bytes) || bytes < 1000) return apiError(400, "missing_file", "Send the recording as the request body");
+  if (bytes > MAX_MEETING_BYTES) return apiError(413, "too_large", "Recording is larger than 95 MB");
+  const mime = request.headers.get("Content-Type") ?? "";
+  if (!/^(audio|video)\/[a-z0-9.+-]+$/i.test(mime)) return apiError(415, "unsupported_audio", "Send an audio file");
+
+  const burst = await burstLimited(env.MEETING_LIMITER, who);
+  if (burst) return burst;
+  const options = meetingOptions(request.headers.get("X-Hlas-Options"), bytes);
+  const customer = who.stripe_customer_id;
+  const trial = isTrial(customer);
+  const day = today();
+  const cap = Number(trial ? env.TRIAL_DAILY_AUDIO_SECONDS || 1800 : env.DAILY_AUDIO_SECONDS);
+  const daily = await env.DB.prepare(`INSERT INTO usage (stripe_customer_id, day, audio_seconds, requests)
+    SELECT ?1,?2,?3,0 WHERE ?3 <= ?4
+    ON CONFLICT(stripe_customer_id,day) DO UPDATE SET audio_seconds=audio_seconds+?3
+    WHERE audio_seconds+?3 <= ?4`).bind(customer, day, options.seconds, cap).run();
+  if (!daily.meta.changes) return apiError(429, "fair_use_limit", "Daily Hlas Cloud limit reached, resets at midnight UTC");
+  const settle = (actual: number) => env.DB.prepare(
+    "UPDATE usage SET audio_seconds=max(0,audio_seconds+?) WHERE stripe_customer_id=? AND day=?",
+  ).bind(actual - options.seconds, customer, day).run().catch((e) => console.error("settle", e instanceof Error ? e.message : e));
+
+  // Dictation has no yearly limit. Whole recordings do, because hours of
+  // meetings a week would cost more than the subscription.
+  if (!trial) {
+    const reserved = await reserveMeeting(env, customer, who.period_end ?? 0, options.seconds)
+      .catch((e) => { console.error("meeting hours", e instanceof Error ? e.message : e); return null; });
+    if (!reserved) {
+      await settle(0);
+      return reserved === null
+        ? apiError(503, "meetings_unavailable", "Meeting transcription is not available")
+        : apiError(429, "meeting_limit", "Meeting hours for this year are used up");
+    }
+  }
+  const settleMeeting = (actual: number) => trial ? Promise.resolve() : env.DB.prepare(
+    "UPDATE meeting_hours SET used=max(0,used+?) WHERE customer=?",
+  ).bind(actual - options.seconds, customer).run().then(() => {}, (e) => console.error("settle meeting", e instanceof Error ? e.message : e));
+
+  const { result } = await startScribe({
+    apiKey: env.ELEVENLABS_API_KEY, base: env.ELEVENLABS_API_BASE, model: env.MEETING_MODEL || "scribe_v3",
+    bytes, mime, options,
+  }, request.body, (p) => ctx.waitUntil(p));
+
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+  const out = writable.getWriter();
+  const enc = new TextEncoder();
+  const beat = setInterval(() => { out.write(enc.encode(" ")).catch(() => {}); }, 5000);
+  ctx.waitUntil((async () => {
+    let answer: unknown;
+    try {
+      const m = await result;
+      await settle(m.duration || options.seconds);
+      await settleMeeting(m.duration || options.seconds);
+      await record(env, customer, day, "scribe", trial, m.duration || options.seconds);
+      ctx.waitUntil(count(env, "transcribe-scribe"));
+      ctx.waitUntil(usageAlert(env));
+      answer = m;
+    } catch (e) {
+      const status = e instanceof ScribeError ? e.status : 0;
+      console.error("scribe meeting", status || "network");
+      await settle(0);
+      await settleMeeting(0);
+      ctx.waitUntil(count(env, "scribe-error"));
+      if (status === 401 || status === 402 || status === 429) ctx.waitUntil(alert(env, "scribe", `ElevenLabs answered ${status}. Meetings use the block path.`));
+      answer = { error: { code: "upstream_error", message: "Meeting transcription unavailable" } };
+    } finally { clearInterval(beat); }
+    await out.write(enc.encode(JSON.stringify(answer))).catch(() => {});
+    await out.close().catch(() => {});
+  })());
+  return new Response(readable, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+}
+
+const meetingSeconds = (env: Env) => Number(env.MEETING_HOURS || 30) * 3600;
+
+/** Atomic, also for two recordings at once. A new billing year starts a new count and keeps unused bought time. */
+async function reserveMeeting(env: Env, customer: string, period: number, seconds: number): Promise<boolean> {
+  const included = meetingSeconds(env);
+  const [, , reserved] = await env.DB.batch([
+    env.DB.prepare("INSERT OR IGNORE INTO meeting_hours(customer,period_end) VALUES(?,?)").bind(customer, period),
+    env.DB.prepare("UPDATE meeting_hours SET extra=max(0,extra-max(0,used-?1)), used=0, period_end=?2 WHERE customer=?3 AND period_end<?2")
+      .bind(included, period, customer),
+    env.DB.prepare("UPDATE meeting_hours SET used=used+?1 WHERE customer=?2 AND used+?1 <= ?3+extra").bind(seconds, customer, included),
+  ]);
+  return !!reserved.meta.changes;
+}
+
+async function meetingPack(request: Request, env: Env): Promise<Response> {
+  const who = await licensee(request, env);
+  if (!who) return apiError(401, "invalid_license", "Unknown Hlas Cloud license key");
+  if (isTrial(who.stripe_customer_id) || !who.entitled) return apiError(404, "no_subscription", "Meeting hours need an active subscription");
+  try {
+    return json({ url: await packSession(env, who.stripe_customer_id, {
+      cents: Number(env.PACK_CENTS || 1000), hours: Number(env.PACK_HOURS || 25), returnUrl: env.PORTAL_RETURN_URL }) });
+  } catch (e) {
+    console.error("meeting pack", e instanceof StripeError ? e.status : "network");
+    return apiError(503, "pack_unavailable", "Meeting hours cannot be bought right now");
   }
 }
 
@@ -463,10 +592,13 @@ async function account(request: Request, env: Env): Promise<Response> {
   if (!who) return apiError(401, "invalid_license", "Unknown Hlas Cloud license key");
   const trial = isTrial(who.stripe_customer_id);
   const active = !!who.entitled && !(trial && (who.period_end ?? 0) < now());
-  const plan = trial ? null : await env.DB.prepare(`SELECT annual_seconds+coalesce(extra_seconds,0) AS included_seconds,
-    coalesce(seconds,0) AS used_seconds FROM cloud_plans p LEFT JOIN cloud_periods u ON p.customer=u.customer AND u.period_end=?2
-    WHERE p.customer=?1`).bind(who.stripe_customer_id, who.period_end).first();
-  return json({ email: who.email, active, period_end: who.period_end, ...(trial ? { trial: true } : plan ?? {}) });
+  if (trial) return json({ email: who.email, active, period_end: who.period_end, trial: true });
+  const row = await env.DB.prepare("SELECT period_end, used, extra FROM meeting_hours WHERE customer=?")
+    .bind(who.stripe_customer_id).first<{ period_end: number; used: number; extra: number }>().catch(() => null);
+  const included = meetingSeconds(env);
+  const used = row && row.period_end >= (who.period_end ?? 0) ? row.used : 0;
+  const extra = row ? (used ? row.extra : Math.max(0, row.extra - Math.max(0, row.used - included))) : 0;
+  return json({ email: who.email, active, period_end: who.period_end, meeting_seconds_left: Math.max(0, Math.round(included + extra - used)) });
 }
 
 async function portalForLicense(request: Request, env: Env): Promise<Response> {
@@ -693,8 +825,8 @@ async function alert(env: Env, kind: string, text: string): Promise<void> {
 
 // Estimated USD from provider-specific usage, not the configured primary.
 async function cost(env: Env, day: string) {
-  const row = await env.DB.prepare(`SELECT SUM(seconds * CASE provider WHEN 'gemini' THEN 0.245 ELSE 0.04 END)/3600 AS usd
-    FROM provider_usage WHERE day=?`).bind(day).first<{ usd:number | null }>();
+  const row = await env.DB.prepare(`SELECT SUM(seconds * CASE provider WHEN 'gemini' THEN 0.245 WHEN 'scribe' THEN 0.25 ELSE 0.04 END)/3600 AS usd
+    FROM provider_usage WHERE day=?`).bind(day).first<{ usd:number | null }>().catch(() => null);
   return (row?.usd ?? 0).toFixed(2);
 }
 

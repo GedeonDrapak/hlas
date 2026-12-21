@@ -47,6 +47,8 @@ import SwiftUI
     private var device: AVAudioRecorder?
     private var capture: MeetingCapture?
     private var current: URL?
+    /// AAC frames on disk while recording: readable after a crash or a full disk.
+    private var live: URL?
     var recordingID: String? { started == nil ? nil : current?.lastPathComponent }
     private(set) var processingID: String?
     private(set) var lastRecordingID: String?
@@ -56,11 +58,22 @@ import SwiftUI
     func scheduleCleanup() {
         guard cleanupTask == nil else { return }
         cleanupTask = Task { [weak self] in
+            await self?.recoverInterrupted()
             while !Task.isCancelled {
                 await self?.cleanup()
                 do { try await Task.sleep(for: .seconds(86_400)) } catch { return }
             }
         }
+    }
+
+    /// Recordings cut off by a crash or power loss.
+    func recoverInterrupted() async {
+        guard !ownsMic else { return }
+        let root = root
+        let count = await RecordingList.recover(in: root)
+        guard count > 0 else { return }
+        refresh()
+        message = L("Recovered a recording that was interrupted.")
     }
 
     private func cleanup() async {
@@ -264,7 +277,9 @@ import SwiftUI
             stamp.dateFormat = "yyyy-MM-dd HH.mm.ss"
             let name = stamp.string(from: Date()) + " " + id.uuidString.prefix(6) + ".m4a"
             let file = root.appendingPathComponent(String(name))
+            let live = file.deletingPathExtension().appendingPathExtension("aac")
             current = file
+            self.live = live
             if useSystem {
                 let capture = MeetingCapture { [weak self] error in
                     Task { @MainActor in
@@ -273,10 +288,10 @@ import SwiftUI
                     }
                 }
                 self.capture = capture
-                try await capture.start(file)
+                try await capture.start(live)
             } else {
-                let device = try AVAudioRecorder(url: file, settings: [AVFormatIDKey: kAudioFormatMPEG4AAC,
-                    AVSampleRateKey: 44_100, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 96_000])
+                let device = try AVAudioRecorder(url: live, settings: [AVFormatIDKey: kAudioFormatMPEG4AAC,
+                    AVSampleRateKey: 44_100, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 64_000])
                 device.delegate = self
                 guard device.record() else { throw MeetingMixer.Failure.audio }
                 self.device = device
@@ -291,6 +306,8 @@ import SwiftUI
         } catch {
             capture = nil
             current = nil
+            if let live { try? FileManager.default.removeItem(at: live) }
+            live = nil
             message = error.localizedDescription + (useSystem ? " Check Screen & System Audio Recording or choose microphone only." : "")
             refresh()
         }
@@ -322,6 +339,10 @@ import SwiftUI
         if let device { device.delegate = nil; device.stop() }
         device = nil
         capture = nil
+        if let live, await !RecordingList.finish(live, as: file), issue == nil {
+            issue = L("The recording could not be finished. Hlas will try again the next time it starts.")
+        }
+        live = nil
         current = nil
         started = nil
         recordingSource = nil
@@ -337,7 +358,18 @@ import SwiftUI
         if restoreAfterStop && !onQuit { window?.orderFrontRegardless() }
         restoreAfterStop = false
         refresh()
-        guard issue == nil else { message = issue ?? ""; return }
+        guard issue == nil else {
+            message = issue ?? ""
+            // A meeting started from the menu bar or widget has no window to
+            // read this in, and the user may still be talking.
+            if !onQuit {
+                NSSound.beep()
+                page = .record
+                selected = nil
+                show()
+            }
+            return
+        }
         message = "Saved on this Mac."
         guard !onQuit else { return }
         // Directory enumeration can canonicalize /var and /tmp. Resolve
@@ -594,6 +626,12 @@ struct MeetingsView: View {
                     "For a meeting in the room. Get everyone’s permission before you record. Audio stays on this Mac until you choose to send it."))
                     .foregroundStyle(DS.fg2).fixedSize(horizontal: false, vertical: true)
                 TextField("Folder for notes", text: $model.folder).textFieldStyle(.roundedBorder)
+                if !model.offline && settings.engine == .hlasCloud {
+                    Toggle("Separate speakers", isOn: Binding(
+                        get: { !skipSpeakerLabels }, set: { skipSpeakerLabels = !$0 }))
+                    Text("Hlas Cloud sends the whole recording to ElevenLabs, which tells up to 32 voices apart. Review the labels before sharing.")
+                        .font(.caption).foregroundStyle(DS.fg2)
+                }
                 if !model.offline && settings.engine == .gemini {
                     Toggle("Separate speakers with Gemini", isOn: Binding(
                         get: { !skipSpeakerLabels }, set: { skipSpeakerLabels = !$0 }))
@@ -725,6 +763,38 @@ enum RecordingList {
                   let created = attrs.creationDate, let modified = attrs.contentModificationDate else { return false }
             return created >= since && max(created, modified) <= cutoff
         }
+    }
+
+    /// Puts the raw AAC frames into an .m4a without encoding again. The raw
+    /// file goes only after the result opens.
+    static func finish(_ raw: URL, as file: URL) async -> Bool {
+        let fm = FileManager.default
+        let created = try? raw.resourceValues(forKeys: [.creationDateKey]).creationDate
+        guard let length = try? AVAudioFile(forReading: raw).length, length > 0,
+              let export = AVAssetExportSession(asset: AVURLAsset(url: raw), presetName: AVAssetExportPresetPassthrough) else { return false }
+        let partial = file.deletingLastPathComponent().appendingPathComponent("." + file.lastPathComponent)
+        try? fm.removeItem(at: partial)
+        do {
+            try await export.export(to: partial, as: .m4a)
+            guard try AVAudioFile(forReading: partial).length > length * 9 / 10 else { throw CocoaError(.fileReadCorruptFile) }
+            var attributes: [FileAttributeKey: Any] = [.posixPermissions: 0o600]
+            if let created { attributes[.creationDate] = created }
+            try? fm.setAttributes(attributes, ofItemAtPath: partial.path)
+            try fm.moveItem(at: partial, to: file)
+            try? fm.removeItem(at: raw)
+            return true
+        } catch {
+            try? fm.removeItem(at: partial)
+            return false
+        }
+    }
+
+    static func recover(in root: URL) async -> Int {
+        let raws = ((try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? [])
+            .filter { $0.pathExtension == "aac" && $0.lastPathComponent.wholeMatch(of: #/[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}\.[0-9]{2}\.[0-9]{2} [0-9A-Fa-f]{6}\.aac/#) != nil }
+        var count = 0
+        for raw in raws where await finish(raw, as: raw.deletingPathExtension().appendingPathExtension("m4a")) { count += 1 }
+        return count
     }
 
     static func completed(_ file: URL, in recordings: [URL]) -> URL? {

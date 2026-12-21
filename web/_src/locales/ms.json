@@ -160,6 +160,31 @@
       "p": "Boleh dicari, disimpan setempat, boleh dipadam. Tampal semula dikte terakhir dengan satu pintasan."
     }
   ],
+  "meet": {
+    "eyebrow": "Baharu dalam versi 0.8",
+    "h2": "Jadikan mesyuarat sebagai nota.",
+    "p": "Pada Mac, rakam mikrofon dan bunyi komputer anda. Hlas mentranskripsikan rakaman dan mengeluarkan keputusan serta tugasan.",
+    "points": [
+      "Dengan Whisper, semuanya berlaku pada komputer anda",
+      "Mainkan rakaman, sunting nota, tandakan tugasan",
+      "Pada Windows dan Linux, buat nota daripada rakaman sedia ada"
+    ],
+    "note": "Nota ialah ayat yang diambil daripada transkrip. Semak sebelum berkongsi, dan beritahu semua yang bercakap bahawa anda sedang merakam.",
+    "more": "Semua yang baharu dalam Hlas 0.8 (dalam bahasa Inggeris)",
+    "lang": "ms",
+    "card": {
+      "title": "Semakan iklan",
+      "decisions": "Keputusan",
+      "d": [
+        "Kita bersetuju dengan suntingan kedua."
+      ],
+      "tasks": "Tugasan",
+      "t": [
+        "Saya akan hantar sebut harga sebelum Jumaat.",
+        "Kami akan sediakan taklimat baharu untuk pelanggan."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Prestasi",
     "h2": "Lebih ringan daripada tab yang anda terlupa tutup.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "setahun + VAT",
-      "sub": "60 jam setahun · 3 h/hari",
+      "sub": "Itu €2.92 sebulan, sekurang-kurangnya 54% lebih murah daripada Superwhisper atau Wispr Flow. Dikte tanpa had melalui API kami.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Tiada model 574 MB untuk dimuat turun",
@@ -310,8 +335,8 @@
         "a": "Selepas pembayaran, Stripe menghantar invois VAT daripada Eden Makers s.r.o. melalui e-mel. Syarikat dari EU boleh memasukkan nombor VAT semasa pembayaran. Tukar kad, muat turun invois atau batalkan langganan di portal pelanggan; langganan kekal aktif hingga akhir tahun yang telah dibayar."
       },
       {
-        "q": "Hlas Cloud · 60 jam setahun?",
-        "a": "60 jam setahun · 3 h/hari (UTC). 5 hari percuma tanpa kad · 30 min/hari."
+        "q": "Tanpa had itu sejauh mana?",
+        "a": "Hlas Cloud tiada pembilang minit atau peringkat. Untuk mengekalkan harga €35 setahun, penggunaan wajar adalah sehingga 3 jam dikte sehari, yang ditetapkan semula pada tengah malam UTC."
       },
       {
         "q": "Ke mana audio saya pergi?",

@@ -8,7 +8,7 @@ final class InterfaceLanguageTests: XCTestCase {
         XCTAssertEqual(InterfaceLanguage.resolve("system", preferred: ["cs-CZ"], available: options), "cs")
         XCTAssertEqual(InterfaceLanguage.resolve("en", preferred: ["cs-CZ"], available: options), "en")
         XCTAssertEqual(InterfaceLanguage.resolve("system", preferred: ["ja-JP"], available: options), "en")
-        XCTAssertEqual(InterfaceLanguage.resolve("system", preferred: ["de-DE"], available: options + ["de"]), "de")
+        XCTAssertEqual(InterfaceLanguage.resolve("system", preferred: ["de-DE"], available: options + ["de"]), "en")
     }
 
     func testRenameKeepsRecordingIDAndContents() throws {

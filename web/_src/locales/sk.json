@@ -160,6 +160,31 @@
       "p": "Prehľadávateľná, lokálna, vymazateľná. Posledný diktát vložíš znova jednou skratkou."
     }
   ],
+  "meet": {
+    "eyebrow": "Nové vo verzii 0.8",
+    "h2": "Zo stretnutia rovno zápis.",
+    "p": "Na Macu nahráš mikrofón aj zvuk počítača. Hlas záznam prepíše a vytiahne z neho rozhodnutia a úlohy.",
+    "points": [
+      "S Whisperom všetko prebehne v tvojom počítači",
+      "Prehraj si záznam, uprav zápis, odškrtni úlohy",
+      "Vo Windows a na Linuxe urobíš zápis z hotovej nahrávky"
+    ],
+    "note": "Zápis vyberá vety priamo z prepisu. Pred odoslaním ho prejdi a o nahrávaní povedz všetkým, ktorí hovoria.",
+    "more": "Čo všetko je nové v Hlase 0.8",
+    "lang": "sk",
+    "card": {
+      "title": "Porada o spote",
+      "decisions": "Rozhodnutia",
+      "d": [
+        "Dohodli sme sa na druhej verzii strihu."
+      ],
+      "tasks": "Úlohy",
+      "t": [
+        "Pošlem ponuku do piatku.",
+        "Pripravíme nový podklad pre klienta."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Výkon",
     "h2": "Ľahší než záložka, ktorú si zabudol zavrieť.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "ročne + DPH",
-      "sub": "60 hodín ročne · 3 h/deň",
+      "sub": "To je 2,92 € mesačne, najmenej o 54 % menej než Superwhisper alebo Wispr Flow. Neobmedzené diktovanie cez naše API.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Žiadny 574 MB model na stiahnutie",
@@ -310,8 +335,8 @@
         "a": "Po zaplatení ti Stripe pošle e-mailom daňový doklad od Eden Makers s.r.o. Firma z EÚ môže pri platbe zadať IČ DPH. Kartu, faktúry aj zrušenie spravuješ v zákazníckom portáli, predplatné potom dobehne do konca zaplateného roka."
       },
       {
-        "q": "Hlas Cloud · 60 hodín ročne?",
-        "a": "60 hodín ročne · 3 h/deň (UTC). 5 dní zadarmo bez karty · 30 min/deň."
+        "q": "Aké neobmedzené je neobmedzené?",
+        "a": "Hlas Cloud nemá žiadne počítadlo minút ani tarify. Aby cena mohla zostať 35 € ročne, platí férové používanie do 3 hodín diktovania denne, limit sa nuluje o polnoci UTC."
       },
       {
         "q": "Kam ide môj zvuk?",

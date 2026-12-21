@@ -509,7 +509,7 @@ struct OnboardingView: View {
         } else {
             VStack(alignment: .leading, spacing: 6) {
                 if let error = downloader.error {
-                    Text(error)
+                    Text(L(error))
                         .font(.caption)
                         .foregroundStyle(DS.destructive)
                 }

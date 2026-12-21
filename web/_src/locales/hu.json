@@ -160,6 +160,31 @@
       "p": "Kereshető, helyi, törölhető. A legutóbbi diktálást egy billentyűparanccsal újra beillesztheted."
     }
   ],
+  "meet": {
+    "eyebrow": "Újdonság a 0.8-as verzióban",
+    "h2": "Csinálj jegyzetet a megbeszélésből.",
+    "p": "Macen vedd fel a mikrofonodat és a számítógép hangját. A Hlas leírja a felvételt, és kigyűjti a döntéseket és a teendőket.",
+    "points": [
+      "Whisperrel minden a saját gépeden történik",
+      "Játszd le a felvételt, szerkeszd a jegyzetet, pipáld ki a teendőket",
+      "Windowson és Linuxon meglévő felvételből készíthetsz jegyzetet"
+    ],
+    "note": "A jegyzet az átiratból vett mondatokból áll. Megosztás előtt nézd át, és szólj minden megszólalónak, hogy felvételt készítesz.",
+    "more": "Minden újdonság a Hlas 0.8-ban (angolul)",
+    "lang": "hu",
+    "card": {
+      "title": "Reklámszpot egyeztetése",
+      "decisions": "Döntések",
+      "d": [
+        "A második vágásban egyeztünk meg."
+      ],
+      "tasks": "Teendők",
+      "t": [
+        "Péntekig elküldöm az árajánlatot.",
+        "Új briefet készítünk az ügyfélnek."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Teljesítmény",
     "h2": "Könnyebb, mint a lap, amit elfelejtettél bezárni.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "évente + áfa",
-      "sub": "Évi 60 óra · 3 h/nap",
+      "sub": "Ez havi 2,92 €, legalább 54%-kal kevesebb, mint a Superwhisper vagy a Wispr Flow. Korlátlan diktálás az API-nkon keresztül.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "Nem kell letölteni az 574 MB-os modellt",
@@ -310,8 +335,8 @@
         "a": "Fizetés után a Stripe e-mailben küld áfás számlát az Eden Makers s.r.o.-tól. Az EU-s cégek fizetéskor megadhatják a közösségi adószámukat. Kártyát, számlákat és lemondást az ügyfélportálon kezelhetsz, az előfizetés a kifizetett év végéig fut."
       },
       {
-        "q": "Hlas Cloud · Évi 60 óra?",
-        "a": "Évi 60 óra · 3 h/nap (UTC). 5 nap ingyen, bankkártya nélkül · 30 min/nap."
+        "q": "Mennyire korlátlan a korlátlan?",
+        "a": "A Hlas Cloudban nincs percszámláló és nincsenek csomagszintek. Hogy az ár évi 35 € maradhasson, a méltányos használat napi legfeljebb 3 óra diktálás, amely éjfélkor (UTC) nullázódik."
       },
       {
         "q": "Hová kerül a hangom?",

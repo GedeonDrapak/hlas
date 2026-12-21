@@ -400,7 +400,7 @@ impl SettingsWindow {
         )?;
         s.label(
             g,
-            "EUR 35 a year + VAT, 60 hours/year, up to 3 hours/day. Trial: 30 minutes/day. Audio goes via Hlas to Google or Groq. Smart text uses Groq.",
+            "EUR 35 a year + VAT: dictation up to 3 hours/day, 30 hours of audio files a year. Audio goes via Hlas to Google or Groq, files to ElevenLabs. Smart text uses Groq.",
             (X0, 84 + 2 * ROW + 14, CW, 54),
             &t.small,
             ds::FG3,

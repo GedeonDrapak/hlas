@@ -159,6 +159,31 @@
       "p": "Searchable, local, clearable. Paste the last dictation again with one shortcut."
     }
   ],
+  "meet": {
+    "eyebrow": "New in version 0.8",
+    "h2": "Turn a meeting into notes.",
+    "p": "On Mac, record your microphone and the computer's sound. Hlas transcribes the recording and pulls out the decisions and tasks.",
+    "points": [
+      "With Whisper, everything happens on your computer",
+      "Play the recording, edit the notes, tick off tasks",
+      "On Windows and Linux, make notes from an existing recording"
+    ],
+    "note": "Notes are sentences taken from the transcript. Review them before sharing, and tell everyone who speaks that you are recording.",
+    "more": "Everything new in Hlas 0.8",
+    "lang": "en",
+    "card": {
+      "title": "Spot review",
+      "decisions": "Decisions",
+      "d": [
+        "We agreed on the second cut."
+      ],
+      "tasks": "Tasks",
+      "t": [
+        "I will send the quote by Friday.",
+        "We will prepare a new brief for the client."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Performance",
     "h2": "Lighter than the tab you forgot to close.",
@@ -257,7 +282,7 @@
     },
     "cloud": {
       "per": "per year + VAT",
-      "sub": "60 hours per year · 3 h/day",
+      "sub": "That is €2.92 a month, at least 54 % less than Superwhisper or Wispr Flow. Unlimited dictation through our API.",
       "items": [
         "On Mac, phrases appear as you pause",
         "No model download or API keys",
@@ -309,8 +334,8 @@
         "a": "After payment, Stripe emails you a VAT invoice from Eden Makers s.r.o. Companies from the EU can enter their VAT ID at checkout. Change your card, download invoices or cancel in the customer portal; the subscription then runs until the end of the paid year."
       },
       {
-        "q": "How much can I dictate?",
-        "a": "Local Whisper is free without a time limit. Try Cloud for 5 days at 30 min/day. New subscriptions include 60 hours per billing year, up to 3 hours per day. Daily limits reset at midnight UTC."
+        "q": "How unlimited is unlimited?",
+        "a": "Hlas Cloud has no minute counter or tiers. To keep the price at €35 a year, fair use is up to 3 hours of dictation a day, which resets at midnight UTC."
       },
       {
         "q": "Where does my audio go?",

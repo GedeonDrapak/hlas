@@ -27,7 +27,7 @@ echo "   Saved GROQ_API_KEY."
 echo
 echo "2) Stripe restricted key for Eden Makers (live mode):"
 echo "   https://dashboard.stripe.com/apikeys/create  ->  Create restricted key, name \"Hlas Cloud\""
-echo "   Permissions: Checkout Sessions Read, Customers Read, Subscriptions Read,"
+echo "   Permissions: Checkout Sessions Write, Customers Read, Subscriptions Read,"
 echo "   Entitlements Read, Customer portal Write, Webhook Endpoints Write. Everything else None."
 read -rsp "   Paste key (rk_live_...): " STRIPE; echo
 [[ "$STRIPE" == rk_live_* ]] || { echo "   Expected a live restricted key (rk_live_...)."; exit 1; }

@@ -202,7 +202,7 @@ struct MeetingShelf: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if !book.warning.isEmpty { Text(book.warning).foregroundStyle(.primary) }
+            if !book.warning.isEmpty { Text(L(book.warning)).foregroundStyle(.primary) }
             if book.meetings.isEmpty {
                 ContentUnavailableView(tr("Zatím bez zápisů", "No notes yet"), systemImage: "waveform",
                     description: Text(tr("Po přepisu schůzky tady najdeš shrnutí, úkoly i původní text.",
@@ -368,7 +368,7 @@ struct MeetingDetail: View {
                         Label(tr("Sdílet zápis", "Share notes"), systemImage: "square.and.arrow.up")
                     }
                 }
-                if !book.warning.isEmpty { Text(book.warning).foregroundStyle(.primary) }
+                if !book.warning.isEmpty { Text(L(book.warning)).foregroundStyle(.primary) }
                 if !item.highlights.isEmpty { block(tr("Hlavní body", "Highlights"), item.highlights) }
                 if !item.decisions.isEmpty { block(tr("Rozhodnutí", "Decisions"), item.decisions) }
                 Text(tr("Úkoly", "Tasks")).font(.title3.bold())

@@ -70,12 +70,12 @@ enum AgentClient: String, CaseIterable {
 
 struct AgentSetup: View {
     @ObservedObject private var control = LocalControl.shared
-    @AppStorage("mcpAllowText") private var allowText = true
+    @AppStorage("mcpAllowText") private var allowText = false
     @State private var note = ""
     var body: some View {
         Section("AI agents · MCP") {
             Toggle("Enable local control", isOn: Binding(get: { control.enabled }, set: { control.setEnabled($0) }))
-            Text("Local apps running as you can control Hlas. Starting a recording requires confirmation.").foregroundStyle(DS.fg2)
+            Text("Apps on this Mac can control Hlas. Starting a recording, sending audio and the first reading of your text need your confirmation.").foregroundStyle(DS.fg2)
             Toggle("Allow reading transcripts and meeting notes", isOn: $allowText)
             Text("Connected agents may share text with their AI provider. Switch this off for controls only.").foregroundStyle(DS.fg2)
             if control.enabled {
@@ -98,9 +98,9 @@ struct AgentSetup: View {
                 }
                 Text("Connect adds Hlas to that client’s user configuration. Try asking “What meetings did I record today?”")
                     .font(.callout).foregroundStyle(DS.fg2)
-                if !note.isEmpty { Text(note).textSelection(.enabled) }
+                if !note.isEmpty { Text(L(note)).textSelection(.enabled) }
             }
-            if !control.error.isEmpty { Text(control.error).foregroundStyle(DS.destructive) }
+            if !control.error.isEmpty { Text(L(control.error)).foregroundStyle(DS.destructive) }
         }
     }
 }

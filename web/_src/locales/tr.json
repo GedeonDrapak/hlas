@@ -160,6 +160,31 @@
       "p": "Aranabilir, yerel, silinebilir. Son dikteyi tek kısayolla yeniden yapıştır."
     }
   ],
+  "meet": {
+    "eyebrow": "0.8 sürümünde yeni",
+    "h2": "Toplantıyı notlara dönüştür.",
+    "p": "Mac'te mikrofonunu ve bilgisayarın sesini kaydet. Hlas kaydı yazıya döker, kararları ve görevleri çıkarır.",
+    "points": [
+      "Whisper ile her şey kendi bilgisayarında gerçekleşir",
+      "Kaydı dinle, notları düzenle, görevleri işaretle",
+      "Windows ve Linux'ta mevcut bir kayıttan not çıkar"
+    ],
+    "note": "Notlar, döküm metninden alınan cümlelerdir. Paylaşmadan önce gözden geçir ve konuşan herkese kayıt aldığını söyle.",
+    "more": "Hlas 0.8'deki tüm yenilikler (İngilizce)",
+    "lang": "tr",
+    "card": {
+      "title": "Reklam filmi değerlendirmesi",
+      "decisions": "Kararlar",
+      "d": [
+        "İkinci kurguda anlaştık."
+      ],
+      "tasks": "Görevler",
+      "t": [
+        "Teklifi cumaya kadar göndereceğim.",
+        "Müşteri için yeni bir brief hazırlayacağız."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Performans",
     "h2": "Kapatmayı unuttuğun sekmeden bile hafif.",
@@ -258,7 +283,7 @@
     },
     "cloud": {
       "per": "yıllık + KDV",
-      "sub": "Yılda 60 saat · 3 h/gün",
+      "sub": "Ayda 2,92 €, Superwhisper veya Wispr Flow'dan en az %54 daha ucuz. API'miz üzerinden sınırsız dikte.",
       "items": [
         "Gemini Transcribe 1 + Smart text",
         "574 MB model indirmek yok",
@@ -310,8 +335,8 @@
         "a": "Ödemeden sonra Stripe, Eden Makers s.r.o. tarafından kesilen KDV'li faturayı e-postayla gönderir. AB şirketleri ödeme sırasında KDV numaralarını girebilir. Kartını değiştirmek, faturaları indirmek veya iptal etmek için müşteri portalını kullan; abonelik ödenen yılın sonuna kadar devam eder."
       },
       {
-        "q": "Hlas Cloud · Yılda 60 saat?",
-        "a": "Yılda 60 saat · 3 h/gün (UTC). Kartsız 5 gün ücretsiz · 30 min/gün."
+        "q": "Sınırsız ne kadar sınırsız?",
+        "a": "Hlas Cloud'da dakika sayacı ya da kademe yok. Fiyatı yılda 35 € seviyesinde tutabilmek için adil kullanım sınırı günde 3 saat dikte; sınır UTC'ye göre gece yarısı sıfırlanır."
       },
       {
         "q": "Sesim nereye gidiyor?",

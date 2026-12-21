@@ -163,7 +163,12 @@ pub fn main() -> i32 {
     }
     qa_hooks();
 
-    let code = match tray::run() {
+    let quit = tray::run();
+    // Stops a running dictation, import or recovery process first, so none
+    // outlives the app and locks hlas.exe for the installer.
+    crate::app::coordinator::send(crate::app::coordinator::Event::Cancel);
+    std::thread::sleep(std::time::Duration::from_millis(150));
+    let code = match quit {
         Ok(()) => 0,
         Err(e) => {
             log::error!("tray failed: {e}");
