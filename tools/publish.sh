@@ -6,7 +6,7 @@ set -euo pipefail
 
 ROOT="${0:A:h:h}"
 cd "$ROOT"
-VERSION="$(awk '/CFBundleShortVersionString:/ {print $2}' project.yml)"
+VERSION="$(awk '/CFBundleShortVersionString:/ {print $2; exit}' project.yml)"
 WIN_VERSION="$(awk -F'"' '/^version = / {print $2; exit}' windows/Cargo.toml)"
 if [[ "$VERSION" != "$WIN_VERSION" ]]; then
   print -u2 "macOS is $VERSION but windows/Cargo.toml is $WIN_VERSION. One version for both apps."
