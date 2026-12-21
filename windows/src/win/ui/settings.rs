@@ -125,6 +125,8 @@ pub struct SettingsWindow {
     replacements: nwg::TextBox,
     history_on: nwg::Button,
     live_on: nwg::Button,
+    offline_on: nwg::Button,
+    updates_on: nwg::Button,
     retention: Dropdown,
     open_history: nwg::Button,
     clear_history: nwg::Button,
@@ -502,6 +504,15 @@ impl SettingsWindow {
             ds::BG,
         )?;
 
+        s.card(g, (X0, 268, CW, 60));
+        let offline_on = switch_row(
+            s,
+            g,
+            "Offline only",
+            "Local Whisper and plain transcripts. No audio or text leaves this PC.",
+            268,
+        )?;
+
         // 6. About.
         let g = 6;
         s.card(g, (X0, 84, CW, 128));
@@ -542,6 +553,15 @@ impl SettingsWindow {
             (X0 + PAD + 260, 84 + 76, 170, 34),
             Kind::Secondary,
             ds::SURFACE,
+        )?;
+
+        s.card(g, (X0, 226, CW, 60));
+        let updates_on = switch_row(
+            s,
+            g,
+            "Check for updates at launch",
+            "Reads one small file from hlas.dev. You decide when to install.",
+            226,
         )?;
 
         // Footer.
@@ -597,6 +617,8 @@ impl SettingsWindow {
             replacements,
             history_on,
             live_on,
+            offline_on,
+            updates_on,
             retention,
             open_history,
             clear_history,
@@ -780,6 +802,8 @@ impl SettingsWindow {
         self.skin
             .set_on(&self.history_on.handle, cfg.history_enabled);
         self.skin.set_on(&self.live_on.handle, cfg.live_phrases);
+        self.skin.set_on(&self.offline_on.handle, cfg.offline_only);
+        self.skin.set_on(&self.updates_on.handle, cfg.check_updates);
         self.retention.set_selection(Some(
             RETENTION
                 .iter()
@@ -1006,6 +1030,8 @@ impl SettingsWindow {
             history_retention_days: retention,
             history_enabled: history_on,
             live_phrases,
+            offline_only: self.skin.is_on(&self.offline_on.handle),
+            check_updates: self.skin.is_on(&self.updates_on.handle),
             launch_at_login: launch,
             ..Config::default()
         };

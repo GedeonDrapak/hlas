@@ -86,6 +86,9 @@ pub fn transcribe(cfg: &Config, samples: &[f32], cancel: &Arc<AtomicBool>) -> Re
 /// has no Smart text of its own: with it, as with Local, Smart text uses
 /// the OpenAI key, else the Groq key.
 pub fn smart_provider(cfg: &Config) -> Option<(SmartProvider, String)> {
+    if cfg.offline_only {
+        return None;
+    }
     let cloud = keystore::get_key(keystore::HLAS_CLOUD);
     let groq = keystore::get_key(keystore::GROQ);
     let openai = keystore::get_key(keystore::OPENAI);

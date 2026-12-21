@@ -90,6 +90,12 @@ targets:
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: "Developer ID Application"
           CODE_SIGN_ENTITLEMENTS: Hlas.entitlements
+          # `xcodebuild build` leaves 8 MB of symbols in the binary. The dSYM
+          # next to the app keeps them for crash reports.
+          DEPLOYMENT_POSTPROCESSING: true
+          STRIP_INSTALLED_PRODUCT: true
+          STRIP_STYLE: all
+          DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
           ENABLE_HARDENED_RUNTIME: true
           OTHER_CODE_SIGN_FLAGS: "--timestamp"
           # Xcode otherwise injects com.apple.security.get-task-allow, which lets

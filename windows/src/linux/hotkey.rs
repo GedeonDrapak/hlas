@@ -45,6 +45,15 @@ enum Backend {
     Unsupported,
 }
 
+/// X11 listens for the key chosen in Settings. Elsewhere the desktop decides.
+pub fn has_key_picker() -> bool {
+    backend(
+        std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
+        std::env::var("WAYLAND_DISPLAY").ok().as_deref(),
+        std::env::var("DISPLAY").ok().as_deref(),
+    ) == Backend::X11
+}
+
 fn backend(kind: Option<&str>, wayland: Option<&str>, display: Option<&str>) -> Backend {
     match session_type(kind, wayland, display) {
         SessionType::X11 => Backend::X11,

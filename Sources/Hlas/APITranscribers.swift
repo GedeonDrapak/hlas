@@ -80,13 +80,26 @@ struct OpenAICompatibleTranscriber: Transcriber {
     let apiKey: String
     let model: String
     let providerName: String
+    var preferred: [String] = []
 
+    /// With several preferred languages the provider detects freely. A result
+    /// outside the set is requested once more, pinned to the first one.
     func transcribe(samples: [Float], language: String?, prompt: String?, keepAlive: Double) async throws -> String {
+        let languages = PreferredLanguages(preferred)
+        let detect = language == nil && languages.codes.count > 1
+        let (text, detected) = try await request(samples: samples, language: language, prompt: prompt,
+                                                 verbose: detect && providerName == "Groq")
+        guard detect, languages.rejects(text: text, detected: detected) else { return text }
+        try Task.checkCancellation()
+        return try await request(samples: samples, language: languages.codes[0], prompt: prompt, verbose: false).0
+    }
+
+    private func request(samples: [Float], language: String?, prompt: String?, verbose: Bool) async throws -> (String, String?) {
         try CloudHTTP.requireKey(apiKey)
         try Task.checkCancellation()
         var form = MultipartForm()
         form.field("model", model)
-        form.field("response_format", "json")
+        form.field("response_format", verbose ? "verbose_json" : "json")
         form.field("temperature", "0")
         if let language { form.field("language", language) }
         if let prompt { form.field("prompt", prompt) }
@@ -95,8 +108,9 @@ struct OpenAICompatibleTranscriber: Transcriber {
         var request = form.request(endpoint, apiKey: apiKey)
         request.timeoutInterval = CloudHTTP.timeout(for: samples)
         let data = try await CloudHTTP.send(request, provider: providerName)
-        struct Reply: Decodable { let text: String }
-        return try CloudHTTP.decode(Reply.self, from: data, provider: providerName).text
+        struct Reply: Decodable { let text: String; let language: String? }
+        let reply = try CloudHTTP.decode(Reply.self, from: data, provider: providerName)
+        return (reply.text, reply.language)
     }
 }
 
@@ -305,7 +319,8 @@ enum TranscriberFactory {
                 endpoint: URL(string: "https://api.groq.com/openai/v1/audio/transcriptions")!,
                 apiKey: s.groqAPIKey,
                 model: "whisper-large-v3-turbo",
-                providerName: "Groq"
+                providerName: "Groq",
+                preferred: s.languagePreferences.codes
             )
         case .openai:
             // gpt-transcribe (July 2026): beats gpt-4o-transcribe, cheaper
@@ -314,7 +329,8 @@ enum TranscriberFactory {
                 endpoint: URL(string: "https://api.openai.com/v1/audio/transcriptions")!,
                 apiKey: s.openaiAPIKey,
                 model: "gpt-transcribe",
-                providerName: "OpenAI"
+                providerName: "OpenAI",
+                preferred: s.languagePreferences.codes
             )
         case .soniox:
             return SonioxTranscriber(apiKey: s.sonioxAPIKey, preferred: s.preferredLanguages)

@@ -17,11 +17,15 @@ pub struct ResultWindow {
     text: nwg::TextBox,
     show_original: nwg::Button,
     original_label: Text,
+    notes: nwg::Button,
     copy: nwg::Button,
     close: nwg::Button,
     content: RefCell<(String, String)>,
     handler: RefCell<Option<nwg::EventHandler>>,
 }
+
+pub(super) const NOTES_HINT: &str =
+    "Meeting notes, made on this PC. Edit the draft and copy it to keep it.";
 
 /// Group of the "show original" switch, shown only when there is one.
 const ORIGINAL: u8 = 1;
@@ -41,16 +45,23 @@ impl ResultWindow {
             skin::LINE,
         );
         let message = s.label(0, "", (24, 50, 532, 40), &t.body, ds::FG2, skin::WRAP);
-        let text = s.text_box(0, (24, 94, 532, 236), false)?;
-        let show_original = s.toggle(ORIGINAL, 24, 350, ds::BG, false)?;
+        let text = s.text_box(0, (24, 94, 532, 208), false)?;
+        let show_original = s.toggle(ORIGINAL, 24, 318, ds::BG, false)?;
         let original_label = s.label(
             ORIGINAL,
             "Show original transcript",
-            (74, 344, 220, 34),
+            (74, 312, 220, 34),
             &t.body,
             ds::FG2,
             skin::LINE,
         );
+        let notes = s.button(
+            0,
+            "Meeting Notes",
+            (24, 362, 140, 38),
+            Kind::Secondary,
+            ds::BG,
+        )?;
         let close = s.button(0, "Close", (330, 362, 110, 38), Kind::Ghost, ds::BG)?;
         let copy = s.button(0, "Copy text", (446, 362, 110, 38), Kind::Primary, ds::BG)?;
         let ui = Rc::new(ResultWindow {
@@ -60,6 +71,7 @@ impl ResultWindow {
             text,
             show_original,
             original_label,
+            notes,
             copy,
             close,
             content: RefCell::new((String::new(), String::new())),
@@ -80,6 +92,13 @@ impl ResultWindow {
                     ui.window.set_visible(false);
                 }
                 E::OnButtonClick if handle == ui.close.handle => ui.window.set_visible(false),
+                E::OnButtonClick if handle == ui.notes.handle => {
+                    let text = c::box_text(&ui.text);
+                    if !text.trim().is_empty() {
+                        let notes = crate::core::meeting::markdown(&text);
+                        ui.show(&notes, &notes, NOTES_HINT);
+                    }
+                }
                 E::OnButtonClick if handle == ui.copy.handle => {
                     let ok = clipboard::set_text(&c::box_text(&ui.text), false).is_ok();
                     ui.copy.set_text(if ok { "Copied" } else { "Try again" });
@@ -107,6 +126,8 @@ impl ResultWindow {
         self.original_label.set_color(ds::FG2);
         self.skin
             .set_visible(if original != text { 1 << ORIGINAL } else { 0 });
+        // Notes of notes make no sense.
+        self.notes.set_enabled(message != NOTES_HINT);
         self.copy.set_text("Copy text");
         c::present(&self.window);
         // Keep it above the app the user was dictating into.

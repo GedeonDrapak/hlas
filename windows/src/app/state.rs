@@ -139,6 +139,18 @@ pub fn with_history<R>(f: impl FnOnce(&mut History) -> R) -> R {
     f(&mut h)
 }
 
+/// Removes one dictation, also from the file on disk.
+pub fn delete_history(id: u64) {
+    {
+        let mut history = state().history.lock().unwrap();
+        history.remove(id);
+        if let Err(e) = history.save() {
+            log::error!("history write failed: {e}");
+        }
+    }
+    bump();
+}
+
 pub fn clear_history() {
     state().history.lock().unwrap().clear();
     bump();
@@ -179,6 +191,8 @@ pub fn apply_settings_changes(current: &mut Config, baseline: &Config, edited: &
         launch_at_login,
         wayland_paste,
         live_phrases,
+        offline_only,
+        check_updates,
     );
     if edited.language != baseline.language
         || edited.favorite_languages != baseline.favorite_languages

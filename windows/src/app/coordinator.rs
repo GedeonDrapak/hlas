@@ -388,7 +388,7 @@ impl Coordinator {
             id,
             recovering: false,
             mic_lost: false,
-            cfg: state::config(),
+            cfg: state::config().for_dictation(),
             mode,
             target,
             cancel: Arc::new(AtomicBool::new(false)),
@@ -397,7 +397,7 @@ impl Coordinator {
     }
 
     fn start(&mut self) {
-        let cfg = state::config();
+        let cfg = state::config().for_dictation();
         // Shift held at the start forces a plain transcript, like Option on macOS.
         let mode = if inject::shift_held() {
             OutputMode::Transcript
@@ -522,7 +522,7 @@ impl Coordinator {
         if self.phase != Phase::Idle {
             return;
         }
-        let cfg = state::config();
+        let cfg = state::config().for_dictation();
         let id = self.new_session(None, cfg.output_mode);
         let s = self.session.as_ref().expect("session");
         set_phase(&mut self.phase, Phase::Processing);
@@ -530,6 +530,26 @@ impl Coordinator {
         overlay::show(Pill::Transcribing);
         let (cfg, mode, cancel) = (s.cfg.clone(), s.mode, s.cancel.clone());
         std::thread::spawn(move || {
+            if cfg.engine == Engine::Local && !engine::model::present() {
+                let progress = |p: u8| {
+                    if !cancel.load(Ordering::SeqCst) {
+                        overlay::show(Pill::Downloading(p));
+                    }
+                };
+                if let Err(e) = engine::model::ensure(progress, &cancel) {
+                    let outcome = if cancel.load(Ordering::SeqCst) {
+                        Outcome::Cancelled
+                    } else {
+                        Outcome::Error(user_message(&e))
+                    };
+                    send(Event::Done {
+                        session: id,
+                        outcome,
+                    });
+                    return;
+                }
+                overlay::show(Pill::Transcribing);
+            }
             let outcome = match engine::transcribe_file(
                 &cfg,
                 &path,
@@ -569,7 +589,11 @@ impl Coordinator {
                 None => Outcome::Review {
                     text: raw.clone(),
                     original: raw,
-                    message: SmartTextError::MissingKey.to_string(),
+                    message: if cfg.offline_only {
+                        "Offline only is on, so no text was sent.".into()
+                    } else {
+                        SmartTextError::MissingKey.to_string()
+                    },
                 },
                 Some(_) if cancel.load(Ordering::SeqCst) => Outcome::Cancelled,
                 Some((provider, key)) => match engine::smart::process(provider, &key, &raw) {

@@ -4,6 +4,7 @@ use crate::app::engine::{cloud as cloud_engine, model};
 use crate::app::{keystore, state};
 use crate::core::cloud;
 use crate::core::config::{Config, Engine, OutputMode};
+use crate::core::hotkeys;
 use crate::core::languages;
 use crate::core::text::{format_replacements, parse_replacements};
 use crate::linux::{autostart, hotkey, inject, shell};
@@ -83,6 +84,9 @@ struct SettingsWindow {
     vocabulary: gtk::TextBuffer,
     replacements: gtk::TextBuffer,
     history_on: gtk::Switch,
+    offline_on: gtk::Switch,
+    updates_on: gtk::Switch,
+    hotkey: gtk::DropDown,
     retention: gtk::DropDown,
     clear_history: gtk::Button,
     status: gtk::Label,
@@ -154,6 +158,15 @@ fn build() -> Rc<SettingsWindow> {
     favorites.set_size_request(CONTROL_WIDTH, -1);
     let microphone = Microphones::new();
     microphone.choice.set_size_request(CONTROL_WIDTH, -1);
+    let key_names: Vec<&str> = hotkeys::KEYS.iter().map(|k| k.name()).collect();
+    let hotkey = dropdown(&key_names);
+    let hotkey_card = section(&[&row(
+        "Hold to talk",
+        "Hold the key, speak, release.",
+        &hotkey,
+    )]);
+    // On Wayland the desktop owns the shortcut and its settings change it.
+    hotkey_card.set_visible(crate::linux::hotkey::has_key_picker());
     let speech = section(&[
         &row("Add language", "", &language),
         &separator(),
@@ -189,6 +202,7 @@ fn build() -> Rc<SettingsWindow> {
         0,
         &[
             &portal_hint,
+            &hotkey_card,
             &shortcut.widget,
             &speech,
             &output_card,
@@ -324,7 +338,13 @@ fn build() -> Rc<SettingsWindow> {
     let open_history = button("Open history", "");
     let clear_history = button("Clear history", "hlas-danger");
     let history_buttons = line(10, &[&open_history, &clear_history]);
-    page(&stack, 4, &[&history_card, &history_buttons]);
+    let offline_on = gtk::Switch::new();
+    let offline_card = section(&[&row(
+        "Offline only",
+        "Local Whisper and plain transcripts. No audio or text leaves this PC.",
+        &offline_on,
+    )]);
+    page(&stack, 4, &[&history_card, &history_buttons, &offline_card]);
     // Also works in an unpacked AppImage, without a desktop icon cache.
     let mark = gtk::gdk::MemoryTexture::new(
         32,
@@ -350,7 +370,13 @@ fn build() -> Rc<SettingsWindow> {
     let updates = button("Check for updates", "");
     let about_buttons = line(10, &[&open_log, &privacy, &updates]);
     let about = section(&[&about_head, &about_buttons]);
-    page(&stack, 5, &[&about]);
+    let updates_on = gtk::Switch::new();
+    let updates_card = section(&[&row(
+        "Check for updates at launch",
+        "Reads one small file from hlas.dev. You decide when to install.",
+        &updates_on,
+    )]);
+    page(&stack, 5, &[&about, &updates_card]);
     let sidebar = vbox(6);
     sidebar.add_css_class("hlas-sidebar");
     sidebar.set_size_request(200, -1);
@@ -428,6 +454,9 @@ fn build() -> Rc<SettingsWindow> {
         vocabulary,
         replacements,
         history_on,
+        offline_on,
+        updates_on,
+        hotkey,
         retention,
         clear_history,
         status,
@@ -524,6 +553,14 @@ impl SettingsWindow {
             .set_text(&format_replacements(&cfg.replacements));
         self.history_on.set_active(cfg.history_enabled);
         self.wayland_paste.set_active(cfg.wayland_paste);
+        self.offline_on.set_active(cfg.offline_only);
+        self.updates_on.set_active(cfg.check_updates);
+        self.hotkey.set_selected(
+            hotkeys::KEYS
+                .iter()
+                .position(|k| k.to_vk() == cfg.hotkey_vk)
+                .unwrap_or(0) as u32,
+        );
         self.retention
             .set_selected(index_of(&RETENTION, cfg.history_retention_days, 0));
         self.clear_armed.set(false);
@@ -557,6 +594,13 @@ impl SettingsWindow {
             history_retention_days: value_at(&RETENTION, self.retention.selected(), 0),
             history_enabled: self.history_on.is_active(),
             wayland_paste: self.wayland_paste.is_active(),
+            offline_only: self.offline_on.is_active(),
+            check_updates: self.updates_on.is_active(),
+            hotkey_vk: hotkeys::KEYS
+                .get(self.hotkey.selected() as usize)
+                .copied()
+                .unwrap_or(hotkeys::Key::DEFAULT)
+                .to_vk(),
             launch_at_login: self.launch.is_active(),
             ..Config::default()
         };

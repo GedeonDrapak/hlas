@@ -42,3 +42,14 @@ import Testing
     #expect(WritingContext.needsReview("Napiš na petr@example.com.", original: "napiš Petrovi"))
     #expect(WordList.merged(["Hlas"], with: "hlas\n  Říčany\nHlas_abc\n") == ["Hlas", "Říčany"])
 }
+
+@Test func detectionOutsidePreferredLanguagesIsRejected() {
+    let csEn = PreferredLanguages(["cs", "en"])
+    #expect(csEn.rejects(text: "Привет, как дела?", detected: nil))
+    #expect(csEn.rejects(text: "Dobry den", detected: "polish"))
+    #expect(!csEn.rejects(text: "Ahoj, jak se máš? Hello.", detected: "Czech"))
+    #expect(!csEn.rejects(text: "Hello", detected: "english"))
+    #expect(!csEn.rejects(text: "OK", detected: nil))
+    #expect(!PreferredLanguages(["cs", "ru"]).rejects(text: "Привет", detected: "russian"))
+    #expect(!PreferredLanguages(["cs"]).rejects(text: "Привет", detected: "russian"))
+}

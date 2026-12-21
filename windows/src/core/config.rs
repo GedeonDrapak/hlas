@@ -92,6 +92,8 @@ pub struct Config {
     pub live_phrases: bool,
     pub large_model: bool,
     pub wayland_paste: bool,
+    /// Never send audio or text anywhere: local Whisper, plain transcript.
+    pub offline_only: bool,
     /// 0.1.0 stored favourites here; migrated on load, never written back.
     #[serde(skip_serializing)]
     pub languages: Option<Vec<String>>,
@@ -117,6 +119,7 @@ impl Default for Config {
             live_phrases: false,
             large_model: false,
             wayland_paste: false,
+            offline_only: false,
             languages: None,
         }
     }
@@ -150,6 +153,17 @@ impl Config {
             .filter(|code| !code.is_empty() && *code != "auto");
         let first = codes.next()?;
         codes.all(|code| code == first).then_some(first)
+    }
+
+    /// The config a dictation really runs with. Offline only wins over the
+    /// chosen engine and output without forgetting either choice.
+    pub fn for_dictation(mut self) -> Config {
+        if self.offline_only {
+            self.engine = Engine::Local;
+            self.output_mode = OutputMode::Transcript;
+            self.live_phrases = false;
+        }
+        self
     }
 
     pub fn preferred(&self) -> Vec<String> {
@@ -302,6 +316,27 @@ pub fn write_private_atomic(tmp: &Path, path: &Path, bytes: &[u8]) -> std::io::R
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn offline_only_overrides_cloud_choices_without_forgetting_them() {
+        let saved = Config {
+            engine: Engine::Gemini,
+            output_mode: OutputMode::Smart,
+            live_phrases: true,
+            offline_only: true,
+            ..Config::default()
+        };
+        let run = saved.clone().for_dictation();
+        assert_eq!(run.engine, Engine::Local);
+        assert_eq!(run.output_mode, OutputMode::Transcript);
+        assert!(!run.live_phrases);
+        assert_eq!(saved.engine, Engine::Gemini);
+        let online = Config {
+            offline_only: false,
+            ..saved
+        };
+        assert_eq!(online.clone().for_dictation(), online);
+    }
 
     #[test]
     fn mixed_languages_are_detected_and_cli_can_override() {

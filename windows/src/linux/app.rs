@@ -255,6 +255,9 @@ fn run_desktop(mut instance: Instance, toggle: bool) -> i32 {
     if !config.has_onboarded {
         ui::send(UiCommand::OpenOnboarding(0));
     }
+    if config.has_onboarded && config.check_updates {
+        crate::app::update::check_in_background(false);
+    }
     // Queue the launching --toggle before the socket serves anything, so a
     // --cancel sent meanwhile lands after it instead of being dropped as idle.
     if toggle {

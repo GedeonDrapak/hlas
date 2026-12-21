@@ -49,10 +49,10 @@ enum PhoneEngine: String, CaseIterable, Identifiable {
         case .gemini: return GeminiTranscriber(apiKey: key)
         case .groq: return OpenAICompatibleTranscriber(
             endpoint: URL(string: "https://api.groq.com/openai/v1/audio/transcriptions")!,
-            apiKey: key, model: "whisper-large-v3-turbo", providerName: "Groq")
+            apiKey: key, model: "whisper-large-v3-turbo", providerName: "Groq", preferred: preferred)
         case .openai: return OpenAICompatibleTranscriber(
             endpoint: URL(string: "https://api.openai.com/v1/audio/transcriptions")!,
-            apiKey: key, model: "gpt-transcribe", providerName: "OpenAI")
+            apiKey: key, model: "gpt-transcribe", providerName: "OpenAI", preferred: preferred)
         case .soniox: return SonioxTranscriber(apiKey: key, preferred: preferred)
         case .fish: return FishAudioTranscriber(apiKey: key)
         }

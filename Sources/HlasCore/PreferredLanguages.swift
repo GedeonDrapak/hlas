@@ -15,6 +15,31 @@ public struct PreferredLanguages: Equatable, Sendable {
         }
     }
 
+    /// True when an unrestricted detection left the preferred set: the provider
+    /// names another language, or the text is in another alphabet (Czech heard
+    /// as Russian). Mirrors windows/src/core/languages.rs.
+    public func rejects(text: String, detected: String?) -> Bool {
+        guard codes.count > 1 else { return false }
+        if let name = detected?.trimmingCharacters(in: .whitespaces).lowercased(), !name.isEmpty {
+            let english = Locale(identifier: "en")
+            let known = codes.contains { $0 == name || english.localizedString(forLanguageCode: $0)?.lowercased() == name }
+            if !known { return true }
+        }
+        let cyrillic: Set = ["ru", "uk", "bg", "mk", "be", "kk"]
+        let other: Set = ["sr", "el", "ar", "fa", "ur", "he", "hi", "mr", "bn", "ta", "te", "zh", "yue", "ja", "ko", "th", "ka", "hy"]
+        guard !codes.contains(where: other.contains) else { return false }
+        let wantsCyrillic = codes.allSatisfy(cyrillic.contains)
+        guard wantsCyrillic || !codes.contains(where: cyrillic.contains) else { return false }
+        var matching = 0, total = 0
+        for scalar in text.unicodeScalars where scalar.properties.isAlphabetic {
+            total += 1
+            let isCyrillic = (0x0400...0x052F).contains(scalar.value)
+            let isLatin = scalar.value <= 0x024F || (0x1E00...0x1EFF).contains(scalar.value)
+            if wantsCyrillic ? isCyrillic : isLatin { matching += 1 }
+        }
+        return total >= 4 && matching * 2 < total
+    }
+
     public var singleHint: String? { codes.count == 1 ? codes[0] : nil }
     public var summary: String { codes.isEmpty ? "Auto" : codes.map { $0.uppercased() }.joined(separator: " + ") }
 
