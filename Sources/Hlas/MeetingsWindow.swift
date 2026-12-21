@@ -280,7 +280,8 @@ import SwiftUI
             let live = file.deletingPathExtension().appendingPathExtension("aac")
             current = file
             self.live = live
-            if useSystem {
+            let microphone = AudioRecorder.chosenMicrophone()
+            if useSystem || microphone != nil {
                 let capture = MeetingCapture { [weak self] error in
                     Task { @MainActor in
                         guard let self, self.request == id else { return }
@@ -288,7 +289,8 @@ import SwiftUI
                     }
                 }
                 self.capture = capture
-                try await capture.start(live)
+                if useSystem { try await capture.start(live, microphone: microphone?.uniqueID) }
+                else if let microphone { try await capture.start(live, only: microphone) }
             } else {
                 let device = try AVAudioRecorder(url: live, settings: [AVFormatIDKey: kAudioFormatMPEG4AAC,
                     AVSampleRateKey: 44_100, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 64_000])
