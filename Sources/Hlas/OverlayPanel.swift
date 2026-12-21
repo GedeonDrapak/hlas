@@ -187,19 +187,20 @@ struct OverlayView: View {
     var body: some View {
         HStack(spacing: 10) {
             switch model.state {
-            case .starting:
-                ProgressView().controlSize(.small)
-                Text("Starting microphone…").font(DS.text(12)).foregroundStyle(DS.fg2)
             case .formatting:
                 ProgressView().controlSize(.small)
                 Text("Smart text…").font(DS.text(12)).foregroundStyle(DS.fg2)
                 Text("Esc to cancel").font(DS.text(10)).foregroundStyle(DS.fg3)
-            case .recording:
+            case .starting, .recording:
+                // Keep one layout while the capture session warms up.
+                let preparing = model.state == .starting
                 OverlayOrb(model: model, recording: true, reduced: reduceMotion)
                     .frame(width: 20, height: 20)
+                    .opacity(preparing ? 0.55 : 1)
                 if model.preview.isEmpty {
                     OverlayMeter(model: model, reduced: reduceMotion)
                         .frame(width: CGFloat(VoiceSignal.count) * 5, height: 24)
+                        .opacity(preparing ? 0.4 : 1)
                 } else {
                     Text(model.preview).font(DS.text(12)).lineLimit(1).truncationMode(.head)
                         .foregroundStyle(DS.fg).frame(maxWidth: 188)
