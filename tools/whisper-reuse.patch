@@ -1,0 +1,35 @@
+--- a/src/whisper.cpp
++++ b/src/whisper.cpp
+@@ -6973 +6973 @@
+-int whisper_full_with_state(
++static int hlas_full_impl(
+@@ -6978 +6978 @@
+-                           int   n_samples) {
++                           int   n_samples, bool reuse_first) {
+@@ -7215 +7215,3 @@
+-        if (!whisper_encode_internal(*ctx, *state, seek, params.n_threads, params.abort_callback, params.abort_callback_user_data)) {
++        if (reuse_first && seek == 0) {
++            reuse_first = false;
++        } else if (!whisper_encode_internal(*ctx, *state, seek, params.n_threads, params.abort_callback, params.abort_callback_user_data)) {
+@@ -7943,0 +7946,21 @@
++}
++
++int whisper_full_with_state(
++        struct whisper_context * ctx,
++          struct whisper_state * state,
++    struct whisper_full_params   params,
++                   const float * samples,
++                           int   n_samples) {
++    return hlas_full_impl(ctx, state, params, samples, n_samples, false);
++}
++
++// Called synchronously immediately after successful language detection
++// on this exact mel buffer. The public whisper API is unchanged.
++extern "C" int hlas_whisper_full_detected(
++        struct whisper_context * ctx, struct whisper_full_params params) {
++    if (!ctx || !ctx->state || params.vad || params.offset_ms || params.duration_ms ||
++        params.audio_ctx || ctx->state->exp_n_audio_ctx || params.detect_language ||
++        params.token_timestamps || !params.language || whisper_lang_id(params.language) < 0) {
++        return -100;
++    }
++    return hlas_full_impl(ctx, ctx->state, params, nullptr, 0, true);

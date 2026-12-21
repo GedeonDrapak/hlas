@@ -5,7 +5,7 @@ use anyhow::Result;
 use rubato::{FftFixedIn, Resampler};
 
 pub const SAMPLE_RATE: usize = 16_000;
-/// Recordings and imports are bounded to 10 minutes, as on macOS.
+/// Microphone recordings are bounded to 10 minutes, as on macOS.
 pub const MAX_SAMPLES: usize = SAMPLE_RATE * 10 * 60;
 
 /// Shorter than 0.3 s is an accidental tap or warm-up noise.
@@ -38,6 +38,88 @@ pub fn padded(samples: &[f32]) -> Option<Vec<f32>> {
         out.resize(MIN_TOTAL, 0.0);
     }
     Some(out)
+}
+
+/// Imported audio may include minutes of room silence and isolated clicks.
+/// Keep 600 ms on either side of speech and shorten only gaps over three
+/// seconds. Keep enough pause for preferred-language re-detection.
+pub fn file_input(mut samples: Vec<f32>) -> Option<Vec<f32>> {
+    const FRAME: usize = SAMPLE_RATE / 50;
+    let mut written = 0;
+    let mut start = None;
+    let mut end = 0;
+    for offset in (0..samples.len()).step_by(FRAME) {
+        let stop = (offset + FRAME).min(samples.len());
+        let frame = &samples[offset..stop];
+        if frame.iter().filter(|v| v.abs() > PEAK_GATE).take(8).count() < 8 {
+            continue;
+        }
+        if let Some(from) = start {
+            if offset - end >= 3 * SAMPLE_RATE {
+                // Compact behind the read cursor. Future frames are untouched.
+                samples.copy_within(from..end + TAIL_KEEP, written);
+                written += end + TAIL_KEEP - from;
+                start = None;
+            }
+        }
+        start.get_or_insert(offset.saturating_sub(TAIL_KEEP));
+        end = stop;
+    }
+    let from = start?;
+    let stop = samples.len().min(end + TAIL_KEEP);
+    samples.copy_within(from..stop, written);
+    written += stop - from;
+    samples.truncate(written);
+    samples.reserve_exact(LEAD_IN);
+    samples.resize((written + LEAD_IN).max(MIN_TOTAL), 0.0);
+    samples.copy_within(0..written, LEAD_IN);
+    samples[..LEAD_IN].fill(0.0);
+    Some(samples)
+}
+
+/// An empty tail transcript is suspicious only after more than 0.3 s above
+/// the existing silence gate. Count active samples so a click followed by a
+/// long pause does not qualify as sustained speech.
+pub fn has_sustained_signal(samples: &[f32]) -> bool {
+    samples
+        .iter()
+        .filter(|s| s.abs() > PEAK_GATE)
+        .take(MIN_SAMPLES + 1)
+        .count()
+        > MIN_SAMPLES
+}
+
+/// Require speech and a quiet boundary. A noisy room degrades to a single pass.
+pub fn phrase_ready(input: &[f32], second: usize) -> bool {
+    if second < 2 || input.len() < second * 4 {
+        return false;
+    }
+    let cut = input.len() - second / 2;
+    input[cut..].iter().all(|v| v.abs() <= PEAK_GATE)
+        && input[..cut].iter().any(|v| v.abs() > PEAK_GATE)
+}
+
+/// Match the Swift client's language re-detection at a sustained pause.
+pub fn speech_ranges(samples: &[f32]) -> Vec<std::ops::Range<usize>> {
+    let (mut start, mut voice) = (0, 0);
+    let mut ranges = Vec::new();
+    if samples.len() >= 5 * SAMPLE_RATE {
+        for (i, frame) in samples.chunks(320).enumerate() {
+            if !frame.iter().any(|s| s.abs() > PEAK_GATE) {
+                continue;
+            }
+            let offset = i * 320;
+            if voice - start >= 40000 && offset - voice >= 10400 && samples.len() - offset >= 19200
+            {
+                let split = voice + (offset - voice) / 2;
+                ranges.push(start..split);
+                start = split;
+            }
+            voice = offset + frame.len();
+        }
+    }
+    ranges.push(start..samples.len());
+    ranges
 }
 
 /// Averages interleaved channels into one.
@@ -110,6 +192,80 @@ pub fn level(block: &[f32]) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn file_pads_a_short_tail_but_drops_long_silence_and_clicks() {
+        let mut block = vec![0.0; 100 * SAMPLE_RATE];
+        assert!(file_input(block.clone()).is_none());
+        block[..SAMPLE_RATE].fill(0.2);
+        block[99 * SAMPLE_RATE] = 0.8;
+        let short = file_input(block.clone()).unwrap();
+        assert_eq!(short.len(), LEAD_IN + SAMPLE_RATE + TAIL_KEEP);
+        block[99 * SAMPLE_RATE..][..1600].fill(0.15);
+        let both = file_input(block.clone()).unwrap();
+        assert!(both.len() < 4 * SAMPLE_RATE);
+        assert_eq!(
+            both.iter().filter(|v| **v > 0.01).count(),
+            SAMPLE_RATE + 1600
+        );
+        assert_eq!(file_input(vec![0.2; 300]).unwrap().len(), MIN_TOTAL);
+    }
+
+    #[test]
+    fn reuses_import_buffer_without_changing_samples() {
+        let mut block = Vec::with_capacity(SAMPLE_RATE * 120 + LEAD_IN);
+        block.resize(SAMPLE_RATE * 120, 0.25);
+        let address = block.as_ptr();
+        let pcm = file_input(block).unwrap();
+        assert_eq!(address, pcm.as_ptr());
+        assert_eq!(pcm.len(), SAMPLE_RATE * 120 + LEAD_IN);
+        assert!(pcm[..LEAD_IN].iter().all(|s| *s == 0.0));
+        assert!(pcm[LEAD_IN..].iter().all(|s| *s == 0.25));
+    }
+
+    #[test]
+    fn compact_import_preserves_quiet_margins_and_final_speech() {
+        let mut block = vec![0.0; SAMPLE_RATE * 60];
+        for i in [3, 12, 19, 50] {
+            block[i * SAMPLE_RATE..(i + 1) * SAMPLE_RATE].fill(0.1);
+        }
+        let mut expected = vec![0.0; LEAD_IN];
+        for i in [3, 12, 19, 50] {
+            expected.extend_from_slice(
+                &block[i * SAMPLE_RATE - TAIL_KEEP..(i + 1) * SAMPLE_RATE + TAIL_KEEP],
+            );
+        }
+        assert_eq!(file_input(block).unwrap(), expected);
+    }
+
+    #[test]
+    fn redetect_only_after_pause() {
+        let mut audio = vec![0.1; 112000];
+        assert_eq!(speech_ranges(&audio).len(), 1);
+        audio[48000..64000].fill(0.0);
+        assert_eq!(speech_ranges(&audio), [0..56000, 56000..112000]);
+    }
+
+    #[test]
+    fn sustained_signal_requires_more_than_a_click_or_subthreshold_noise() {
+        assert!(!has_sustained_signal(&[]));
+        assert!(!has_sustained_signal(&vec![0.01; 16000]));
+        assert!(!has_sustained_signal(&vec![0.1; 4800]));
+        assert!(has_sustained_signal(&vec![-0.02; 4801]));
+        let mut click = vec![0.0; 32000];
+        click[16000] = 1.0;
+        assert!(!has_sustained_signal(&click));
+    }
+
+    #[test]
+    fn only_cut_at_a_pause() {
+        let mut data = vec![0.1; 400];
+        assert!(!phrase_ready(&data, 100));
+        data[350..].fill(0.0);
+        assert!(phrase_ready(&data, 100));
+        assert!(!phrase_ready(&data[..399], 100));
+        assert!(!phrase_ready(&[0.0; 400], 100));
+    }
 
     /// A tone whose amplitude encodes the second it belongs to.
     fn staircase(rate: usize, seconds: usize) -> Vec<f32> {

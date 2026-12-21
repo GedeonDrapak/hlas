@@ -76,3 +76,24 @@ export async function portalSession(env: StripeEnv, customer: string, returnUrl:
     { customer, return_url: returnUrl });
   return s.url;
 }
+
+/** Checkout page for a pack of meeting hours, billed to the same customer with VAT and an invoice. */
+export async function packSession(env: StripeEnv, customer: string, opts: { cents: number; hours: number; returnUrl: string }): Promise<string> {
+  const s = await call<{ url: string }>(env, "POST", "/v1/checkout/sessions", {
+    // Cards and wallets confirm at once. A bank transfer would pay days later.
+    "payment_method_types[0]": "card",
+    mode: "payment", customer, success_url: opts.returnUrl, cancel_url: opts.returnUrl,
+    "line_items[0][quantity]": "1",
+    "line_items[0][price_data][currency]": "eur",
+    "line_items[0][price_data][unit_amount]": String(opts.cents),
+    "line_items[0][price_data][tax_behavior]": "exclusive",
+    "line_items[0][price_data][product_data][name]": `Hlas Cloud: ${opts.hours} h schůzek navíc / extra meeting hours`,
+    "automatic_tax[enabled]": "true",
+    "customer_update[address]": "auto",
+    "customer_update[name]": "auto",
+    "tax_id_collection[enabled]": "true",
+    "invoice_creation[enabled]": "true",
+    "metadata[app]": "hlas", "metadata[pack_hours]": String(opts.hours),
+  });
+  return s.url;
+}

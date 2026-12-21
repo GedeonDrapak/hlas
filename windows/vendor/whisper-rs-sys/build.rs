@@ -249,6 +249,18 @@ fn main() {
 
     if cfg!(feature = "vulkan") {
         config.define("GGML_VULKAN", "ON");
+        // FindVulkan may pick /bin/glslc even when the SDK compiler is first
+        // on PATH. Pass the selected executable explicitly, including on rebuilds.
+        if target.contains("linux") {
+            println!("cargo:rerun-if-env-changed=VULKAN_SDK");
+            println!("cargo:rerun-if-env-changed=HLAS_GLSLC");
+            let glslc = env::var_os("HLAS_GLSLC").map(PathBuf::from)
+                .or_else(|| env::var_os("VULKAN_SDK").map(|root| PathBuf::from(root).join("bin/glslc")))
+                .or_else(|| env::split_paths(&env::var_os("PATH")?).map(|dir| dir.join("glslc")).find(|p| p.is_file()))
+                .expect("A Vulkan shader compiler (glslc) is required");
+            println!("cargo:rerun-if-changed={}", glslc.display());
+            config.define("Vulkan_GLSLC_EXECUTABLE", glslc);
+        }
         if cfg!(windows) {
             println!("cargo:rerun-if-env-changed=VULKAN_SDK");
             println!("cargo:rustc-link-lib=vulkan-1");

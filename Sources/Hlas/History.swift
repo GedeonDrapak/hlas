@@ -3,18 +3,19 @@ import HlasCore
 import Combine
 
 @MainActor final class History: ObservableObject {
-    static let shared = History()
+    static let shared = History(url: URL.applicationSupportDirectory.appendingPathComponent("Hlas/history.json"), settings: .shared)
     typealias Entry = TranscriptEntry
     @Published private(set) var entries: [Entry] = []
     private let storage = DispatchQueue(label: "hlas.history", qos: .utility)
     private var clearGeneration = 0
     private var observer: AnyCancellable?
     private var expiryTimer: Timer?
-    private let url: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("Hlas/history.json")
+    private let url: URL
+    private let settings: Settings?
 
-    private init() {
-        let url = url
+    init(url: URL, settings: Settings? = nil) {
+        self.url = url
+        self.settings = settings
         storage.async {
             let saved = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode([Entry].self, from: $0) } ?? []
             DispatchQueue.main.async {
@@ -26,7 +27,8 @@ import Combine
                 }
             }
         }
-        observer = Settings.shared.$historyRetentionDays.dropFirst().sink { [weak self] _ in
+        guard let settings else { return }
+        observer = settings.$historyRetentionDays.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.pruneAndSave() }
         }
         expiryTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
@@ -35,7 +37,7 @@ import Combine
     }
     func add(_ text: String, raw: String? = nil, mode: OutputMode = .transcript,
              engine: String? = nil, duration: Double? = nil) {
-        guard Settings.shared.historyEnabled else { return }
+        guard settings?.historyEnabled != false else { return }
         entries.insert(Entry(text: text, rawText: raw, mode: mode, engine: engine, duration: duration), at: 0)
         pruneAndSave()
     }
@@ -45,19 +47,33 @@ import Combine
         entries[index].text = text
         pruneAndSave()
     }
+    /// Serialize behind any pending saves and confirm the atomic replacement
+    /// before removing the row. The original and edited text share one ID.
+    func delete(_ id: UUID) throws {
+        guard entries.contains(where: { $0.id == id }) else { return }
+        let remaining = entries.filter { $0.id != id }
+        let url = url
+        try storage.sync { try Self.write(remaining, to: url) }
+        entries = remaining
+    }
+
+    private nonisolated static func write(_ snapshot: [Entry], to url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700])
+        let data = try JSONEncoder().encode(snapshot)
+        try data.write(to: url, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+    }
+
     func pruneAndSave() {
-        let days = Settings.shared.historyRetentionDays
+        let days = settings?.historyRetentionDays ?? 0
         if days > 0 { entries.removeAll { $0.date < Date().addingTimeInterval(-Double(days) * 86400) } }
         entries.sort { $0.date > $1.date }
         if entries.count > 50 { entries = Array(entries.prefix(50)) }
         let snapshot = entries; let url = url
         storage.async {
             do {
-                try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
-                    attributes: [.posixPermissions: 0o700])
-                let data = try JSONEncoder().encode(snapshot)
-                try data.write(to: url, options: .atomic)
-                try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+                try Self.write(snapshot, to: url)
             } catch { Log.write("history write failed") }
         }
     }

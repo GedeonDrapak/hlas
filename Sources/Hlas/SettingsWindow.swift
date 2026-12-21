@@ -3,308 +3,494 @@ import ServiceManagement
 import SwiftUI
 import HlasCore
 
-@MainActor
-final class SettingsWindow {
-    static let shared = SettingsWindow()
-    private var window: NSWindow?
-    private weak var appDelegate: AppDelegate?
+enum SettingsPane: String, CaseIterable, Identifiable {
+    case dictation = "Dictation"
+    case engine = "Transcription"
+    case meetings = "Meetings"
+    case output = "Text & formatting"
+    case vocabulary = "Vocabulary"
+    case privacy = "Privacy & history"
+    case general = "General"
 
-    func show(appDelegate: AppDelegate) {
-        self.appDelegate = appDelegate
-        if window == nil {
-            let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 420, height: 560),
-                styleMask: [.titled, .closable, .fullSizeContentView],
-                backing: .buffered,
-                defer: false
-            )
-            window.titlebarAppearsTransparent = true
-            window.titleVisibility = .hidden
-            window.isMovableByWindowBackground = true
-            window.backgroundColor = .clear
-            window.isReleasedWhenClosed = false
-            window.contentView = NSHostingView(rootView: SettingsView(onEngineChange: { [weak self] in
-                self?.appDelegate?.rebuildTranscriber()
-            }))
-            window.center()
-            self.window = window
+    var id: Self { self }
+
+    var symbol: String {
+        switch self {
+        case .dictation: "waveform"
+        case .engine: "cpu"
+        case .meetings: "person.2"
+        case .output: "text.alignleft"
+        case .vocabulary: "character.book.closed"
+        case .privacy: "lock"
+        case .general: "gearshape"
         }
+    }
+
+    var keywords: String {
+        switch self {
+        case .dictation: "hotkey shortcut microphone mic language keyboard hands-free input quick tap fn"
+        case .engine: "engine provider whisper local cloud gemini api key soniox openai groq fish audio model license trial memory live"
+        case .meetings: "recordings meeting notes overview speakers tasks schůzky zápisy"
+        case .output: "output smart text transcript clean-up cleanup filler breaks labs symbols formatting punctuation"
+        case .vocabulary: "dictionary text replacements spelling import export words names team"
+        case .privacy: "offline only recording retention clear history delete privacy"
+        case .general: "updates support diagnostics login start notices help welcome tour language jazyk rozhraní mcp local automation agents claude codex antigravity"
+        }
+    }
+
+    static func find(_ name: String) -> Self? {
+        let term = name.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return nil }
+        return allCases.first { $0.rawValue.lowercased() == term }
+            ?? allCases.first { $0.matches(term) }
+    }
+
+    func matches(_ text: String) -> Bool {
+        let term = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return term.isEmpty || (L(rawValue) + " " + rawValue + " " + keywords).localizedCaseInsensitiveContains(term)
+    }
+}
+
+@MainActor final class SettingsWindow: NSWindowController, NSWindowDelegate {
+    static let shared = SettingsWindow()
+    private let navigation = SettingsNavigation()
+    private weak var appDelegate: AppDelegate?
+    var meetingWindow: NSWindow? { navigation.current == .meetings ? window : nil }
+
+    func windowWillClose(_ notification: Notification) {
+        MacMeetings.shared.closePlayer()
+    }
+
+    private init() { super.init(window: nil) }
+    required init?(coder: NSCoder) { nil }
+
+    func show(appDelegate: AppDelegate, pane: SettingsPane? = nil) {
+        self.appDelegate = appDelegate
+        if let pane { navigation.go(pane) }
+        if window == nil {
+            let frame = NSRect(x: 0, y: 0, width: 796, height: 624)
+            let panel = NSWindow(contentRect: frame, styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
+                                 backing: .buffered, defer: false)
+            panel.delegate = self
+            panel.title = "Hlas Settings"
+            panel.titleVisibility = .hidden
+            panel.toolbarStyle = .unified
+            panel.isReleasedWhenClosed = false
+            panel.minSize = NSSize(width: 720, height: 500)
+            panel.appearance = NSAppearance(named: .darkAqua)
+            let host = NSHostingView(rootView: SettingsView(navigation: navigation) { [weak self] in
+                self?.appDelegate?.rebuildTranscriber()
+            })
+            host.sizingOptions = []
+            panel.contentView = host
+            panel.center()
+            panel.setFrameAutosaveName("HlasSettingsSplit")
+            window = panel
+        }
+        if navigation.current == .meetings && window?.isVisible != true { MacMeetings.shared.reloadLibrary() }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
 }
 
+@MainActor final class SettingsNavigation: ObservableObject {
+    @Published private(set) var current = SettingsPane.find(ProcessInfo.processInfo.environment["HLAS_SETTINGS_SECTION"] ?? "") ?? .dictation
+    @Published var query = ""
+    private var back: [SettingsPane] = []
+    private var next: [SettingsPane] = []
+    var canGoBack: Bool { !back.isEmpty }
+    var canGoForward: Bool { !next.isEmpty }
+
+    func go(_ pane: SettingsPane) {
+        query = ""
+        guard current != pane else { return }
+        back.append(current)
+        if back.count > 30 { back.removeFirst() }
+        next.removeAll()
+        current = pane
+    }
+
+    func move(backward: Bool) {
+        query = ""
+        if backward, let previous = back.popLast() {
+            next.append(current)
+            current = previous
+        } else if !backward, let following = next.popLast() {
+            back.append(current)
+            current = following
+        }
+    }
+}
+
 struct SettingsView: View {
-    @ObservedObject var settings = Settings.shared
-    @ObservedObject var history = History.shared
+    @ObservedObject var navigation: SettingsNavigation
+    @ObservedObject private var settings = Settings.shared
+    @ObservedObject private var history = History.shared
     @ObservedObject private var updater = Updater.shared
+    @AppStorage("offlineModel") private var offlineModel = OfflineModel.turbo.rawValue
     @StateObject private var downloader = ModelDownloader()
     @State private var newWord = ""
     @State private var replaceFrom = ""
     @State private var replaceTo = ""
+    @AppStorage(InterfaceLanguage.key) private var interfaceLanguage = InterfaceLanguage.system
     @State private var launchAtLogin = false
     @State private var launchAtLoginError: String?
+    @State private var confirmClear = false
+    @State private var ruleLimit = 7
+    @FocusState private var searching: Bool
     var onEngineChange: () -> Void
 
-    var body: some View {
-        ScrollViewReader { scroller in
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                header
+    private var matches: [SettingsPane] { SettingsPane.allCases.filter { $0.matches(navigation.query) } }
 
-                section("HOTKEY") {
-                    HotkeyPicker()
-                    toggle("Quick-tap for hands-free", detail: "Tap \(settings.hotkey.shortName) briefly to keep recording without holding it. Tap again to stop.",
-                           isOn: $settings.quickTapEnabled)
-                    Text("Hold to dictate. No Fn key on your keyboard? Pick a right-side modifier.")
-                        .font(DS.text(11)).foregroundStyle(DS.fg2)
-                    Text("Ctrl+Option+V pastes your last dictation again.")
-                        .font(DS.text(10)).foregroundStyle(DS.fg3)
-                }
-
-                section("OUTPUT") {
-                    Picker("Output", selection: $settings.outputMode) {
-                        ForEach(OutputMode.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }.pickerStyle(.segmented).labelsHidden()
-                    Text(settings.outputMode == .smart
-                        ? "Automatically cleans up your words and chooses paragraphs or lists. Keeps your language and meaning."
-                        : "Your words, without an AI editing pass.")
-                        .font(DS.text(11)).foregroundStyle(DS.fg2)
-                    if settings.outputMode == .smart {
-                        Text(SmartTextProcessor.configured().map { "Text is sent to \($0.provider) for editing, including with Local transcription." }
-                             ?? "Add an OpenAI or Groq key below, or use Hlas Cloud, for Smart text.")
-                            .font(DS.text(11)).foregroundStyle(DS.fg3)
-                        if settings.engine == .local {
-                            apiKeyField("OpenAI API key", text: $settings.openaiAPIKey, hint: "Used only for Smart text. Local audio stays on this Mac.")
-                        } else if [.soniox, .fish, .gemini].contains(settings.engine) {
-                            apiKeyField("OpenAI API key", text: $settings.openaiAPIKey, hint: "Used only for Smart text editing.")
-                        }
-                    }
-                    Text(settings.hotkey == .rightOption
-                         ? "Hold Left Option when pressing Right Option to use Transcript once."
-                         : "Hold Option when pressing \(settings.hotkey.shortName) to use Transcript once.")
-                        .font(DS.text(10)).foregroundStyle(DS.fg3)
-                }
-
-                section("CLEAN-UP") {
-                    toggle("Remove filler sounds", detail: "Drops ehm, eee, hmm and um. Works offline, in both output modes.",
-                           isOn: $settings.removeFillers)
-                    toggle("Spoken line breaks", detail: "Say \u{201E}nový řádek\u{201C} or \u{201E}nový odstavec\u{201C} (new line, new paragraph) as a separate phrase.",
-                           isOn: $settings.spokenFormatting)
-                }
-
-                section("ENGINE") {
-                    // A menu, not segments: five engine names need more than the
-                    // window's width and would stretch the whole page.
-                    Picker("Engine", selection: $settings.engine) {
-                        ForEach(EngineKind.allCases, id: \.self) { Text($0.displayName).tag($0) }
-                    }
-                    .pickerStyle(.menu)
-                    .fixedSize()
-                    .onChange(of: settings.engine) { onEngineChange() }
-
-                    switch settings.engine {
-                    case .local: localEngineControls
-                    case .hlasCloud: HlasCloudControls(settings: settings)
-                    case .groq: apiKeyField("Groq API key", text: $settings.groqAPIKey, hint: "Your Groq key is stored in macOS Keychain.")
-                    case .openai: apiKeyField("OpenAI API key", text: $settings.openaiAPIKey, hint: "Your OpenAI key is stored in macOS Keychain.")
-                    case .soniox: apiKeyField("Soniox API key", text: $settings.sonioxAPIKey, hint: "stt-async-v5, ~$0.10 per hour of audio. Key at console.soniox.com.")
-                    case .fish: apiKeyField("Fish Audio API key", text: $settings.fishAPIKey, hint: "transcribe-1-pro, ~$0.36 per hour of audio. Key at fish.audio/app/api-keys. Vocabulary is not used.")
-                    case .gemini: apiKeyField("Gemini API key", text: $settings.geminiAPIKey, hint: "gemini-transcribe-1, ~$0.19 per hour of audio. Key at aistudio.google.com/apikey. With a free-tier key Google may use your audio to improve its products.")
-                    }
-                }
-
-                section("LANGUAGE") {
-                    LanguagePicker()
-                }
-
-                section("MICROPHONE") {
-                    InputDevicePicker()
-                }
-
-                section("VOCABULARY") {
-                    Text("Names and jargon the model should recognize. Click a word to add how it gets misheard.")
-                        .font(.system(size: 11)).foregroundStyle(DS.fg3)
-                    HStack {
-                        TextField("Add word…", text: $newWord)
-                            .textFieldStyle(.plain)
-                            .padding(8)
-                            .background(RoundedRectangle(cornerRadius: DS.radiusSm).fill(DS.surfaceHover))
-                            .onSubmit(addWord)
-                        Button("Add", action: addWord).buttonStyle(.borderless).tint(DS.brand)
-                    }
-                    if !settings.vocabulary.isEmpty {
-                        VocabularyChips(settings: settings)
-                    }
-                }
-
-                section("TEXT REPLACEMENTS") {
-                    Text("Apply your exact spellings in either output mode.").font(DS.text(11)).foregroundStyle(DS.fg3)
-                    HStack {
-                        TextField("Heard as", text: $replaceFrom)
-                        Image(systemName: "arrow.right").foregroundStyle(DS.fg3)
-                        TextField("Replace with", text: $replaceTo)
-                        Button("Add") {
-                            settings.replacements.append(TextReplacement(from: replaceFrom.trimmingCharacters(in: .whitespaces), to: replaceTo))
-                            replaceFrom = ""; replaceTo = ""
-                        }.disabled(replaceFrom.trimmingCharacters(in: .whitespaces).isEmpty)
-                    }
-                    ForEach(settings.replacements) { rule in
-                        HStack {
-                            Text("\(rule.from) → \(rule.to)").font(DS.text(11))
-                            Spacer()
-                            Button { settings.replacements.removeAll { $0.id == rule.id } } label: { Image(systemName: "xmark") }
-                                .buttonStyle(.borderless).accessibilityLabel("Remove replacement")
-                        }
-                    }
-                }
-
-                section("LABS") {
-                    Text("Experiments. Off by default, and they may change or go away.")
-                        .font(DS.text(10)).foregroundStyle(DS.fg3)
-                    toggle("Spoken symbols", detail: "\u{201E}zavináč\u{201C} \u{2192} @, \u{201E}podtržítko\u{201C} \u{2192} _, \u{201E}lomítko\u{201C} \u{2192} /, \u{201E}otazník\u{201C} \u{2192} ?, \u{201E}gmail tečka com\u{201C} \u{2192} gmail.com.",
-                           isOn: $settings.labsSpokenSymbols)
-                }
-
-                section("HISTORY") {
-                    Toggle("Save dictation history", isOn: $settings.historyEnabled).toggleStyle(.switch).tint(DS.brand)
-                    Text("When off, new dictations are not saved. The last result remains available until Hlas quits.")
-                        .font(DS.text(10)).foregroundStyle(DS.fg3)
-                    Picker("Keep history", selection: $settings.historyRetentionDays) {
-                        Text("1 day").tag(1)
-                        Text("7 days").tag(7)
-                        Text("30 days").tag(30)
-                        Text("Until cleared").tag(0)
-                    }
-
-                    HStack {
-                        if history.entries.isEmpty {
-                            Text("Nothing yet - hold \(settings.hotkey.shortName) and speak.")
-                                .font(.system(size: 11)).foregroundStyle(DS.fg3)
-                        }
-                        Spacer()
-                        if !history.entries.isEmpty {
-                            Button("Clear", role: .destructive) { history.clear() }
-                                .buttonStyle(.borderless)
-                                .foregroundStyle(DS.destructive)
-                        }
-                    }
-                    if history.entries.isEmpty {
-                        EmptyView()
-                    }
-                    ForEach(history.entries.prefix(5)) { entry in
-                        HStack(alignment: .top) {
-                            Text(entry.text).font(.system(size: 12)).foregroundStyle(DS.fg2).lineLimit(2)
-                            Spacer()
-                            Button {
-                                NSPasteboard.general.clearContents()
-                                NSPasteboard.general.setString(entry.text, forType: .string)
-                            } label: {
-                                Image(systemName: "doc.on.doc").font(.system(size: 10))
-                            }
-                            .buttonStyle(.borderless).foregroundStyle(DS.fg3)
-                            .accessibilityLabel("Copy transcript")
-                        }
-                        .padding(10)
-                        .background(RoundedRectangle(cornerRadius: DS.radiusSm).fill(DS.surface))
-                    }
-                }
-
-                section("GENERAL") {
-                    Toggle(isOn: Binding(
-                        get: { launchAtLogin },
-                        set: updateLaunchAtLogin
-                    )) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Start Hlas at login").font(.system(size: 12)).foregroundStyle(DS.fg)
-                            Text("Keep dictation ready in the menu bar.")
-                                .font(.system(size: 10)).foregroundStyle(DS.fg3)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .toggleStyle(.switch)
-                    .tint(DS.brand)
-                    if Updater.shared.isAvailable {
-                        toggle("Check for updates automatically", detail: "Once a day, from hlas.dev. Nothing about you is sent.",
-                               isOn: Binding(get: { updater.automaticallyChecks }, set: { updater.automaticallyChecks = $0 }))
-                    }
-                    if let launchAtLoginError {
-                        Text(launchAtLoginError)
-                            .font(.system(size: 10))
-                            .foregroundStyle(DS.destructive)
-                    }
-                    HStack(spacing: 12) {
-                        Button("Privacy") { LegalDocuments.open("Privacy") }
-                        Button("Third-party notices") { LegalDocuments.open("ThirdPartyNotices") }
-                    }
-                    .buttonStyle(.borderless)
-                    .font(.system(size: 11))
-                    .foregroundStyle(DS.fg3)
-                }
-
-                section("SUPPORT") {
-                    Text("Export a small troubleshooting file. It contains no transcripts or API keys.")
-                        .font(.caption)
-                        .foregroundStyle(DS.fg3)
-                    Button("Export diagnostics…") { DiagnosticsExporter.present() }
-                        .buttonStyle(.bordered)
-                    HStack(spacing: 12) {
-                        Button("Welcome tour") { OnboardingWindow.shared.show() }
-                        if Updater.shared.isAvailable {
-                            Button("Check for updates") { Updater.shared.checkForUpdates() }
-                        }
-                    }
-                    .buttonStyle(.borderless)
-                    .font(.system(size: 11))
-                    .foregroundStyle(DS.fg3)
-                }
-
-                Text(.init("Made by [Gedeon Drapák](\(Credits.creatorURL.absoluteString)) and [Edenmakers](\(Credits.studioURL.absoluteString)) in Prague."))
-                    .font(.system(size: 11))
-                    .foregroundStyle(DS.fg3)
-                    .tint(DS.brand)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.top, 4)
-            }
-            // Fixed content width: one wide control must never stretch and
-            // centre the whole page past the window edges.
-            .frame(width: 420 - 56, alignment: .leading)
-            .padding(28)
-        }
-        .frame(width: 420, height: 560)
-        .background(
-            ZStack {
-                VisualEffectBlur(material: .underWindowBackground)
-                DS.bg.opacity(0.5) // slightly transparent - desktop shows through
-            }
-            .ignoresSafeArea()
-        )
-        .preferredColorScheme(.dark)
-        .onAppear {
-            launchAtLogin = SMAppService.mainApp.status == .enabled
-            // Visual QA: HLAS_SETTINGS_SECTION=LABS opens scrolled to that section.
-            if let target = ProcessInfo.processInfo.environment["HLAS_SETTINGS_SECTION"] {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { scroller.scrollTo(target, anchor: .top) }
-            }
-        }
+    private var paneTitle: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            Text(L(navigation.current.rawValue))
+                .font(DS.text(17, weight: .bold))
+                .accessibilityAddTraits(.isHeader)
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("HLAS")
-                .font(DS.display(15))
-                .tracking(5)
-                .foregroundStyle(DS.fg)
-            Text("Hold \(settings.hotkey.shortName) · speak · release")
-                .font(.system(size: 11))
-                .foregroundStyle(DS.fg3)
+    var body: some View {
+        NavigationSplitView(columnVisibility: .constant(.all)) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 10) {
+                    HlasMark().fill(DS.brand).frame(width: 15, height: 21)
+                    Text("HLAS").font(DS.display(20)).tracking(5)
+                }.padding(.horizontal, 18).padding(.top, 12)
+                HStack(spacing: 7) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(DS.fg2)
+                    TextField("Find a setting", text: $navigation.query)
+                        .textFieldStyle(.plain).focused($searching)
+                        .onSubmit { if let first = matches.first { navigation.go(first); searching = false } }
+                    if !navigation.query.isEmpty {
+                        Button { navigation.query = "" } label: { Image(systemName: "xmark.circle.fill") }
+                            .buttonStyle(.plain).accessibilityLabel("Clear search")
+                    }
+                }
+                .padding(9).background(DS.surfaceHover, in: RoundedRectangle(cornerRadius: 10))
+                .padding(.horizontal, 12)
+                VStack(spacing: 4) {
+                    ForEach(matches) { pane in
+                        let selected = pane == navigation.current
+                        Button {
+                            navigation.go(pane)
+                            searching = false
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: pane.symbol)
+                                    .frame(width: 19)
+                                    .foregroundStyle(selected ? DS.brand : DS.fg2)
+                                Text(L(pane.rawValue))
+                                    .font(DS.text(14, weight: selected ? .bold : .medium))
+                                    .foregroundStyle(selected ? DS.fg : Color(white: 0.81))
+                                    .lineLimit(1)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, 12)
+                            .frame(height: 37)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(selected ? DS.brand.opacity(0.13) : Color.clear))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
+                    if matches.isEmpty { Text("No matching settings").foregroundStyle(DS.fg2) }
+                }.padding(.horizontal, 10)
+                Spacer(minLength: 0)
+                Group {
+                    Button { navigation.go(.engine) } label: {
+                        HStack(spacing: 9) {
+                            Image(systemName: settings.engine == .local ? "desktopcomputer" : "cloud")
+                                .foregroundStyle(DS.brand)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(L(settings.engine == .local ? "Local Whisper" : settings.engine.displayName))
+                                    .font(DS.text(13, weight: .bold)).lineLimit(1)
+                                Text(settings.languagePreferences.summary).font(DS.text(11)).foregroundStyle(DS.fg2)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(DS.fg3)
+                        }.padding(12).background(DS.surfaceHover, in: RoundedRectangle(cornerRadius: 12))
+                    }.buttonStyle(.plain).padding(10).help("Change transcription engine")
+                }
+            }
+            .frame(width: 216)
+            .navigationSplitViewColumnWidth(216)
+            .toolbar(removing: .sidebarToggle)
+        } detail: {
+            Group {
+                if navigation.current == .meetings {
+                    MeetingsView(model: .shared, book: MacMeetings.shared.book)
+                        .onDisappear { MacMeetings.shared.closePlayer() }
+                } else {
+                    Form {
+                        if !settings.unavailableKeys.isEmpty {
+                            Section {
+                                Text("Keychain unavailable. Your saved keys have not been removed.")
+                                Button("Try Keychain again") { settings.retryKeychain() }
+                            }
+                        } else if !settings.unsavedKeys.isEmpty {
+                            Text("Keychain could not save your change. Check access and enter the key again.")
+                        }
+                        switch navigation.current {
+                        case .meetings: EmptyView()
+                        case .dictation: dictation
+                        case .engine: transcription
+                        case .output: output
+                        case .vocabulary: vocabulary
+                        case .privacy: privacy
+                        case .general: general
+                        }
+                    }
+                    .id(navigation.current)
+                    .formStyle(.grouped)
+                    .scrollContentBackground(.hidden)
+                    .contentMargins(.top, 8, for: .scrollContent)
+                }
+            }
+            .onChange(of: navigation.current) {
+                if navigation.current == .meetings { MacMeetings.shared.reloadLibrary() }
+            }
+            .background(Color(hex: 0x141517))
+            .navigationTitle("Hlas Settings")
+            .toolbar {
+                ToolbarItemGroup(placement: .navigation) {
+                    Button { navigation.move(backward: true) } label: { Image(systemName: "chevron.left") }
+                        .disabled(!navigation.canGoBack).keyboardShortcut("[", modifiers: .command).help("Back")
+                    Button { navigation.move(backward: false) } label: { Image(systemName: "chevron.right") }
+                        .disabled(!navigation.canGoForward).keyboardShortcut("]", modifiers: .command).help("Forward")
+                }
+                if #available(macOS 26, *) {
+                    paneTitle.sharedBackgroundVisibility(.hidden)
+                } else {
+                    paneTitle
+                }
+            }
         }
-        .padding(.top, 12)
+        .navigationSplitViewStyle(.balanced)
+        .preferredColorScheme(.dark)
+        .interfaceLocale()
+        .onChange(of: interfaceLanguage) {
+            (NSApp.delegate as? AppDelegate)?.reloadMenuLanguage()
+        }
+        .background(Button("Find a setting") { searching = true }.keyboardShortcut("f", modifiers: .command).hidden())
+        .tint(DS.brand)
+        .toggleStyle(.switch)
+        .onAppear { launchAtLogin = SMAppService.mainApp.status == .enabled }
+        .onChange(of: settings.engine) { onEngineChange() }
+        .onExitCommand {
+            if !navigation.query.isEmpty { navigation.query = "" }
+            else if searching { searching = false }
+            else { SettingsWindow.shared.close() }
+        }
+        .confirmationDialog("Delete all saved dictations on this Mac?", isPresented: $confirmClear) {
+            Button("Delete all", role: .destructive) { history.clear() }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    @ViewBuilder private var dictation: some View {
+        Section("Keyboard") {
+            LabeledContent("Hold to dictate") { HotkeyPicker().frame(width: 190) }
+            toggle("Hands-free dictation", detail: L("Tap %@ once to start and again to stop.", settings.hotkey.shortName), isOn: $settings.quickTapEnabled)
+            LabeledContent("Paste last dictation") {
+                HStack(spacing: 5) {
+                    ForEach(["⌃", "⌥", "V"], id: \.self) { key in
+                        Text(key).frame(width: 25, height: 22)
+                            .background(DS.surfaceHover, in: RoundedRectangle(cornerRadius: 5))
+                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(DS.border))
+                    }
+                }.accessibilityElement(children: .ignore).accessibilityLabel("Control Option V")
+            }
+        }
+        Section("Preferred languages") { LanguagePicker() }
+        Section("Microphone") {
+            InputDevicePicker()
+            toggle("Turn off immediately", detail: "Otherwise the microphone stays ready for 8 or 30 seconds after each dictation.", isOn: $settings.instantMicOff)
+                .disabled(settings.offlineOnly)
+        }
+    }
+
+    @ViewBuilder private var transcription: some View {
+        Section("Hlas Free · No subscription") {
+            sourceButton(.local, "Offline Whisper")
+            if settings.engine == .local { localEngineControls }
+            ProviderPicker(settings: settings) { settings.engine = $0 }
+            if settings.offlineOnly {
+                Button("Offline only is on. Open Privacy to change it.") { navigation.go(.privacy) }
+                    .buttonStyle(.link)
+            } else if settings.engine.isOwnKey, let path = settings.engine.apiKeyPath {
+                apiKeyField(L("%@ API key", settings.engine.shortName), text: $settings[dynamicMember: path],
+                            hint: L("%@ · Audio goes to %@. Key saved in Keychain.", settings.engine.modelName, settings.engine.shortName)).id(settings.engine)
+                if settings.engine == .gemini {
+                    Text("Google may use audio from free-tier API keys to improve its products.").font(.caption).foregroundStyle(DS.fg2)
+                    phraseToggle
+                }
+            }
+        }
+        Section("Optional subscription") {
+            sourceButton(.hlasCloud, "Hlas Cloud · No API key needed").disabled(settings.offlineOnly)
+            if settings.engine == .hlasCloud {
+                HlasCloudControls(settings: settings)
+                phraseToggle
+            }
+        }
+    }
+
+    private var phraseToggle: some View {
+        toggle("Transcribe at pauses", detail: "Phrases are sent as you speak. Esc stops future uploads only.", isOn: $settings.liveSegments)
+    }
+
+    private func sourceButton(_ kind: EngineKind, _ label: String) -> some View {
+        Button { settings.engine = kind } label: {
+            HStack {
+                Image(systemName: settings.engine == kind ? "largecircle.fill.circle" : "circle")
+                    .foregroundStyle(settings.engine == kind ? DS.brand : DS.fg2)
+                Text(L(label)).font(DS.text(14, weight: .bold))
+                Spacer()
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityValue(settings.engine == kind ? "Selected" : "Not selected")
+    }
+
+    @ViewBuilder private var output: some View {
+        Section("Output") {
+            Picker("Output mode", selection: $settings.outputMode) {
+                ForEach(OutputMode.allCases, id: \.self) { Text(L($0.title)).tag($0) }
+            }.pickerStyle(.segmented).labelsHidden().disabled(settings.offlineOnly)
+            if settings.outputMode == .smart {
+                Text(SmartTextProcessor.configured().map { "Text goes to \($0.provider) for editing. Chat, email and notes use different formatting. Code editors keep the transcript." }
+                     ?? "Choose Hlas Cloud or add an OpenAI or Groq key to enable Smart text.")
+                if [.local, .soniox, .fish, .gemini].contains(settings.engine) {
+                    apiKeyField("OpenAI API key", text: $settings.openaiAPIKey, hint: "Used only for editing the transcript.")
+                }
+                Text(settings.hotkey == .rightOption ? "Hold Left Option to skip editing once." : "Hold Option with \(settings.hotkey.shortName) to skip editing once.").font(.caption)
+            } else {
+                Text("Keep the words you say, with no AI editing pass.").foregroundStyle(DS.fg2)
+            }
+        }
+        Section("Offline clean-up") {
+            toggle("Remove filler sounds", detail: "Skip sounds like ehm, eee, hmm and um.", isOn: $settings.removeFillers)
+            toggle("Spoken line breaks", detail: "Say “nový řádek” or “nový odstavec” on its own.", isOn: $settings.spokenFormatting)
+            toggle("Spoken symbols · Labs", detail: "Say “zavináč” for @ or “podtržítko” for _.", isOn: $settings.labsSpokenSymbols)
+        }
+    }
+
+    @ViewBuilder private var vocabulary: some View {
+        Section("Names and phrases") {
+            HStack {
+                TextField("Add a name or term", text: $newWord).onSubmit(addWord)
+                Button("Add", action: addWord).disabled(newWord.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            if !settings.vocabulary.isEmpty {
+                VocabularyChips(settings: settings)
+                Text("Click a term to add how it gets misheard.").font(.caption).foregroundStyle(DS.fg2)
+            }
+        }
+        Section("Exact replacements") {
+            HStack {
+                TextField("Heard as", text: $replaceFrom)
+                Image(systemName: "arrow.right").foregroundStyle(DS.fg3)
+                TextField("Write instead", text: $replaceTo)
+                Button("Add") {
+                    settings.replacements.append(TextReplacement(from: replaceFrom.trimmingCharacters(in: .whitespaces), to: replaceTo))
+                    replaceFrom = ""; replaceTo = ""
+                }.disabled(replaceFrom.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            ForEach(settings.replacements.prefix(ruleLimit)) { rule in
+                HStack {
+                    Text(rule.from).foregroundStyle(DS.fg2)
+                    Image(systemName: "arrow.right").foregroundStyle(DS.fg3)
+                    Text(rule.to)
+                    Spacer()
+                    Button { settings.replacements.removeAll { $0.id == rule.id } } label: { Image(systemName: "xmark.circle") }
+                        .buttonStyle(.borderless).accessibilityLabel("Remove replacement")
+                }
+                .contextMenu {
+                    Button("Delete replacement", role: .destructive) { settings.replacements.removeAll { $0.id == rule.id } }
+                }
+            }
+            if ruleLimit < settings.replacements.count { Button("Show more") { ruleLimit += 7 } }
+        }
+        Section("Team vocabulary") { TeamWords(settings: settings) }
+    }
+
+    @ViewBuilder private var privacy: some View {
+        Section("Privacy") {
+            toggle("Offline only", detail: "Switch to Whisper and block cloud transcription and Smart text. Your microphone turns off immediately.", isOn: $settings.offlineOnly)
+        }
+        Section("History on this Mac") {
+            toggle("Save dictations", detail: "When off, the last result stays available until Hlas quits.", isOn: $settings.historyEnabled)
+            Picker("Keep history", selection: $settings.historyRetentionDays) {
+                Text("1 day").tag(1)
+                Text("7 days").tag(7)
+                Text("30 days").tag(30)
+                Text("Until cleared").tag(0)
+            }
+            HStack {
+                Button("Open history") { HistoryWindow.shared.show() }
+                Spacer()
+                Button("Clear history…", role: .destructive) { confirmClear = true }.disabled(history.entries.isEmpty)
+            }
+        }
+        Section("Recent dictations") {
+            if history.entries.isEmpty { Text("No saved dictations").foregroundStyle(DS.fg2) }
+            ForEach(history.entries.prefix(5)) { entry in
+                HStack {
+                    Text(entry.text).lineLimit(2)
+                    Spacer()
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(entry.text, forType: .string)
+                    } label: { Image(systemName: "doc.on.doc") }
+                    .buttonStyle(.borderless).accessibilityLabel("Copy transcript")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var general: some View {
+        Section("Appearance") {
+            Picker("Interface language", selection: $interfaceLanguage) {
+                Text("System").tag(InterfaceLanguage.system)
+                ForEach(InterfaceLanguage.supported, id: \.self) { code in
+                    Text(InterfaceLanguage.name(code)).tag(code)
+                }
+            }
+        }
+        Section("Startup and updates") {
+            toggle("Start Hlas at login", detail: "Keep it ready in the menu bar.",
+                   isOn: Binding(get: { launchAtLogin }, set: updateLaunchAtLogin))
+            if let launchAtLoginError { Text(launchAtLoginError).foregroundStyle(DS.destructive) }
+            if updater.isAvailable {
+                toggle("Automatically check for updates", detail: "Check hlas.dev once a day.",
+                       isOn: Binding(get: { updater.automaticallyChecks }, set: { updater.automaticallyChecks = $0 }))
+                Button("Check for updates now") { updater.checkForUpdates() }
+            }
+        }
+        AgentSetup()
+        Section("Support") {
+            Button("Welcome tour") { OnboardingWindow.shared.show() }
+            HStack {
+                Button("Export diagnostics…") { DiagnosticsExporter.present() }
+                Text("No transcripts or API keys.").font(.caption).foregroundStyle(DS.fg2)
+            }
+        }
+        Section("About Hlas") {
+            Text(.init(InterfaceLanguage.code == "cs" ? "V Praze vytvořili [Gedeon Drapák](\(Credits.creatorURL.absoluteString)) a [Edenmakers](\(Credits.studioURL.absoluteString))." : "Made by [Gedeon Drapák](\(Credits.creatorURL.absoluteString)) and [Edenmakers](\(Credits.studioURL.absoluteString)) in Prague."))
+            HStack {
+                Button("Privacy") { LegalDocuments.open("Privacy") }
+                Button("Third-party notices") { LegalDocuments.open("ThirdPartyNotices") }
+            }.buttonStyle(.link)
+        }
     }
 
     @ViewBuilder
     private var localEngineControls: some View {
+        Picker("Whisper model", selection: $offlineModel) {
+            Text("Turbo · 574 MB").tag(OfflineModel.turbo.rawValue)
+            Text("Large v3 · 1.08 GB").tag(OfflineModel.large.rawValue)
+        }
+        .disabled(downloader.downloading)
+        .onChange(of: offlineModel) { _, _ in LocalTranscriberHolder.shared.unload() }
         Picker("Model memory", selection: $settings.modelKeepAliveSeconds) {
             Text("Save memory").tag(0.0)
             Text("Balanced · 3 min").tag(180.0)
@@ -314,7 +500,7 @@ struct SettingsView: View {
         if LocalWhisper.modelExists {
             HStack(spacing: 6) {
                 Circle().fill(DS.brand).frame(width: 6, height: 6)
-                Text("large-v3-turbo (quantized, 574 MB) ready")
+                Text("Whisper ready · \(OfflineModel.selected.size)")
                     .font(.system(size: 11)).foregroundStyle(DS.fg2)
             }
         } else if downloader.downloading {
@@ -329,10 +515,10 @@ struct SettingsView: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Needs a one-time 574 MB model download.")
+                Text("One-time download · \(OfflineModel.selected.size)")
                     .font(.system(size: 11)).foregroundStyle(DS.fg3)
                 if let error = downloader.error {
-                    Text(error).font(.system(size: 11)).foregroundStyle(DS.destructive)
+                    Text(L(error)).font(.system(size: 11)).foregroundStyle(DS.destructive)
                 }
                 Button("Download model") { downloader.start() }
                     .buttonStyle(.borderedProminent).tint(DS.brand.opacity(0.9))
@@ -342,21 +528,20 @@ struct SettingsView: View {
 
     private func apiKeyField(_ label: String, text: Binding<String>, hint: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            SecureField(label, text: text)
+            SecureField(label, text: text, prompt: Text(L(label)))
+                .labelsHidden()
                 .textFieldStyle(.plain)
                 .padding(8)
                 .background(RoundedRectangle(cornerRadius: DS.radiusSm).fill(DS.surfaceHover))
-            Text(hint).font(.system(size: 10)).foregroundStyle(DS.fg3)
-            Text("Selected cloud transcription sends audio directly to \(label.replacingOccurrences(of: " API key", with: "")) for transcription. Your key stays in your macOS Keychain.")
-                .font(.system(size: 10)).foregroundStyle(DS.fg3)
+            Text(L(hint)).font(.system(size: 12)).foregroundStyle(DS.fg2)
         }
     }
 
     private func toggle(_ title: String, detail: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 12)).foregroundStyle(DS.fg)
-                Text(detail).font(.system(size: 10)).foregroundStyle(DS.fg3)
+                Text(L(title)).font(DS.text(14, weight: .medium)).foregroundStyle(DS.fg)
+                Text(L(detail)).font(.system(size: 12)).foregroundStyle(DS.fg2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -384,16 +569,6 @@ struct SettingsView: View {
         }
     }
 
-    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(.system(size: 10, weight: .medium))
-                .tracking(3)
-                .foregroundStyle(DS.fg3)
-            content()
-        }
-        .id(title)
-    }
 }
 
 /// Vocabulary chips. Click one to edit what it sounds like; the variants are
@@ -402,10 +577,11 @@ struct VocabularyChips: View {
     @ObservedObject var settings: Settings
     @State private var editing: String?
     @State private var draft = ""
+    @State private var wordLimit = 7
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 6)], alignment: .leading, spacing: 6) {
-            ForEach(settings.vocabulary, id: \.self) { word in
+            ForEach(settings.vocabulary.prefix(wordLimit), id: \.self) { word in
                 let variants = settings.vocabularySoundsLike[word] ?? []
                 HStack(spacing: 4) {
                     Button {
@@ -442,6 +618,13 @@ struct VocabularyChips: View {
                 }
                 .padding(.horizontal, 8).padding(.vertical, 4)
                 .background(Capsule().fill(DS.surfaceHover))
+                .contextMenu {
+                    Button("Edit pronunciation") { draft = variants.joined(separator: ", "); editing = word }
+                    Button("Remove", role: .destructive) { settings.removeVocabulary(word) }
+                }
+            }
+            if settings.vocabulary.count > wordLimit {
+                Button("Show more") { wordLimit += 7 }.buttonStyle(.link)
             }
         }
     }

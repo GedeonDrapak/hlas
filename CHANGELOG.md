@@ -1,8 +1,38 @@
 # Changelog
 
+## 0.8.0 - 2026-12-22
+
+Mac, new:
+
+- Meetings. Choose Start Meeting in the menu and Hlas records the microphone and, if you want, the computer sound. It never records the screen. You get the transcript with highlights, decisions and suggested tasks, all picked from what was said on your Mac. Play the recording, jump to a sentence, rename speakers, export Markdown.
+- Speakers. On your Mac with optional speaker models, or with Hlas Cloud, where Scribe v3 by ElevenLabs transcribes the whole recording at once and tells up to 32 voices apart. A 43-minute recording took 21 seconds in our test.
+- An interrupted recording is not lost. If Hlas or the Mac stops in the middle, the next start recovers what was recorded.
+- Recordings of any length. The 10-minute limit is gone, for meetings and for audio files you open yourself.
+- Control from AI agents. A local MCP server lets Claude Code, Codex and other agents check the status, start a recording or work with your notes. It is on by default, works only inside your Mac, and asks you before a recording starts, before audio is sent and before an agent reads your text for the first time. Turn it off in Settings > General.
+- Widgets and Shortcuts actions.
+- Hlas speaks Czech and English, following your system. German is a beta you can pick by hand.
+- Offline only: one switch keeps all dictation on local Whisper and blocks Smart text.
+- Confirm a correction in History and Hlas remembers it. Share a word list with your team. Smart text can follow the style of chat, email or notes.
+- First run offers free offline Whisper, a five-day Hlas Cloud trial or your own key.
+
+Mac, better:
+
+- The microphone turns off right after a dictation by default, also for people who update.
+- The text can be ready sooner: Hlas Cloud and Gemini can transcribe each phrase when you pause, and the pill shows a preview. The final text is pasted once. This option sends audio before you release the key.
+- When a transcription fails, the recording stays in memory for five minutes. Retry it or transcribe it locally.
+- Several preferred languages: Hlas picks among them in each dictation. Keep one to pin it. Local Whisper and Groq choose only from your list, and a Groq or OpenAI transcript in a language you do not use is redone in your first one. An update keeps the language you had.
+- Smart text goes to review when a dictated number, address or e-mail changes or a negation disappears ("nepůjdu" to "půjdu").
+- A damaged or cut-off recording that you open yourself is transcribed as far as it goes.
+- The app installs at 20 MB.
+
+Hlas Cloud:
+
+- The trial is five days, 30 minutes a day, no card.
+- €35 a year + VAT: dictation without a yearly limit, up to three hours a day, and 30 hours of meetings and audio files a year. Another 25 hours cost €10 + VAT.
+
 ## 0.7.0 - 2026-12-11
 
-- Gemini Transcribe 1. Google's newest speech model is a new transcription engine with your own key (Settings > Engine > Gemini) on Mac, Windows and Linux. In our Czech benchmark (docs/benchmarks/gemini-cs.md) it made 39 % fewer content errors than Whisper on real speech, got names and terms right with the vocabulary (sent as custom terms), and invented no text in silence, noise or long pauses. About $0.19 to $0.25 per hour of audio. Use a key from a Google Cloud project with billing: on the free tier Google may use the audio to improve its products. Hlas sends every request with store: false, so Google keeps nothing.
+- Gemini Transcribe 1. Google's newest speech model is a new transcription engine with your own key (Settings > Engine > Gemini) on Mac, Windows and Linux. In our Czech benchmark (docs/benchmarks/gemini-cs.md) it made 39 % fewer content errors than Whisper on real speech, got names and terms right with the vocabulary (sent as custom terms), and invented no text in silence, noise or long pauses. About $0.19 to $0.25 per hour of audio. Use a key from a Google Cloud project with billing: on the free tier Google may use the audio to improve its products. Hlas sends every request with store: false, to disable interaction storage.
 - Hlas Cloud transcribes with Gemini Transcribe 1, with Groq as an automatic backup. Nothing to change in the app.
 - Hlas for Linux (beta), built by Daniel Lošák: .deb for Ubuntu 22.04+ and Debian 12+, and an AppImage. See the Windows and Linux notes below.
 - An hlas://activate link no longer stores a licence or switches dictation to Hlas Cloud on its own. Any web page can open such a link, so Hlas now asks first and shows which licence would replace which. Reported by Daniel Lošák.

@@ -6,7 +6,7 @@
 //! 30 fps timer drains. Painting is double-buffered GDI, scaled to the
 //! monitor's DPI, and every GDI object is released after use.
 
-use super::single_instance::{ACTIVATED_MESSAGE, SHOW_MESSAGE};
+use super::single_instance::{ACTIVATED_MESSAGE, QUIT_MESSAGE, QUIT_REQUESTED_AT, SHOW_MESSAGE};
 use super::wide;
 use crossbeam_channel::{Receiver, Sender};
 use once_cell::sync::OnceCell;
@@ -67,17 +67,30 @@ fn rgb(c: u32) -> COLORREF {
     COLORREF(((c & 0xFF) << 16) | (c & 0xFF00) | ((c >> 16) & 0xFF))
 }
 
-pub fn show(pill: Pill) {
+/// The overlay window, so a new pill does not wait for the slow idle timer.
+static WINDOW: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+const WAKE: u32 = WM_APP + 1;
+const FRAME_MS: u32 = 33;
+
+fn send(pill: Pill, dur: Option<Duration>) {
     if let Some(tx) = TX.get() {
-        let _ = tx.send((pill, None));
+        let _ = tx.send((pill, dur));
+        let window = WINDOW.load(Ordering::Acquire);
+        if window != 0 {
+            unsafe {
+                let _ = PostMessageW(HWND(window as _), WAKE, WPARAM(0), LPARAM(0));
+            }
+        }
     }
+}
+
+pub fn show(pill: Pill) {
+    send(pill, None);
 }
 
 /// Shows a state and hides it automatically after `dur`.
 pub fn show_for(pill: Pill, dur: Duration) {
-    if let Some(tx) = TX.get() {
-        let _ = tx.send((pill, Some(dur)));
-    }
+    send(pill, Some(dur));
 }
 
 pub fn hide() {
@@ -126,10 +139,13 @@ unsafe fn run() {
     )
     .expect("overlay window");
     let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 246, LWA_ALPHA);
-    SetTimer(hwnd, TIMER_ID, 33, None);
+    WINDOW.store(hwnd.0 as isize, Ordering::Release);
+    // Pills sent before the window existed.
+    let _ = PostMessageW(hwnd, WAKE, WPARAM(0), LPARAM(0));
     // Make sure the broadcast id is registered before a second launch sends it.
     let _ = *SHOW_MESSAGE;
     let _ = *ACTIVATED_MESSAGE;
+    let _ = *QUIT_MESSAGE;
 
     let mut msg = MSG::default();
     while GetMessageW(&mut msg, None, 0, 0).as_bool() {
@@ -143,14 +159,33 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         super::ui::send(super::ui::Command::OpenSettings);
         return LRESULT(0);
     }
+    if msg == *QUIT_MESSAGE {
+        // The tray loop quits once the coordinator is idle.
+        QUIT_REQUESTED_AT.store(
+            super::single_instance::now_secs(),
+            std::sync::atomic::Ordering::SeqCst,
+        );
+        return LRESULT(0);
+    }
     if msg == *ACTIVATED_MESSAGE {
-        crate::app::state::update_config(|c| c.engine = crate::core::config::Engine::HlasCloud);
+        use crate::app::keystore;
+        if keystore::get_key(keystore::HLAS_CLOUD)
+            .and_then(|key| crate::core::cloud::normalize_key(&key))
+            .is_some()
+        {
+            crate::app::state::update_config(|c| c.engine = crate::core::config::Engine::HlasCloud);
+        }
         super::ui::send(super::ui::Command::OpenSettings);
         return LRESULT(0);
     }
     match msg {
-        WM_TIMER => {
-            tick(hwnd);
+        // The timer runs only while there is something to draw or to hide.
+        WM_TIMER | WAKE => {
+            if tick(hwnd) {
+                SetTimer(hwnd, TIMER_ID, FRAME_MS, None);
+            } else {
+                let _ = KillTimer(hwnd, TIMER_ID);
+            }
             LRESULT(0)
         }
         WM_PAINT => {
@@ -166,7 +201,8 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
     }
 }
 
-unsafe fn tick(hwnd: HWND) {
+/// Returns whether another frame is needed.
+unsafe fn tick(hwnd: HWND) -> bool {
     let rx = RX.get().expect("overlay channel");
     VIEW.with(|v| {
         let mut v = v.borrow_mut();
@@ -200,7 +236,7 @@ unsafe fn tick(hwnd: HWND) {
                 let _ = ShowWindow(hwnd, SW_HIDE);
                 v.visible = false;
             }
-            return;
+            return !matches!(v.pill, Pill::Hidden);
         }
         if matches!(v.pill, Pill::Recording { .. }) {
             v.levels.rotate_left(1);
@@ -220,7 +256,8 @@ unsafe fn tick(hwnd: HWND) {
             }
             let _ = InvalidateRect(hwnd, None, false);
         }
-    });
+        true
+    })
 }
 
 /// Bottom-center of the work area of the monitor showing the active window.

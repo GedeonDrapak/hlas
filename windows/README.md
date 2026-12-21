@@ -50,6 +50,32 @@ engine and download the local model, and gives you a box to try it in.
 prose, real lists become bullets, procedures become numbered steps. It uses
 Groq or OpenAI with the same prompt and safeguards as the macOS app.
 
+## Recordings in the 0.8 preview
+
+Whisper Turbo is the default. Choose Large v3 in Engine settings or use
+`--model large-v3` for the full quantized model (1.08 GB). Each model has its
+own file and SHA-256. With several preferred languages, local Whisper scores
+only those choices after pauses. Upgrading from a primary language and several
+favorites enables this behavior. Leave a single preference for fixed dictation.
+
+File imports run in blocks of up to two minutes, with a cut near a pause.
+The ten-minute microphone limit still applies to live dictation. Files longer
+than that skip Smart text. Manual imports use your selected engine, so a cloud
+choice can send multiple requests and consume your quota.
+
+```sh
+hlas --download-model --model turbo
+hlas --watch "/path/to/recordings" --model turbo
+```
+
+The watcher uses only local Whisper. It handles existing and incoming recordings
+in that folder. Files must be at least 16 seconds old with a stable size and
+modification date. Incomplete files are retried when they change. The watcher creates
+`recording.m4a.txt` alongside the original. Existing transcripts are skipped.
+A sync client may transfer both files. Use an inbox you control, transfer
+complete files with a final rename, and restart the watcher to retry a failure.
+The folder needs hard-link support. Stop the process to stop watching.
+
 ## Privacy
 
 - Local engine: audio is processed on this PC and discarded.
@@ -97,30 +123,69 @@ chmod +x Hlas-linux-x64.AppImage
 ./Hlas-linux-x64.AppImage
 ```
 
-Create a custom keyboard shortcut in your desktop settings that runs
-`hlas --toggle` (for AppImage, use its absolute path followed by `--toggle`).
-Press once to record, again to transcribe and paste. On GNOME, install and enable
+On X11, hold the key configured as `hotkey_vk` in `config.json` to record,
+then release it to transcribe and paste. The key cannot be picked in a window
+yet. If you made a `hlas --toggle` shortcut on the same key, remove it on X11.
+On Wayland, Hlas requests a hold shortcut via GlobalShortcuts. If your desktop
+supports it, choose a key in the portal dialog. Hold and release to dictate
+or tap twice for hands-free use. The assigned shortcut appears in Settings.
+If unavailable or declined, create a desktop shortcut for `hlas --toggle`
+(use the absolute AppImage path when applicable). A shortcut tap then starts
+recording, and the next tap stops it. Wayland opens the result for
+review by default. Enable automatic pasting in Dictation only if you accept
+that switching windows can send the result to the newly focused app.
+On GNOME, install and enable
 `gnome-shell-extension-appindicator` for the tray. On the first Wayland portal
 dialog, enable **Remember This Selection** to remember paste permission.
+
+After a failed dictation, use `hlas --recover` within five minutes to retry
+with local Whisper, even without a tray icon. The running process holds the
+audio in memory. On X11 press Esc, or run `hlas --cancel` on either desktop.
+Cancelling stops the local worker and lets you retry until the original
+five-minute deadline. Recovery keeps the original language
+and vocabulary and only saves history if enabled both then and now.
 
 Run `hlas --set-key groq` (or `openai`, `gemini` or `hlascloud`), paste the key on stdin,
 then press Enter and Ctrl+D. Keys live in Secret Service (GNOME Keyring or
 KWallet); run inside your desktop session with the keyring unlocked. Use the
 AppImage path in place of `hlas` if applicable.
 
-The AppImage uses system ALSA, glibc and C++ runtime libraries, just like the
-.deb. If FUSE is unavailable, use `./Hlas-linux-x64.AppImage --appimage-extract`
+The AppImage requires system GTK 4.6 or newer, plus ALSA, glibc and the C++
+runtime. Ubuntu 22.04+, Debian 12+ and Fedora 36+ provide compatible GTK
+packages. If GTK is missing on your desktop, install `libgtk-4-1` on Ubuntu
+or Debian, or `gtk4` on Fedora.
+If FUSE is unavailable, use `./Hlas-linux-x64.AppImage --appimage-extract`
 and run `./squashfs-root/AppRun`. Config and models live in
 `${XDG_DATA_HOME:-~/.local/share}/Hlas`. File transcription remains available:
 `hlas --transcribe recording.wav --out transcript.txt --engine local --language cs`.
 
-Build from `windows/` with `libasound2-dev libclang-dev cmake` installed:
+Build from `windows/` with `libasound2-dev libgtk-4-dev libclang-dev cmake` installed:
 `cargo build --release --locked`. Package an existing binary without downloads:
 `bash packaging/linux/build.sh target/release/hlas dist`. AppImage packaging
 requires `APPIMAGETOOL` and `APPIMAGE_RUNTIME` pointing to the pinned files
-downloaded by CI and verified by `build.sh`. The optional GPU tarball includes
-[Vulkan instructions](packaging/linux/VULKAN.md); its CI job is experimental.
+downloaded by CI and verified by `build.sh`. Pass `HLAS_VULKAN_BINARY`
+with a second build compiled using `--features vulkan` for packages that
+automatically select the GPU. See [Vulkan instructions](packaging/linux/VULKAN.md).
 
 ## License
 
 MIT. whisper.cpp and the Whisper model are MIT licensed by their authors.
+
+## Meeting Notes preview
+
+In the Linux desktop app, transcribe an audio file and click **Meeting Notes**
+in the result window. The draft uses the current text. In History, select a
+recording and click **Meeting Notes** to use the original transcript. Edit
+the draft and click **Copy Markdown** before closing it. The draft is not
+saved automatically. Automatic speaker labels are not included on Linux.
+
+For a local Markdown file on Linux or Windows, use a fresh output path.
+
+```sh
+hlas --transcribe meeting.m4a --engine local --language cs --meeting-notes --out meeting.md
+```
+
+With the local model installed this requires no network. The notes select
+existing sentences, flag possible decisions and actions, and retain the whole
+transcript. Check them against the recording. The text may contain mistakes.
+The folder watcher continues to produce plain text.

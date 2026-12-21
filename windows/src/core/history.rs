@@ -103,6 +103,10 @@ impl History {
         self.entries.truncate(MAX_ENTRIES);
     }
 
+    pub fn remove(&mut self, id: u64) {
+        self.entries.retain(|e| e.id != id);
+    }
+
     pub fn clear(&mut self) {
         self.entries.clear();
         let _ = std::fs::remove_file(&self.path);

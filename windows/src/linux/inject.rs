@@ -18,11 +18,20 @@ use std::time::{Duration, Instant};
 const NORMAL_TIMEOUT: Duration = Duration::from_secs(5);
 const CONSENT_TIMEOUT: Duration = Duration::from_secs(60);
 const RESTORE_DELAY: Duration = Duration::from_secs(1);
+/// Wayland cannot tell which window has focus. After a slow transcription the
+/// user has likely moved on, so do not paste blindly into another window.
+/// A CPU needs about as long as the recording, so the limit grows with it.
+const WAYLAND_STALE: Duration = Duration::from_secs(8);
+fn stale_after(recorded: Duration) -> Duration {
+    WAYLAND_STALE + recorded.mul_f32(1.5)
+}
 
 #[derive(Debug, Clone)]
 pub struct Target {
     backend: Backend,
     cancellation: Arc<Cancellation>,
+    started: Instant,
+    stopped: Arc<std::sync::OnceLock<Instant>>,
 }
 
 /// Disconnecting the channel wakes every clone, including a waiting paste worker.
@@ -88,19 +97,24 @@ fn wait_accepted(
 #[derive(Debug, Clone)]
 enum Backend {
     Wayland(Arc<portal::Preparation>),
+    Review,
     /// The window focused when recording started, when X11 can tell it.
     X11(Option<u32>),
     Unsupported,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum SessionType {
+pub(super) enum SessionType {
     Wayland,
     X11,
     Unsupported,
 }
 
-fn session_type(kind: Option<&str>, wayland: Option<&str>, display: Option<&str>) -> SessionType {
+pub(super) fn session_type(
+    kind: Option<&str>,
+    wayland: Option<&str>,
+    display: Option<&str>,
+) -> SessionType {
     if kind == Some("x11") {
         SessionType::X11
     } else if kind == Some("wayland") || wayland.is_some_and(|s| !s.is_empty()) {
@@ -120,6 +134,7 @@ impl Target {
             std::env::var("WAYLAND_DISPLAY").ok().as_deref(),
             std::env::var("DISPLAY").ok().as_deref(),
         ) {
+            SessionType::Wayland if !crate::app::state::config().wayland_paste => Backend::Review,
             SessionType::Wayland => {
                 Backend::Wayland(Arc::new(portal::Preparation::start(cancellation.clone())))
             }
@@ -129,7 +144,14 @@ impl Target {
         Some(Self {
             backend,
             cancellation,
+            started: Instant::now(),
+            stopped: Arc::default(),
         })
+    }
+
+    /// The recording ended. Measures how long transcription kept the text.
+    pub fn mark_stopped(&self) {
+        let _ = self.stopped.set(Instant::now());
     }
 
     pub fn cancel(&self) {
@@ -142,6 +164,7 @@ impl Target {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Blocked {
+    Review,
     PortalDenied,
     PortalUnavailable,
     Clipboard,
@@ -149,12 +172,14 @@ pub enum Blocked {
     TimedOut,
     X11Unavailable,
     WindowChanged,
+    Stale,
     Cancelled,
 }
 
 impl Blocked {
     pub fn message(self) -> &'static str {
         match self {
+            Self::Review => "Wayland cannot verify the active window. Copy your text below.",
             Self::PortalDenied => "Remote Desktop permission was denied or cancelled. Your text is ready to copy.",
             Self::PortalUnavailable => "The Remote Desktop portal is unavailable or the session was closed. Your text is ready to copy.",
             Self::Clipboard => "Could not access the clipboard. Your text is ready to copy.",
@@ -162,6 +187,7 @@ impl Blocked {
             Self::TimedOut => "Automatic pasting timed out. Your text is ready to copy.",
             Self::X11Unavailable => "X11 keyboard injection is unavailable. Your text is ready to copy.",
             Self::WindowChanged => "You switched windows. Your text is ready to copy.",
+            Self::Stale => "Transcription took a while, so Hlas did not paste into whatever window is active now. Your text is ready to copy.",
             Self::Cancelled => "Dictation cancelled.",
         }
     }
@@ -169,6 +195,25 @@ impl Blocked {
 
 pub fn insert(text: &str, target: Option<&Target>) -> Result<(), Blocked> {
     let backend = target.map(|t| &t.backend);
+    if matches!(backend, Some(Backend::Review)) {
+        return Err(Blocked::Review);
+    }
+    if matches!(backend, Some(Backend::X11(None))) {
+        return Err(Blocked::WindowChanged);
+    }
+    if matches!(backend, Some(Backend::Wayland(_)))
+        && target.is_some_and(|t| {
+            t.stopped
+                .get()
+                .is_some_and(|at| at.elapsed() > stale_after(at.duration_since(t.started)))
+        })
+    {
+        // Release the portal session now, not when the dictation is dropped.
+        if let Some(Backend::Wayland(preparation)) = backend {
+            preparation.cancel();
+        }
+        return Err(Blocked::Stale);
+    }
     let preparation = match backend {
         Some(Backend::Wayland(preparation)) => Some(preparation),
         _ => None,
@@ -208,7 +253,7 @@ pub fn insert(text: &str, target: Option<&Target>) -> Result<(), Blocked> {
                         if !same_window(*started_in, x11::active_window()) {
                             return Err(Blocked::WindowChanged);
                         }
-                        x11::paste(paste_deadline, cancellation.clone())
+                        x11::paste(paste_deadline, cancellation.clone(), *started_in)
                     }
                     _ => Err(Blocked::Unsupported),
                 }
@@ -277,12 +322,11 @@ pub fn shift_held() -> bool {
     false
 }
 
-/// A window recorded at the start must still have the focus. If none could be
-/// recorded there is nothing to compare, as on X11 without a window manager.
+/// An unknown focus must go to review.
 fn same_window(started_in: Option<u32>, now: Option<u32>) -> bool {
     match started_in {
         Some(window) => now == Some(window),
-        None => true,
+        None => false,
     }
 }
 
@@ -383,7 +427,8 @@ mod tests {
         assert!(same_window(Some(7), Some(7)));
         assert!(!same_window(Some(7), Some(8)));
         assert!(!same_window(Some(7), None));
-        assert!(same_window(None, Some(8)));
+        assert!(!same_window(None, Some(8)));
+        assert!(!same_window(None, None));
     }
 
     #[test]
@@ -463,6 +508,8 @@ mod tests {
         let target = Target {
             backend: Backend::X11(Some(7)),
             cancellation: Arc::new(Cancellation::new()),
+            started: Instant::now(),
+            stopped: Default::default(),
         };
         let worker_target = target.clone();
         let (_tx, rx) = bounded(1);

@@ -30,8 +30,8 @@ deb="$work/debian/hlas"
 install -d -m 0755 "$deb/DEBIAN" "$deb/usr/bin" "$deb/usr/share/applications" \
     "$deb/usr/share/icons/hicolor/scalable/apps" "$deb/usr/share/doc/hlas"
 install -m 0755 "$binary" "$deb/usr/bin/hlas"
-install -m 0644 "$root/windows/packaging/linux/hlas.desktop" "$deb/usr/share/applications/hlas.desktop"
-install -m 0644 "$root/brand/logo/hlas-icon-app.svg" "$deb/usr/share/icons/hicolor/scalable/apps/hlas.svg"
+install -m 0644 "$root/windows/packaging/linux/dev.hlas.Hlas.desktop" "$deb/usr/share/applications/dev.hlas.Hlas.desktop"
+install -m 0644 "$root/brand/logo/hlas-icon-app.svg" "$deb/usr/share/icons/hicolor/scalable/apps/dev.hlas.Hlas.svg"
 install -m 0644 "$root/windows/packaging/linux/copyright" "$deb/usr/share/doc/hlas/copyright"
 if command -v dpkg-shlibdeps >/dev/null 2>&1; then
     # dpkg-shlibdeps requires source control metadata, even for an existing ELF.
@@ -49,6 +49,10 @@ else
             libc.so.6|libm.so.6|libdl.so.2|libpthread.so.0|librt.so.1|libresolv.so.2|ld-linux-x86-64.so.2)
                 dependency="libc6${glibc:+ (>= $glibc)}" ;;
             libasound.so.2) dependency='libasound2t64 | libasound2' ;;
+            libgtk-4.so.1) dependency='libgtk-4-1 (>= 4.6)' ;;
+            libpango-1.0.so.0) dependency=libpango-1.0-0 ;;
+            libgio-2.0.so.0|libgobject-2.0.so.0|libglib-2.0.so.0)
+                dependency='libglib2.0-0t64 | libglib2.0-0' ;;
             libgcc_s.so.1) dependency=libgcc-s1 ;;
             libstdc++.so.6) dependency=libstdc++6 ;;
             libgomp.so.1) dependency=libgomp1 ;;
@@ -62,6 +66,13 @@ else
     [[ ${#dependencies[@]} -gt 0 ]] || { echo "No NEEDED libraries found" >&2; exit 1; }
     depends=$(printf '%s, ' "${dependencies[@]}")
     depends=${depends%, }
+fi
+# Inspect dependencies of the portable CPU binary only. Vulkan is optional.
+if [[ -n ${HLAS_VULKAN_BINARY:-} ]]; then
+    install -d -m 0755 "$deb/usr/lib/hlas"
+    mv "$deb/usr/bin/hlas" "$deb/usr/lib/hlas/hlas-cpu"
+    install -m 0755 "$HLAS_VULKAN_BINARY" "$deb/usr/lib/hlas/hlas-vulkan"
+    install -m 0755 "$root/windows/packaging/linux/launcher.sh" "$deb/usr/bin/hlas"
 fi
 cat <<EOF | gzip -n -9 > "$deb/usr/share/doc/hlas/changelog.gz"
 hlas ($version) unstable; urgency=medium
@@ -78,7 +89,7 @@ Architecture: amd64
 Maintainer: $maintainer
 Installed-Size: $installed_size
 Depends: $depends
-Suggests: gnome-shell-extension-appindicator | gnome-shell-extension-ubuntu-appindicators
+Suggests: libvulkan1, gnome-shell-extension-appindicator | gnome-shell-extension-ubuntu-appindicators
 Section: utils
 Priority: optional
 Homepage: https://hlas.dev
@@ -107,8 +118,8 @@ else
     appdir="$work/Hlas.AppDir"
     install -d -m 0755 "$appdir"
     cp -a "$deb/usr" "$appdir/usr"
-    install -m 0644 "$deb/usr/share/applications/hlas.desktop" "$appdir/hlas.desktop"
-    install -m 0644 "$deb/usr/share/icons/hicolor/scalable/apps/hlas.svg" "$appdir/hlas.svg"
+    install -m 0644 "$deb/usr/share/applications/dev.hlas.Hlas.desktop" "$appdir/dev.hlas.Hlas.desktop"
+    install -m 0644 "$deb/usr/share/icons/hicolor/scalable/apps/dev.hlas.Hlas.svg" "$appdir/dev.hlas.Hlas.svg"
     ln -s usr/bin/hlas "$appdir/AppRun"
     # Extract the tool into scratch space; FUSE is not required on CI runners.
     (cd "$work" && "$appimagetool" --appimage-extract >/dev/null)

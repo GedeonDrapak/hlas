@@ -34,6 +34,8 @@ pub enum Event {
     /// Cancel recording or processing (`hlas --cancel` on Linux).
     #[cfg_attr(windows, allow(dead_code))]
     Cancel,
+    RecoverLocal,
+    DiscardRecording,
     ImportFile(PathBuf),
     /// Reformat an earlier result with Smart text (History, tray).
     MakeSmart {
@@ -54,6 +56,7 @@ pub enum Outcome {
         original: String,
         message: String,
     },
+    Recoverable(String, Arc<Vec<f32>>, String),
     Error(String),
     Cancelled,
 }
@@ -115,12 +118,88 @@ fn set_phase(slot: &mut Phase, phase: Phase) {
     PHASE.store(phase as u8, Ordering::SeqCst);
 }
 
+static RECOVERABLE: AtomicBool = AtomicBool::new(false);
+pub fn can_recover() -> bool {
+    phase() == Phase::Idle && RECOVERABLE.load(Ordering::Acquire)
+}
+
+struct Phrase {
+    samples: Vec<f32>,
+    result: Option<String>,
+}
+#[derive(Default)]
+struct Phrases {
+    prefix: String,
+    /// Audio length behind `prefix`, so history shows the whole dictation.
+    prefix_secs: f64,
+    in_flight: Option<std::thread::JoinHandle<Phrase>>,
+    failed: Option<Vec<f32>>,
+}
+impl Phrases {
+    fn collect(&mut self) {
+        if let Some(worker) = self.in_flight.take() {
+            match worker.join() {
+                Ok(Phrase {
+                    result: Some(text),
+                    samples,
+                }) => {
+                    self.prefix_secs += samples.len() as f64 / audio::SAMPLE_RATE as f64;
+                    self.prefix.push_str(&text);
+                    self.prefix.push(' ');
+                }
+                Ok(phrase) => self.failed = Some(phrase.samples),
+                Err(_) => self.failed = Some(Vec::new()),
+            }
+        }
+    }
+    fn begin(&mut self, mic: &Mic, cfg: &Config, cancel: &Arc<AtomicBool>) {
+        if self.in_flight.as_ref().is_some_and(|t| t.is_finished()) {
+            self.collect();
+        }
+        if self.in_flight.is_some() || self.failed.is_some() || mic.level() > 0.06 {
+            return;
+        }
+        let Some((raw, channels, rate)) = mic.take_phrase() else {
+            return;
+        };
+        let cfg = cfg.clone();
+        let cancel = cancel.clone();
+        self.in_flight = Some(std::thread::spawn(move || {
+            let samples = audio::to_whisper(&raw, channels, rate).unwrap_or_default();
+            drop(raw);
+            let result = audio::padded(&samples)
+                .filter(|_| !cancel.load(Ordering::SeqCst))
+                .and_then(|a| engine::transcribe(&cfg, &a, &cancel).ok())
+                .map(|s| text::filter_hallucination(s.trim()))
+                .filter(|s| !s.is_empty());
+            Phrase { samples, result }
+        }));
+    }
+}
+
 struct Session {
     id: u64,
+    recovering: bool,
+    /// The microphone failed mid-recording; say so after delivering the text.
+    mic_lost: bool,
     cfg: Config,
     mode: OutputMode,
     target: Option<Target>,
     cancel: Arc<AtomicBool>,
+}
+
+#[derive(Clone)]
+struct Recovery {
+    at: Instant,
+    samples: Arc<Vec<f32>>,
+    prefix: String,
+    config: Config,
+}
+
+impl Recovery {
+    fn expired(&self) -> bool {
+        self.at.elapsed() >= Duration::from_secs(300)
+    }
 }
 
 struct Coordinator {
@@ -130,6 +209,8 @@ struct Coordinator {
     press: PressTracker,
     mic: Mic,
     prefetched: bool,
+    phrases: Phrases,
+    recovery: Option<Recovery>,
 }
 
 impl Coordinator {
@@ -141,12 +222,17 @@ impl Coordinator {
             press: PressTracker::default(),
             mic: Mic::new(),
             prefetched: false,
+            phrases: Phrases::default(),
+            recovery: None,
         }
     }
 
     fn run(mut self, rx: Receiver<Event>) {
         loop {
-            match rx.recv_timeout(Duration::from_millis(50)) {
+            // The level meter and phrase cuts need 20 ticks a second. An idle
+            // Hlas only waits for the next key.
+            let wait = if self.phase == Phase::Idle { 1000 } else { 50 };
+            match rx.recv_timeout(Duration::from_millis(wait)) {
                 Ok(event) => self.handle(event),
                 Err(crossbeam_channel::RecvTimeoutError::Timeout) => {}
                 Err(crossbeam_channel::RecvTimeoutError::Disconnected) => return,
@@ -155,16 +241,32 @@ impl Coordinator {
         }
     }
 
+    fn clear_recovery(&mut self) {
+        self.recovery = None;
+        RECOVERABLE.store(false, Ordering::Release);
+        state::bump();
+    }
     fn tick(&mut self) {
+        if self.recovery.as_ref().is_some_and(Recovery::expired) {
+            self.clear_recovery();
+        }
         if self.phase == Phase::Recording {
             let level = self.mic.level();
             overlay::set_level(level);
             if self.mic.at_limit() {
-                log::info!("recording reached the 10-minute limit");
+                log::info!("recording reached the time limit or lost the input device");
+                let lost = self.mic.input_lost();
+                if let Some(s) = &mut self.session {
+                    s.mic_lost = lost;
+                }
                 self.stop();
                 return;
             }
             if let Some(s) = &self.session {
+                if s.cfg.live_phrases && matches!(s.cfg.engine, Engine::Gemini | Engine::HlasCloud)
+                {
+                    self.phrases.begin(&self.mic, &s.cfg, &s.cancel);
+                }
                 if !self.prefetched
                     && level > 0.12
                     && s.cfg.engine == Engine::Local
@@ -174,14 +276,15 @@ impl Coordinator {
                     engine::local::prepare(s.cfg.model_keep_alive_secs);
                 }
             }
-        } else {
-            self.mic.tick();
         }
     }
 
     fn handle(&mut self, event: Event) {
         match event {
             Event::Hotkey(HotkeyEvent::Down) => {
+                if self.phase == Phase::Processing {
+                    return;
+                }
                 match self
                     .press
                     .press(self.phase == Phase::Recording, Instant::now())
@@ -219,6 +322,50 @@ impl Coordinator {
                     self.cancel(true);
                 }
             }
+            Event::DiscardRecording => self.clear_recovery(),
+            Event::RecoverLocal => {
+                if self.phase != Phase::Idle {
+                    return;
+                }
+                // Retain the original in RAM until the result is accepted. A cancelled
+                // worker only holds another Arc, never a second copy of the recording.
+                let Some(saved) = self.recovery.as_ref().filter(|r| !r.expired()).cloned() else {
+                    overlay::show_for(
+                        Pill::Message {
+                            text: "Nothing to recover.".into(),
+                            error: false,
+                        },
+                        Duration::from_secs(3),
+                    );
+                    return;
+                };
+                let id = self.new_session(None, OutputMode::Transcript);
+                let cfg = recovery_config(saved.config, &state::config());
+                let session = self.session.as_mut().expect("recovery session");
+                session.recovering = true;
+                session.cfg = cfg.clone();
+                let cancel = session.cancel.clone();
+                set_phase(&mut self.phase, Phase::Processing);
+                hotkey::set_active(true);
+                overlay::show(Pill::Transcribing);
+                std::thread::spawn(move || {
+                    let outcome = process(
+                        saved.samples,
+                        &cfg,
+                        OutputMode::Transcript,
+                        None,
+                        &cancel,
+                        ProcessSource::Recovery,
+                        saved.prefix,
+                        // Not kept for a retry; history shows the recovered tail.
+                        0.0,
+                    );
+                    send(Event::Done {
+                        session: id,
+                        outcome,
+                    });
+                });
+            }
             Event::ImportFile(path) => self.import(path),
             Event::MakeSmart { raw, history_id } => self.make_smart(raw, history_id),
             Event::Done { session, outcome } => {
@@ -242,7 +389,9 @@ impl Coordinator {
         self.next_id += 1;
         self.session = Some(Session {
             id,
-            cfg: state::config(),
+            recovering: false,
+            mic_lost: false,
+            cfg: state::config().for_dictation(),
             mode,
             target,
             cancel: Arc::new(AtomicBool::new(false)),
@@ -251,7 +400,7 @@ impl Coordinator {
     }
 
     fn start(&mut self) {
-        let cfg = state::config();
+        let cfg = state::config().for_dictation();
         // Shift held at the start forces a plain transcript, like Option on macOS.
         let mode = if inject::shift_held() {
             OutputMode::Transcript
@@ -305,23 +454,49 @@ impl Coordinator {
             }
         };
         let Some(s) = &self.session else { return };
+        if let Some(target) = &s.target {
+            target.mark_stopped();
+        }
         set_phase(&mut self.phase, Phase::Processing);
         overlay::show(Pill::Transcribing);
         // Copy on Windows; on Linux it owns the paste session being prepared.
         #[allow(clippy::clone_on_copy)]
         let target = s.target.clone();
-        spawn_worker(
-            s.id,
-            samples,
-            s.cfg.clone(),
-            s.mode,
-            target,
-            s.cancel.clone(),
-            false,
-        );
+        let mut phrases = std::mem::take(&mut self.phrases);
+        let id = s.id;
+        let cfg = s.cfg.clone();
+        let mode = s.mode;
+        let cancel = s.cancel.clone();
+        std::thread::spawn(move || {
+            phrases.collect();
+            if cancel.load(Ordering::SeqCst) {
+                return;
+            }
+            let input = if let Some(mut pending) = phrases.failed {
+                pending.extend(samples);
+                pending
+            } else {
+                samples
+            };
+            let outcome = process(
+                Arc::new(input),
+                &cfg,
+                mode,
+                target.as_ref(),
+                &cancel,
+                ProcessSource::Dictation,
+                phrases.prefix,
+                phrases.prefix_secs,
+            );
+            send(Event::Done {
+                session: id,
+                outcome,
+            });
+        });
     }
 
     fn cancel(&mut self, visible: bool) {
+        self.phrases = Phrases::default();
         if let Some(s) = self.session.take() {
             s.cancel.store(true, Ordering::SeqCst);
             #[cfg(target_os = "linux")]
@@ -334,6 +509,9 @@ impl Coordinator {
         }
         self.press.reset();
         set_phase(&mut self.phase, Phase::Idle);
+        if self.recovery.is_some() {
+            state::bump();
+        }
         hotkey::set_active(false);
         log::info!("dictation cancelled (visible={visible})");
         if visible {
@@ -347,7 +525,7 @@ impl Coordinator {
         if self.phase != Phase::Idle {
             return;
         }
-        let cfg = state::config();
+        let cfg = state::config().for_dictation();
         let id = self.new_session(None, cfg.output_mode);
         let s = self.session.as_ref().expect("session");
         set_phase(&mut self.phase, Phase::Processing);
@@ -355,8 +533,68 @@ impl Coordinator {
         overlay::show(Pill::Transcribing);
         let (cfg, mode, cancel) = (s.cfg.clone(), s.mode, s.cancel.clone());
         std::thread::spawn(move || {
-            let outcome = match crate::core::decode::decode_file(&path, &cancel) {
-                Ok(samples) => process(samples, &cfg, mode, None, &cancel, true),
+            if cfg.engine == Engine::Local && !engine::model::present() {
+                let progress = |p: u8| {
+                    if !cancel.load(Ordering::SeqCst) {
+                        overlay::show(Pill::Downloading(p));
+                    }
+                };
+                if let Err(e) = engine::model::ensure(progress, &cancel) {
+                    let outcome = if cancel.load(Ordering::SeqCst) {
+                        Outcome::Cancelled
+                    } else {
+                        Outcome::Error(user_message(&e))
+                    };
+                    send(Event::Done {
+                        session: id,
+                        outcome,
+                    });
+                    return;
+                }
+                overlay::show(Pill::Transcribing);
+            }
+            let outcome = match engine::transcribe_file(
+                &cfg,
+                &path,
+                crate::core::decode::Strictness::Lenient,
+                &cancel,
+            ) {
+                Ok(engine::FileText {
+                    text,
+                    seconds,
+                    stopped: Some(e),
+                }) => {
+                    let minutes = format!("{}:{:02}", seconds as u64 / 60, seconds as u64 % 60);
+                    let reason = if cancel.load(Ordering::SeqCst) {
+                        String::new()
+                    } else {
+                        format!(" {}", user_message(&e))
+                    };
+                    state::add_history(&cfg, &text, &text, OutputMode::Transcript, Some(seconds));
+                    // Esc superseded this session, so its own result window
+                    // is the only way left to show what was finished.
+                    ui::send(Command::ShowResult {
+                        original: text.clone(),
+                        text,
+                        message: format!(
+                            "Stopped at {minutes}. This is the text up to there.{reason}"
+                        ),
+                    });
+                    Outcome::Hidden
+                }
+                Ok(engine::FileText {
+                    text: raw,
+                    seconds: duration,
+                    stopped: None,
+                }) => deliver(
+                    raw,
+                    duration,
+                    &cfg,
+                    mode,
+                    None,
+                    &cancel,
+                    ProcessSource::Import,
+                ),
                 Err(e) => Outcome::Error(user_message(&e)),
             };
             send(Event::Done {
@@ -381,8 +619,13 @@ impl Coordinator {
                 None => Outcome::Review {
                     text: raw.clone(),
                     original: raw,
-                    message: SmartTextError::MissingKey.to_string(),
+                    message: if cfg.offline_only {
+                        "Offline only is on, so no text was sent.".into()
+                    } else {
+                        SmartTextError::MissingKey.to_string()
+                    },
                 },
+                Some(_) if cancel.load(Ordering::SeqCst) => Outcome::Cancelled,
                 Some((provider, key)) => match engine::smart::process(provider, &key, &raw) {
                     _ if cancel.load(Ordering::SeqCst) => Outcome::Cancelled,
                     Ok(smart) => {
@@ -391,13 +634,7 @@ impl Coordinator {
                         match history_id {
                             Some(h) => state::update_history(h, &text, OutputMode::Smart),
                             None => {
-                                state::add_history(
-                                    &text,
-                                    &raw,
-                                    OutputMode::Smart,
-                                    cfg.engine.id(),
-                                    None,
-                                );
+                                state::add_history(&cfg, &text, &raw, OutputMode::Smart, None);
                             }
                         }
                         Outcome::Review {
@@ -421,11 +658,48 @@ impl Coordinator {
     }
 
     fn finish(&mut self, outcome: Outcome) {
-        self.session = None;
+        let session = self.session.take();
         set_phase(&mut self.phase, Phase::Idle);
         self.press.reset();
         hotkey::set_active(false);
+        self.phrases = Phrases::default();
+        let retry = session.as_ref().is_some_and(|s| s.recovering);
+        if retry && matches!(outcome, Outcome::Review { .. } | Outcome::Delivered) {
+            self.clear_recovery();
+        }
         match outcome {
+            Outcome::Recoverable(reason, samples, prefix) => {
+                let Some(session) = session else { return };
+                if !retry {
+                    self.recovery = Some(Recovery {
+                        at: Instant::now(),
+                        samples,
+                        prefix,
+                        config: session.cfg,
+                    });
+                    RECOVERABLE.store(true, Ordering::Release);
+                }
+                state::bump();
+                overlay::show_for(
+                    Pill::Message {
+                        text: recovery_message(&reason),
+                        error: true,
+                    },
+                    Duration::from_secs(7),
+                );
+            }
+            Outcome::Hidden | Outcome::Delivered
+                if session.as_ref().is_some_and(|s| s.mic_lost) =>
+            {
+                overlay::show_for(
+                    Pill::Message {
+                        text: "The microphone disconnected. Hlas stopped and kept what it heard."
+                            .into(),
+                        error: true,
+                    },
+                    Duration::from_secs(5),
+                )
+            }
             Outcome::Hidden | Outcome::Delivered | Outcome::Cancelled => overlay::hide(),
             Outcome::Error(message) => overlay::show_for(
                 Pill::Message {
@@ -450,48 +724,42 @@ impl Coordinator {
     }
 }
 
-fn spawn_worker(
-    id: u64,
-    samples: Vec<f32>,
-    cfg: Config,
-    mode: OutputMode,
-    target: Option<Target>,
-    cancel: Arc<AtomicBool>,
-    is_import: bool,
-) {
-    std::thread::Builder::new()
-        .name("hlas-transcribe".into())
-        .spawn(move || {
-            let outcome = process(samples, &cfg, mode, target.as_ref(), &cancel, is_import);
-            send(Event::Done {
-                session: id,
-                outcome,
-            });
-        })
-        .expect("worker thread");
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ProcessSource {
+    Dictation,
+    Import,
+    Recovery,
 }
 
 /// The pipeline after recording: pad, transcribe, filter, replace, Smart
 /// text, history, then paste or show for review. Mirrors macOS step by step.
+#[allow(clippy::too_many_arguments)]
 fn process(
-    samples: Vec<f32>,
+    samples: Arc<Vec<f32>>,
     cfg: &Config,
     mode: OutputMode,
     target: Option<&Target>,
     cancel: &Arc<AtomicBool>,
-    is_import: bool,
+    source: ProcessSource,
+    prefix: String,
+    prefix_secs: f64,
 ) -> Outcome {
     let cancelled = || cancel.load(Ordering::SeqCst);
     let duration = samples.len() as f64 / audio::SAMPLE_RATE as f64;
-    let Some(prepared) = audio::padded(&samples) else {
+    let prepared = prepare_tail(&samples, !prefix.is_empty());
+    if prepared.is_none() && prefix.is_empty() {
         log::info!("recording too short or silent ({duration:.1} s)");
         return Outcome::Hidden;
     };
 
     if cfg.engine == Engine::Local && !engine::local::cpu_supported() {
-        return Outcome::Error(LocalError::CpuUnsupported.to_string());
+        return Outcome::Recoverable(LocalError::CpuUnsupported.to_string(), samples, prefix);
     }
-    if cfg.engine == Engine::Local && !engine::model::present() {
+    // A recovery runs on the failed session's model when it is still on disk
+    // (recovery.rs), so never download the currently selected one for it.
+    let session_model =
+        source == ProcessSource::Recovery && engine::model::present_size(cfg.large_model);
+    if cfg.engine == Engine::Local && !session_model && !engine::model::present() {
         let progress = |p: u8| {
             if !cancel.load(Ordering::SeqCst) {
                 overlay::show(Pill::Downloading(p));
@@ -501,45 +769,73 @@ fn process(
             if cancelled() {
                 return Outcome::Cancelled;
             }
-            return Outcome::Error(e.to_string());
+            return Outcome::Recoverable(e.to_string(), samples, prefix);
         }
         overlay::show(Pill::Transcribing);
     }
 
     let began = Instant::now();
-    let raw = match engine::transcribe(cfg, &prepared, cancel) {
-        Ok(t) => t.trim().to_string(),
+    let tail = match prepared
+        .map(|audio| match source {
+            ProcessSource::Recovery => super::recovery::transcribe(cfg, &audio, cancel),
+            _ => engine::transcribe(cfg, &audio, cancel),
+        })
+        .transpose()
+    {
+        Ok(t) => t.unwrap_or_default().trim().to_string(),
         Err(_) if cancelled() => return Outcome::Cancelled,
         Err(e) => {
             if e.downcast_ref::<LocalError>() == Some(&LocalError::Cancelled) {
                 return Outcome::Cancelled;
             }
             log::error!("transcription failed: {e}");
-            return Outcome::Error(user_message(&e));
+            return Outcome::Recoverable(user_message(&e), samples, prefix);
         }
     };
     if cancelled() {
         return Outcome::Cancelled;
     }
+    let raw = match merge_transcript(samples, prefix, tail, source) {
+        Ok(raw) => raw,
+        Err(outcome) => return outcome,
+    };
     log::info!(
         "stt done: engine={} audio_s={duration:.1} elapsed_ms={} chars={}",
         cfg.engine.id(),
         began.elapsed().as_millis(),
         raw.chars().count()
     );
+    deliver(
+        raw,
+        duration + prefix_secs,
+        cfg,
+        mode,
+        target,
+        cancel,
+        source,
+    )
+}
+
+fn deliver(
+    raw: String,
+    duration: f64,
+    cfg: &Config,
+    mode: OutputMode,
+    target: Option<&Target>,
+    cancel: &Arc<AtomicBool>,
+    source: ProcessSource,
+) -> Outcome {
+    let cancelled = || cancel.load(Ordering::SeqCst);
+    if cancelled() {
+        return Outcome::Cancelled;
+    }
     if raw.is_empty() {
         return Outcome::Hidden;
     }
     state::set_last(&raw, &raw);
 
     let Some(filtered) = text::prepare_transcript(&raw) else {
-        state::add_history(
-            &raw,
-            &raw,
-            OutputMode::Transcript,
-            cfg.engine.id(),
-            Some(duration),
-        );
+        state::add_history(cfg, &raw, &raw, OutputMode::Transcript, Some(duration));
         return Outcome::Review {
             text: raw.clone(),
             original: raw,
@@ -549,12 +845,23 @@ fn process(
 
     let mut text_out = text::apply_replacements(&cfg.replacements, &filtered);
     let mut recovery: Option<String> = None;
-    if mode == OutputMode::Smart {
+    if mode == OutputMode::Smart && source == ProcessSource::Import && duration > 600.0 {
+        recovery = Some(
+            "Long recording ready. Smart text skipped to preserve the full transcript.".into(),
+        );
+    } else if mode == OutputMode::Smart {
         overlay::show(Pill::Formatting);
         match engine::smart_provider(cfg) {
             None => recovery = Some(SmartTextError::MissingKey.to_string()),
+            Some(_) if cancelled() => return Outcome::Cancelled,
             Some((provider, key)) => match engine::smart::process(provider, &key, &text_out) {
-                Ok(smart) => text_out = text::apply_replacements(&cfg.replacements, &smart),
+                Ok(smart) => {
+                    let edited = text::apply_replacements(&cfg.replacements, &smart);
+                    if text::needs_review(&text_out, &edited) {
+                        recovery = Some("Check numbers, links and meaning before copying. Compare with Original.".into());
+                    }
+                    text_out = edited;
+                }
                 Err(_) if cancelled() => return Outcome::Cancelled,
                 Err(e) => recovery = Some(user_message(&e)),
             },
@@ -570,7 +877,7 @@ fn process(
     } else {
         OutputMode::Transcript
     };
-    state::add_history(&text_out, &raw, saved_mode, cfg.engine.id(), Some(duration));
+    state::add_history(cfg, &text_out, &raw, saved_mode, Some(duration));
 
     if let Some(message) = recovery {
         return Outcome::Review {
@@ -579,11 +886,11 @@ fn process(
             message,
         };
     }
-    if is_import {
+    if source != ProcessSource::Dictation {
         return Outcome::Review {
             text: text_out,
             original: raw,
-            message: "Audio file transcribed. Copy your text below.".into(),
+            message: "Transcription ready. Copy your text below.".into(),
         };
     }
     match inject::insert(&text_out, target) {
@@ -601,5 +908,195 @@ fn process(
                 message: blocked.message().into(),
             }
         }
+    }
+}
+
+fn recovery_config(mut original: Config, current: &Config) -> Config {
+    original.engine = Engine::Local;
+    original.history_enabled &= current.history_enabled;
+    original
+}
+
+fn recovery_message(reason: &str) -> String {
+    if cfg!(target_os = "linux") {
+        format!(
+            "{reason} Recover locally from the tray menu or run hlas --recover within 5 minutes."
+        )
+    } else {
+        format!("{reason} Recover locally from tray within 5 min.")
+    }
+}
+
+fn prepare_tail(samples: &[f32], has_prefix: bool) -> Option<Vec<f32>> {
+    // Keep even a very short last word after a phrase boundary (as on macOS).
+    if has_prefix && samples.len() <= 4800 && samples.iter().any(|v| v.abs() > 0.01) {
+        let mut tail = samples.to_vec();
+        tail.resize(4801, 0.0);
+        audio::padded(&tail)
+    } else {
+        audio::padded(samples)
+    }
+}
+
+fn merge_transcript(
+    samples: impl Into<Arc<Vec<f32>>>,
+    prefix: String,
+    tail: String,
+    source: ProcessSource,
+) -> Result<String, Outcome> {
+    let samples = samples.into();
+    if source != ProcessSource::Recovery
+        && !prefix.is_empty()
+        && tail.is_empty()
+        && audio::has_sustained_signal(&samples)
+    {
+        return Err(Outcome::Recoverable(
+            "No transcript returned for the final audio segment.".into(),
+            samples,
+            prefix,
+        ));
+    }
+    Ok(format!("{prefix}{tail}").trim().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recovery_uses_original_preferences_and_requires_both_history_permissions() {
+        for original_history in [false, true] {
+            for current_history in [false, true] {
+                let mut original = Config {
+                    engine: Engine::Groq,
+                    language: "cs".into(),
+                    favorite_languages: vec!["cs".into()],
+                    vocabulary: vec!["Hlas".into()],
+                    replacements: text::parse_replacements("hlas => Hlas"),
+                    history_enabled: original_history,
+                    ..Config::default()
+                };
+                let current = Config {
+                    engine: Engine::Gemini,
+                    history_enabled: current_history,
+                    ..Config::default()
+                };
+                let recovered = recovery_config(original.clone(), &current);
+                original.engine = Engine::Local;
+                original.history_enabled = original_history && current_history;
+                assert_eq!(recovered, original);
+            }
+        }
+    }
+
+    #[test]
+    fn short_final_word_is_forwarded_after_a_phrase_boundary() {
+        let mut word = vec![0.0; 3200];
+        word[1000..3000].fill(0.2);
+        let prepared = prepare_tail(&word, true).expect("short final word");
+        assert!(prepared.windows(word.len()).any(|window| window == word));
+        assert!(prepare_tail(&word, false).is_none());
+        assert!(prepare_tail(&[0.0; 3200], true).is_none());
+    }
+
+    #[test]
+    fn an_empty_final_transcript_keeps_speech_and_prefix_for_recovery() {
+        for samples in [vec![0.02; 5000], vec![-0.02; 16000]] {
+            let result = merge_transcript(
+                samples.clone(),
+                "First phrase. ".into(),
+                String::new(),
+                ProcessSource::Dictation,
+            );
+            match result {
+                Err(Outcome::Recoverable(_, audio, prefix)) => {
+                    assert_eq!(*audio, samples);
+                    assert_eq!(prefix, "First phrase. ");
+                }
+                _ => panic!("speech with an empty final transcript must be recoverable"),
+            }
+        }
+    }
+
+    #[test]
+    fn clicks_and_short_noises_with_an_empty_tail_deliver_the_prefix() {
+        let mut click_after_pause = vec![0.0; 32000];
+        click_after_pause[24000] = 1.0;
+        for samples in [vec![1.0], click_after_pause, vec![0.1; 4800]] {
+            assert_eq!(
+                merge_transcript(
+                    samples,
+                    "First. ".into(),
+                    String::new(),
+                    ProcessSource::Dictation,
+                )
+                .ok()
+                .as_deref(),
+                Some("First.")
+            );
+        }
+    }
+
+    #[test]
+    fn recovery_with_an_empty_tail_delivers_the_prefix_even_with_speech() {
+        assert_eq!(
+            merge_transcript(
+                vec![0.02; 16000],
+                "First. ".into(),
+                String::new(),
+                ProcessSource::Recovery,
+            )
+            .ok()
+            .as_deref(),
+            Some("First.")
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_recovery_hint_works_with_and_without_a_tray() {
+        assert_eq!(
+            recovery_message("Request failed."),
+            "Request failed. Recover locally from the tray menu or run hlas --recover within 5 minutes."
+        );
+    }
+
+    #[test]
+    fn silent_tails_and_complete_transcripts_are_delivered() {
+        for samples in [vec![], vec![0.0; 5000], vec![-0.01, 0.01]] {
+            assert_eq!(
+                merge_transcript(
+                    samples,
+                    "First. ".into(),
+                    String::new(),
+                    ProcessSource::Dictation,
+                )
+                .ok()
+                .as_deref(),
+                Some("First.")
+            );
+        }
+        assert_eq!(
+            merge_transcript(
+                vec![0.1],
+                "First. ".into(),
+                "Last.".into(),
+                ProcessSource::Dictation,
+            )
+            .ok()
+            .as_deref(),
+            Some("First. Last.")
+        );
+        assert_eq!(
+            merge_transcript(
+                vec![0.1],
+                String::new(),
+                String::new(),
+                ProcessSource::Dictation,
+            )
+            .ok()
+            .as_deref(),
+            Some("")
+        );
     }
 }

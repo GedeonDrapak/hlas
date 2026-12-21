@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.8.0 - 2026-12-22
+
+Windows and Linux:
+
+- Meeting Notes: transcribe a recording and get highlights, decisions and suggested tasks as a Markdown draft, made on your computer. In the result window, in History and as `hlas --transcribe meeting.m4a --meeting-notes`.
+- Recordings of any length. Long files are transcribed in blocks cut at a quiet moment, and silence is skipped. The 10-minute limit is gone. If a long file is stopped or the connection fails, you keep the text that is done.
+- With Hlas Cloud, a recording goes to Scribe v3 by ElevenLabs in one piece, and the transcript names the speakers.
+- Phrases while speaking: Hlas Cloud and Gemini can transcribe each phrase when you pause, so the text is ready sooner. Off by default, because Esc cannot recall audio already sent.
+- When a transcription fails, the recording stays in memory for five minutes. Recover it with local Whisper from the tray or with `hlas --recover`.
+- Several preferred languages: Hlas picks among them in each dictation. Keep one to pin it. An update keeps the language you had, including auto-detect. Local Whisper and Groq choose only from your list, and an OpenAI transcript in the wrong alphabet is redone in your first language.
+- Optional Whisper Large v3 (1.08 GB). Turbo stays the default.
+- Smart text goes to review instead of being pasted when a dictated number, address or e-mail changes or a negation disappears.
+- Groq, OpenAI and Gemini keys are checked before saving, and the provider confirms that a new key works. New Gemini keys that start with `AQ.` are accepted.
+- Offline only: one switch keeps dictation on local Whisper and blocks Smart text.
+- Delete a single entry in History.
+- Esc now also stops a dictation that waits for the keychain, before any audio is sent.
+- Watch a folder: `hlas --watch <folder>` writes a transcript next to every finished recording, for example from a phone through Syncthing or KDE Connect.
+
+Windows:
+
+- Settings can turn on phrases while speaking and check for updates at launch (off by default).
+- A key that Credential Manager cannot read is never overwritten or deleted by Save.
+- An upgrade waits for a running dictation instead of closing Hlas. This applies to upgrades from 0.8.0 on; close Hlas 0.7.0 before you install over it silently.
+- Far fewer wakeups while Hlas waits in the tray, which saves battery.
+- A lost microphone ends the recording, keeps the text and says so.
+
+Linux, by Daniel Lošák:
+
+- Settings, History, the welcome tour and the result window in GTK 4.
+- Hold a key to talk on X11, and on Wayland through the GlobalShortcuts portal (KDE Plasma, GNOME 48 and later). Elsewhere the shortcut starts and stops. On GNOME, one click creates it. On X11 you choose the key in Settings.
+- The packages use the graphics card through Vulkan and fall back to the processor. On a Radeon RX 9060 XT an 8.7 s dictation took 1.0 s instead of 8.9 s.
+- On Wayland the text is shown ready to copy by default, because Wayland does not tell which window is active. Automatic paste can be turned on.
+- The desktop ID is now `dev.hlas.Hlas`. Launch at login is carried over.
+- An AppImage no longer leaves the activation link in the process list.
+
 ## 0.7.0 - 2026-12-11
 
 - Gemini Transcribe 1 as an engine with your own Google key, on Windows and Linux (Settings or the tray menu; on Linux `hlas --set-key gemini`). Vocabulary goes along as custom terms; requests use store: false. Hlas Cloud now transcribes with Gemini Transcribe 1 too, with Groq as backup.

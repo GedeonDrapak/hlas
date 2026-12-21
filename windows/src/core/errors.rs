@@ -9,6 +9,7 @@ pub enum NetError {
     Http { status: u16, provider: &'static str },
     InvalidResponse { provider: &'static str },
     Offline,
+    MeetingHours,
     TimedOut { provider: &'static str },
     Unavailable { provider: &'static str },
     MissingKey { provider: &'static str },
@@ -71,6 +72,7 @@ impl fmt::Display for NetError {
             NetError::InvalidResponse { provider } => {
                 write!(f, "{provider} returned an unreadable response. Try again.")
             }
+            NetError::MeetingHours => write!(f, "Your Hlas Cloud hours for audio files are used up. Add 25 hours at https://api.hlas.dev/hours or choose On this PC."),
             NetError::Offline => write!(
                 f,
                 "No internet connection. Choose Local in Settings or reconnect."
@@ -131,6 +133,7 @@ pub enum LocalError {
     MicrophoneBlocked,
     TooLong,
     UnsupportedAudio,
+    IncompleteAudio,
     CpuUnsupported,
     Cancelled,
 }
@@ -148,6 +151,7 @@ impl fmt::Display for LocalError {
             LocalError::MicrophoneBlocked => {
                 "Windows is blocking the microphone. Allow desktop apps in Privacy & security > Microphone."
             }
+            LocalError::IncompleteAudio => "Incomplete audio. Wait for the transfer to finish and try again.",
             LocalError::TooLong => "Audio exceeds the 10-minute limit.",
             LocalError::UnsupportedAudio => "Could not decode this audio file.",
             LocalError::CpuUnsupported => {

@@ -8,6 +8,8 @@ options:
   deploymentTarget:
     macOS: "15.0"
 packages:
+  HlasSpeakers:
+    path: Packages/HlasSpeakers
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     majorVersion: 2.7.0
@@ -43,6 +45,12 @@ targets:
         buildPhase: resources
       - path: Resources/Fonts
         buildPhase: resources
+      - path: Resources/Localization/Localizable.xcstrings
+        buildPhase: resources
+      - path: Resources/MCPTools.json
+        buildPhase: resources
+      - path: Resources/WhatsNew.json
+        buildPhase: resources
       - path: Resources/Legal
         buildPhase: resources
       - path: Resources/Assets.xcassets
@@ -52,11 +60,11 @@ targets:
         CFBundleIdentifier: com.gedeon.hlas
         CFBundleName: Hlas
         CFBundleDisplayName: Hlas
-        CFBundleShortVersionString: 0.7.0
-        CFBundleVersion: "14"
+        CFBundleShortVersionString: 0.8.0
+        CFBundleVersion: "15"
         LSMinimumSystemVersion: "15.0"
         LSUIElement: true
-        NSMicrophoneUsageDescription: Hlas needs the microphone to transcribe your speech.
+        NSMicrophoneUsageDescription: Hlas uses the microphone for dictation and meetings you choose to record.
         NSHighResolutionCapable: true
         # hlas://activate?key=... opens Hlas from the Hlas Cloud welcome page.
         CFBundleURLTypes:
@@ -68,6 +76,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.gedeon.hlas
+        SWIFT_EMIT_LOC_STRINGS: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_OBJC_INTEROP_MODE: objc
         SWIFT_INCLUDE_PATHS: $(SRCROOT)/Sources/CWhisper/include
@@ -81,6 +90,12 @@ targets:
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: "Developer ID Application"
           CODE_SIGN_ENTITLEMENTS: Hlas.entitlements
+          # `xcodebuild build` leaves 8 MB of symbols in the binary. The dSYM
+          # next to the app keeps them for crash reports.
+          DEPLOYMENT_POSTPROCESSING: true
+          STRIP_INSTALLED_PRODUCT: true
+          STRIP_STYLE: all
+          DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
           ENABLE_HARDENED_RUNTIME: true
           OTHER_CODE_SIGN_FLAGS: "--timestamp"
           # Xcode otherwise injects com.apple.security.get-task-allow, which lets
@@ -88,6 +103,9 @@ targets:
           CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
     dependencies:
       - target: HlasCore
+      - target: HlasWidgets
+        embed: true
+      - package: HlasSpeakers
       - package: Sparkle
       - package: LibrariesDev
         product: ThinkingOrbsKit
@@ -97,3 +115,30 @@ targets:
       - sdk: AppKit.framework
       - sdk: Security.framework
       - sdk: CoreText.framework
+  HlasWidgets:
+    type: app-extension
+    platform: macOS
+    sources: [Widgets/Shortcuts.swift, Sources/Hlas/StartMeetingIntent.swift]
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) HLAS_WIDGET"
+        PRODUCT_BUNDLE_IDENTIFIER: com.gedeon.hlas.widgets
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: true
+        ARCHS: arm64
+        CODE_SIGN_ENTITLEMENTS: Widgets/Mac.entitlements
+      configs:
+        Distribution:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Developer ID Application"
+          ENABLE_HARDENED_RUNTIME: true
+          OTHER_CODE_SIGN_FLAGS: "--timestamp"
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+    info:
+      path: Widgets/Mac-Info.plist
+      properties:
+        CFBundleDisplayName: Hlas
+        CFBundleShortVersionString: 0.8.0
+        CFBundleVersion: "15"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

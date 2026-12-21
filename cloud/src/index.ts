@@ -20,8 +20,9 @@
 import { newLicenseKey, normalizeLicenseKey, open, seal, sha256Hex, sixDigitCode, verifyStripeSignature } from "./crypto";
 import { SMART_TEXT_PROMPT, filterHallucination, isWav, vocabularyFromPrompt } from "./text";
 import { GeminiError, geminiTranscribe } from "./gemini";
-import { noticePage, recoverPage, welcomePage } from "./pages";
-import { customerEmail, getCheckoutSession, isEntitled, periodEnd, portalSession, StripeError } from "./stripe";
+import { MAX_MEETING_BYTES, meetingOptions, ScribeError, startScribe } from "./meetings";
+import { hoursPage, noticePage, recoverPage, welcomePage } from "./pages";
+import { customerEmail, getCheckoutSession, isEntitled, packSession, periodEnd, portalSession, StripeError } from "./stripe";
 
 export interface Env {
   DB: D1Database;
@@ -41,6 +42,7 @@ export interface Env {
   // Workers Rate Limiting bindings, keyed per license (wrangler.jsonc "ratelimits").
   TRANSCRIBE_LIMITER?: RateLimit;
   SMART_LIMITER?: RateLimit;
+  MEETING_LIMITER?: RateLimit;
   TRIAL_DAILY_LIMIT?: string;
   TRIAL_NETWORK_DAILY_LIMIT?: string;
   MAX_DEVICES: string;
@@ -60,9 +62,20 @@ export interface Env {
   // Test overrides only.
   STRIPE_API_BASE?: string;
   GROQ_API_BASE?: string;
+  /** Meetings (ElevenLabs Scribe). Without the key the apps use the block path. */
+  ELEVENLABS_API_KEY?: string;
+  ELEVENLABS_API_BASE?: string;
+  MEETING_MODEL?: string;
+  /** Hours of meetings and imported files in a paid year, and one paid pack. */
+  MEETING_HOURS?: string;
+  PACK_HOURS?: string;
+  PACK_CENTS?: string;
 }
 
 const now = () => Math.floor(Date.now() / 1000);
+function platform(device: string): string {
+  return /^(mac|win|linux|ios)-/.exec(device)?.[1] ?? "other";
+}
 const today = () => new Date().toISOString().slice(0, 10);
 const isTrial = (customer: string) => customer.startsWith("trial_");
 
@@ -86,6 +99,7 @@ export default {
       if (request.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
       switch (route) {
         case "GET /": return json({ service: "hlas-cloud", ok: true });
+        case "GET /hours": return hoursPage(Number(env.PACK_HOURS || 25), Number(env.PACK_CENTS || 1000) / 100);
         case "GET /recover": return recoverPage(!!(env.EMAIL && env.EMAIL_FROM));
         case "POST /v1/trial": return await trial(request, env);
         case "POST /v1/event": return cors(await event(request, env));
@@ -95,8 +109,10 @@ export default {
         case "GET /account": return noticePage("Hotovo", "Můžeš zavřít tuto stránku a vrátit se do Hlasu.");
         case "POST /stripe/webhook": return await webhook(request, env);
         case "POST /v1/audio/transcriptions": return await transcribe(request, env, ctx);
+        case "POST /v1/meetings": return await meeting(request, env, ctx);
         case "POST /v1/chat/completions": return await chat(request, env, ctx);
         case "GET /v1/account": return await account(request, env);
+        case "POST /v1/meetings/pack": return await meetingPack(request, env);
         case "POST /v1/portal": return await portalForLicense(request, env);
         case "POST /v1/auth/email/start": return cors(await emailStart(request, env));
         case "POST /v1/auth/email/verify": return cors(await emailVerify(request, env));
@@ -111,6 +127,7 @@ export default {
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(dailyReport(env));
+    ctx.waitUntil(releaseAbandoned(env));
   },
 };
 
@@ -244,10 +261,15 @@ async function webhook(request: Request, env: Env): Promise<Response> {
   try {
     switch (event.type) {
       case "checkout.session.completed":
-        if (obj.metadata?.app === "hlas" && obj.customer) {
+        if (obj.metadata?.app === "hlas" && obj.customer && obj.mode === "payment") {
+          if (obj.payment_status === "paid") await creditPack(env, obj);
+        } else if (obj.metadata?.app === "hlas" && obj.customer) {
           await syncCustomer(env, obj.customer, obj.customer_details?.email ?? null);
           await count(env, "purchase");
         }
+        break;
+      case "checkout.session.async_payment_succeeded":
+        if (obj.metadata?.app === "hlas" && obj.customer && obj.mode === "payment") await creditPack(env, obj);
         break;
       case "customer.subscription.created":
       case "customer.subscription.updated":
@@ -270,6 +292,19 @@ async function webhook(request: Request, env: Env): Promise<Response> {
     throw err;
   }
   return json({ received: true });
+}
+
+async function creditPack(env: Env, session: { id: string; customer: string; metadata: Record<string, string> }): Promise<void> {
+  const seconds = Math.round(Number(session.metadata.pack_hours) * 3600);
+  if (!(seconds > 0 && seconds <= 3_600_000)) return;
+  // One transaction: the pack row and its credit land together or not at all.
+  await env.DB.batch([
+    env.DB.prepare(`INSERT INTO meeting_hours(customer,period_end,extra) SELECT ?1,0,?2
+      WHERE NOT EXISTS (SELECT 1 FROM meeting_packs WHERE session_id=?3)
+      ON CONFLICT(customer) DO UPDATE SET extra=extra+?2`).bind(session.customer, seconds, session.id),
+    env.DB.prepare("INSERT OR IGNORE INTO meeting_packs VALUES(?,?,?,?)").bind(session.id, session.customer, seconds, now()),
+  ]);
+  await count(env, "meeting-pack");
 }
 
 // ---------------------------------------------------------------- proxy
@@ -305,62 +340,222 @@ async function transcribe(request: Request, env: Env, ctx: ExecutionContext): Pr
   if (!(await isWav(file))) return apiError(415, "unsupported_audio", "Send 16 kHz mono WAV");
 
   const estimate = audioSeconds(file);
-  const used = await env.DB.prepare("SELECT audio_seconds FROM usage WHERE stripe_customer_id = ? AND day = ?")
-    .bind(who.stripe_customer_id, today()).first<{ audio_seconds: number }>();
-  const cap = Number(isTrial(who.stripe_customer_id) ? env.TRIAL_DAILY_AUDIO_SECONDS || 1800 : env.DAILY_AUDIO_SECONDS);
-  if ((used?.audio_seconds ?? 0) + estimate > cap) {
-    return apiError(429, "fair_use_limit", "Daily Hlas Cloud fair-use limit reached, resets at midnight UTC");
+  const customer = who.stripe_customer_id;
+  const trial = isTrial(customer);
+  const day = today();
+  const cap = Number(trial ? env.TRIAL_DAILY_AUDIO_SECONDS || 1800 : env.DAILY_AUDIO_SECONDS);
+  // Reserve atomically before an upstream call, including concurrent requests.
+  const daily = await env.DB.prepare(`INSERT INTO usage (stripe_customer_id, day, audio_seconds, requests)
+    SELECT ?1,?2,?3,0 WHERE ?3 <= ?4
+    ON CONFLICT(stripe_customer_id,day) DO UPDATE SET audio_seconds=audio_seconds+?3
+    WHERE audio_seconds+?3 <= ?4`).bind(customer, day, estimate, cap).run();
+  if (!daily.meta.changes) return apiError(429, "fair_use_limit", "Daily Hlas Cloud limit reached, resets at midnight UTC");
+  let completed = false;
+  try {
+    const language = typeof form.get("language") === "string" ? (form.get("language") as string).slice(0, 16) : "";
+    const prompt = typeof form.get("prompt") === "string" ? (form.get("prompt") as string).slice(0, 2000) : "";
+
+    let raw: string | null = null;
+    let seconds = estimate;
+    let provider = "groq";
+    if (env.TRANSCRIBE_PROVIDER === "gemini" && env.GEMINI_API_KEY) {
+      try {
+        raw = await geminiTranscribe({
+          apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || "gemini-transcribe-1", base: env.GEMINI_API_BASE,
+          language: language || undefined, vocabulary: vocabularyFromPrompt(prompt),
+          inlineMax: Number(env.GEMINI_INLINE_MAX) || undefined,
+          onDeleteFailure: () => alert(env, "gemini-cleanup", "Temporary file deletion failed. Check Gemini Files."),
+        }, new Uint8Array(await file.arrayBuffer()), (p) => ctx.waitUntil(p));
+        provider = "gemini";
+      } catch (e) {
+        // Dictation must keep working: Groq takes over and the switch is counted.
+        console.error("gemini transcription", e instanceof GeminiError ? e.status : "network");
+        ctx.waitUntil(count(env, "gemini-fallback"));
+      }
+    }
+    if (raw === null) {
+      const upstream = new FormData();
+      upstream.set("file", file, "audio.wav");
+      upstream.set("model", env.TRANSCRIBE_MODEL);
+      // verbose_json carries the duration Groq bills, which fair use counts.
+      upstream.set("response_format", "verbose_json");
+      upstream.set("temperature", "0");
+      if (language) upstream.set("language", language);
+      if (prompt) upstream.set("prompt", prompt);
+      const res = await fetch(`${env.GROQ_API_BASE || "https://api.groq.com/openai"}/v1/audio/transcriptions`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${env.GROQ_API_KEY}` },
+        body: upstream,
+      });
+      if (!res.ok) {
+        console.error("groq transcription", res.status);
+        return apiError(res.status === 429 ? 503 : 502, "upstream_error", "Transcription service unavailable");
+      }
+      const result = await res.json<{ text: string; duration?: number }>();
+      if (Number(result.duration) > 0) seconds = Number(result.duration);
+      raw = result.text ?? "";
+    }
+    const text = filterHallucination(raw.trim());
+    // The customer has a transcript now. Bookkeeping must not turn it into an error.
+    completed = true;
+    ctx.waitUntil(record(env, customer, day, provider, trial, seconds));
+    ctx.waitUntil(count(env, `transcribe-${provider}`));
+    ctx.waitUntil(count(env, (text ? "result-" : "empty-") + platform(request.headers.get("X-Hlas-Device") ?? "")));
+    ctx.waitUntil(usageAlert(env));
+    return json({ text });
+  } finally {
+    if (!completed) {
+      await env.DB.prepare("UPDATE usage SET audio_seconds=max(0,audio_seconds-?) WHERE stripe_customer_id=? AND day=?").bind(estimate, customer, day).run();
+    }
   }
+}
 
-  const language = typeof form.get("language") === "string" ? (form.get("language") as string).slice(0, 16) : "";
-  const prompt = typeof form.get("prompt") === "string" ? (form.get("prompt") as string).slice(0, 2000) : "";
+async function record(env: Env, customer: string, day: string, provider: string, trial: boolean, seconds: number): Promise<void> {
+  await env.DB.prepare(`INSERT INTO usage (stripe_customer_id, day, audio_seconds, requests) VALUES(?,?,0,1)
+    ON CONFLICT(stripe_customer_id,day) DO UPDATE SET requests=requests+1`).bind(customer, day).run()
+    .catch((e) => console.error("usage count", e instanceof Error ? e.message : e));
+  await env.DB.prepare(`INSERT INTO provider_usage VALUES(?,?,?,?,1)
+    ON CONFLICT(day,provider,tier) DO UPDATE SET seconds=seconds+excluded.seconds, requests=requests+1`)
+    .bind(day, provider, trial ? "trial" : "paid", seconds).run()
+    .catch((e) => console.error("provider usage", e instanceof Error ? e.message : e));
+}
 
-  let raw: string | null = null;
-  let seconds = estimate;
-  let provider = "groq";
-  if (env.TRANSCRIBE_PROVIDER === "gemini" && env.GEMINI_API_KEY) {
+/**
+ * A whole recording in one request. Options are in X-Hlas-Options, the audio
+ * file is the raw body. The answer starts once the upload has been passed on
+ * and carries spaces until Scribe is done, so no proxy closes a quiet
+ * connection. A late failure is therefore an `error` object with status 200.
+ */
+async function meeting(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const who = await requireActive(request, env);
+  if (who instanceof Response) return who;
+  if (!env.ELEVENLABS_API_KEY) return apiError(503, "meetings_unavailable", "Meeting transcription is not available");
+  const bytes = Number(request.headers.get("Content-Length"));
+  if (!request.body || !Number.isSafeInteger(bytes) || bytes < 1000) return apiError(400, "missing_file", "Send the recording as the request body");
+  if (bytes > MAX_MEETING_BYTES) return apiError(413, "too_large", "Recording is larger than 95 MB");
+  const mime = request.headers.get("Content-Type") ?? "";
+  if (!/^(audio|video)\/[a-z0-9.+-]+$/i.test(mime)) return apiError(415, "unsupported_audio", "Send an audio file");
+
+  const burst = await burstLimited(env.MEETING_LIMITER, who);
+  if (burst) return burst;
+  const options = meetingOptions(request.headers.get("X-Hlas-Options"), bytes, mime);
+  const customer = who.stripe_customer_id;
+  const trial = isTrial(customer);
+  const day = today();
+  const job = crypto.randomUUID();
+
+  // A trial spends its daily minutes. A subscription has hours for whole
+  // recordings, because hours of meetings a week would cost more than it
+  // brings in; its daily dictation allowance stays untouched.
+  const refused = await (async () => {
+    await releaseAbandoned(env);
+    if (trial) {
+      const cap = Number(env.TRIAL_DAILY_AUDIO_SECONDS || 1800);
+      const daily = await env.DB.prepare(`INSERT INTO usage (stripe_customer_id, day, audio_seconds, requests)
+        SELECT ?1,?2,?3,0 WHERE ?3 <= ?4
+        ON CONFLICT(stripe_customer_id,day) DO UPDATE SET audio_seconds=audio_seconds+?3
+        WHERE audio_seconds+?3 <= ?4`).bind(customer, day, options.seconds, cap).run();
+      if (!daily.meta.changes) return apiError(429, "fair_use_limit", "Daily Hlas Cloud limit reached, resets at midnight UTC");
+    } else if (!await reserveMeeting(env, customer, who.period_end ?? 0, options.seconds)) {
+      return apiError(429, "meeting_limit", "Meeting hours for this year are used up");
+    }
+    await env.DB.prepare("INSERT INTO meeting_jobs VALUES(?,?,?,?,?)").bind(job, customer, trial ? day : null, options.seconds, now()).run();
+    return null;
+  })().catch((e) => {
+    console.error("meeting hours", e instanceof Error ? e.message : e);
+    return apiError(503, "meetings_unavailable", "Meeting transcription is not available");
+  });
+  if (refused) return refused;
+  const settle = (actual: number) => settleMeeting(env, { id: job, customer, day: trial ? day : null, seconds: options.seconds }, actual)
+    .catch((e) => console.error("settle meeting", e instanceof Error ? e.message : e));
+
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+  const out = writable.getWriter();
+  const enc = new TextEncoder();
+  const started = startScribe({
+    apiKey: env.ELEVENLABS_API_KEY, base: env.ELEVENLABS_API_BASE, model: env.MEETING_MODEL || "scribe_v3",
+    bytes, mime, options,
+  }, request.body, (p) => ctx.waitUntil(p));
+  // Registered before the upload is awaited: a client that disconnects in the
+  // middle still gets its hours back.
+  ctx.waitUntil((async () => {
+    let answer: unknown;
+    let beat: ReturnType<typeof setInterval> | undefined;
     try {
-      raw = await geminiTranscribe({
-        apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || "gemini-transcribe-1", base: env.GEMINI_API_BASE,
-        language: language || undefined, vocabulary: vocabularyFromPrompt(prompt),
-        inlineMax: Number(env.GEMINI_INLINE_MAX) || undefined,
-      }, new Uint8Array(await file.arrayBuffer()), (p) => ctx.waitUntil(p));
-      provider = "gemini";
+      const { result } = await started;
+      beat = setInterval(() => { out.write(enc.encode(" ")).catch(() => {}); }, 5000);
+      const m = await result;
+      const seconds = m.duration || options.seconds;
+      await settle(seconds);
+      await record(env, customer, day, "scribe", trial, seconds);
+      ctx.waitUntil(count(env, "transcribe-scribe"));
+      ctx.waitUntil(usageAlert(env));
+      answer = m;
     } catch (e) {
-      // Dictation must keep working: Groq takes over and the switch is counted.
-      console.error("gemini transcription", e instanceof GeminiError ? e.status : "", e instanceof Error ? e.message : e);
-      ctx.waitUntil(count(env, "gemini-fallback"));
-    }
+      const status = e instanceof ScribeError ? e.status : 0;
+      console.error("scribe meeting", status || "network");
+      await settle(0);
+      ctx.waitUntil(count(env, "scribe-error"));
+      if (status === 401 || status === 402 || status === 429) ctx.waitUntil(alert(env, "scribe", `ElevenLabs answered ${status}. Meetings use the block path.`));
+      answer = { error: { code: "upstream_error", message: "Meeting transcription unavailable" } };
+    } finally { if (beat !== undefined) clearInterval(beat); }
+    await out.write(enc.encode(JSON.stringify(answer))).catch(() => {});
+    await out.close().catch(() => {});
+  })());
+  await started.catch(() => {});
+  return new Response(readable, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+}
+
+interface MeetingJob { id: string; customer: string; day: string | null; seconds: number }
+
+/** Replaces the reservation with the real length, once: the job row is the receipt. `day` is set for trials. */
+async function settleMeeting(env: Env, job: MeetingJob, actual: number): Promise<void> {
+  const open = "EXISTS (SELECT 1 FROM meeting_jobs WHERE id=?)";
+  const change = actual - job.seconds;
+  await env.DB.batch([
+    job.day
+      ? env.DB.prepare(`UPDATE usage SET audio_seconds=max(0,audio_seconds+?) WHERE stripe_customer_id=? AND day=? AND ${open}`).bind(change, job.customer, job.day, job.id)
+      : env.DB.prepare(`UPDATE meeting_hours SET used=max(0,used+?) WHERE customer=? AND ${open}`).bind(change, job.customer, job.id),
+    env.DB.prepare("DELETE FROM meeting_jobs WHERE id=?").bind(job.id),
+  ]);
+}
+
+/**
+ * Cloudflare stops a request 30 s after its client disconnects, so a closed
+ * laptop can leave a reservation behind. No recording takes an hour.
+ */
+async function releaseAbandoned(env: Env): Promise<void> {
+  const { results } = await env.DB.prepare("SELECT id,customer,day,seconds FROM meeting_jobs WHERE created_at < ? LIMIT 50")
+    .bind(now() - 3600).all<MeetingJob>();
+  for (const job of results) await settleMeeting(env, job, 0);
+}
+
+const meetingSeconds = (env: Env) => Number(env.MEETING_HOURS || 30) * 3600;
+
+/** Atomic, also for two recordings at once. A new billing year starts a new count and keeps unused bought time. */
+async function reserveMeeting(env: Env, customer: string, period: number, seconds: number): Promise<boolean> {
+  const included = meetingSeconds(env);
+  const [, , reserved] = await env.DB.batch([
+    env.DB.prepare("INSERT OR IGNORE INTO meeting_hours(customer,period_end) VALUES(?,?)").bind(customer, period),
+    env.DB.prepare("UPDATE meeting_hours SET extra=max(0,extra-max(0,used-?1)), used=0, period_end=?2 WHERE customer=?3 AND period_end<?2")
+      .bind(included, period, customer),
+    env.DB.prepare("UPDATE meeting_hours SET used=used+?1 WHERE customer=?2 AND used+?1 <= ?3+extra").bind(seconds, customer, included),
+  ]);
+  return !!reserved.meta.changes;
+}
+
+async function meetingPack(request: Request, env: Env): Promise<Response> {
+  const who = await licensee(request, env);
+  if (!who) return apiError(401, "invalid_license", "Unknown Hlas Cloud license key");
+  if (isTrial(who.stripe_customer_id) || !who.entitled) return apiError(404, "no_subscription", "Meeting hours need an active subscription");
+  if (!env.ELEVENLABS_API_KEY) return apiError(503, "pack_unavailable", "Meeting hours cannot be bought right now");
+  try {
+    return json({ url: await packSession(env, who.stripe_customer_id, {
+      cents: Number(env.PACK_CENTS || 1000), hours: Number(env.PACK_HOURS || 25), returnUrl: env.PORTAL_RETURN_URL }) });
+  } catch (e) {
+    console.error("meeting pack", e instanceof StripeError ? e.status : "network");
+    return apiError(503, "pack_unavailable", "Meeting hours cannot be bought right now");
   }
-  if (raw === null) {
-    const upstream = new FormData();
-    upstream.set("file", file, "audio.wav");
-    upstream.set("model", env.TRANSCRIBE_MODEL);
-    // verbose_json carries the duration Groq bills, which fair use counts.
-    upstream.set("response_format", "verbose_json");
-    upstream.set("temperature", "0");
-    if (language) upstream.set("language", language);
-    if (prompt) upstream.set("prompt", prompt);
-    const res = await fetch(`${env.GROQ_API_BASE || "https://api.groq.com/openai"}/v1/audio/transcriptions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${env.GROQ_API_KEY}` },
-      body: upstream,
-    });
-    if (!res.ok) {
-      console.error("groq transcription", res.status, (await res.text()).slice(0, 300));
-      return apiError(res.status === 429 ? 503 : 502, "upstream_error", "Transcription service unavailable");
-    }
-    const result = await res.json<{ text: string; duration?: number }>();
-    if (Number(result.duration) > 0) seconds = Number(result.duration);
-    raw = result.text ?? "";
-  }
-  ctx.waitUntil(count(env, `transcribe-${provider}`));
-  const text = filterHallucination(raw.trim());
-  ctx.waitUntil(env.DB.prepare(
-    `INSERT INTO usage (stripe_customer_id, day, audio_seconds, requests) VALUES (?1, ?2, ?3, 1)
-     ON CONFLICT(stripe_customer_id, day) DO UPDATE SET audio_seconds = audio_seconds + ?3, requests = requests + 1`,
-  ).bind(who.stripe_customer_id, today(), seconds).run().then(() => usageAlert(env)));
-  return json({ text });
 }
 
 /** About ten minutes of dictation; Smart text never needs more. */
@@ -377,7 +572,7 @@ async function chat(request: Request, env: Env, ctx: ExecutionContext): Promise<
   if (who instanceof Response) return who;
   const burst = await burstLimited(env.SMART_LIMITER, who);
   if (burst) return burst;
-  const body = await request.json<{ messages?: unknown }>().catch(() => null);
+  const body = await request.json<{ messages?: unknown; style?: unknown }>().catch(() => null);
   const messages = Array.isArray(body?.messages) ? body!.messages as { role?: unknown; content?: unknown }[] : null;
   const text = messages?.filter((m) => m?.role === "user").at(-1)?.content;
   if (typeof text !== "string" || !text.trim()) return apiError(400, "bad_request", "A user message with the dictated text is required");
@@ -390,9 +585,13 @@ async function chat(request: Request, env: Env, ctx: ExecutionContext): Promise<
     return apiError(429, "fair_use_limit", "Daily Hlas Cloud fair-use limit reached, resets at midnight UTC");
   }
 
+  // Only accept a closed set of layout hints. Never forward a client prompt.
+  const layout = body?.style === "chat" ? "Keep conversational messages compact, without adding formalities."
+    : body?.style === "email" ? "Separate the greeting, body and sign-off into paragraphs only when spoken."
+    : body?.style === "notes" ? "Use plain Markdown bullets for explicit lists. Keep prose as prose." : "";
   const upstream = {
     model: env.SMART_TEXT_MODEL,
-    messages: [{ role: "system", content: SMART_TEXT_PROMPT }, { role: "user", content: text }],
+    messages: [{ role: "system", content: layout ? SMART_TEXT_PROMPT + "\n" + layout : SMART_TEXT_PROMPT }, { role: "user", content: text }],
     temperature: 0,
     reasoning_effort: "low",
     // Same bound the apps use: the edit is never much longer than the text.
@@ -404,7 +603,7 @@ async function chat(request: Request, env: Env, ctx: ExecutionContext): Promise<
     body: JSON.stringify(upstream),
   });
   if (!res.ok) {
-    console.error("groq chat", res.status, (await res.text()).slice(0, 300));
+    console.error("groq chat", res.status);
     return apiError(res.status === 429 ? 503 : 502, "upstream_error", "Smart text service unavailable");
   }
   const reply = await res.json<{ usage?: { total_tokens?: number } }>();
@@ -424,7 +623,13 @@ async function account(request: Request, env: Env): Promise<Response> {
   if (!who) return apiError(401, "invalid_license", "Unknown Hlas Cloud license key");
   const trial = isTrial(who.stripe_customer_id);
   const active = !!who.entitled && !(trial && (who.period_end ?? 0) < now());
-  return json({ email: who.email, active, period_end: who.period_end, ...(trial ? { trial: true } : {}) });
+  if (trial) return json({ email: who.email, active, period_end: who.period_end, trial: true });
+  const row = await env.DB.prepare("SELECT period_end, used, extra FROM meeting_hours WHERE customer=?")
+    .bind(who.stripe_customer_id).first<{ period_end: number; used: number; extra: number }>().catch(() => null);
+  const included = meetingSeconds(env);
+  const used = row && row.period_end >= (who.period_end ?? 0) ? row.used : 0;
+  const extra = row ? (used ? row.extra : Math.max(0, row.extra - Math.max(0, row.used - included))) : 0;
+  return json({ email: who.email, active, period_end: who.period_end, meeting_seconds_left: Math.max(0, Math.round(included + extra - used)) });
 }
 
 async function portalForLicense(request: Request, env: Env): Promise<Response> {
@@ -453,7 +658,8 @@ async function emailStart(request: Request, env: Env): Promise<Response> {
       `INSERT INTO login_codes (email, code_hash, expires_at, attempts) VALUES (?1, ?2, ?3, 0)
        ON CONFLICT(email) DO UPDATE SET code_hash = ?2, expires_at = ?3, attempts = 0`,
     ).bind(address, await sha256Hex(`${address}:${code}`), now() + 600).run();
-    const delivered = await env.EMAIL.send({
+    const linux = "https://hlas.dev/download/Hlas-linux-x64.deb";
+  const delivered = await env.EMAIL.send({
       to: address,
       from: { email: env.EMAIL_FROM, name: "Hlas" },
       subject: `Kód pro přihlášení do Hlasu: ${code}`,
@@ -532,7 +738,7 @@ async function trial(request: Request, env: Env): Promise<Response> {
   }
 
   const customer = "trial_" + (await sha256Hex(crypto.randomUUID())).slice(0, 24);
-  const end = now() + Number(env.TRIAL_DAYS || 7) * 86400;
+  const end = now() + Number(env.TRIAL_DAYS || 5) * 86400;
   await env.DB.batch([
     env.DB.prepare("INSERT INTO customers (stripe_customer_id, email, entitled, period_end, updated_at) VALUES (?, NULL, 1, ?, ?)")
       .bind(customer, end, now()),
@@ -540,6 +746,7 @@ async function trial(request: Request, env: Env): Promise<Response> {
       .bind(deviceHash, customer, ipHash, asn, now()),
   ]);
   await count(env, "trial");
+  await count(env, "trial-" + platform(device));
   return json(await trialAnswer(env, customer));
 }
 
@@ -557,19 +764,19 @@ const LINK_MAIL: Record<string, { subject: string; intro: string; mac: string; w
     subject: "Hlas: odkaz ke stažení na počítač",
     intro: "Posíláme odkaz na Hlas z hlas.dev. Otevři tento e-mail na počítači a stáhni si ho:",
     mac: "Mac (Apple Silicon, macOS 15+)", win: "Windows 10 a 11 (beta)",
-    outro: "Podrž Fn, mluv, pusť. Text přistane tam, kde máš kurzor. Tvoji adresu jsme nikam neuložili.",
+    outro: "Na Macu podrž Fn, na Windows pravý Ctrl. Na Linuxu nastav zkratku pro hlas --toggle. Text přistane tam, kde máš kurzor. Tvoji adresu jsme nikam neuložili.",
   },
   sk: {
     subject: "Hlas: odkaz na stiahnutie do počítača",
     intro: "Posielame odkaz na Hlas z hlas.dev. Otvor tento e-mail v počítači a stiahni si ho:",
     mac: "Mac (Apple Silicon, macOS 15+)", win: "Windows 10 a 11 (beta)",
-    outro: "Podrž Fn, hovor, pusti. Text pristane tam, kde máš kurzor. Tvoju adresu sme nikam neuložili.",
+    outro: "Na Macu podrž Fn, vo Windows pravý Ctrl. Na Linuxe nastav skratku pre hlas --toggle. Text pristane tam, kde máš kurzor. Tvoju adresu sme nikam neuložili.",
   },
   en: {
     subject: "Hlas: download link for your computer",
     intro: "Here is your Hlas download link from hlas.dev. Open this e-mail on your computer to download it:",
     mac: "Mac (Apple Silicon, macOS 15+)", win: "Windows 10 and 11 (beta)",
-    outro: "Hold Fn, speak, let go. The text lands where your cursor is. We did not store your address.",
+    outro: "Hold Fn on Mac or Right Ctrl on Windows. Set a shortcut for hlas --toggle on Linux. The text lands where your cursor is. We did not store your address.",
   },
 };
 
@@ -592,15 +799,16 @@ async function sendLink(request: Request, env: Env): Promise<Response> {
   const m = LINK_MAIL[body.l ?? ""] ?? LINK_MAIL.en;
   const mac = "https://hlas.dev/download/Hlas-mac-arm64.dmg";
   const win = "https://hlas.dev/download/Hlas-windows-x64-setup.exe";
+  const linux = "https://hlas.dev/download/Hlas-linux-x64.deb";
   const delivered = await env.EMAIL.send({
     to: address,
     from: { email: env.EMAIL_FROM, name: "Hlas" },
     subject: m.subject,
-    text: `${m.intro}\n\n${m.mac}: ${mac}\n${m.win}: ${win}\n\n${m.outro}\n\nhttps://hlas.dev`,
+    text: `${m.intro}\n\n${m.mac}: ${mac}\n${m.win}: ${win}\nLinux (.deb): ${linux}\n\n${m.outro}\n\nhttps://hlas.dev`,
     html: `<div style="font-family:-apple-system,Segoe UI,sans-serif;font-size:16px;line-height:1.5;color:#1d1d1b">`
       + `<p>${m.intro}</p>`
       + `<p><a href="${mac}" style="display:inline-block;padding:12px 20px;background:#1d1d1b;color:#f4f3ef;border-radius:999px;text-decoration:none;font-weight:600">${m.mac}</a></p>`
-      + `<p><a href="${win}" style="color:#1d1d1b">${m.win}</a></p>`
+      + `<p><a href="${win}" style="color:#1d1d1b">${m.win}</a> <a href="${linux}">Linux (.deb)</a></p>`
       + `<p style="color:#6b6b66;font-size:14px">${m.outro}</p><p><a href="https://hlas.dev" style="color:#6b6b66">hlas.dev</a></p></div>`,
   }).then(() => true, (e) => { console.error("send-link mail", e instanceof Error ? e.message : e); return false; });
   if (!delivered) return apiError(503, "email_unavailable", "E-mail is not available right now");
@@ -612,7 +820,7 @@ async function sendLink(request: Request, env: Env): Promise<Response> {
 // ---------------------------------------------------------------- funnel
 
 const EVENTS = new Set([
-  "download-mac", "download-win", "download-linux", "checkout", "trial-click", "manage",
+  "first-paste-mac", "demo-words", "download-mac", "download-win", "download-linux", "checkout", "trial-click", "manage",
   "app-trial-start", "app-buy-click", "app-activated", "send-link",
 ]);
 
@@ -646,23 +854,25 @@ async function alert(env: Env, kind: string, text: string): Promise<void> {
   }
 }
 
-/** Groq whisper-large-v3-turbo costs $0.04 per audio hour. */
-/** Upstream price per hour of audio: Gemini Transcribe 1 about $0.19, Groq about $0.04. */
-const usd = (seconds: number, env?: Env) =>
-  (seconds / 3600) * (env?.TRANSCRIBE_PROVIDER === "gemini" ? 0.19 : 0.04);
+// Estimated USD from provider-specific usage, not the configured primary.
+async function cost(env: Env, day: string) {
+  const row = await env.DB.prepare(`SELECT SUM(seconds * CASE provider WHEN 'gemini' THEN 0.245 WHEN 'scribe' THEN 0.25 ELSE 0.04 END)/3600 AS usd
+    FROM provider_usage WHERE day=?`).bind(day).first<{ usd:number | null }>().catch(() => null);
+  return (row?.usd ?? 0).toFixed(2);
+}
 
 async function usageAlert(env: Env): Promise<void> {
   const row = await env.DB.prepare("SELECT SUM(audio_seconds) AS s FROM usage WHERE day = ?").bind(today()).first<{ s: number | null }>();
   const total = row?.s ?? 0;
   if (total > Number(env.ALERT_DAILY_AUDIO_SECONDS || 36000)) {
-    await alert(env, "usage", `today ${(total / 3600).toFixed(1)} h of audio, about $${usd(total, env).toFixed(2)} upstream.`);
+    await alert(env, "usage", `today ${(total / 3600).toFixed(1)} h of audio, about $${await cost(env, today())} upstream.`);
   }
 }
 
 async function dailyReport(env: Env): Promise<void> {
   const day = new Date(Date.now() - 86400_000).toISOString().slice(0, 10);
   const usage = await env.DB.prepare(
-    "SELECT COUNT(*) AS users, SUM(audio_seconds) AS s, SUM(requests) AS r FROM usage WHERE day = ?",
+    "SELECT COUNT(*) AS users, SUM(audio_seconds) AS s, SUM(requests) AS r FROM usage WHERE day = ? AND requests > 0",
   ).bind(day).first<{ users: number; s: number | null; r: number | null }>();
   const smart = await env.DB.prepare("SELECT SUM(tokens) AS t, SUM(requests) AS r FROM smart_usage WHERE day = ?")
     .bind(day).first<{ t: number | null; r: number | null }>();
@@ -674,7 +884,7 @@ async function dailyReport(env: Env): Promise<void> {
   const funnel = events.results.map((e) => `${e.name} ${e.count}`).join(", ") || "no events";
   const seconds = usage?.s ?? 0;
   const text = `${day}: ${subs?.paid ?? 0} paying, ${usage?.users ?? 0} dictating, ${usage?.r ?? 0} requests, `
-    + `${(seconds / 3600).toFixed(1)} h audio (~$${usd(seconds, env).toFixed(2)}), `
+    + `${(seconds / 3600).toFixed(1)} h audio (~$${await cost(env, day)}), `
     + `Smart text ${smart?.r ?? 0} requests / ${Math.round((smart?.t ?? 0) / 1000)}k tokens. Funnel: ${funnel}.`;
   console.log("daily report", text);
   if (env.ALERT_WEBHOOK_URL) {
@@ -682,11 +892,17 @@ async function dailyReport(env: Env): Promise<void> {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: `Hlas Cloud ${text}` }),
     }).catch((e) => console.error("report webhook", e));
   }
+  if (env.TRANSCRIBE_PROVIDER === "gemini") {
+    const res = env.GEMINI_API_KEY && await fetch(`${env.GEMINI_API_BASE || "https://generativelanguage.googleapis.com"}/v1beta/models/${env.GEMINI_MODEL || "gemini-transcribe-1"}`, {
+      headers: { "x-goog-api-key": env.GEMINI_API_KEY }, signal: AbortSignal.timeout(8000)
+    }).catch(() => null);
+    if (!res || !res.ok) await alert(env, "gemini", "Gemini model check failed. Verify access and backup traffic.");
+  }
   // Health check: Groq must accept our key.
   if (env.GROQ_API_KEY) {
     const res = await fetch(`${env.GROQ_API_BASE || "https://api.groq.com/openai"}/v1/models`, {
       headers: { Authorization: `Bearer ${env.GROQ_API_KEY}` },
     }).catch(() => null);
-    if (!res?.ok) await alert(env, "groq", `Groq health check failed (${res?.status ?? "network"}). Dictation is down.`);
+    if (!res?.ok) await alert(env, "groq", `Groq health check failed (${res?.status ?? "network"}). Check backup transcription and Smart text.`);
   }
 }

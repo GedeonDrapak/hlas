@@ -30,6 +30,7 @@ pub struct Shared {
     pub hallucination_patterns: Vec<String>,
     pub hallucination_ratio: f64,
     pub model: ModelInfo,
+    pub large_model: ModelInfo,
 }
 
 pub static SHARED: Lazy<Shared> = Lazy::new(|| {
@@ -46,6 +47,9 @@ mod tests {
         assert!(SHARED.smart_text_prompt.starts_with("You are Hlas"));
         assert!(SHARED.priming_prompts.contains_key("cs"));
         assert!(SHARED.hallucination_patterns.len() >= 5);
+        assert_eq!(SHARED.large_model.sha256.len(), 64);
+        assert!(SHARED.large_model.url.ends_with(&SHARED.large_model.file));
+        assert_eq!(SHARED.large_model.bytes, 1_081_140_203);
         assert_eq!(SHARED.model.sha256.len(), 64);
         assert!(SHARED.model.bytes > 500_000_000);
     }

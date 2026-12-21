@@ -68,7 +68,7 @@ export function keyCalculator(cs) {
   <div class="calc-out">
     <div><small>${T(cs, 'Vlastní klíč Groq', 'Your own Groq key')}</small><b class="calc-key">0,54 €</b><span>${T(cs, 'měsíčně, platíš Groqu', 'a month, paid to Groq')}</span></div>
     <div class="me"><small>Hlas Cloud</small><b>2,92 €</b><span>${T(cs, 'měsíčně, bez klíčů a limitu slov', 'a month, no keys, no word limit')}</span></div>
-    <div><small>${T(cs, 'Lokálně v Hlasu', 'Locally in Hlas')}</small><b>0 €</b><span>${T(cs, 'zdarma, offline, potřebuje model 547 MB', 'free, offline, needs a 547 MB model')}</span></div>
+    <div><small>${T(cs, 'Lokálně v Hlasu', 'Locally in Hlas')}</small><b>0 €</b><span>${T(cs, 'zdarma, offline, potřebuje model 574 MB', 'free, offline, needs a 574 MB model')}</span></div>
   </div>
   <p class="cc-foot">${T(cs, 'Groq účtuje whisper-large-v3-turbo 0,04 $ za hodinu zvuku (1 $ = 0,90481 €), 30 dní v měsíci. Hlas Cloud je 35 € ročně bez DPH.', 'Groq charges $0.04 per hour of audio for whisper-large-v3-turbo ($1 = €0.90481), 30 days a month. Hlas Cloud is €35 a year without VAT.')}</p>
 </div>`;
@@ -80,11 +80,11 @@ const dlButtons = (cs, DMG, EXE) => `<a class="btn btn-light" href="${DMG}" data
 
 /** Compact download strip for the middle of a page. */
 export const dlStrip = (cs, DMG, EXE) => `<div class="dlstrip">
-  <p><b>${T(cs, 'Vyzkoušej to hned.', 'Try it now.')}</b> ${T(cs, 'Zdarma, 4 MB, bez účtu.', 'Free, 4 MB, no account.')}</p>
+  <p><b>${T(cs, 'Vyzkoušej to hned.', 'Try it now.')}</b> ${T(cs, 'Zdarma, 15 MB, bez účtu.', 'Free, 15 MB, no account.')}</p>
   <div class="dlstrip-b">${dlButtons(cs, DMG, EXE)}</div>
 </div>`;
 
 export const ctaBand = (cs, DMG, EXE) => `<div class="ctaband">
-  <div><h2>${T(cs, 'Vyzkoušej Hlas zdarma', 'Try Hlas for free')}</h2><p>${T(cs, '4 MB, Mac i Windows. Hlas Cloud 7 dní zdarma bez karty.', '4 MB, Mac and Windows. Hlas Cloud 7 days free, no card.')}</p></div>
+  <div><h2>${T(cs, 'Vyzkoušej Hlas zdarma', 'Try Hlas for free')}</h2><p>${T(cs, '15 MB, Mac, Windows a Linux. Hlas Cloud 5 dní zdarma bez karty.', '15 MB, Mac, Windows and Linux. Hlas Cloud 5 days free, no card.')}</p></div>
   <div class="ctaband-b">${dlButtons(cs, DMG, EXE)}</div>
 </div>`;

@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "title": "Hlas: dictare în română pentru Mac, Windows și Linux, inclusiv offline",
-    "description": "Ține apăsat Fn, vorbește, eliberează. Textul apare unde e cursorul, în orice aplicație. 4 MB, 60 MB RAM în repaus, Whisper offline. Gratuit.",
+    "description": "Ține apăsat Fn, vorbește, eliberează. Aplicație de 20 MB, 80 MB RAM în repaus, merge offline. Hlas Cloud · 60 de ore pe an · 35 €.",
     "ogTitle": "Hlas: dictare pentru Mac, Windows și Linux care vorbește românește",
-    "ogDescription": "Ține apăsat Fn, vorbește, eliberează. Aplicație de 4 MB, 60 MB RAM în repaus, merge offline.",
+    "ogDescription": "Ține apăsat Fn, vorbește, eliberează. Aplicație de 20 MB, 80 MB RAM în repaus, merge offline.",
     "kw": "dictare vocală în română pe Mac"
   },
   "nav": {
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Nou: Gemini Transcribe 1 și Hlas pentru Linux",
     "h1": "Dictare pentru Mac, Windows și Linux|care vorbește *românește*.",
-    "sub": "Ține apăsat <kbd>Fn</kbd>, vorbește, eliberează. Textul apare acolo unde e cursorul, în orice aplicație. Aplicația are 4 MB și în repaus folosește 60 MB RAM.",
+    "sub": "Ține apăsat <kbd>Fn</kbd>, vorbește, eliberează. Textul apare acolo unde e cursorul, în orice aplicație. Aplicația are 20 MB și în repaus folosește 80 MB RAM.",
     "dlMac": "Descarcă gratuit pentru Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 și 11 și Linux în beta, instalatoarele nu sunt încă semnate",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 și 11 și Linux în beta, instalatoarele nu sunt încă semnate",
     "privacy": "În modul local nu ai nevoie de cont, iar vocea ta nu părăsește niciodată calculatorul.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -145,7 +145,7 @@
   "mini": [
     {
       "h4": "Fișiere audio",
-      "p": "Pune o înregistrare de până la 10 minute și primești textul."
+      "p": "Pune o înregistrare de orice durată și primești textul."
     },
     {
       "h4": "Ține apăsat sau atinge",
@@ -160,13 +160,38 @@
       "p": "Căutabil, local, ștergibil. Lipești din nou ultima dictare cu o singură scurtătură."
     }
   ],
+  "meet": {
+    "eyebrow": "Nou în versiunea 0.8",
+    "h2": "Transformă o ședință în notițe.",
+    "p": "Pe Mac, înregistrează microfonul și sunetul computerului. Hlas transcrie înregistrarea și scoate deciziile și sarcinile.",
+    "points": [
+      "Cu Whisper, totul se întâmplă pe computerul tău",
+      "Ascultă înregistrarea, editează notițele, bifează sarcinile",
+      "Pe Windows și Linux, faci notițe dintr-o înregistrare existentă"
+    ],
+    "note": "Notițele sunt propoziții preluate din transcriere. Verifică-le înainte să le distribui și spune-le tuturor celor care vorbesc că înregistrezi.",
+    "more": "Toate noutățile din Hlas 0.8 (în engleză)",
+    "lang": "ro",
+    "card": {
+      "title": "Analiza spotului",
+      "decisions": "Decizii",
+      "d": [
+        "Am convenit asupra celui de-al doilea montaj."
+      ],
+      "tasks": "Sarcini",
+      "t": [
+        "Trimit oferta până vineri.",
+        "Vom pregăti un brief nou pentru client."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Performanță",
     "h2": "Mai ușor decât tabul pe care ai uitat să-l închizi.",
     "ram": {
       "h3": "RAM în repaus",
       "p": "Modelul se încarcă atunci când vorbești și se descarcă după 3 minute de liniște.",
-      "foot": "Hlas măsurat pe un M1 Pro, cu aplicația ascunsă. Cu modelul local încărcat folosește circa 1 GB. Cifra concurenței provine din propria noastră comparație."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Dimensiunea aplicației",
@@ -260,14 +285,16 @@
       "per": "pe an + TVA",
       "sub": "Adică 2,92 € pe lună, cu cel puțin 54% mai puțin decât Superwhisper sau Wispr Flow. Dictare nelimitată prin API-ul nostru.",
       "items": [
-        "Dictare nelimitată, fără chei API de configurat",
-        "Fără modelul de 547 MB de descărcat",
+        "Gemini Transcribe 1 + Smart text",
+        "Fără modelul de 574 MB de descărcat",
         "Modelul nu se încarcă niciodată în RAM, cruță bateria",
-        "Rapid și pe calculatoare mai vechi și mai slabe"
+        "Rapid și pe calculatoare mai vechi și mai slabe",
+        "30 de ore de întâlniri și fișiere pe an, încă 25 de ore pentru 10 €"
       ],
-      "cta": "Precomandă cu 35 € pe an",
+      "cta": "Abonează-te · 35 €",
       "manage": "Ai deja abonament? Facturi și anulare",
-      "vat": "Persoanele fizice din UE plătesc 42,35 €, cu TVA ceh de 21% inclus. Firmele din UE cu cod de TVA plătesc 35 € prin taxare inversă."
+      "vat": "Persoanele fizice din UE plătesc 42,35 €, cu TVA ceh de 21% inclus. Firmele din UE cu cod de TVA plătesc 35 € prin taxare inversă.",
+      "trial": "5 zile gratuite fără card · 30 min/zi"
     },
     "yearly": {
       "title": "Cât costă un an de dictare",
@@ -286,7 +313,7 @@
       },
       {
         "q": "Hlas merge offline?",
-        "a": "Da. Cu motorul local, Whisper rulează pe Mac-ul tău și nu are nevoie de internet după descărcarea unică a modelului de 547 MB."
+        "a": "Da. Cu motorul local, Whisper rulează pe Mac-ul tău și nu are nevoie de internet după descărcarea unică a modelului de 574 MB."
       },
       {
         "q": "Cât de bine înțelege româna?",
@@ -294,7 +321,7 @@
       },
       {
         "q": "Câtă memorie RAM folosește când dictez?",
-        "a": "Circa 60 MB în repaus. Cu modelul local încărcat folosește circa 1 GB, iar după 3 minute de liniște modelul se descarcă. Hlas Cloud nu încarcă niciun model."
+        "a": "Circa 80 MB în repaus. Cu modelul local încărcat folosește circa 1 GB, iar după 3 minute de liniște modelul se descarcă. Hlas Cloud nu încarcă niciun model."
       },
       {
         "q": "Merge pe Mac-uri cu Intel?",
@@ -333,7 +360,7 @@
     "press": "Presă",
     "changelog": "Noutăți",
     "languages": "Toate limbile",
-    "trust": "Versiunea 0.7.0 din 11 decembrie 2026. Aplicația pentru Mac e semnată cu Apple Developer ID și notarizată de Apple."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud se lansează în curând. Până atunci, descarcă versiunea gratuită."

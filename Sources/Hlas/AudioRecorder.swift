@@ -1,4 +1,5 @@
 import AVFoundation
+import Accelerate
 import CoreMedia
 import HlasCore
 
@@ -12,10 +13,15 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
     private var needsReconfiguration = false
     private var lifecycleGeneration = 0
     private var lastStop: Date?
+    private var detector = PauseDetector()
+    private var segmentSession: UUID?
+    private var segmentStart = 0
+    @MainActor var onPhrase: (@MainActor (UUID, Int, [Float]) -> Void)?
     private var activeSessionID: UUID?
     private var activeToken: CancellationToken?
 
-    private var converter: AVAudioConverter?
+    private var resampler = CaptureResampler()
+    private var meterPeak: Float = 0
     private var samples: [Float] = []
     private var isCapturing = false
     private var meteredAt = ContinuousClock.now
@@ -36,7 +42,7 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
         }
     }
 
-    @MainActor func start(id: UUID) async throws -> AudioInputDevice? {
+    @MainActor func start(id: UUID, segmented: Bool = false) async throws -> AudioInputDevice? {
         let preferred = Self.preferredDevice()
         let token = CancellationToken()
         return try await withTaskCancellationHandler {
@@ -57,9 +63,14 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
                         self.activeToken = token
                         self.captureQueue.sync {
                             self.samples.removeAll(keepingCapacity: false)
-                            self.samples.reserveCapacity(16_000 * 30)
-                            self.converter = nil
+                            self.samples.reserveCapacity(16_000 * 8)
+                            self.resampler = CaptureResampler()
+                            self.meterPeak = 0
+                            self.meteredAt = .now
                             self.captureToken = token
+                            self.detector = PauseDetector()
+                            self.segmentSession = segmented ? id : nil
+                            self.segmentStart = 0
                             self.limitReported = false
                             self.isCapturing = true
                             self.captureStartedAt = .now
@@ -74,6 +85,7 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
                     } catch {
                         self.captureQueue.sync {
                             self.isCapturing = false
+                            self.resampler = CaptureResampler()
                             self.samples.removeAll(keepingCapacity: false)
                         }
                         self.activeToken = nil
@@ -85,12 +97,13 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
         } onCancel: { token.cancel() }
     }
 
-    func stop(id: UUID) async -> [Float] {
+    func stop(id: UUID, immediately: Bool = true) async -> [Float] {
         await withCheckedContinuation { continuation in
             sessionQueue.async {
                 guard self.activeSessionID == id else { continuation.resume(returning: []); return }
                 let result = self.captureQueue.sync {
                     self.isCapturing = false
+                    self.resampler = CaptureResampler()
                     let result = self.samples
                     self.samples = []
                     self.captureToken = nil
@@ -101,7 +114,7 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
                 self.activeSessionID = nil
                 let repeated = self.lastStop.map { Date().timeIntervalSince($0) < 60 } ?? false
                 self.lastStop = Date()
-                self.scheduleSuspend(after: repeated ? 30 : 8)
+                self.scheduleSuspend(after: immediately ? 0 : (repeated ? 30 : 8))
                 continuation.resume(returning: result)
             }
         }
@@ -115,6 +128,7 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
             self.activeSessionID = nil
             self.captureQueue.sync {
                 self.isCapturing = false
+                self.resampler = CaptureResampler()
                 self.samples = []
                 self.captureToken = nil
             }
@@ -164,7 +178,7 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
             self.activeToken?.cancel()
             self.activeToken = nil
             self.activeSessionID = nil
-            self.captureQueue.sync { self.isCapturing = false; self.samples = []; self.converter = nil }
+            self.captureQueue.sync { self.isCapturing = false; self.samples = []; self.resampler = CaptureResampler() }
             self.tearDownSession()
         }
     }
@@ -207,7 +221,7 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
         if session?.isRunning == true { session?.stopRunning() }
         session = nil
         captureDeviceID = nil
-        captureQueue.sync { converter = nil }
+        captureQueue.sync { resampler = CaptureResampler() }
     }
 
     private static func captureDevice(matching preferred: AudioInputDevice?) -> AVCaptureDevice? {
@@ -221,18 +235,28 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer,
                        from connection: AVCaptureConnection) {
-        guard isCapturing, captureToken?.isCancelled == false, let input = sampleBuffer.audioPCMBuffer else { return }
-        if converter == nil { converter = AVAudioConverter(from: input.format, to: Self.targetFormat) }
-        guard let converter, let buffer = Self.convert(input, using: converter),
+        guard isCapturing, captureToken?.isCancelled == false,
+              let buffer = resampler.convert(sampleBuffer),
               let channel = buffer.floatChannelData?[0] else { return }
         let remaining = max(0, AudioPreparation.maxSamples - samples.count)
         let count = min(Int(buffer.frameLength), remaining)
         if samples.isEmpty, count > 0 { Log.write("capture first_buffer_ms=\(Self.elapsedMs(since: captureStartedAt))") }
         let chunk = UnsafeBufferPointer(start: channel, count: count)
         samples.append(contentsOf: chunk)
+        if let id = segmentSession, let end = detector.boundary(in: samples) {
+            let phrase = Array(samples[segmentStart..<end])
+            segmentStart = end
+            DispatchQueue.main.async { [weak self] in self?.onPhrase?(id, end, phrase) }
+        }
+        if count > 0 {
+            var peak: Float = 0
+            vDSP_maxmgv(channel, 1, &peak, vDSP_Length(count))
+            meterPeak = max(meterPeak, peak)
+        }
         if Self.elapsedMs(since: meteredAt) >= 50 {
             meteredAt = .now
-            let peak = chunk.reduce(Float(0)) { max($0, abs($1)) }
+            let peak = meterPeak
+            meterPeak = 0
             let seconds = Double(samples.count) / 16_000
             let token = captureToken
             DispatchQueue.main.async { [weak self] in
@@ -249,17 +273,43 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
             }
         }
     }
+}
 
-    private static func convert(
-        _ input: AVAudioPCMBuffer,
-        using converter: AVAudioConverter
-    ) -> AVAudioPCMBuffer? {
-        let ratio = targetFormat.sampleRate / input.format.sampleRate
-        let capacity = AVAudioFrameCount(Double(input.frameLength) * ratio) + 16
-        guard let output = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: capacity) else {
-            return nil
+/// Owned by the serial capture queue for one take. Consume the output
+/// before the next call, which may reuse both buffers.
+struct CaptureResampler {
+    private var source: CMAudioFormatDescription?
+    private var converter: AVAudioConverter?
+    private var input: AVAudioPCMBuffer?
+    private var output: AVAudioPCMBuffer?
+
+    mutating func convert(_ sample: CMSampleBuffer) -> AVAudioPCMBuffer? {
+        let frames = sample.numSamples
+        guard frames > 0, frames <= Int(Int32.max), let format = sample.formatDescription else { return nil }
+        if converter == nil || source != format {
+            guard let stream = CMAudioFormatDescriptionGetStreamBasicDescription(format),
+                  let pcm = AVAudioFormat(streamDescription: stream), pcm.sampleRate > 0,
+                  let next = AVAudioConverter(from: pcm, to: AudioRecorder.targetFormat) else { return nil }
+            source = format
+            converter = next
+            input = nil
         }
+        guard let converter else { return nil }
+        if (input?.frameCapacity ?? 0) < frames {
+            input = AVAudioPCMBuffer(pcmFormat: converter.inputFormat, frameCapacity: AVAudioFrameCount(frames))
+        }
+        guard let input else { return nil }
+        input.frameLength = AVAudioFrameCount(frames)
+        guard CMSampleBufferCopyPCMDataIntoAudioBufferList(sample, at: 0, frameCount: Int32(frames),
+                  into: input.mutableAudioBufferList) == noErr else { return nil }
 
+        let ratio = AudioRecorder.targetFormat.sampleRate / input.format.sampleRate
+        let capacity = AVAudioFrameCount(ceil(Double(frames) * ratio)) + 16
+        if (output?.frameCapacity ?? 0) < capacity {
+            output = AVAudioPCMBuffer(pcmFormat: AudioRecorder.targetFormat, frameCapacity: capacity)
+        }
+        guard let output else { return nil }
+        output.frameLength = 0
         var consumed = false
         var conversionError: NSError?
         converter.convert(to: output, error: &conversionError) { _, status in
@@ -273,29 +323,5 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
         }
         guard conversionError == nil else { return nil }
         return output
-    }
-}
-
-private extension CMSampleBuffer {
-    var audioPCMBuffer: AVAudioPCMBuffer? {
-        guard let description = CMSampleBufferGetFormatDescription(self),
-              let streamDescription = CMAudioFormatDescriptionGetStreamBasicDescription(description),
-              let format = AVAudioFormat(streamDescription: streamDescription) else { return nil }
-
-        let frameCount = CMSampleBufferGetNumSamples(self)
-        guard frameCount > 0,
-              let buffer = AVAudioPCMBuffer(
-                pcmFormat: format,
-                frameCapacity: AVAudioFrameCount(frameCount)
-              ) else { return nil }
-        buffer.frameLength = AVAudioFrameCount(frameCount)
-
-        let status = CMSampleBufferCopyPCMDataIntoAudioBufferList(
-            self,
-            at: 0,
-            frameCount: Int32(frameCount),
-            into: buffer.mutableAudioBufferList
-        )
-        return status == noErr ? buffer : nil
     }
 }

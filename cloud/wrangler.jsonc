@@ -32,12 +32,21 @@
     // Google Cloud project with billing, so Google does not train on the audio.
     "TRANSCRIBE_PROVIDER": "gemini",
     "GEMINI_MODEL": "gemini-transcribe-1",
+    // Meetings and imported files: ElevenLabs Scribe, speakers included. Needs
+    // the ELEVENLABS_API_KEY secret; without it the apps send short blocks to
+    // the transcription backend above.
+    "MEETING_MODEL": "scribe_v3",
+    // Whole recordings cost about EUR 0.23 an hour. A paid year includes 30 h;
+    // a pack of 25 h for EUR 10 + VAT keeps about 40 % after Stripe fees.
+    "MEETING_HOURS": "30",
+    "PACK_HOURS": "25",
+    "PACK_CENTS": "1000",
     "SMART_TEXT_MODEL": "openai/gpt-oss-120b",
     // Sender for e-mail sign-in codes and links (hlas.dev is onboarded to
     // Cloudflare Email Sending). Empty disables e-mail.
     "EMAIL_FROM": "noreply@hlas.dev",
     // Free trial: days, and audio seconds per UTC day while it runs.
-    "TRIAL_DAYS": "7",
+    "TRIAL_DAYS": "5",
     "TRIAL_DAILY_AUDIO_SECONDS": "1800",
     // New trials allowed per hour and per day in total, and per network (ASN)
     // per day. Real sign-ups are a few a week; scripts hit these first.
@@ -57,7 +66,8 @@
   // Per-license burst limits (Workers Rate Limiting): requests per 60 s.
   "ratelimits": [
     { "name": "TRANSCRIBE_LIMITER", "namespace_id": "1101", "simple": { "limit": 20, "period": 60 } },
-    { "name": "SMART_LIMITER", "namespace_id": "1102", "simple": { "limit": 20, "period": 60 } }
+    { "name": "SMART_LIMITER", "namespace_id": "1102", "simple": { "limit": 20, "period": 60 } },
+    { "name": "MEETING_LIMITER", "namespace_id": "1103", "simple": { "limit": 10, "period": 60 } }
   ],
   "triggers": { "crons": ["15 0 * * *"] },
   "send_email": [{ "name": "EMAIL" }]

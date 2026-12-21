@@ -10,8 +10,7 @@
 //! it). Without a tray host Hlas keeps running: dictation works from the
 //! `hlas --toggle` shortcut and the status comes as notifications.
 //!
-//! Settings and History windows come later; until then the menu carries the
-//! everyday choices and the rest lives in config.json in the data folder.
+//! Window commands use the platform UI seam; quick settings stay in the menu.
 
 use super::overlay::{self, Pill};
 use super::{autostart, inject, shell};
@@ -19,7 +18,9 @@ use crate::app::coordinator::{self, Event, Phase};
 use crate::app::{engine, state};
 use crate::core::config::{Config, Engine, OutputMode};
 use crate::core::errors::{user_message, LocalError};
+use crate::core::hotkeys::Key;
 use crate::core::languages;
+use crate::platform::ui::{self, Command};
 use anyhow::Result;
 use crossbeam_channel::{RecvTimeoutError, Sender};
 use ksni::blocking::{Handle, TrayMethods};
@@ -32,6 +33,17 @@ use std::time::Duration;
 const IDLE: &[u8] = include_bytes!("../../assets/tray-idle.rgba");
 const RECORDING: &[u8] = include_bytes!("../../assets/tray-recording.rgba");
 const ICON_SIZE: i32 = 32;
+
+fn dictation_hint(vk: u32) -> String {
+    let toggle = "hlas --toggle from a keyboard shortcut";
+    if let Some(trigger) = super::hotkey::portal_trigger() {
+        return format!("Hold {trigger}, or run {toggle}");
+    }
+    match Key::from_vk(vk) {
+        Some(key) => format!("On X11 hold {}, or run {toggle}", key.name()),
+        None => format!("Run {toggle}"),
+    }
+}
 
 /// What the icon and tooltip show. Derived from the coordinator's phase, with
 /// the wording from the last dictation pill (see `status_for`).
@@ -60,6 +72,15 @@ impl TrayStatus {
 enum Action {
     Toggle,
     Cancel,
+    OpenSettings,
+    OpenHistory,
+    Live,
+    Large,
+    Recover,
+    Discard,
+    ShowLastResult,
+    PickAudioFile,
+    WelcomeTour,
     Language(String),
     Output(OutputMode),
     Engine(Engine),
@@ -249,7 +270,7 @@ impl ksni::Tray for HlasTray {
     const MENU_ON_ACTIVATE: bool = true;
 
     fn id(&self) -> String {
-        "hlas".into()
+        "dev.hlas.Hlas".into()
     }
 
     fn title(&self) -> String {
@@ -257,11 +278,11 @@ impl ksni::Tray for HlasTray {
     }
 
     // GNOME's AppIndicator extension prefers a themed icon and falls back to
-    // the pixmap when the name is not in the theme. Until packaging installs
-    // `hlas` and `hlas-recording` icons, the bundled pixmaps show.
+    // the pixmap when the name is not in the theme. The .deb installs
+    // `dev.hlas.Hlas`; the AppImage and `hlas-recording` use the pixmaps.
     fn icon_name(&self) -> String {
         match self.status {
-            TrayStatus::Idle => "hlas".into(),
+            TrayStatus::Idle => "dev.hlas.Hlas".into(),
             _ => "hlas-recording".into(),
         }
     }
@@ -283,7 +304,7 @@ impl ksni::Tray for HlasTray {
         };
         ksni::ToolTip {
             title: format!("Hlas - {label}"),
-            description: "Run hlas --toggle from a keyboard shortcut".into(),
+            description: dictation_hint(state::config().hotkey_vk),
             ..Default::default()
         }
     }
@@ -299,7 +320,7 @@ impl ksni::Tray for HlasTray {
         if !WARNED_OFFLINE.swap(true, Ordering::SeqCst) {
             overlay::show_for(
                 Pill::Message {
-                    text: "Hlas runs without a tray icon. On GNOME, turn on the AppIndicator extension. Dictation still works with hlas --toggle.".into(),
+                    text: format!("Hlas runs without a tray icon. On GNOME, turn on the AppIndicator extension. {}.", dictation_hint(state::config().hotkey_vk)),
                     error: false,
                 },
                 Duration::from_secs(10),
@@ -324,11 +345,30 @@ impl ksni::Tray for HlasTray {
             Some(Action::Cancel),
         );
 
-        let codes = language_codes(&cfg);
-        let selected = codes.iter().position(|c| *c == cfg.language).unwrap_or(0);
+        let mut codes = language_codes(&cfg);
+        let preferred = cfg.preferred();
+        for code in ["cs", "en", "sk"] {
+            if !codes.iter().any(|c| c == code) {
+                codes.push(code.into());
+            }
+        }
         let langs = codes
             .into_iter()
-            .map(|c| (languages::name(&c), c))
+            .map(|code| {
+                CheckmarkItem {
+                    label: languages::name(&code),
+                    checked: if code == "auto" {
+                        preferred.is_empty()
+                    } else {
+                        preferred.contains(&code)
+                    },
+                    activate: Box::new(move |tray: &mut Self| {
+                        tray.send(Action::Language(code.clone()))
+                    }),
+                    ..Default::default()
+                }
+                .into()
+            })
             .collect();
         let outputs = OUTPUTS
             .iter()
@@ -352,12 +392,27 @@ impl ksni::Tray for HlasTray {
         };
 
         vec![
-            item("Run hlas --toggle from a keyboard shortcut", false, None),
+            item(&dictation_hint(cfg.hotkey_vk), false, None),
             MenuItem::Separator,
             toggle,
             cancel,
             MenuItem::Separator,
-            radio("Language", langs, selected, Action::Language),
+            item("Settings…", true, Some(Action::OpenSettings)),
+            item("History…", true, Some(Action::OpenHistory)),
+            item(
+                "Show last result",
+                state::last().is_some(),
+                Some(Action::ShowLastResult),
+            ),
+            item("Transcribe audio file…", true, Some(Action::PickAudioFile)),
+            item("Welcome tour", true, Some(Action::WelcomeTour)),
+            MenuItem::Separator,
+            SubMenu {
+                label: "Preferred languages".into(),
+                submenu: langs,
+                ..Default::default()
+            }
+            .into(),
             radio(
                 "Output mode",
                 outputs,
@@ -376,7 +431,32 @@ impl ksni::Tray for HlasTray {
                     .unwrap_or(0),
                 Action::Engine,
             ),
+            CheckmarkItem {
+                label: "Use Whisper Large v3 (1.08 GB)".into(),
+                checked: cfg.large_model,
+                enabled: !downloading,
+                activate: Box::new(|tray: &mut Self| tray.send(Action::Large)),
+                ..Default::default()
+            }
+            .into(),
             download,
+            CheckmarkItem {
+                label: "Send phrases while speaking (Cloud / Gemini)".into(),
+                checked: cfg.live_phrases,
+                activate: Box::new(|tray: &mut Self| tray.send(Action::Live)),
+                ..Default::default()
+            }
+            .into(),
+            item(
+                "Recover locally (Whisper)",
+                coordinator::can_recover(),
+                Some(Action::Recover),
+            ),
+            item(
+                "Discard recording",
+                coordinator::can_recover(),
+                Some(Action::Discard),
+            ),
             MenuItem::Separator,
             CheckmarkItem {
                 label: "Launch at login".into(),
@@ -453,12 +533,35 @@ pub fn run() -> Result<()> {
 
 fn perform(action: Action, handle: &Handle<HlasTray>) {
     match action {
+        Action::Large => state::update_config(|c| c.large_model = !c.large_model),
+        Action::Live => {
+            state::update_config(|c| c.live_phrases = !c.live_phrases);
+        }
+        Action::Recover => coordinator::send(Event::RecoverLocal),
+        Action::Discard => coordinator::send(Event::DiscardRecording),
+        Action::OpenSettings => {
+            ui::send(Command::OpenSettings);
+        }
+        Action::OpenHistory => {
+            ui::send(Command::OpenHistory);
+        }
+        Action::ShowLastResult => {
+            if let Some(command) = last_result_command(state::last()) {
+                ui::send(command);
+            }
+        }
+        Action::PickAudioFile => {
+            ui::send(Command::PickAudioFile);
+        }
+        Action::WelcomeTour => {
+            ui::send(Command::OpenOnboarding(0));
+        }
         Action::Toggle => coordinator::send(Event::Toggle),
         Action::Cancel => {
             coordinator::send(Event::Cancel);
             cancel_download();
         }
-        Action::Language(code) => state::update_config(|c| c.language = code),
+        Action::Language(code) => state::update_config(|c| c.toggle_preferred(code)),
         Action::Output(mode) => state::update_config(|c| c.output_mode = mode),
         Action::Engine(choice) => {
             state::update_config(|c| c.engine = choice);
@@ -515,6 +618,18 @@ fn perform(action: Action, handle: &Handle<HlasTray>) {
         },
         Action::Quit => {}
     }
+}
+
+fn last_result_command(last: Option<state::LastResult>) -> Option<Command> {
+    last.map(|last| Command::ShowResult {
+        original: if last.raw.is_empty() {
+            last.text.clone()
+        } else {
+            last.raw
+        },
+        text: last.text,
+        message: "Your last dictation".into(),
+    })
 }
 
 /// Whether a model download runs (anyone's, or our worker still winding down)
@@ -595,6 +710,40 @@ fn download_model() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn last_result_preserves_original_and_handles_missing_raw_text() {
+        assert!(last_result_command(None).is_none());
+        for raw in ["Original transcript", ""] {
+            let Some(Command::ShowResult {
+                text,
+                original,
+                message,
+            }) = last_result_command(Some(state::LastResult {
+                text: "Edited text".into(),
+                raw: raw.into(),
+            }))
+            else {
+                panic!("expected a result command");
+            };
+            assert_eq!(text, "Edited text");
+            assert_eq!(original, if raw.is_empty() { &text } else { raw });
+            assert_eq!(message, "Your last dictation");
+        }
+    }
+
+    #[test]
+    fn dictation_hint_uses_the_configured_key() {
+        for key in crate::core::hotkeys::KEYS {
+            let hint = dictation_hint(key.to_vk());
+            assert!(hint.starts_with(&format!("On X11 hold {},", key.name())));
+            assert!(hint.contains("hlas --toggle from a keyboard shortcut"));
+        }
+        assert_eq!(
+            dictation_hint(0x41),
+            "Run hlas --toggle from a keyboard shortcut"
+        );
+    }
 
     #[test]
     fn status_follows_the_coordinator_phase() {

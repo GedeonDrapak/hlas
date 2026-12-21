@@ -1,6 +1,5 @@
 import AppKit
 import SwiftUI
-import ThinkingOrbsKit
 
 enum OverlayState: Equatable {
     case hidden
@@ -15,20 +14,30 @@ enum OverlayState: Equatable {
 @MainActor
 final class OverlayModel: ObservableObject {
     @Published var state: OverlayState = .hidden
-    @Published var levels: [Float] = Array(repeating: 0, count: 24)
+    weak var meter: MeterView?
+    weak var orb: VoiceOrbView?
+    private(set) var signal = VoiceSignal()
     /// Set when recording from anything other than the built-in mic.
-    @Published var elapsed: Double = 0
+    @Published var preview = ""
+    @Published private var seconds = 0
+    var elapsed: Double {
+        get { Double(seconds) }
+        set { if Int(newValue) != seconds { seconds = Int(newValue) } }
+    }
     @Published var mode = "Transcript"
     @Published var sourceIcon: String?
     @Published var sourceName: String?
 
-    /// When the newest level arrived. The waveform scrolls continuously
-    /// between arrivals instead of jumping once per level.
-    private(set) var pushedAt = Date()
     func push(level: Float) {
-        levels.removeFirst()
-        levels.append(level)
-        pushedAt = Date()
+        signal.push(level)
+        meter?.display(signal)
+        orb?.display(signal)
+    }
+
+    func resetMeter() {
+        signal = VoiceSignal()
+        meter?.display(signal, immediately: true)
+        orb?.display(signal, immediately: true)
     }
 }
 
@@ -55,7 +64,7 @@ final class OverlayPanel {
 
     func hide() {
         model.state = .hidden
-        model.levels = Array(repeating: 0, count: model.levels.count)
+        model.resetMeter()
         panel?.orderOut(nil)
     }
 
@@ -101,7 +110,7 @@ final class OverlayPanel {
         // floating windows.
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = Self.collectionBehavior
-        panel.contentView = NSHostingView(rootView: OverlayView(model: model))
+        panel.contentView = NSHostingView(rootView: OverlayView(model: model).interfaceLocale())
         self.panel = panel
     }
 
@@ -137,6 +146,7 @@ final class OverlayPanel {
     }
 
     private func targetScreen() -> NSScreen? {
+        if NSScreen.screens.count == 1 { return NSScreen.screens.first }
         if let app = NSWorkspace.shared.frontmostApplication,
            let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]],
            let window = windows.first(where: {
@@ -177,24 +187,26 @@ struct OverlayView: View {
     var body: some View {
         HStack(spacing: 10) {
             switch model.state {
-            case .starting:
-                ProgressView().controlSize(.small)
-                Text("Starting microphone…").font(DS.text(12)).foregroundStyle(DS.fg2)
             case .formatting:
                 ProgressView().controlSize(.small)
                 Text("Smart text…").font(DS.text(12)).foregroundStyle(DS.fg2)
                 Text("Esc to cancel").font(DS.text(10)).foregroundStyle(DS.fg3)
-            case .recording:
-                // Light dots of the dark-theme orb, tinted to the brand green.
-                ThinkingOrb(state: .breathing, size: .px20, theme: .dark, displaySize: 20)
-                    .colorMultiply(DS.brand)
-                    .brightness(0.15)
-                    .shadow(color: DS.brand.opacity(0.5), radius: 4)
+            case .starting, .recording:
+                // Keep one layout while the capture session warms up.
+                let preparing = model.state == .starting
+                OverlayOrb(model: model, recording: true, reduced: reduceMotion, preparing: preparing)
                     .frame(width: 20, height: 20)
-                waveform(color: DS.brand)
+                if model.preview.isEmpty {
+                    OverlayMeter(model: model, reduced: reduceMotion)
+                        .frame(width: CGFloat(VoiceSignal.count) * 5, height: 24)
+                        .opacity(preparing ? 0.4 : 1)
+                } else {
+                    Text(model.preview).font(DS.text(12)).lineLimit(1).truncationMode(.head)
+                        .foregroundStyle(DS.fg).frame(maxWidth: 188)
+                }
                 Text(String(format: "%d:%02d", Int(model.elapsed) / 60, Int(model.elapsed) % 60))
                     .font(.system(size: 11, design: .monospaced)).foregroundStyle(DS.fg2)
-                if let icon = model.sourceIcon {
+                if model.preview.isEmpty, let icon = model.sourceIcon {
                     HStack(spacing: 4) {
                         Image(systemName: icon).font(.system(size: 10))
                         if let name = model.sourceName {
@@ -205,7 +217,7 @@ struct OverlayView: View {
                     .frame(maxWidth: 110)
                 }
             case .transcribing:
-                ThinkingOrb(state: .breathing, size: .px20, theme: .dark, displaySize: 20)
+                OverlayOrb(model: model, recording: false, reduced: reduceMotion)
                     .frame(width: 20, height: 20)
                 Text("Transcribing…")
                     .font(DS.text(13))
@@ -219,7 +231,7 @@ struct OverlayView: View {
                     .foregroundStyle(DS.fg2)
             case .error(let message):
                 Circle().fill(DS.destructive).frame(width: 7, height: 7)
-                Text(message)
+                Text(L(message))
                     .font(DS.label())
                     .foregroundStyle(DS.fg2)
                     .lineLimit(1)
@@ -239,31 +251,5 @@ struct OverlayView: View {
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: model.state)
-    }
-
-    /// Drawn every display frame (120 Hz on ProMotion) by TimelineView +
-    /// Canvas. Levels arrive every 50 ms; in between the bars slide left by
-    /// the elapsed fraction and ease toward their new height, so motion stays
-    /// smooth at any refresh rate. Reduce Motion pauses the timeline.
-    private func waveform(color: Color) -> some View {
-        let bar: CGFloat = 2.5, gap: CGFloat = 2.5, pitch = bar + gap
-        let count = model.levels.count
-        return TimelineView(.animation(minimumInterval: nil, paused: reduceMotion)) { timeline in
-            Canvas { context, size in
-                let levels = model.levels
-                let progress = reduceMotion ? 1 : min(1, max(0, timeline.date.timeIntervalSince(model.pushedAt) / 0.05))
-                let eased = 1 - pow(1 - progress, 3)
-                for i in levels.indices {
-                    let x = CGFloat(i) * pitch + (1 - CGFloat(progress)) * pitch
-                    // The newest bar grows in; the oldest fades out at the left edge.
-                    let grow = i == levels.count - 1 ? CGFloat(eased) : 1
-                    let height = max(3, CGFloat(levels[i]) * 22 * grow)
-                    let fade = min(1, x / pitch)
-                    let rect = CGRect(x: x, y: (size.height - height) / 2, width: bar, height: height)
-                    context.fill(Capsule().path(in: rect), with: .color(color.opacity(fade)))
-                }
-            }
-        }
-        .frame(width: CGFloat(count) * pitch, height: 24)
     }
 }

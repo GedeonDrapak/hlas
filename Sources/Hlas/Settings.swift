@@ -55,56 +55,33 @@ final class Settings: ObservableObject {
     static let shared = Settings()
     private let d = UserDefaults.standard
 
+    @Published var instantMicOff = !UserDefaults.standard.bool(forKey: "keepMicWarm") {
+        didSet { d.set(!instantMicOff, forKey: "keepMicWarm") }
+    }
+    @Published var liveSegments = UserDefaults.standard.bool(forKey: "liveSegments") {
+        didSet { d.set(liveSegments, forKey: "liveSegments") }
+    }
+    @Published var offlineOnly = UserDefaults.standard.bool(forKey: "offlineOnly") {
+        didSet {
+            d.set(offlineOnly, forKey: "offlineOnly")
+            if offlineOnly { engine = .local; outputMode = .transcript; instantMicOff = true }
+        }
+    }
     @Published var engine: EngineKind {
         didSet { d.set(engine.rawValue, forKey: "engine") }
     }
-    /// ISO 639-1 code, or "auto".
-    @Published var language: String {
-        didSet { d.set(language, forKey: "language") }
-    }
-    /// Hlas Cloud license key (hlas_XXXXX-...), the bearer credential for our API.
-    @Published var hlasCloudKey: String {
-        didSet {
-            if !KeychainStore.set(hlasCloudKey, for: "hlascloud") {
-                Log.write("failed to save Hlas Cloud license key to Keychain")
-            }
-        }
-    }
-    @Published var groqAPIKey: String {
-        didSet {
-            if !KeychainStore.set(groqAPIKey, for: "groq") {
-                Log.write("failed to save Groq API key to Keychain")
-            }
-        }
-    }
-    @Published var openaiAPIKey: String {
-        didSet {
-            if !KeychainStore.set(openaiAPIKey, for: "openai") {
-                Log.write("failed to save OpenAI API key to Keychain")
-            }
-        }
-    }
-    @Published var sonioxAPIKey: String {
-        didSet {
-            if !KeychainStore.set(sonioxAPIKey, for: "soniox") {
-                Log.write("failed to save Soniox API key to Keychain")
-            }
-        }
-    }
-    @Published var fishAPIKey: String {
-        didSet {
-            if !KeychainStore.set(fishAPIKey, for: "fish") {
-                Log.write("failed to save Fish Audio API key to Keychain")
-            }
-        }
-    }
-    @Published var geminiAPIKey: String {
-        didSet {
-            if !KeychainStore.set(geminiAPIKey, for: "gemini") {
-                Log.write("failed to save Gemini API key to Keychain")
-            }
-        }
-    }
+    var languagePreferences: PreferredLanguages { PreferredLanguages(preferredLanguages) }
+
+    private var restoring = false
+    @Published private(set) var unavailableKeys = Set<EngineKind>()
+    @Published private(set) var unsavedKeys = Set<EngineKind>()
+    @Published var hlasCloudKey = "" { didSet { persist(hlasCloudKey, for: .hlasCloud) } }
+    @Published var groqAPIKey = "" { didSet { persist(groqAPIKey, for: .groq) } }
+    @Published var openaiAPIKey = "" { didSet { persist(openaiAPIKey, for: .openai) } }
+    @Published var sonioxAPIKey = "" { didSet { persist(sonioxAPIKey, for: .soniox) } }
+    @Published var fishAPIKey = "" { didSet { persist(fishAPIKey, for: .fish) } }
+    @Published var geminiAPIKey = "" { didSet { persist(geminiAPIKey, for: .gemini) } }
+
     /// Seconds to keep the local model in RAM after last use. 0 = unload instantly.
     @Published var modelKeepAliveSeconds: Double {
         didSet { d.set(modelKeepAliveSeconds, forKey: "modelKeepAlive") }
@@ -113,9 +90,8 @@ final class Settings: ObservableObject {
     @Published var vocabulary: [String] {
         didSet { d.set(vocabulary, forKey: "vocabulary") }
     }
-    /// Quick-switch language chips ("auto" is implicit, always shown).
-    @Published var favoriteLanguages: [String] {
-        didSet { d.set(favoriteLanguages, forKey: "favoriteLanguages") }
+    @Published var preferredLanguages: [String] {
+        didSet { d.set(preferredLanguages, forKey: "preferredLanguages") }
     }
     /// Input device UID. "" = follow system default, "builtin" = always the
     /// built-in mic (ignores AirPods auto-switch), else a specific device UID.
@@ -172,26 +148,79 @@ final class Settings: ObservableObject {
         labsSpokenSymbols = d.object(forKey: "labsSpokenSymbols") as? Bool ?? false
 
         engine = EngineKind(rawValue: d.string(forKey: "engine") ?? "") ?? .local
-        language = d.string(forKey: "language") ?? "cs"
-        hlasCloudKey = KeychainStore.string(for: "hlascloud") ?? ""
-        groqAPIKey = Self.loadAPIKey(account: "groq", legacyKey: "groqAPIKey", defaults: d)
-        openaiAPIKey = Self.loadAPIKey(account: "openai", legacyKey: "openaiAPIKey", defaults: d)
-        sonioxAPIKey = KeychainStore.string(for: "soniox") ?? ""
-        fishAPIKey = KeychainStore.string(for: "fish") ?? ""
-        geminiAPIKey = KeychainStore.string(for: "gemini") ?? ""
+        let saved = d.stringArray(forKey: "preferredLanguages")
+        let resolved = PreferredLanguages(saved ?? Self.initialLanguages(
+            primary: d.string(forKey: "language"), favorites: d.stringArray(forKey: "favoriteLanguages"),
+            onboarded: d.bool(forKey: "hasOnboarded"), system: Locale.preferredLanguages)).codes.filter { code in
+            Languages.all.contains { $0.code == code }
+        }
+        preferredLanguages = resolved
+        // Saved at once: from the next launch on, this install is no longer new.
+        if saved == nil { d.set(resolved, forKey: "preferredLanguages") }
         modelKeepAliveSeconds = d.object(forKey: "modelKeepAlive") as? Double ?? 180
         vocabulary = d.stringArray(forKey: "vocabulary") ?? []
-        favoriteLanguages = d.stringArray(forKey: "favoriteLanguages") ?? ["cs", "en"]
         inputDeviceUID = d.string(forKey: "inputDeviceUID") ?? "builtin"
+        if offlineOnly { engine = .local; outputMode = .transcript; instantMicOff = true }
+        restoreKeys(EngineKind.allCases)
     }
 
-    private static func loadAPIKey(account: String, legacyKey: String, defaults: UserDefaults) -> String {
-        if let saved = KeychainStore.string(for: account) { return saved }
-        guard let legacy = defaults.string(forKey: legacyKey), !legacy.isEmpty else { return "" }
-        if KeychainStore.set(legacy, for: account) {
-            defaults.removeObject(forKey: legacyKey)
+    /// Up to 0.7 one language was used for every dictation, Czech unless
+    /// changed, and the default was never written. An update keeps it.
+    /// A new install starts with the languages of the Mac.
+    nonisolated static func initialLanguages(primary: String?, favorites: [String]?, onboarded: Bool, system: [String]) -> [String] {
+        if let primary { return primary == "auto" ? favorites ?? [] : [primary] }
+        return onboarded ? ["cs"] : system + ["en"]
+    }
+
+    private func persist(_ value: String, for kind: EngineKind) {
+        guard !restoring else { return }
+        guard !unavailableKeys.contains(kind), KeychainStore.set(value, for: kind.rawValue) else {
+            unsavedKeys.insert(kind)
+            return
         }
-        return legacy
+        unsavedKeys.remove(kind)
+    }
+
+    func retryKeychain() {
+        guard !unavailableKeys.isEmpty else { return }
+        restoreKeys(Array(unavailableKeys))
+    }
+
+    private func restoreKeys(_ kinds: [EngineKind]) {
+        restoring = true
+        defer { restoring = false }
+        for kind in kinds {
+            guard let path = kind.apiKeyPath else { continue }
+            let result = KeyRestore.load(kind, defaults: d, read: KeychainStore.read,
+                                         write: { KeychainStore.set($0, for: $1) })
+            switch result {
+            case .unavailable: unavailableKeys.insert(kind)
+            case .missing: unavailableKeys.remove(kind)
+            case .found(let value):
+                unavailableKeys.remove(kind)
+                self[keyPath: path] = value
+            }
+        }
+    }
+
+    /// Check the live settings against Keychain before replacing an app.
+    /// No credentials, account names or fingerprints leave the process.
+    func verifyUpgrade() -> Bool {
+        guard unavailableKeys.isEmpty else { return false }
+        var count = 0
+        for kind in EngineKind.allCases {
+            guard let path = kind.apiKeyPath else { continue }
+            switch KeychainStore.read(kind.rawValue) {
+            case .found(let value):
+                guard !value.isEmpty, self[keyPath: path] == value else { return false }
+                count += 1
+            case .missing:
+                guard self[keyPath: path].isEmpty else { return false }
+            case .unavailable: return false
+            }
+        }
+        print("Hlas verified stored credentials: \(count)")
+        return true
     }
 
     var vocabularyPrompt: String? {
@@ -210,5 +239,21 @@ final class Settings: ObservableObject {
     func removeVocabulary(_ word: String) {
         vocabulary.removeAll { $0 == word }
         vocabularySoundsLike[word] = nil
+    }
+}
+
+enum KeyRestore {
+    // Migrate only known legacy defaults. A locked Keychain is not empty.
+    static func load(_ engine: EngineKind, defaults: UserDefaults, read: (String) -> KeychainStore.Read,
+                     write: (String, String) -> Bool) -> KeychainStore.Read {
+        let account = engine.rawValue
+        let result = read(account)
+        guard case .missing = result, engine == .groq || engine == .openai else { return result }
+        let name = account + "APIKey"
+        guard let old = defaults.string(forKey: name), !old.isEmpty else { return .missing }
+        if write(old, account), case .found(let saved) = read(account), saved == old {
+            defaults.removeObject(forKey: name)
+        }
+        return .found(old)
     }
 }

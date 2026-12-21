@@ -30,7 +30,7 @@ private struct ResultView: View {
     @State private var copied = false
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(message).font(DS.text(13)).foregroundStyle(DS.fg2).fixedSize(horizontal: false, vertical: true)
+            Text(L(message)).font(DS.text(13)).foregroundStyle(DS.fg2).fixedSize(horizontal: false, vertical: true)
             ScrollView {
                 Text(showOriginal ? original : text).font(DS.text(14)).foregroundStyle(DS.fg)
                     .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
@@ -47,6 +47,6 @@ private struct ResultView: View {
                     copied = true
                 }.buttonStyle(.borderedProminent).tint(DS.brand)
             }
-        }.padding(24).background(DS.bg).preferredColorScheme(.dark)
+        }.padding(24).background(DS.bg).preferredColorScheme(.dark).interfaceLocale()
     }
 }

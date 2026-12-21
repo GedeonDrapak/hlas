@@ -29,13 +29,52 @@ pub struct Status {
 static STATUS: Lazy<Mutex<Status>> = Lazy::new(|| Mutex::new(Status::default()));
 static CANCEL: AtomicBool = AtomicBool::new(false);
 
+static LARGE: AtomicBool = AtomicBool::new(false);
+
+pub fn select(large: bool) {
+    LARGE.store(large, Ordering::SeqCst);
+}
+
+fn selected() -> &'static crate::core::shared::ModelInfo {
+    if LARGE.load(Ordering::SeqCst) {
+        &SHARED.large_model
+    } else {
+        &SHARED.model
+    }
+}
+
+pub fn large_selected() -> bool {
+    LARGE.load(Ordering::SeqCst)
+}
+
+pub fn label() -> &'static str {
+    if LARGE.load(Ordering::SeqCst) {
+        "Large v3, 1.08 GB"
+    } else {
+        "Turbo, 574 MB"
+    }
+}
+
 pub fn path() -> Result<PathBuf> {
-    Ok(Config::models_dir()?.join(&SHARED.model.file))
+    Ok(Config::models_dir()?.join(&selected().file))
 }
 
 pub fn present() -> bool {
-    path()
-        .map(|p| files::is_present(&p, SHARED.model.bytes))
+    let model = selected();
+    Config::models_dir()
+        .map(|dir| files::is_present(&dir.join(&model.file), model.bytes))
+        .unwrap_or(false)
+}
+
+/// Whether the Turbo (`false`) or Large (`true`) file is on disk, whichever is selected.
+pub fn present_size(large: bool) -> bool {
+    let model = if large {
+        &SHARED.large_model
+    } else {
+        &SHARED.model
+    };
+    Config::models_dir()
+        .map(|dir| files::is_present(&dir.join(&model.file), model.bytes))
         .unwrap_or(false)
 }
 
@@ -73,8 +112,9 @@ pub fn start() {
         };
     }
     CANCEL.store(false, Ordering::SeqCst);
-    std::thread::spawn(|| {
-        let result = download();
+    let model = selected();
+    std::thread::spawn(move || {
+        let result = download(model);
         let mut s = STATUS.lock().unwrap();
         s.active = false;
         s.verifying = false;
@@ -123,11 +163,11 @@ pub fn ensure(progress: impl Fn(u8), cancel: &AtomicBool) -> Result<()> {
     }
 }
 
-fn download() -> Result<()> {
-    let dest = path()?;
+fn download(model: &crate::core::shared::ModelInfo) -> Result<()> {
+    let dest = Config::models_dir()?.join(&model.file);
     let dir = Config::models_dir()?;
     std::fs::create_dir_all(&dir)?;
-    let staging = dir.join(format!("{}.download", SHARED.model.file));
+    let staging = dir.join(format!("{}.download", model.file));
     let _ = std::fs::remove_file(&staging);
 
     let client = reqwest::blocking::Client::builder()
@@ -135,14 +175,14 @@ fn download() -> Result<()> {
         .timeout(None)
         .build()?;
     let mut resp = client
-        .get(&SHARED.model.url)
+        .get(&model.url)
         .send()
         .and_then(|r| r.error_for_status())
         .map_err(|e| {
             log::warn!("model request failed: {e}");
             LocalError::ModelDownload
         })?;
-    let total = resp.content_length().unwrap_or(SHARED.model.bytes).max(1);
+    let total = resp.content_length().unwrap_or(model.bytes).max(1);
     let mut file = std::fs::File::create(&staging)?;
     let mut done = 0u64;
     let mut buf = vec![0u8; 1 << 16];
@@ -164,7 +204,7 @@ fn download() -> Result<()> {
     drop(file);
 
     STATUS.lock().unwrap().verifying = true;
-    if let Err(e) = files::verify(&staging, SHARED.model.bytes, &SHARED.model.sha256, &CANCEL) {
+    if let Err(e) = files::verify(&staging, model.bytes, &model.sha256, &CANCEL) {
         let _ = std::fs::remove_file(&staging);
         return Err(e.into());
     }

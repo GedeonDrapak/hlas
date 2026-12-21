@@ -26,6 +26,59 @@ pub fn trial_endpoint() -> String {
     format!("{BASE_URL}/v1/trial")
 }
 
+/// Whole recordings (imported files), transcribed with speakers.
+pub fn meeting_endpoint() -> String {
+    format!("{BASE_URL}/v1/meetings")
+}
+
+/// Percent-encodes a value for a header: vocabulary has diacritics.
+pub fn header_value(text: &str) -> String {
+    text.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+/// The answer of `POST /v1/meetings`: text with speakers and its length.
+/// `None` means this server or file cannot do it and blocks should be sent.
+/// A late failure comes with status 200 and an `error` object.
+pub fn parse_meeting(status: u16, body: &str) -> anyhow::Result<Option<(String, f64)>> {
+    let v: serde_json::Value = serde_json::from_str(body.trim()).unwrap_or_default();
+    match (status, v["error"]["code"].as_str()) {
+        (_, Some("meeting_limit")) => Err(super::errors::NetError::MeetingHours.into()),
+        (200, None) => Ok(v["text"].as_str().map(|text| {
+            let turns = v["turns"].as_array().map(Vec::as_slice).unwrap_or_default();
+            let text = if turns.is_empty() {
+                text.trim().to_string()
+            } else {
+                let mut out = String::new();
+                let mut last = 0;
+                for turn in turns {
+                    let speaker = turn["speaker"].as_u64().unwrap_or(1);
+                    if !out.is_empty() {
+                        out.push('\n');
+                    }
+                    if speaker != last {
+                        out.push_str(&format!("Speaker {speaker}: "));
+                        last = speaker;
+                    }
+                    out.push_str(turn["text"].as_str().unwrap_or_default().trim());
+                }
+                out
+            };
+            (text, v["duration"].as_f64().unwrap_or(0.0))
+        })),
+        (200 | 404 | 413 | 415 | 500..=599, _) => Ok(None),
+        _ => Err(super::errors::NetError::Http {
+            status,
+            provider: "Hlas Cloud",
+        }
+        .into()),
+    }
+}
+
 /// Header with the install id on every Hlas Cloud request (trial, 5-computer limit).
 pub const DEVICE_HEADER: &str = "X-Hlas-Device";
 
@@ -197,6 +250,25 @@ pub fn describe(status: &Status) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn meeting_answers() {
+        let body = r#"    {"text":"Ahoj.\nPošlu to.","duration":61.5,"language":"ces","turns":[
+            {"speaker":1,"start":0,"text":"Ahoj."},{"speaker":2,"start":2,"text":"Pošlu to."},{"speaker":2,"start":50,"text":"Zítra."}]}"#;
+        let (text, seconds) = super::parse_meeting(200, body).unwrap().unwrap();
+        assert_eq!(text, "Speaker 1: Ahoj.\nSpeaker 2: Pošlu to.\nZítra.");
+        assert_eq!(seconds, 61.5);
+        let one = super::parse_meeting(200, r#"{"text":" Ahoj. ","duration":2,"turns":[]}"#);
+        assert_eq!(one.unwrap().unwrap().0, "Ahoj.");
+        // A server without meetings, or an outage: send blocks instead.
+        let late = r#"  {"error":{"code":"upstream_error","message":"x"}}"#;
+        assert!(super::parse_meeting(200, late).unwrap().is_none());
+        assert!(super::parse_meeting(404, "").unwrap().is_none());
+        let hours = r#"{"error":{"code":"meeting_limit","message":"x"}}"#;
+        assert!(super::parse_meeting(429, hours).is_err());
+        assert!(super::parse_meeting(401, "{}").is_err());
+        assert_eq!(super::header_value("Ř a"), "%C5%98%20a");
+    }
+
     #[test]
     fn activation_always_asks_unless_nothing_changes() {
         let key = "hlas_ABCDE-FGHIJ-KLMNO-PQRST-UVWXY";

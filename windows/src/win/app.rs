@@ -62,13 +62,30 @@ pub fn main() -> i32 {
     let link_key = args
         .iter()
         .find_map(|a| crate::core::cloud::key_from_activation_url(a));
+    let via_url = args.iter().any(|a| {
+        a.trim()
+            .get(..7)
+            .is_some_and(|s| s.eq_ignore_ascii_case("hlas://"))
+    });
     let activated = link_key.is_some_and(|key| {
-        let stored = keystore::get_key(keystore::HLAS_CLOUD);
+        let Ok(stored) = keystore::read_key(keystore::HLAS_CLOUD) else {
+            super::dialog::message(
+                "Cannot read Credential Manager. Your licence was not changed.",
+                false,
+            );
+            return false;
+        };
         let cloud = Config::load().engine == crate::core::config::Engine::HlasCloud;
         match crate::core::cloud::activation_question(&key, stored.as_deref(), cloud) {
             None => true,
             Some(question) if super::dialog::message(&question, true) => {
-                keystore::persist(keystore::HLAS_CLOUD, &key);
+                if keystore::set_key(keystore::HLAS_CLOUD, &key).is_err() {
+                    super::dialog::message(
+                        "Could not save your licence in Credential Manager.",
+                        false,
+                    );
+                    return false;
+                }
                 true
             }
             Some(_) => {
@@ -78,6 +95,27 @@ pub fn main() -> i32 {
         }
     });
 
+    // A URL handler is short-lived. The desktop process never inherits the URL,
+    // even for invalid or declined links. Only a confirmed handler sets the flag.
+    if via_url {
+        let result = std::env::current_exe().and_then(|path| {
+            let mut child = std::process::Command::new(path);
+            if activated {
+                child.env("HLAS_ACTIVATED", "1");
+            }
+            child.spawn()
+        });
+        if result.is_err() {
+            super::dialog::message("Could not restart Hlas.", false);
+            return 1;
+        }
+        return 0;
+    }
+    let activated = std::env::var("HLAS_ACTIVATED").as_deref() == Ok("1")
+        && keystore::get_key(keystore::HLAS_CLOUD)
+            .and_then(|k| crate::core::cloud::normalize_key(&k))
+            .is_some();
+    std::env::remove_var("HLAS_ACTIVATED");
     let Some(_instance) = single_instance::acquire() else {
         if activated {
             single_instance::signal_activated();
@@ -108,6 +146,9 @@ pub fn main() -> i32 {
     coordinator::start(config.hotkey_vk);
     ui::start();
 
+    if config.has_onboarded && config.check_updates {
+        crate::app::update::check_in_background(false);
+    }
     let blocked = !privacy::mic_access().is_allowed();
     if !config.has_onboarded || blocked {
         ui::send(ui::Command::OpenOnboarding(if config.has_onboarded {
@@ -122,7 +163,12 @@ pub fn main() -> i32 {
     }
     qa_hooks();
 
-    let code = match tray::run() {
+    let quit = tray::run();
+    // Stops a running dictation, import or recovery process first, so none
+    // outlives the app and locks hlas.exe for the installer.
+    crate::app::coordinator::send(crate::app::coordinator::Event::Cancel);
+    std::thread::sleep(std::time::Duration::from_millis(150));
+    let code = match quit {
         Ok(()) => 0,
         Err(e) => {
             log::error!("tray failed: {e}");

@@ -63,6 +63,9 @@ impl Target {
         foreground_pid().map(|pid| Target { pid })
     }
 
+    /// Windows checks the foreground app itself, so the stop time is not needed.
+    pub fn mark_stopped(&self) {}
+
     fn check(&self) -> Result<(), Blocked> {
         match foreground_pid() {
             // Hlas's own windows count too: the welcome tour has a try-it box.

@@ -101,3 +101,36 @@ CREATE TABLE IF NOT EXISTS link_sends (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS link_sends_created ON link_sends(created_at);
+
+-- 0.8. Seconds and requests per provider, for the cost report only.
+CREATE TABLE IF NOT EXISTS provider_usage (
+  day TEXT NOT NULL, provider TEXT NOT NULL, tier TEXT NOT NULL,
+  seconds REAL NOT NULL, requests INTEGER NOT NULL,
+  PRIMARY KEY(day, provider, tier)
+);
+
+-- 0.8. Meeting hours per paid customer: seconds used in the current billing
+-- year (used may pass the included hours by what was bought) and bought
+-- seconds that are left. Dictation has no yearly counter.
+CREATE TABLE IF NOT EXISTS meeting_hours (
+  customer TEXT PRIMARY KEY,
+  period_end INTEGER NOT NULL,
+  used REAL NOT NULL DEFAULT 0,
+  extra REAL NOT NULL DEFAULT 0
+);
+-- Hours reserved for a recording that is being transcribed. Removed when the
+-- real length is known; an abandoned one is refunded after an hour.
+CREATE TABLE IF NOT EXISTS meeting_jobs (
+  id TEXT PRIMARY KEY,
+  customer TEXT NOT NULL,
+  day TEXT,
+  seconds REAL NOT NULL,
+  created_at INTEGER NOT NULL
+);
+-- One row per paid pack, so a repeated webhook never credits twice.
+CREATE TABLE IF NOT EXISTS meeting_packs (
+  session_id TEXT PRIMARY KEY,
+  customer TEXT NOT NULL,
+  seconds INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);

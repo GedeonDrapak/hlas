@@ -6,9 +6,9 @@
   "meta": {
     "kw": "aplicativo de ditado por voz para Mac em português",
     "title": "Hlas: ditado por voz em português para Mac, Windows e Linux",
-    "description": "Segure Fn, fale e solte. O texto aparece no cursor, em qualquer app. 4 MB, 60 MB de RAM em repouso, Whisper offline. Grátis ou ilimitado por € 35 ao ano.",
+    "description": "Segure Fn, fale e solte. App de 20 MB, 80 MB de RAM em repouso, funciona offline. Hlas Cloud · 60 horas por ano · 35 €.",
     "ogTitle": "Hlas: ditado para Mac, Windows e Linux que fala português",
-    "ogDescription": "Segure Fn, fale e solte. App de 4 MB, 60 MB de RAM em repouso, funciona offline."
+    "ogDescription": "Segure Fn, fale e solte. App de 20 MB, 80 MB de RAM em repouso, funciona offline."
   },
   "nav": {
     "features": "Recursos",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Novidade: Gemini Transcribe 1 e Hlas para Linux",
     "h1": "Ditado para Mac, Windows e Linux|que fala *português*.",
-    "sub": "Segure <kbd>Fn</kbd>, fale e solte. O texto aparece onde está o seu cursor, em qualquer app. São só 4 MB e 60 MB de RAM em repouso.",
+    "sub": "Segure <kbd>Fn</kbd>, fale e solte. O texto aparece onde está o seu cursor, em qualquer app. São só 20 MB e 80 MB de RAM em repouso.",
     "dlMac": "Baixar grátis para Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 e 11 e Linux em beta, instaladores ainda sem assinatura",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 e 11 e Linux em beta, instaladores ainda sem assinatura",
     "privacy": "No modo local você não precisa de conta e o seu áudio nunca sai do computador.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -145,7 +145,7 @@
   "mini": [
     {
       "h4": "Arquivos de áudio",
-      "p": "Solte uma gravação de até 10 minutos e receba o texto."
+      "p": "Solte uma gravação de qualquer duração e receba o texto."
     },
     {
       "h4": "Segure ou toque",
@@ -160,13 +160,38 @@
       "p": "Pesquisável, local e apagável. Cole o último ditado de novo com um único atalho."
     }
   ],
+  "meet": {
+    "eyebrow": "Novidade na versão 0.8",
+    "h2": "Transforme uma reunião em notas.",
+    "p": "No Mac, grave o microfone e o som do computador. O Hlas transcreve a gravação e destaca as decisões e as tarefas.",
+    "points": [
+      "Com o Whisper, tudo acontece no seu computador",
+      "Ouça a gravação, edite as notas e marque as tarefas",
+      "No Windows e no Linux, crie notas a partir de uma gravação pronta"
+    ],
+    "note": "As notas são frases tiradas da transcrição. Revise antes de compartilhar e avise todos que falarem que você está gravando.",
+    "more": "Todas as novidades do Hlas 0.8 (em inglês)",
+    "lang": "pt",
+    "card": {
+      "title": "Revisão do comercial",
+      "decisions": "Decisões",
+      "d": [
+        "Fechamos com o segundo corte."
+      ],
+      "tasks": "Tarefas",
+      "t": [
+        "Vou enviar o orçamento até sexta.",
+        "Vamos preparar um novo briefing para o cliente."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Desempenho",
     "h2": "Mais leve que a aba que você esqueceu aberta.",
     "ram": {
       "h3": "RAM em repouso",
       "p": "O modelo carrega quando você fala e é liberado depois de 3 minutos de silêncio.",
-      "foot": "Hlas medido em um M1 Pro com o app oculto. Com o modelo local carregado, usa cerca de 1 GB. Número da concorrência tirado da nossa própria comparação."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Tamanho do app",
@@ -260,14 +285,16 @@
       "per": "por ano + IVA",
       "sub": "Isso dá € 2,92 por mês, no mínimo 54% a menos que Superwhisper ou Wispr Flow. Ditado ilimitado pela nossa API.",
       "items": [
-        "Ditado ilimitado, sem chave de API para configurar",
-        "Sem baixar um modelo de 547 MB",
+        "Gemini Transcribe 1 + Smart text",
+        "Sem baixar um modelo de 574 MB",
         "O modelo nunca carrega na sua RAM, poupando bateria",
-        "Rápido até em computadores mais antigos e fracos"
+        "Rápido até em computadores mais antigos e fracos",
+        "30 horas de reuniões e arquivos por ano, mais 25 horas por 10 €"
       ],
-      "cta": "Garantir por € 35 ao ano",
+      "cta": "Assinar · 35 €",
       "manage": "Já é assinante? Faturas e cancelamento",
-      "vat": "Consumidores na UE pagam € 42,35 com 21% de IVA tcheco incluído. Empresas da UE com número de IVA pagam € 35 com autoliquidação."
+      "vat": "Consumidores na UE pagam € 42,35 com 21% de IVA tcheco incluído. Empresas da UE com número de IVA pagam € 35 com autoliquidação.",
+      "trial": "5 dias grátis sem cartão · 30 min/dia"
     },
     "yearly": {
       "title": "Quanto custa um ano de ditado",
@@ -286,7 +313,7 @@
       },
       {
         "q": "O Hlas funciona offline?",
-        "a": "Sim. Com o motor local, o Whisper roda no seu Mac e não precisa de internet depois de baixar uma única vez o modelo de 547 MB."
+        "a": "Sim. Com o motor local, o Whisper roda no seu Mac e não precisa de internet depois de baixar uma única vez o modelo de 574 MB."
       },
       {
         "q": "Ele entende bem o português?",
@@ -294,7 +321,7 @@
       },
       {
         "q": "Quanta RAM ele usa durante o ditado?",
-        "a": "Cerca de 60 MB em repouso. Com o modelo local carregado, cerca de 1 GB, liberado depois de 3 minutos de silêncio. O Hlas Cloud nunca carrega modelo nenhum."
+        "a": "Cerca de 80 MB em repouso. Com o modelo local carregado, cerca de 1 GB, liberado depois de 3 minutos de silêncio. O Hlas Cloud nunca carrega modelo nenhum."
       },
       {
         "q": "Roda em Mac com Intel?",
@@ -333,7 +360,7 @@
     "press": "Imprensa",
     "changelog": "Novidades",
     "languages": "Todos os idiomas",
-    "trust": "Versão 0.7.0 de 11 de dezembro de 2026. O app para Mac é assinado com um Apple Developer ID e notarizado pela Apple."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "O Hlas Cloud chega em breve. Por enquanto, baixe a versão grátis."

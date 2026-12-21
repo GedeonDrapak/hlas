@@ -7,7 +7,7 @@ use super::skin::{self, ds, Dropdown, Kind, Meter, Segmented, Skin, Text};
 use crate::app::engine::model;
 use crate::app::{keystore, mic, state};
 use crate::core::cloud;
-use crate::core::config::{Engine, OutputMode};
+use crate::core::config::{Config, Engine, OutputMode};
 use crate::core::text::{format_replacements, parse_replacements};
 use crate::core::{hotkeys, languages};
 use crate::win::{autostart, shell};
@@ -57,11 +57,7 @@ const PAGES: [(char, &str, &str); 6] = [
         "Engine",
         "Where speech turns into text. API keys stay in Windows Credential Manager.",
     ),
-    (
-        '\u{E753}',
-        "Hlas Cloud",
-        "Unlimited dictation without keys or a model download.",
-    ),
+    ('\u{E753}', "Hlas Cloud", "No model download or API keys."),
     (
         '\u{E8D2}',
         "Vocabulary",
@@ -78,17 +74,13 @@ const PAGES: [(char, &str, &str); 6] = [
 fn engine_note(engine: Engine) -> &'static str {
     match engine {
         Engine::Local => {
-            "Runs on this PC. Private, free and offline after a one-time 574 MB download."
+            "Free offline transcription. Turbo uses less memory. Large v3 takes longer."
         }
-        Engine::HlasCloud => {
-            "Hlas Cloud. Unlimited dictation for EUR 35 a year, no keys. Add your licence on the Hlas Cloud page."
-        }
-        Engine::Groq => "Groq cloud. The fastest, about $3 a month with your own key.",
-        Engine::OpenAI => {
-            "OpenAI cloud. Best accuracy and vocabulary, about $8 a month with your own key."
-        }
+        Engine::HlasCloud => "Hlas Cloud. 5 days free, no card. Audio via Hlas to Google or Groq.",
+        Engine::Groq => "Groq Whisper with your API key. Groq may charge for usage.",
+        Engine::OpenAI => "OpenAI with your API key. OpenAI may charge for usage.",
         Engine::Gemini => {
-            "Gemini Transcribe 1 by Google. Strong Czech, about $6 a month with your own key."
+            "Gemini with your key. Google may charge or use free-tier audio for its products."
         }
     }
 }
@@ -106,9 +98,14 @@ pub struct SettingsWindow {
     engine: Segmented,
     engine_note: Text,
     model_status: Text,
+    local_choice: Dropdown,
     model_button: nwg::Button,
     model_meter: Meter,
     memory: Dropdown,
+    initial_keys: RefCell<[String; 4]>,
+    /// A key Credential Manager could not read. Save leaves it alone, so a
+    /// transient error never looks like an empty field that clears the key.
+    unreadable: RefCell<[bool; 4]>,
     groq_key: nwg::TextInput,
     openai_key: nwg::TextInput,
     gemini_key: nwg::TextInput,
@@ -120,11 +117,16 @@ pub struct SettingsWindow {
     cloud_manage: nwg::Button,
     /// Result of the last background licence check, picked up by the timer.
     cloud_result: Arc<Mutex<Option<String>>>,
-    /// Result of "Try free for 7 days": the trial key, or a message.
+    /// Answer of the provider check after an API key was saved.
+    key_check: RefCell<Arc<Mutex<Option<String>>>>,
+    /// Result of "Try free for 5 days": the trial key, or a message.
     trial_result: Arc<Mutex<Option<Result<String, String>>>>,
     vocabulary: nwg::TextBox,
     replacements: nwg::TextBox,
     history_on: nwg::Button,
+    live_on: nwg::Button,
+    offline_on: nwg::Button,
+    updates_on: nwg::Button,
     retention: Dropdown,
     open_history: nwg::Button,
     clear_history: nwg::Button,
@@ -137,10 +139,11 @@ pub struct SettingsWindow {
     mic_names: RefCell<Vec<String>>,
     clear_armed: Cell<bool>,
     handler: RefCell<Option<nwg::EventHandler>>,
+    baseline: RefCell<Config>,
 }
 
 fn language_items() -> Vec<String> {
-    std::iter::once(languages::AUTO)
+    std::iter::once(("auto", "Auto-detect"))
         .chain(languages::ALL.iter().copied())
         .map(|(code, name)| format!("{name} ({code})"))
         .collect()
@@ -254,8 +257,8 @@ impl SettingsWindow {
         s.card(g, (X0, 84, CW, 4 * ROW));
         for (i, name) in [
             "Push-to-talk key",
-            "Language",
-            "Tray languages",
+            "Add language",
+            "Preferred languages",
             "Microphone",
         ]
         .iter()
@@ -286,7 +289,7 @@ impl SettingsWindow {
         )?;
         s.label(
             g,
-            "Smart text cleans up punctuation and turns spoken lists into bullets. Hold Shift when you start for a plain transcript once.",
+            "Smart text sends text to OpenAI, Groq or Hlas Cloud, even with Local. Hold Shift for plain text.",
             (X0 + PAD, 306 + ROW, CW - 2 * PAD, 36),
             &t.small,
             ds::FG3,
@@ -323,18 +326,18 @@ impl SettingsWindow {
         // 10 px between the cards (14 elsewhere) to fit three key rows.
         let m = 194;
         s.card(g, (X0, m, CW, 144));
-        s.label(
+        let local_choice = s.combo(
             g,
-            "Local model",
-            (X0 + PAD, m + 14, 260, 22),
-            &t.medium,
-            ds::FG,
-            skin::LINE,
-        );
+            vec![
+                "Whisper Turbo · 574 MB".into(),
+                "Whisper Large v3 · 1.08 GB".into(),
+            ],
+            (X0 + PAD, m + 8, CW - 2 * PAD - 140),
+        )?;
         let model_status = s.label(
             g,
             "",
-            (X0 + PAD, m + 38, CW - 2 * PAD - 140, 34),
+            (X0 + PAD, m + 43, CW - 2 * PAD - 140, 32),
             &t.small,
             ds::FG2,
             skin::WRAP,
@@ -397,7 +400,7 @@ impl SettingsWindow {
         )?;
         s.label(
             g,
-            "EUR 35 a year + VAT, unlimited dictation with fair use up to 3 hours a day. After payment the welcome page opens Hlas and fills in your key. Audio goes through our server to Google (Gemini Transcribe) and is not stored.",
+            "EUR 35 a year + VAT: dictation up to 3 hours/day, 30 hours of audio files a year. Audio goes via Hlas to Google or Groq, files to ElevenLabs. Smart text uses Groq.",
             (X0, 84 + 2 * ROW + 14, CW, 54),
             &t.small,
             ds::FG3,
@@ -405,7 +408,7 @@ impl SettingsWindow {
         );
         let cloud_trial = s.button(
             g,
-            "Try free for 7 days",
+            "Try free for 5 days",
             (X0, 84 + 2 * ROW + 80, 170, 36),
             Kind::Primary,
             ds::BG,
@@ -423,6 +426,17 @@ impl SettingsWindow {
             (X0 + 340, 84 + 2 * ROW + 80, 184, 36),
             Kind::Secondary,
             ds::BG,
+        )?;
+
+        // Phrases are sent while speaking only with Hlas Cloud and Gemini.
+        let live_top = 84 + 2 * ROW + 136;
+        s.card(g, (X0, live_top, CW, 60));
+        let live_on = switch_row(
+            s,
+            g,
+            "Send phrases while speaking (Cloud, Gemini)",
+            "Text arrives sooner. Esc cannot recall audio already sent.",
+            live_top,
         )?;
 
         // 4. Vocabulary.
@@ -490,6 +504,15 @@ impl SettingsWindow {
             ds::BG,
         )?;
 
+        s.card(g, (X0, 268, CW, 60));
+        let offline_on = switch_row(
+            s,
+            g,
+            "Offline only",
+            "Local Whisper and plain transcripts. No audio or text leaves this PC.",
+            268,
+        )?;
+
         // 6. About.
         let g = 6;
         s.card(g, (X0, 84, CW, 128));
@@ -532,6 +555,15 @@ impl SettingsWindow {
             ds::SURFACE,
         )?;
 
+        s.card(g, (X0, 226, CW, 60));
+        let updates_on = switch_row(
+            s,
+            g,
+            "Check for updates at launch",
+            "Reads one small file from hlas.dev. You decide when to install.",
+            226,
+        )?;
+
         // Footer.
         let status = s.label(
             0,
@@ -563,9 +595,12 @@ impl SettingsWindow {
             engine,
             engine_note,
             model_status,
+            local_choice,
             model_button,
             model_meter,
             memory,
+            initial_keys: RefCell::default(),
+            unreadable: RefCell::default(),
             groq_key,
             openai_key,
             gemini_key,
@@ -576,10 +611,14 @@ impl SettingsWindow {
             cloud_buy,
             cloud_manage,
             cloud_result: Arc::new(Mutex::new(None)),
+            key_check: RefCell::default(),
             trial_result: Arc::new(Mutex::new(None)),
             vocabulary,
             replacements,
             history_on,
+            live_on,
+            offline_on,
+            updates_on,
             retention,
             open_history,
             clear_history,
@@ -592,6 +631,7 @@ impl SettingsWindow {
             mic_names: RefCell::new(Vec::new()),
             clear_armed: Cell::new(false),
             handler: RefCell::new(None),
+            baseline: RefCell::new(Config::default()),
         });
         ui.show_page(0);
 
@@ -618,6 +658,13 @@ impl SettingsWindow {
                 E::OnButtonClick if handle == ui.cloud_buy.handle => shell::open(cloud::BUY_URL),
                 E::OnButtonClick if handle == ui.cloud_trial.handle => ui.start_trial(),
                 E::OnButtonClick if handle == ui.cloud_manage.handle => ui.manage_cloud(),
+                E::OnButtonClick if handle == ui.local_choice.button.handle => {
+                    let large = ui.local_choice.selection() == Some(1);
+                    if !model::status().active {
+                        state::update_config(|c| c.large_model = large);
+                    }
+                    ui.refresh_model();
+                }
                 E::OnButtonClick if handle == ui.model_button.handle => {
                     if model::status().active {
                         model::cancel();
@@ -680,18 +727,7 @@ impl SettingsWindow {
                 .position(|k| k.to_vk() == cfg.hotkey_vk)
                 .or(Some(0)),
         );
-        self.language
-            .set_selection(Some(language_index(&cfg.language)));
-        self.favorites.set_text(&cfg.favorite_languages.join(", "));
-        self.skin.select(
-            &self.output,
-            if cfg.output_mode == OutputMode::Smart {
-                1
-            } else {
-                0
-            },
-        );
-
+        self.sync_tray_choices(&cfg);
         let mut names = vec![String::new()];
         names.extend(mic::device_names());
         if !cfg.input_device.is_empty() && !names.contains(&cfg.input_device) {
@@ -716,31 +752,47 @@ impl SettingsWindow {
         );
         *self.mic_names.borrow_mut() = names;
 
-        self.skin
-            .set_on(&self.launch.handle, autostart::is_enabled());
-        self.skin.select(
-            &self.engine,
-            ENGINES.iter().position(|e| *e == cfg.engine).unwrap_or(0),
-        );
         self.memory.set_selection(Some(
             MEMORY
                 .iter()
                 .position(|(s, _)| *s == cfg.model_keep_alive_secs)
                 .unwrap_or(1),
         ));
-        self.groq_key
-            .set_text(&keystore::get_key(keystore::GROQ).unwrap_or_default());
-        self.openai_key
-            .set_text(&keystore::get_key(keystore::OPENAI).unwrap_or_default());
-        self.gemini_key
-            .set_text(&keystore::get_key(keystore::GEMINI).unwrap_or_default());
-        let cloud_key = keystore::get_key(keystore::HLAS_CLOUD);
-        self.cloud_key
-            .set_text(cloud_key.as_deref().unwrap_or_default());
+        self.key_check.replace(Arc::default());
+        let mut unreadable = [false; 4];
+        let mut read = |i: usize, account: &str, field: &nwg::TextInput| {
+            let key = keystore::read_key(account);
+            unreadable[i] = key.is_err();
+            field.set_enabled(key.is_ok());
+            field.set_text(
+                key.as_ref()
+                    .ok()
+                    .and_then(|k| k.as_deref())
+                    .unwrap_or_default(),
+            );
+            key.ok().flatten()
+        };
+        read(0, keystore::GROQ, &self.groq_key);
+        read(1, keystore::OPENAI, &self.openai_key);
+        read(2, keystore::GEMINI, &self.gemini_key);
+        let cloud_key = read(3, keystore::HLAS_CLOUD, &self.cloud_key);
+        *self.unreadable.borrow_mut() = unreadable;
         // Enable/disable only: set_visible would show it on every Settings page.
-        self.cloud_trial.set_enabled(cloud_key.is_none());
+        *self.initial_keys.borrow_mut() = [
+            self.groq_key.text(),
+            self.openai_key.text(),
+            self.gemini_key.text(),
+            self.cloud_key.text(),
+        ];
+        self.cloud_trial
+            .set_enabled(cloud_key.is_none() && !unreadable[3]);
         self.cloud_status.set_color(ds::FG2);
-        if cloud_key.is_some() {
+        if unreadable[3] {
+            self.cloud_status.set_color(ds::DANGER);
+            self.cloud_status.set_text(
+                "Credential Manager could not read your licence. Close Settings and open it again.",
+            );
+        } else if cloud_key.is_some() {
             self.check_cloud();
         } else {
             self.cloud_status.set_text("No licence yet.");
@@ -749,6 +801,9 @@ impl SettingsWindow {
         c::set_box_text(&self.replacements, &format_replacements(&cfg.replacements));
         self.skin
             .set_on(&self.history_on.handle, cfg.history_enabled);
+        self.skin.set_on(&self.live_on.handle, cfg.live_phrases);
+        self.skin.set_on(&self.offline_on.handle, cfg.offline_only);
+        self.skin.set_on(&self.updates_on.handle, cfg.check_updates);
         self.retention.set_selection(Some(
             RETENTION
                 .iter()
@@ -757,9 +812,15 @@ impl SettingsWindow {
         ));
         self.clear_armed.set(false);
         self.clear_history.set_text("Clear history");
-        self.status.set_text("");
-        self.refresh_engine();
+        // The shared footer is visible on every page, including Engine where
+        // the API key fields are.
+        self.status.set_text(if unreadable[..3].contains(&true) {
+            "Credential Manager could not read a saved API key. Close Settings and open it again."
+        } else {
+            ""
+        });
         self.refresh_model();
+        *self.baseline.borrow_mut() = self.form_config();
     }
 
     fn engine(&self) -> Engine {
@@ -797,10 +858,17 @@ impl SettingsWindow {
     /// Starts the free trial in the background; the timer stores the key.
     fn start_trial(&self) {
         self.cloud_status.set_color(ds::FG2);
+        self.cloud_trial.set_enabled(false);
         self.cloud_status.set_text("Starting your free trial...");
         let slot = self.trial_result.clone();
         std::thread::spawn(move || {
-            let result = crate::app::engine::cloud::start_trial().map(|(key, _)| key);
+            let result = crate::app::engine::cloud::start_trial().and_then(|(key, active)| {
+                if active {
+                    Ok(key)
+                } else {
+                    Err("Your free trial has ended. Your engine has not changed.".to_string())
+                }
+            });
             *slot.lock().unwrap() = Some(result);
         });
     }
@@ -821,15 +889,34 @@ impl SettingsWindow {
                     self.check_cloud();
                 }
                 Err(message) => {
+                    self.cloud_trial.set_enabled(
+                        self.cloud_key.text().trim().is_empty() && !self.unreadable.borrow()[3],
+                    );
                     self.cloud_status.set_color(ds::DANGER);
                     self.cloud_status.set_text(&message);
                 }
             }
         }
+        let result = self.key_check.borrow().lock().unwrap().take();
+        if let Some(text) = result {
+            let keys = self.initial_keys.borrow();
+            if self.groq_key.text() != keys[0]
+                || self.openai_key.text() != keys[1]
+                || self.gemini_key.text() != keys[2]
+            {
+                self.status.set_text("Key changed. Save to check again.");
+            } else {
+                let ok = text == "Saved. The key works.";
+                self.status
+                    .set_color(if ok { ds::BRAND } else { ds::DANGER });
+                self.status.set_text(&text);
+            }
+        }
         if let Some(text) = self.cloud_result.lock().unwrap().take() {
             let ok = text.starts_with("Active");
-            self.cloud_trial
-                .set_enabled(self.cloud_key.text().trim().is_empty());
+            self.cloud_trial.set_enabled(
+                self.cloud_key.text().trim().is_empty() && !self.unreadable.borrow()[3],
+            );
             self.cloud_status
                 .set_color(if ok { ds::BRAND } else { ds::DANGER });
             self.cloud_status.set_text(&text);
@@ -849,6 +936,11 @@ impl SettingsWindow {
 
     fn refresh_model(&self) {
         let s = model::status();
+        let selected = Some(usize::from(model::large_selected()));
+        if self.local_choice.selection() != selected {
+            self.local_choice.set_selection(selected);
+        }
+        self.local_choice.button.set_enabled(!s.active);
         if !crate::app::engine::local::cpu_supported() {
             self.model_status.set_text(
                 "This processor cannot run the local engine. Use Hlas Cloud, Groq, OpenAI or Gemini.",
@@ -857,8 +949,10 @@ impl SettingsWindow {
             self.model_button.set_enabled(false);
             self.model_meter.set(0.0);
         } else if model::present() {
-            self.model_status
-                .set_text("Ready. large-v3-turbo, 574 MB, works offline.");
+            self.model_status.set_text(&format!(
+                "Ready. Whisper {}, works offline.",
+                model::label()
+            ));
             self.model_button.set_text("Ready");
             self.model_button.set_enabled(false);
             self.model_meter.set(1.0);
@@ -875,7 +969,7 @@ impl SettingsWindow {
         } else {
             let text = s
                 .error
-                .unwrap_or_else(|| "The local engine needs a one-time 574 MB download.".into());
+                .unwrap_or_else(|| format!("Download Whisper {} to work offline.", model::label()));
             self.model_status.set_text(&text);
             self.model_button.set_text("Download");
             self.model_button.set_enabled(true);
@@ -883,7 +977,7 @@ impl SettingsWindow {
         }
     }
 
-    fn save(&self) {
+    fn form_config(&self) -> Config {
         let engine = self.engine();
         let hotkey = self
             .hotkey
@@ -922,39 +1016,99 @@ impl SettingsWindow {
             .map(|(d, _)| *d)
             .unwrap_or(0);
         let history_on = self.skin.is_on(&self.history_on.handle);
+        let live_phrases = self.skin.is_on(&self.live_on.handle);
         let launch = self.skin.is_on(&self.launch.handle);
 
-        keystore::persist(keystore::GROQ, &self.groq_key.text());
-        keystore::persist(keystore::OPENAI, &self.openai_key.text());
-        keystore::persist(keystore::GEMINI, &self.gemini_key.text());
+        let mut cfg = Config {
+            engine,
+            hotkey_vk: hotkey,
+            output_mode: output,
+            input_device: device,
+            model_keep_alive_secs: memory,
+            vocabulary,
+            replacements,
+            history_retention_days: retention,
+            history_enabled: history_on,
+            live_phrases,
+            offline_only: self.skin.is_on(&self.offline_on.handle),
+            check_updates: self.skin.is_on(&self.updates_on.handle),
+            launch_at_login: launch,
+            ..Config::default()
+        };
+        cfg.set_preferred(favorites, language);
+        cfg
+    }
+
+    fn save(&self) {
+        // Detach previous responses before validation, including a failed Save.
+        self.key_check.replace(Arc::default());
+        // Check only keys edited here, so an older saved key never blocks Save.
+        let mut to_check = Vec::new();
+        for (i, engine, field) in [
+            (0, Engine::Groq, &self.groq_key),
+            (1, Engine::OpenAI, &self.openai_key),
+            (2, Engine::Gemini, &self.gemini_key),
+        ] {
+            let text = field.text();
+            if text == self.initial_keys.borrow()[i] {
+                continue;
+            }
+            if let Some(problem) = crate::core::keys::format_problem(engine, &text) {
+                self.status.set_text(problem);
+                return;
+            }
+            if !text.trim().is_empty() && !self.unreadable.borrow()[i] {
+                to_check.push((engine, text.trim().to_string()));
+            }
+        }
+        let edited = self.form_config();
+        // A locked vault or an edit in another window must not clear a saved key.
+        let mut baseline = self.initial_keys.borrow_mut();
+        let unreadable = *self.unreadable.borrow();
+        let mut store = |i: usize, account: &str, value: &str| {
+            if unreadable[i] || baseline[i] == value {
+                return true;
+            }
+            let result = if value.trim().is_empty() {
+                keystore::delete_key(account)
+            } else {
+                keystore::set_key(account, value.trim())
+            };
+            if result.is_err() {
+                self.status
+                    .set_text("Cannot save the key. Check Credential Manager and try again.");
+                return false;
+            }
+            baseline[i] = value.to_owned();
+            true
+        };
+        if !store(0, keystore::GROQ, &self.groq_key.text())
+            || !store(1, keystore::OPENAI, &self.openai_key.text())
+            || !store(2, keystore::GEMINI, &self.gemini_key.text())
+        {
+            return;
+        }
         let cloud_text = self.cloud_key.text();
         let cloud_key = cloud::normalize_key(&cloud_text);
         let cloud_typo = cloud_key.is_none() && !cloud_text.trim().is_empty();
         if !cloud_typo {
-            keystore::persist(keystore::HLAS_CLOUD, cloud_key.as_deref().unwrap_or(""));
+            if !store(3, keystore::HLAS_CLOUD, cloud_key.as_deref().unwrap_or("")) {
+                return;
+            }
             if let Some(k) = &cloud_key {
                 self.cloud_key.set_text(k);
             }
         }
-        if let Err(e) = autostart::set(launch) {
-            log::error!("autostart change failed: {e}");
+        if edited.launch_at_login != self.baseline.borrow().launch_at_login {
+            if let Err(e) = autostart::set(edited.launch_at_login) {
+                log::error!("autostart change failed: {e}");
+            }
         }
         state::update_config(|cfg| {
-            cfg.engine = engine;
-            cfg.hotkey_vk = hotkey;
-            cfg.language = language;
-            if !favorites.is_empty() {
-                cfg.favorite_languages = favorites;
-            }
-            cfg.output_mode = output;
-            cfg.input_device = device;
-            cfg.model_keep_alive_secs = memory;
-            cfg.vocabulary = vocabulary;
-            cfg.replacements = replacements;
-            cfg.history_retention_days = retention;
-            cfg.history_enabled = history_on;
-            cfg.launch_at_login = launch;
+            state::apply_settings_changes(cfg, &self.baseline.borrow(), &edited);
         });
+        let saved = state::config();
+        let engine = saved.engine;
         let (warning, color) = match engine {
             _ if cloud_typo => (
                 "Saved, but the Hlas Cloud licence key looks wrong. Paste it again.",
@@ -981,11 +1135,45 @@ impl SettingsWindow {
         };
         self.status.set_color(color);
         self.status.set_text(warning);
-        self.load_favorites_only();
+        if !to_check.is_empty() && color == ds::BRAND {
+            self.status.set_text("Saved. Checking the key...");
+            let slot = self.key_check.borrow().clone();
+            std::thread::spawn(move || {
+                let problems: Vec<String> = to_check
+                    .iter()
+                    .filter_map(|(engine, key)| crate::app::engine::cloud::check_key(*engine, key))
+                    .collect();
+                *slot.lock().unwrap() = Some(if problems.is_empty() {
+                    "Saved. The key works.".into()
+                } else {
+                    problems.join(" ")
+                });
+            });
+        }
+        self.sync_tray_choices(&saved);
+        *self.baseline.borrow_mut() = self.form_config();
     }
 
-    fn load_favorites_only(&self) {
-        let cfg = state::config();
-        self.favorites.set_text(&cfg.favorite_languages.join(", "));
+    // A concurrent tray change can win the merge. Show the effective choices
+    // before taking the next baseline, without reloading keys or drafts.
+    fn sync_tray_choices(&self, cfg: &Config) {
+        self.language.set_selection(Some(language_index("auto")));
+        self.favorites.set_text(&cfg.preferred().join(", "));
+        self.skin.select(
+            &self.output,
+            if cfg.output_mode == OutputMode::Smart {
+                1
+            } else {
+                0
+            },
+        );
+
+        self.skin
+            .set_on(&self.launch.handle, autostart::is_enabled());
+        self.skin.select(
+            &self.engine,
+            ENGINES.iter().position(|e| *e == cfg.engine).unwrap_or(0),
+        );
+        self.refresh_engine();
     }
 }

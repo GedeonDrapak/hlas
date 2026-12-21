@@ -104,7 +104,7 @@ impl Ui {
 fn pick_audio_file(host: &nwg::MessageWindow) {
     let mut dialog = nwg::FileDialog::default();
     let built = nwg::FileDialog::builder()
-        .title("Transcribe an audio file (up to 10 minutes)")
+        .title("Transcribe an audio file")
         .action(nwg::FileDialogAction::Open)
         .filters("Audio(*.wav;*.mp3;*.m4a;*.aac;*.mp4;*.flac;*.ogg)|All files(*.*)")
         .build(&mut dialog);

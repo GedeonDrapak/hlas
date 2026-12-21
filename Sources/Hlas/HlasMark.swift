@@ -1,4 +1,6 @@
+#if os(macOS)
 import AppKit
+#endif
 import SwiftUI
 
 private enum HlasMarkGeometry {
@@ -51,6 +53,7 @@ struct HlasMark: Shape {
     }
 }
 
+#if os(macOS)
 enum HlasMarkImage {
     static let menuBar: NSImage = {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
@@ -65,3 +68,4 @@ enum HlasMarkImage {
         return image
     }()
 }
+#endif

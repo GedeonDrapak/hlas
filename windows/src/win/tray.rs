@@ -9,13 +9,13 @@ use crate::app::{state, update};
 use crate::core::config::{Engine, OutputMode};
 use crate::core::{hotkeys, languages};
 use anyhow::Result;
-use std::time::Duration;
 use tray_icon::menu::{
     CheckMenuItem, Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem, Submenu,
 };
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 use windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, PeekMessageW, TranslateMessage, MSG, PM_REMOVE, WM_QUIT,
+    DispatchMessageW, MsgWaitForMultipleObjectsEx, PeekMessageW, TranslateMessage, MSG,
+    MWMO_INPUTAVAILABLE, PM_REMOVE, QS_ALLINPUT, WM_QUIT,
 };
 
 const IDLE: &[u8] = include_bytes!("../../assets/tray-idle.rgba");
@@ -31,6 +31,10 @@ struct Items {
     more_languages: MenuItem,
     outputs: Vec<(CheckMenuItem, OutputMode)>,
     engines: Vec<(CheckMenuItem, Engine)>,
+    retry: MenuItem,
+    discard: MenuItem,
+    live: CheckMenuItem,
+    large: CheckMenuItem,
     last: MenuItem,
     history: MenuItem,
     import: MenuItem,
@@ -49,15 +53,23 @@ fn build_menu() -> Result<Items> {
     let menu = Menu::new();
     let header = MenuItem::new(format!("Hold {key} to dictate"), false, None);
 
-    let lang_menu = Submenu::new("Language", true);
+    let lang_menu = Submenu::new("Preferred languages", true);
     let mut langs = Vec::new();
-    let mut codes: Vec<String> = vec!["auto".into()];
-    codes.extend(cfg.favorite_languages.iter().cloned());
-    if !codes.contains(&cfg.language) {
-        codes.push(cfg.language.clone());
+    let preferred = cfg.preferred();
+    let mut codes = vec!["auto".to_string()];
+    codes.extend(preferred.iter().cloned());
+    for code in ["cs", "en", "sk"] {
+        if !codes.iter().any(|c| c == code) {
+            codes.push(code.into());
+        }
     }
     for code in codes {
-        let item = CheckMenuItem::new(languages::name(&code), true, code == cfg.language, None);
+        let checked = if code == "auto" {
+            preferred.is_empty()
+        } else {
+            preferred.contains(&code)
+        };
+        let item = CheckMenuItem::new(languages::name(&code), true, checked, None);
         lang_menu.append(&item)?;
         langs.push((item, code));
     }
@@ -87,6 +99,26 @@ fn build_menu() -> Result<Items> {
         engines.push((item, engine));
     }
 
+    let large = CheckMenuItem::new(
+        "Use Whisper Large v3 (1.08 GB)",
+        !crate::app::engine::model::status().active,
+        cfg.large_model,
+        None,
+    );
+    engine_menu.append(&PredefinedMenuItem::separator())?;
+    engine_menu.append(&large)?;
+    let retry = MenuItem::new("Recover locally (Whisper)", true, None);
+    let discard = MenuItem::new("Discard recording", true, None);
+    let live = CheckMenuItem::new(
+        "Send phrases while speaking (Cloud / Gemini)",
+        true,
+        cfg.live_phrases,
+        None,
+    );
+    out_menu.append(&live)?;
+    if crate::app::coordinator::can_recover() {
+        menu.append_items(&[&retry, &discard])?;
+    }
     let last = MenuItem::new("Show last result", state::last().is_some(), None);
     let history = MenuItem::new("History...", true, None);
     let import = MenuItem::new("Transcribe audio file...", true, None);
@@ -124,6 +156,10 @@ fn build_menu() -> Result<Items> {
         more_languages,
         outputs,
         engines,
+        large,
+        live,
+        retry,
+        discard,
         last,
         history,
         import,
@@ -144,7 +180,7 @@ fn on_click(items: &Items, id: &MenuId) -> bool {
     }
     if let Some((_, code)) = items.languages.iter().find(|(i, _)| i.id() == id) {
         let code = code.clone();
-        state::update_config(|c| c.language = code);
+        state::update_config(|c| c.toggle_preferred(code));
     } else if let Some((_, mode)) = items.outputs.iter().find(|(i, _)| i.id() == id) {
         let mode = *mode;
         state::update_config(|c| c.output_mode = mode);
@@ -154,8 +190,19 @@ fn on_click(items: &Items, id: &MenuId) -> bool {
         if engine == Engine::Local && !crate::app::engine::model::present() {
             ui::send(Command::OpenSettings);
         }
+    } else if id == items.large.id() {
+        state::update_config(|c| c.large_model = !c.large_model);
+        if !crate::app::engine::model::present() {
+            ui::send(Command::OpenSettings);
+        }
     } else if id == items.more_languages.id() || id == items.settings.id() {
         ui::send(Command::OpenSettings);
+    } else if id == items.retry.id() {
+        crate::app::coordinator::send(crate::app::coordinator::Event::RecoverLocal);
+    } else if id == items.discard.id() {
+        crate::app::coordinator::send(crate::app::coordinator::Event::DiscardRecording);
+    } else if id == items.live.id() {
+        state::update_config(|c| c.live_phrases = items.live.is_checked());
     } else if id == items.last.id() {
         if let Some(last) = state::last() {
             ui::send(Command::ShowResult {
@@ -196,6 +243,9 @@ pub fn run() -> Result<()> {
         .with_menu(Box::new(items.menu.clone()))
         .build()?;
     let mut seen = state::generation();
+    // A phase change does not bump the generation. Rebuild when the recovery
+    // items appear or must disappear because another dictation is running.
+    let mut recover = crate::app::coordinator::can_recover();
     let mut busy = false;
     let menu_rx = MenuEvent::receiver();
     let mut msg = MSG::default();
@@ -214,9 +264,18 @@ pub fn run() -> Result<()> {
                 return Ok(());
             }
         }
+        if super::single_instance::quit_requested()
+            && crate::app::coordinator::phase() == crate::app::coordinator::Phase::Idle
+            && !crate::app::coordinator::can_recover()
+        {
+            log::info!("quitting for the installer");
+            return Ok(());
+        }
         let generation = state::generation();
-        if generation != seen {
+        let now_recover = crate::app::coordinator::can_recover();
+        if generation != seen || now_recover != recover {
             seen = generation;
+            recover = now_recover;
             match build_menu() {
                 Ok(fresh) => {
                     tray.set_menu(Some(Box::new(fresh.menu.clone())));
@@ -231,7 +290,11 @@ pub fn run() -> Result<()> {
             busy = now_busy;
             let _ = tray.set_icon(icon(if busy { BUSY } else { IDLE }));
         }
-        std::thread::sleep(Duration::from_millis(16));
+        // Menu and tray clicks are messages and wake this at once. The
+        // timeout only picks up changes made in other threads.
+        unsafe {
+            MsgWaitForMultipleObjectsEx(None, 100, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+        }
     }
 }
 

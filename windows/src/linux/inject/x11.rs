@@ -14,6 +14,7 @@ enum Decision {
 }
 
 struct Job {
+    expected: Option<u32>,
     deadline: Instant,
     cancelled: Arc<Cancellation>,
     decision: Arc<OnceLock<Decision>>,
@@ -32,7 +33,11 @@ fn keycode(min: u8, per_keycode: u8, mapping: &[u32], keysym: u32) -> Option<u8>
         .and_then(|offset| u8::try_from(usize::from(min) + offset).ok())
 }
 
-pub(super) fn paste(deadline: Instant, cancelled: Arc<Cancellation>) -> Result<(), Blocked> {
+pub(super) fn paste(
+    deadline: Instant,
+    cancelled: Arc<Cancellation>,
+    expected: Option<u32>,
+) -> Result<(), Blocked> {
     cancelled.check()?;
     let (tx, rx) = bounded(1);
     let worker = WORKER
@@ -53,6 +58,7 @@ pub(super) fn paste(deadline: Instant, cancelled: Arc<Cancellation>) -> Result<(
         .map_err(|_| Blocked::X11Unavailable)?;
     let decision = Arc::new(OnceLock::new());
     let job = Job {
+        expected,
         deadline,
         cancelled: cancelled.clone(),
         decision: decision.clone(),
@@ -170,6 +176,13 @@ fn send(job: &Job) -> Result<(), Blocked> {
                     return Err(Blocked::TimedOut);
                 }
                 if sent.is_empty() {
+                    if !super::same_window(job.expected, active_window()) {
+                        return Err(Blocked::WindowChanged);
+                    }
+                    job.cancelled.check()?;
+                    if Instant::now() >= job.deadline {
+                        return Err(Blocked::TimedOut);
+                    }
                     job.decision
                         .set(Decision::Sending)
                         .map_err(|_| Blocked::Cancelled)?;
@@ -303,7 +316,10 @@ mod tests {
     fn cancelled_paste_never_connects_to_x11() {
         let cancelled = Arc::new(Cancellation::new());
         cancelled.cancel();
-        assert_eq!(paste(Instant::now(), cancelled), Err(Blocked::Cancelled));
+        assert_eq!(
+            paste(Instant::now(), cancelled, None),
+            Err(Blocked::Cancelled)
+        );
     }
 
     #[test]

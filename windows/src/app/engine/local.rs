@@ -15,12 +15,16 @@ use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextPar
 
 struct Holder {
     ctx: Option<WhisperContext>,
+    gpu: bool,
+    path: Option<std::path::PathBuf>,
     generation: u64,
 }
 
 static HOLDER: Lazy<Mutex<Holder>> = Lazy::new(|| {
     Mutex::new(Holder {
         ctx: None,
+        gpu: false,
+        path: None,
         generation: 0,
     })
 });
@@ -78,6 +82,7 @@ fn beam_size() -> i32 {
 /// QA/benchmark override: HLAS_AUDIO_CTX=auto|N. The encoder always runs a
 /// full 30 s window (1500 frames, 50 per second) however short the clip;
 /// "auto" shrinks it to the clip length plus a margin, N sets it directly.
+/// Not a CPU default until a Czech accuracy benchmark shows no loss.
 fn audio_ctx(n_samples: usize) -> Option<i32> {
     let value = std::env::var("HLAS_AUDIO_CTX").ok()?;
     let frames = if value.eq_ignore_ascii_case("auto") {
@@ -99,8 +104,9 @@ pub fn thread_count() -> i32 {
     threads()
 }
 
-fn load(holder: &mut Holder) -> Result<()> {
-    if holder.ctx.is_some() {
+fn load(holder: &mut Holder, allow_gpu: bool) -> Result<()> {
+    let path = model::path()?;
+    if holder.ctx.is_some() && holder.path.as_ref() == Some(&path) {
         return Ok(());
     }
     if !cpu_supported() {
@@ -109,18 +115,27 @@ fn load(holder: &mut Holder) -> Result<()> {
     if !model::present() {
         return Err(LocalError::ModelMissing.into());
     }
-    let path = model::path()?;
+    holder.ctx = None;
+    holder.path = Some(path.clone());
     let began = Instant::now();
     log::info!("whisper.cpp: {}", system_info().trim());
-    let mut params = WhisperContextParameters::default();
-    // Flash attention pays off on a GPU (macOS uses it with Metal) but halves
-    // CPU speed, and far worse in MSVC builds; enable it only for Vulkan.
-    params.use_gpu(GPU_BUILD).flash_attn(GPU_BUILD);
-    let ctx = WhisperContext::new_with_params(
-        path.to_str()
-            .ok_or_else(|| anyhow!("non-UTF-8 model path"))?,
-        params,
-    )
+    let file = path
+        .to_str()
+        .ok_or_else(|| anyhow!("non-UTF-8 model path"))?;
+    let open = |gpu| {
+        let mut params = WhisperContextParameters::default();
+        params.use_gpu(gpu).flash_attn(gpu);
+        WhisperContext::new_with_params(file, params)
+    };
+    holder.gpu = false;
+    let ctx = if allow_gpu && GPU_BUILD && std::env::var("HLAS_CPU_ONLY").as_deref() != Ok("1") {
+        open(true).inspect(|_| holder.gpu = true).or_else(|_| {
+            log::warn!("GPU initialization failed, retrying on CPU");
+            open(false)
+        })
+    } else {
+        open(false)
+    }
     .map_err(|e| {
         log::error!("model load failed: {e}");
         LocalError::ModelLoad
@@ -152,7 +167,7 @@ pub fn prepare(keep_alive: u64) {
     std::thread::spawn(move || {
         let mut h = HOLDER.lock().unwrap();
         h.generation += 1;
-        if let Err(e) = load(&mut h) {
+        if let Err(e) = load(&mut h, true) {
             log::warn!("prefetch skipped: {e}");
         }
         // Keep it at least long enough for the dictation to finish.
@@ -169,13 +184,41 @@ pub fn unload_now() {
 pub fn transcribe(
     samples: &[f32],
     language: Option<&str>,
+    preferred: &[String],
     prompt: Option<&str>,
     cancel: &Arc<AtomicBool>,
     keep_alive: u64,
 ) -> Result<String> {
     let mut holder = HOLDER.lock().unwrap();
     holder.generation += 1;
-    let result = run(&mut holder, samples, language, prompt, cancel);
+    let result = if language.is_none() {
+        let mut text = String::new();
+        crate::core::audio::speech_ranges(samples)
+            .into_iter()
+            .try_for_each(|range| -> Result<()> {
+                if cancel.load(Ordering::Relaxed) {
+                    return Err(LocalError::Cancelled.into());
+                }
+                let part = run(
+                    &mut holder,
+                    &samples[range],
+                    None,
+                    preferred,
+                    prompt,
+                    cancel,
+                )?;
+                if !part.trim().is_empty() {
+                    if !text.is_empty() {
+                        text.push(' ');
+                    }
+                    text.push_str(part.trim());
+                }
+                Ok(())
+            })
+            .map(|_| text)
+    } else {
+        run(&mut holder, samples, language, preferred, prompt, cancel)
+    };
     schedule_unload(&mut holder, keep_alive);
     result
 }
@@ -184,13 +227,83 @@ fn run(
     holder: &mut Holder,
     samples: &[f32],
     language: Option<&str>,
+    preferred: &[String],
     prompt: Option<&str>,
     cancel: &Arc<AtomicBool>,
 ) -> Result<String> {
+    if cancel.load(Ordering::SeqCst) {
+        return Err(LocalError::Cancelled.into());
+    }
     let cold = holder.ctx.is_none();
-    load(holder)?;
-    let ctx = holder.ctx.as_ref().expect("loaded");
+    load(holder, true)?;
+    // A successful model load does not mean VRAM is sufficient for the
+    // working state. Drop the failed context before allocating the CPU one.
+    with_fallback(holder.gpu, cancel, |retry| {
+        if retry {
+            holder.ctx = None;
+            holder.gpu = false;
+            load(holder, false)?;
+        }
+        if cancel.load(Ordering::SeqCst) {
+            return Err(LocalError::Cancelled.into());
+        }
+        infer(
+            holder.ctx.as_ref().expect("loaded"),
+            samples,
+            language,
+            preferred,
+            prompt,
+            cancel,
+            cold || retry,
+        )
+    })
+}
+
+fn with_fallback<T>(
+    gpu: bool,
+    cancel: &AtomicBool,
+    mut attempt: impl FnMut(bool) -> Result<T>,
+) -> Result<T> {
+    match attempt(false) {
+        Err(err)
+            if gpu
+                && !cancel.load(Ordering::SeqCst)
+                && err.downcast_ref::<LocalError>() != Some(&LocalError::Cancelled) =>
+        {
+            log::warn!("GPU inference failed, switching to CPU for this model");
+            attempt(true)
+        }
+        other => other,
+    }
+}
+
+fn infer(
+    ctx: &WhisperContext,
+    samples: &[f32],
+    language: Option<&str>,
+    preferred: &[String],
+    prompt: Option<&str>,
+    cancel: &Arc<AtomicBool>,
+    cold: bool,
+) -> Result<String> {
     let mut state = ctx.create_state()?;
+    let language = if language.is_none() && preferred.len() > 1 {
+        let n = threads() as usize;
+        state.pcm_to_mel(&samples[..samples.len().min(30 * 16000)], n)?;
+        let (_, scores) = state.lang_detect(0, n)?;
+        if cancel.load(Ordering::Relaxed) {
+            return Err(LocalError::Cancelled.into());
+        }
+        preferred
+            .iter()
+            .filter(|code| code.bytes().all(|b| b.is_ascii_lowercase()))
+            .filter_map(|code| whisper_rs::get_lang_id(code).map(|id| (code.as_str(), id as usize)))
+            .filter_map(|(code, id)| scores.get(id).map(|score| (code, score)))
+            .max_by(|a, b| a.1.total_cmp(b.1))
+            .map(|pair| pair.0)
+    } else {
+        language
+    };
 
     // Beam search decodes Czech measurably better than greedy (macOS benchmark).
     // QA/benchmark override: HLAS_GREEDY=1 decodes greedily.
@@ -249,4 +362,33 @@ fn run(
         began.elapsed().as_millis()
     );
     Ok(out.trim().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn retries_state_failure_once_and_never_retries_cancellation() {
+        for (gpu, cancelled) in [(true, false), (true, true), (false, false)] {
+            let cancel = AtomicBool::new(cancelled);
+            let mut attempts = Vec::new();
+            let result = with_fallback(gpu, &cancel, |retry| {
+                attempts.push(retry);
+                if retry {
+                    Ok("text")
+                } else {
+                    Err(whisper_rs::WhisperError::InitError.into())
+                }
+            });
+            assert_eq!(result.is_ok(), gpu && !cancelled);
+            assert_eq!(
+                attempts,
+                if gpu && !cancelled {
+                    vec![false, true]
+                } else {
+                    vec![false]
+                }
+            );
+        }
+    }
 }

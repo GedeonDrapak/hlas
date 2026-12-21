@@ -596,6 +596,8 @@ mod tests {
         let target = super::super::Target {
             backend: super::super::Backend::Wayland(preparation.clone()),
             cancellation: preparation.cancelled.clone(),
+            started: std::time::Instant::now(),
+            stopped: Default::default(),
         };
         let (tx, rx) = bounded(1);
         preparation
@@ -673,6 +675,8 @@ mod tests {
         let target = super::super::Target {
             backend: super::super::Backend::Wayland(preparation.clone()),
             cancellation: preparation.cancelled.clone(),
+            started: std::time::Instant::now(),
+            stopped: Default::default(),
         };
         let worker = std::thread::spawn(move || preparation.paste(deadline));
         // Wait for the worker to actually send its paste command, without a portal.
@@ -701,6 +705,8 @@ mod tests {
         let target = super::super::Target {
             backend: super::super::Backend::Wayland(preparation.clone()),
             cancellation: preparation.cancelled.clone(),
+            started: std::time::Instant::now(),
+            stopped: Default::default(),
         };
         let worker = std::thread::spawn(move || preparation.paste(deadline));
         let runtime = tokio::runtime::Builder::new_current_thread()

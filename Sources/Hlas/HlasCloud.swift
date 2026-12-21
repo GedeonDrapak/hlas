@@ -1,5 +1,8 @@
+#if os(macOS)
 import AppKit
+#endif
 import Foundation
+import HlasCore
 import SwiftUI
 
 /// Hlas Cloud: the paid subscription. Stripe handles billing; our Worker
@@ -19,7 +22,11 @@ enum HlasCloud {
     static var installID: String {
         let defaults = UserDefaults.standard
         if let id = defaults.string(forKey: "hlasInstallID"), id.count >= 16 { return id }
+        #if os(iOS)
+        let id = "ios-" + UUID().uuidString
+        #else
         let id = "mac-" + UUID().uuidString
+        #endif
         defaults.set(id, forKey: "hlasInstallID")
         return id
     }
@@ -32,7 +39,7 @@ enum HlasCloud {
 
     enum TrialResult: Equatable { case started(key: String), ended(key: String), refused(String) }
 
-    /// Free 7-day trial for this install. Asking again returns the same key.
+    /// Free 5-day trial for this install. Asking again returns the same key.
     static func startTrial() async -> TrialResult {
         var request = URLRequest(url: baseURL.appendingPathComponent("v1/trial"))
         request.httpMethod = "POST"
@@ -67,12 +74,14 @@ enum HlasCloud {
         let active: Bool
         let period_end: Double?
         let trial: Bool?
+        /// Meetings and imported files. Dictation has no yearly counter.
+        let meeting_seconds_left: Double?
 
         var renews: Date? { period_end.map { Date(timeIntervalSince1970: $0) } }
     }
 
     enum Status: Equatable {
-        case unknown, checking, active(email: String?, renews: Date?), trial(ends: Date?), inactive(email: String?), trialEnded, invalidKey, unreachable
+        case unknown, checking, active(email: String?, renews: Date?, remaining: Double?), trial(ends: Date?), inactive(email: String?), trialEnded, invalidKey, unreachable
     }
 
     static func account(key: String) async -> Status {
@@ -84,7 +93,7 @@ enum HlasCloud {
         if http.statusCode == 401 { return .invalidKey }
         guard http.statusCode == 200, let account = try? JSONDecoder().decode(Account.self, from: data) else { return .unreachable }
         if account.trial == true { return account.active ? .trial(ends: account.renews) : .trialEnded }
-        return account.active ? .active(email: account.email, renews: account.renews) : .inactive(email: account.email)
+        return account.active ? .active(email: account.email, renews: account.renews, remaining: account.meeting_seconds_left) : .inactive(email: account.email)
     }
 
     /// A one-time Stripe customer portal link for this key, or the portal sign-in page.
@@ -98,6 +107,76 @@ enum HlasCloud {
               (response as? HTTPURLResponse)?.statusCode == 200,
               let reply = try? JSONDecoder().decode(Reply.self, from: data),
               let url = URL(string: reply.url) else { return portalLoginURL }
+        return url
+    }
+
+    enum MeetingError: LocalizedError {
+        case unavailable, hoursUsed
+        var errorDescription: String? {
+            switch self {
+            case .unavailable: return "Hlas Cloud could not transcribe this meeting. Try again later."
+            case .hoursUsed: return "Your Hlas Cloud meeting hours are used up. Add hours in Settings > Transcription or choose Local."
+            }
+        }
+    }
+
+    /// Below Cloudflare's 100 MB request limit. A meeting is about 22 MB an hour.
+    static let maxMeetingBytes = 95 * 1024 * 1024
+
+    struct MeetingReply: Decodable {
+        struct Turn: Decodable { let speaker: Int; let start: Double; let text: String }
+        struct Failure: Decodable { let code: String }
+        let text: String?
+        let duration: Double?
+        let turns: [Turn]?
+        let error: Failure?
+    }
+
+    /// The whole recording in one upload, transcribed with speakers by
+    /// ElevenLabs Scribe. `.unavailable` means the caller may use the block path.
+    static func meeting(_ file: URL, key: String, seconds: Double, language: String?, terms: [String]) async throws -> MeetingReply {
+        let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        let types = ["m4a": "audio/mp4", "mp4": "audio/mp4", "aac": "audio/aac", "mp3": "audio/mpeg", "wav": "audio/wav", "flac": "audio/flac", "aiff": "audio/aiff"]
+        guard size > 0, size <= maxMeetingBytes, let type = types[file.pathExtension.lowercased()] else { throw MeetingError.unavailable }
+        var request = URLRequest(url: baseURL.appendingPathComponent("v1/meetings"))
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        request.setValue(type, forHTTPHeaderField: "Content-Type")
+        tag(&request)
+        var options: [String: Any] = ["seconds": seconds.rounded(.up), "terms": Array(terms.prefix(100))]
+        if let language { options["language"] = language }
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: options), as: UTF8.self)
+        request.setValue(json.addingPercentEncoding(withAllowedCharacters: .alphanumerics), forHTTPHeaderField: "X-Hlas-Options")
+        // The server sends a space every 5 s while it works, so this is a
+        // limit on silence, not on the length of the meeting.
+        request.timeoutInterval = 120
+        let data: Data, response: URLResponse
+        do { (data, response) = try await URLSession.shared.upload(for: request, fromFile: file) }
+        catch {
+            if Task.isCancelled || (error as? URLError)?.code == .cancelled { throw CancellationError() }
+            throw TranscriptionNetworkError.from(error, provider: "Hlas Cloud")
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? -1
+        let reply = try? JSONDecoder().decode(MeetingReply.self, from: data)
+        switch (status, reply?.error?.code) {
+        case (200, nil): if let reply, reply.text != nil { return reply }; throw MeetingError.unavailable
+        case (_, "meeting_limit"): throw MeetingError.hoursUsed
+        case (200, _), (404, _), (413, _), (415, _), (500..., _): throw MeetingError.unavailable
+        default: throw TranscriptionNetworkError.http(statusCode: status, provider: "Hlas Cloud")
+        }
+    }
+
+    /// Stripe checkout for more meeting hours, on the subscription's own customer.
+    static func packURL(key: String) async -> URL? {
+        var request = URLRequest(url: baseURL.appendingPathComponent("v1/meetings/pack"))
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 15
+        struct Reply: Decodable { let url: String }
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let reply = try? JSONDecoder().decode(Reply.self, from: data),
+              let url = URL(string: reply.url), url.scheme == "https", url.host?.hasSuffix("stripe.com") == true else { return nil }
         return url
     }
 
@@ -126,35 +205,52 @@ enum HlasCloud {
     /// Handles hlas://activate?key=... from the post-checkout page. Any web
     /// page can open that link and the browser's "Open Hlas?" prompt is easy
     /// to click through, so nothing changes until the user confirms here.
+#if os(macOS)
+    @MainActor static func reportFirstPaste() {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: "sharedFirstPaste"), !Settings.shared.offlineOnly else { return }
+        defaults.set(true, forKey: "sharedFirstPaste")
+        var request = URLRequest(url: baseURL.appendingPathComponent("v1/event"))
+        request.httpMethod = "POST"
+        request.httpBody = Data(#"{"e":"first-paste-mac"}"#.utf8)
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let session = URLSession(configuration: .ephemeral)
+        session.dataTask(with: request) { _, _, _ in session.finishTasksAndInvalidate() }.resume()
+    }
     @MainActor static func handle(_ url: URL) -> Bool {
         guard url.scheme == "hlas", url.host == "activate",
               let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                 .queryItems?.first(where: { $0.name == "key" })?.value,
               let key = normalize(raw) else { return false }
         let settings = Settings.shared
+        guard !settings.offlineOnly else { return false }
         if let question = activationQuestion(key: key, stored: settings.hlasCloudKey,
                                              cloudSelected: settings.engine == .hlasCloud) {
             NSApp.activate(ignoringOtherApps: true)
             let alert = NSAlert()
             alert.messageText = question.title
             alert.informativeText = question.detail
-            alert.addButton(withTitle: "Use Hlas Cloud")
-            alert.addButton(withTitle: "Cancel")
+            alert.addButton(withTitle: L("Use Hlas Cloud"))
+            alert.addButton(withTitle: L("Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else {
                 Log.write("Hlas Cloud activation link declined")
                 return false
             }
         }
         settings.hlasCloudKey = key
-        settings.engine = .hlasCloud
+        if !settings.offlineOnly { settings.engine = .hlasCloud }
         Log.write("Hlas Cloud activated from link")
         return true
     }
+    #endif
 }
 
+#if os(macOS)
 /// Settings > Engine when Hlas Cloud is selected: license key, status, buy/manage.
 struct HlasCloudControls: View {
     @ObservedObject var settings: Settings
+    var compact = false
+    var ready: Binding<Bool> = .constant(false)
     @State private var draft = ""
     @State private var status: HlasCloud.Status = .unknown
     @State private var trialMessage: String?
@@ -162,19 +258,20 @@ struct HlasCloudControls: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SecureField("License key (hlas_…)", text: $draft)
+            SecureField("Licence key", text: $draft, prompt: Text("Already subscribed? Paste licence key"))
+                .labelsHidden()
                 .textFieldStyle(.plain)
                 .padding(8)
                 .background(RoundedRectangle(cornerRadius: DS.radiusSm).fill(DS.surfaceHover))
                 .onSubmit(save)
-                .onChange(of: draft) { save() }
-            statusLine
+                .onChange(of: draft) { if draft.isEmpty || HlasCloud.normalize(draft) != nil { save() } }
+            if !compact || !settings.hlasCloudKey.isEmpty { statusLine }
             if let trialMessage {
-                Text(trialMessage).font(DS.text(11)).foregroundStyle(DS.destructive)
+                Text(L(trialMessage)).font(DS.text(11)).foregroundStyle(DS.destructive)
             }
             HStack(spacing: 12) {
                 if settings.hlasCloudKey.isEmpty {
-                    Button(startingTrial ? "Starting…" : "Try free for 7 days") { startTrial() }
+                    Button(startingTrial ? "Starting…" : "Try free for 5 days") { startTrial() }
                         .buttonStyle(.borderedProminent).tint(DS.brand.opacity(0.9))
                         .disabled(startingTrial)
                     Button("Get Hlas Cloud - €35 a year") { NSWorkspace.shared.open(HlasCloud.buyURL) }
@@ -191,13 +288,19 @@ struct HlasCloudControls: View {
                     .buttonStyle(.borderless).foregroundStyle(DS.fg2)
                 }
             }
-            Text("Unlimited dictation and Smart text through our servers, no API keys and no model download. Audio is sent to Hlas Cloud (Google Gemini Transcribe) for transcription and not stored.")
+            Text("5 days without a card, 30 min/day. Then €35/year + VAT: dictation up to 3 h/day and 30 h of meetings a year. Audio goes via Hlas Cloud to Google or Groq, meetings to ElevenLabs. Smart text uses Groq.")
                 .font(.system(size: 10)).foregroundStyle(DS.fg3)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .onAppear {
             draft = settings.hlasCloudKey
             refresh()
+        }
+        .onChange(of: status) {
+            switch status {
+            case .active, .trial: ready.wrappedValue = true
+            default: ready.wrappedValue = false
+            }
         }
         .onChange(of: settings.hlasCloudKey) {
             if draft != settings.hlasCloudKey { draft = settings.hlasCloudKey }
@@ -222,7 +325,10 @@ struct HlasCloudControls: View {
             let result = await HlasCloud.startTrial()
             startingTrial = false
             switch result {
-            case .started(let key), .ended(let key):
+            case .ended:
+                trialMessage = "Trial ended. Choose Local for free or subscribe."
+            case .started(let key):
+                guard !settings.offlineOnly, settings.engine == .hlasCloud, settings.hlasCloudKey.isEmpty else { return }
                 settings.hlasCloudKey = key
                 settings.engine = .hlasCloud
                 Log.write("Hlas Cloud trial key stored")
@@ -241,14 +347,25 @@ struct HlasCloudControls: View {
                 .font(DS.text(11)).foregroundStyle(DS.fg2)
         case .checking:
             Text("Checking license…").font(DS.text(11)).foregroundStyle(DS.fg3)
-        case .active(let email, let renews):
+        case .active(let email, let renews, let remaining):
             Label {
-                Text(["Active", email, renews.map { "renews \($0.formatted(date: .abbreviated, time: .omitted))" }]
+                Text(["Active", remaining.map { L("%@ h of meetings left", String(format: "%.0f", ($0 / 3600).rounded(.down))) }, email, renews.map { "renews \($0.formatted(date: .abbreviated, time: .omitted))" }]
                     .compactMap { $0 }.joined(separator: " · "))
             } icon: {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(DS.brand)
             }
             .font(DS.text(11)).foregroundStyle(DS.fg2)
+            if remaining != nil {
+                Button("Add 25 hours of meetings - €10") {
+                    let key = settings.hlasCloudKey
+                    trialMessage = nil
+                    Task {
+                        if let url = await HlasCloud.packURL(key: key) { NSWorkspace.shared.open(url) }
+                        else { trialMessage = L("Meeting hours cannot be bought right now. Try again later.") }
+                    }
+                }
+                .buttonStyle(.borderless).font(DS.text(11)).foregroundStyle(DS.fg2)
+            }
         case .trial(let ends):
             Label {
                 Text("Free trial" + (ends.map { " until \($0.formatted(date: .abbreviated, time: .omitted))" } ?? "") + " · 30 min a day")
@@ -271,7 +388,8 @@ struct HlasCloudControls: View {
 
     private func save() {
         let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        let normalized = HlasCloud.normalize(trimmed) ?? trimmed
+        guard trimmed.isEmpty || HlasCloud.normalize(trimmed) != nil else { return }
+        let normalized = HlasCloud.normalize(trimmed) ?? ""
         if normalized != settings.hlasCloudKey { settings.hlasCloudKey = normalized }
     }
 
@@ -288,3 +406,4 @@ struct HlasCloudControls: View {
         }
     }
 }
+#endif

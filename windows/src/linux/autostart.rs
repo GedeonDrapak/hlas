@@ -5,7 +5,8 @@ use anyhow::{Context, Result};
 use std::os::unix::{ffi::OsStrExt, fs::MetadataExt};
 use std::path::{Path, PathBuf};
 
-const FILE_NAME: &str = "hlas.desktop";
+const FILE_NAME: &str = "dev.hlas.Hlas.desktop";
+const LEGACY_FILE_NAME: &str = "hlas.desktop";
 
 fn entry_path() -> Result<PathBuf> {
     // `dirs` honours $XDG_CONFIG_HOME.
@@ -15,29 +16,53 @@ fn entry_path() -> Result<PathBuf> {
         .join(FILE_NAME))
 }
 
+/// A modified `hlas.desktop` that migration left alone still launches Hlas,
+/// so Settings shows it as on.
 pub fn is_enabled() -> bool {
-    entry_path()
-        .and_then(|p| Ok(std::fs::read_to_string(p)?))
-        .map(|text| entry_enabled(&text))
-        .unwrap_or(false)
+    entry_path().is_ok_and(|path| enabled_in(path.parent().unwrap_or(&path)))
+}
+
+fn enabled_in(dir: &Path) -> bool {
+    [FILE_NAME, LEGACY_FILE_NAME]
+        .iter()
+        .any(|name| std::fs::read_to_string(dir.join(name)).is_ok_and(|text| entry_enabled(&text)))
 }
 
 pub fn set(enabled: bool) -> Result<()> {
     let path = entry_path()?;
-    if !enabled {
-        return match std::fs::remove_file(&path) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                Err(e).with_context(|| format!("removing {}", path.display()))
-            }
-            _ => Ok(()),
-        };
+    let exe = if enabled { Some(executable()?) } else { None };
+    set_in(
+        path.parent().context("autostart directory")?,
+        exe.as_deref(),
+    )
+}
+
+/// An explicit choice owns `hlas.desktop` too, as it did before the rename:
+/// otherwise a leftover entry would start a second instance at login.
+fn set_in(dir: &Path, exe: Option<&Path>) -> Result<()> {
+    let path = dir.join(FILE_NAME);
+    match exe {
+        Some(exe) => write_entry(&path, exe)?,
+        None => remove_if_present(&path)?,
     }
-    let exe = select_executable(
+    remove_if_present(&dir.join(LEGACY_FILE_NAME))
+}
+
+fn remove_if_present(path: &Path) -> Result<()> {
+    match std::fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            Err(e).with_context(|| format!("removing {}", path.display()))
+        }
+        _ => Ok(()),
+    }
+}
+
+pub(super) fn executable() -> Result<PathBuf> {
+    select_executable(
         std::env::var_os("APPIMAGE").as_deref().map(Path::new),
         std::env::var_os("APPDIR").as_deref().map(Path::new),
         std::env::current_exe().context("own executable path")?,
-    )?;
-    write_entry(&path, &exe)
+    )
 }
 
 fn trusted(path: &Path) -> bool {
@@ -80,16 +105,27 @@ fn only_user_can_write(mode: u32, owner: u32, group: u32, uid: u32, gid: u32) ->
         && (mode & 0o020 == 0 || (group == gid && gid == uid))
 }
 
+pub(super) fn appimage_file(
+    image: Option<&Path>,
+    appdir: Option<&Path>,
+    exe: &Path,
+) -> Option<PathBuf> {
+    let image = image?;
+    let dir = appdir
+        .filter(|dir| dir.is_absolute())?
+        .canonicalize()
+        .ok()?;
+    (exe.starts_with(dir) && trusted(image)).then(|| image.to_path_buf())
+}
+
 fn select_executable(image: Option<&Path>, appdir: Option<&Path>, exe: PathBuf) -> Result<PathBuf> {
-    if let Some(image) = image {
-        if appdir
-            .filter(|dir| dir.is_absolute())
-            .and_then(|dir| dir.canonicalize().ok())
-            .is_some_and(|dir| exe.starts_with(dir))
-            && trusted(image)
-        {
-            return Ok(image.to_path_buf());
-        }
+    if let Some(image) = appimage_file(image, appdir, &exe) {
+        return Ok(image);
+    }
+    if (exe == Path::new("/usr/lib/hlas/hlas-cpu") || exe == Path::new("/usr/lib/hlas/hlas-vulkan"))
+        && trusted(Path::new("/usr/bin/hlas"))
+    {
+        return Ok(PathBuf::from("/usr/bin/hlas"));
     }
     if trusted(&exe) {
         return Ok(exe);
@@ -97,6 +133,43 @@ fn select_executable(image: Option<&Path>, appdir: Option<&Path>, exe: PathBuf) 
     anyhow::bail!(
         "Launch at login needs Hlas installed from the .deb, or the AppImage file kept in a folder of yours that no other user or shared group can write to"
     )
+}
+
+/// Convert our unmodified legacy entry before refresh and Settings read it.
+/// A failure must never prevent desktop startup.
+pub fn migrate() {
+    if let Err(e) =
+        entry_path().and_then(|path| migrate_in(path.parent().context("autostart directory")?))
+    {
+        log::warn!("could not migrate launch at login: {e:#}");
+    }
+}
+
+fn migrate_in(dir: &Path) -> Result<()> {
+    let old = dir.join(LEGACY_FILE_NAME);
+    let text = match std::fs::read_to_string(&old) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e).with_context(|| format!("reading {}", old.display())),
+    };
+    let Some(target) =
+        entry_target(&text).filter(|target| legacy_entry(target).is_ok_and(|entry| entry == text))
+    else {
+        log::warn!(
+            "leaving modified or foreign autostart entry {} unchanged; convert it manually",
+            old.display()
+        );
+        return Ok(());
+    };
+    let new = dir.join(FILE_NAME);
+    // Even a dangling symlink counts as an existing destination; never replace it.
+    match std::fs::symlink_metadata(&new) {
+        Ok(_) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => write_entry(&new, &target)?,
+        Err(e) => return Err(e).with_context(|| format!("checking {}", new.display())),
+    }
+    std::fs::remove_file(&old).with_context(|| format!("removing {}", old.display()))?;
+    Ok(())
 }
 
 /// Keep an existing target; repair only an enabled entry whose target is missing.
@@ -123,6 +196,26 @@ fn write_entry(path: &Path, exe: &Path) -> Result<()> {
 }
 
 fn entry(exe: &Path) -> Result<String> {
+    let exe = exe
+        .to_str()
+        .context("the executable path is not valid UTF-8")?;
+    Ok(format!(
+        "[Desktop Entry]\n\
+         Type=Application\n\
+         Name=Hlas\n\
+         Comment=Dictation from a keyboard shortcut\n\
+         Exec={}\n\
+         X-Hlas-Path={}\n\
+         Icon=dev.hlas.Hlas\n\
+         Terminal=false\n\
+         X-GNOME-Autostart-enabled=true\n",
+        exec_value(&[exe]),
+        escape_value(exe)
+    ))
+}
+
+// Frozen pre-AppID format (since 0.7.0): only exact matches belong to us.
+fn legacy_entry(exe: &Path) -> Result<String> {
     let exe = exe
         .to_str()
         .context("the executable path is not valid UTF-8")?;
@@ -267,6 +360,193 @@ mod tests {
     impl Drop for TempDir {
         fn drop(&mut self) {
             fs::remove_dir_all(&self.0).unwrap();
+        }
+    }
+
+    #[test]
+    fn migration_preserves_the_legacy_target() {
+        let tmp = TempDir::new();
+        let old = tmp.0.join(LEGACY_FILE_NAME);
+        // Include Exec quoting, field codes and string escapes. The target
+        // need not exist: migration preserves it, and refresh handles repair.
+        let target = tmp.0.join("My Apps/řeč 100%\t\n\r\"$`\\.AppImage");
+        fs::write(&old, legacy_entry(&target).unwrap()).unwrap();
+
+        migrate_in(&tmp.0).unwrap();
+
+        let text = fs::read_to_string(tmp.0.join(FILE_NAME)).unwrap();
+        assert_eq!(text, entry(&target).unwrap());
+        assert_eq!(entry_target(&text), Some(target));
+        assert!(entry_enabled(&text));
+        assert!(text.contains("\nIcon=dev.hlas.Hlas\n"));
+        assert!(!old.exists());
+    }
+
+    #[test]
+    fn migration_leaves_modified_and_foreign_entries_untouched() {
+        let tmp = TempDir::new();
+        let old = tmp.0.join(LEGACY_FILE_NAME);
+        let original = legacy_entry(Path::new("/usr/bin/hlas")).unwrap();
+        for text in [
+            "[Desktop Entry]\nExec=another-app\n".to_string(),
+            original.clone() + "Hidden=true\n",
+            original.clone() + "X-GNOME-Autostart-enabled=false\n",
+            original.replace("Exec=/usr/bin/hlas", "Exec=/opt/custom/hlas"),
+            original.replace("Icon=hlas", "Icon=custom"),
+            original + "\n",
+        ] {
+            fs::write(&old, &text).unwrap();
+
+            migrate_in(&tmp.0).unwrap();
+
+            assert_eq!(fs::read_to_string(&old).unwrap(), text);
+            assert!(!tmp.0.join(FILE_NAME).exists());
+        }
+    }
+
+    #[test]
+    fn migration_preserves_an_existing_new_entry() {
+        let tmp = TempDir::new();
+        let old = tmp.0.join(LEGACY_FILE_NAME);
+        let new = tmp.0.join(FILE_NAME);
+        fs::write(&old, legacy_entry(Path::new("/old/hlas")).unwrap()).unwrap();
+        let text = entry(Path::new("/new/hlas")).unwrap() + "Hidden=true\n";
+        fs::write(&new, &text).unwrap();
+
+        migrate_in(&tmp.0).unwrap();
+
+        assert_eq!(fs::read_to_string(&new).unwrap(), text);
+        assert!(!old.exists());
+    }
+
+    #[test]
+    fn migration_is_idempotent() {
+        let tmp = TempDir::new();
+        fs::write(
+            tmp.0.join(LEGACY_FILE_NAME),
+            legacy_entry(Path::new("/usr/bin/hlas")).unwrap(),
+        )
+        .unwrap();
+        migrate_in(&tmp.0).unwrap();
+        let new = tmp.0.join(FILE_NAME);
+        let before = fs::read(&new).unwrap();
+        let modified = fs::metadata(&new).unwrap().modified().unwrap();
+
+        migrate_in(&tmp.0).unwrap();
+
+        assert_eq!(fs::read(&new).unwrap(), before);
+        assert_eq!(fs::metadata(&new).unwrap().modified().unwrap(), modified);
+        assert_eq!(fs::read_dir(&tmp.0).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn migration_accepts_a_missing_directory() {
+        let tmp = TempDir::new();
+        let missing = tmp.0.join("autostart");
+
+        migrate_in(&missing).unwrap();
+
+        assert!(!missing.exists());
+    }
+
+    #[test]
+    fn a_left_alone_legacy_entry_counts_and_an_explicit_choice_replaces_it() {
+        let tmp = TempDir::new();
+        let old = tmp.0.join(LEGACY_FILE_NAME);
+        let new = tmp.0.join(FILE_NAME);
+        // GNOME Tweaks copies the packaged entry, which migration does not own.
+        let foreign = "[Desktop Entry]\nType=Application\nName=Hlas\nExec=hlas %u\n";
+        fs::write(&old, foreign).unwrap();
+        migrate_in(&tmp.0).unwrap();
+        assert!(enabled_in(&tmp.0));
+
+        set_in(&tmp.0, Some(Path::new("/usr/bin/hlas"))).unwrap();
+        assert!(!old.exists());
+        assert_eq!(
+            fs::read_to_string(&new).unwrap(),
+            entry(Path::new("/usr/bin/hlas")).unwrap()
+        );
+
+        fs::write(&old, foreign).unwrap();
+        set_in(&tmp.0, None).unwrap();
+        assert!(!old.exists() && !new.exists());
+        assert!(!enabled_in(&tmp.0));
+    }
+
+    #[test]
+    fn a_disabled_legacy_entry_does_not_count() {
+        let tmp = TempDir::new();
+        fs::write(
+            tmp.0.join(LEGACY_FILE_NAME),
+            "[Desktop Entry]\nExec=hlas\nX-GNOME-Autostart-enabled=false\n",
+        )
+        .unwrap();
+        assert!(!enabled_in(&tmp.0));
+    }
+
+    #[test]
+    fn migration_keeps_the_legacy_entry_if_writing_fails() {
+        let tmp = TempDir::new();
+        let old = tmp.0.join(LEGACY_FILE_NAME);
+        let text = legacy_entry(Path::new("/usr/bin/hlas")).unwrap();
+        fs::write(&old, &text).unwrap();
+        fs::create_dir(tmp.0.join(format!(".{FILE_NAME}.tmp"))).unwrap();
+
+        assert!(migrate_in(&tmp.0).is_err());
+
+        assert_eq!(fs::read_to_string(&old).unwrap(), text);
+        assert!(!tmp.0.join(FILE_NAME).exists());
+    }
+
+    #[test]
+    fn appimage_selection_requires_a_trusted_file_and_its_own_mount() {
+        let tmp = TempDir::new();
+        let image = tmp.0.join("Hlas.AppImage");
+        let untrusted = tmp.0.join("writable.AppImage");
+        let mount = tmp.0.join(".mount_X");
+        let alias = tmp.0.join("appdir-link");
+        fs::write(&image, b"hlas").unwrap();
+        fs::set_permissions(&image, fs::Permissions::from_mode(0o755)).unwrap();
+        fs::write(&untrusted, b"hlas").unwrap();
+        fs::set_permissions(&untrusted, fs::Permissions::from_mode(0o757)).unwrap();
+        fs::create_dir(&mount).unwrap();
+        symlink(&mount, &alias).unwrap();
+        let exe = mount.join("usr/bin/hlas");
+        let installed = tmp.0.join("usr/bin/hlas");
+        // As in the autostart fixtures, acceptance needs a private TMPDIR.
+        let process = fs::metadata("/proc/self").unwrap();
+        let safe_base = tmp.0.ancestors().all(|p| {
+            let m = fs::metadata(p).unwrap();
+            only_user_can_write(m.mode(), m.uid(), m.gid(), process.uid(), process.gid())
+        });
+        let image_arg = Some(image.as_path());
+        let appdir = Some(mount.as_path());
+        for (name, image_arg, appdir, binary, accepted) in [
+            ("AppImage", image_arg, appdir, &exe, true),
+            (
+                "canonical APPDIR",
+                image_arg,
+                Some(alias.as_path()),
+                &exe,
+                true,
+            ),
+            ("inherited APPIMAGE", image_arg, appdir, &installed, false),
+            ("deb", None, None, &installed, false),
+            ("untrusted", Some(untrusted.as_path()), appdir, &exe, false),
+            ("missing APPDIR", image_arg, None, &exe, false),
+            (
+                "relative APPDIR",
+                image_arg,
+                Some(Path::new("relative")),
+                &exe,
+                false,
+            ),
+        ] {
+            assert_eq!(
+                appimage_file(image_arg, appdir, binary),
+                (accepted && safe_base).then(|| image.clone()),
+                "{name}"
+            );
         }
     }
 

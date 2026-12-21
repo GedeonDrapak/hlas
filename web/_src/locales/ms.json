@@ -6,9 +6,9 @@
   "meta": {
     "kw": "aplikasi taip suara Mac",
     "title": "Hlas: aplikasi taip suara untuk Mac, Windows dan Linux",
-    "description": "Tahan Fn, bercakap, lepaskan. Teks muncul di tempat kursor, dalam apa jua aplikasi. 4 MB, 60 MB RAM ketika rehat, Whisper luar talian. Percuma atau €35 setahun.",
+    "description": "Tahan Fn, bercakap, lepaskan. Aplikasi 20 MB, 80 MB RAM ketika rehat, berfungsi luar talian. Hlas Cloud · 60 jam setahun · 35 €.",
     "ogTitle": "Hlas: dikte untuk Mac, Windows dan Linux yang faham bahasa Melayu",
-    "ogDescription": "Tahan Fn, bercakap, lepaskan. Aplikasi 4 MB, 60 MB RAM ketika rehat, berfungsi luar talian."
+    "ogDescription": "Tahan Fn, bercakap, lepaskan. Aplikasi 20 MB, 80 MB RAM ketika rehat, berfungsi luar talian."
   },
   "nav": {
     "features": "Ciri",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Baharu: Gemini Transcribe 1 dan Hlas untuk Linux",
     "h1": "Dikte untuk Mac, Windows dan Linux|yang faham *bahasa Melayu*.",
-    "sub": "Tahan <kbd>Fn</kbd>, bercakap, lepaskan. Teks terus muncul di tempat kursor anda, dalam apa jua aplikasi. Aplikasinya hanya 4 MB dan menggunakan 60 MB RAM ketika rehat.",
+    "sub": "Tahan <kbd>Fn</kbd>, bercakap, lepaskan. Teks terus muncul di tempat kursor anda, dalam apa jua aplikasi. Aplikasinya hanya 20 MB dan menggunakan 80 MB RAM ketika rehat.",
     "dlMac": "Muat turun percuma untuk Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 dan 11 serta Linux dalam beta, pemasang belum ditandatangani",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 dan 11 serta Linux dalam beta, pemasang belum ditandatangani",
     "privacy": "Dalam mod tempatan, tiada akaun diperlukan dan audio anda tidak pernah keluar dari komputer.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -145,7 +145,7 @@
   "mini": [
     {
       "h4": "Fail audio",
-      "p": "Letak rakaman sehingga 10 minit dan dapatkan teksnya."
+      "p": "Letak rakaman apa-apa tempoh dan dapatkan teksnya."
     },
     {
       "h4": "Tahan atau ketik",
@@ -160,13 +160,38 @@
       "p": "Boleh dicari, disimpan setempat, boleh dipadam. Tampal semula dikte terakhir dengan satu pintasan."
     }
   ],
+  "meet": {
+    "eyebrow": "Baharu dalam versi 0.8",
+    "h2": "Jadikan mesyuarat sebagai nota.",
+    "p": "Pada Mac, rakam mikrofon dan bunyi komputer anda. Hlas mentranskripsikan rakaman dan mengeluarkan keputusan serta tugasan.",
+    "points": [
+      "Dengan Whisper, semuanya berlaku pada komputer anda",
+      "Mainkan rakaman, sunting nota, tandakan tugasan",
+      "Pada Windows dan Linux, buat nota daripada rakaman sedia ada"
+    ],
+    "note": "Nota ialah ayat yang diambil daripada transkrip. Semak sebelum berkongsi, dan beritahu semua yang bercakap bahawa anda sedang merakam.",
+    "more": "Semua yang baharu dalam Hlas 0.8 (dalam bahasa Inggeris)",
+    "lang": "ms",
+    "card": {
+      "title": "Semakan iklan",
+      "decisions": "Keputusan",
+      "d": [
+        "Kita bersetuju dengan suntingan kedua."
+      ],
+      "tasks": "Tugasan",
+      "t": [
+        "Saya akan hantar sebut harga sebelum Jumaat.",
+        "Kami akan sediakan taklimat baharu untuk pelanggan."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Prestasi",
     "h2": "Lebih ringan daripada tab yang anda terlupa tutup.",
     "ram": {
       "h3": "RAM ketika rehat",
       "p": "Model dimuatkan ketika anda bercakap dan dilepaskan selepas 3 minit senyap.",
-      "foot": "Hlas diukur pada M1 Pro dengan aplikasi tersembunyi. Ketika model tempatan dimuatkan, ia menggunakan kira-kira 1 GB. Angka pesaing daripada perbandingan kami sendiri."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Saiz aplikasi",
@@ -260,14 +285,16 @@
       "per": "setahun + VAT",
       "sub": "Itu €2.92 sebulan, sekurang-kurangnya 54% lebih murah daripada Superwhisper atau Wispr Flow. Dikte tanpa had melalui API kami.",
       "items": [
-        "Dikte tanpa had, tiada kunci API untuk disediakan",
-        "Tiada model 547 MB untuk dimuat turun",
+        "Gemini Transcribe 1 + Smart text",
+        "Tiada model 574 MB untuk dimuat turun",
         "Model tidak pernah dimuatkan ke RAM anda, jimat bateri",
-        "Pantas juga pada mesin lama dan kurang berkuasa"
+        "Pantas juga pada mesin lama dan kurang berkuasa",
+        "30 jam mesyuarat dan fail setahun, tambahan 25 jam untuk 10 €"
       ],
-      "cta": "Tempah sekarang, €35 setahun",
+      "cta": "Langgan · 35 €",
       "manage": "Sudah melanggan? Invois dan pembatalan",
-      "vat": "Pengguna di EU membayar €42.35 termasuk VAT Czech 21%. Perniagaan EU yang mempunyai nombor VAT membayar €35 di bawah caj balikan."
+      "vat": "Pengguna di EU membayar €42.35 termasuk VAT Czech 21%. Perniagaan EU yang mempunyai nombor VAT membayar €35 di bawah caj balikan.",
+      "trial": "5 hari percuma tanpa kad · 30 min/hari"
     },
     "yearly": {
       "title": "Kos dikte selama setahun",
@@ -286,7 +313,7 @@
       },
       {
         "q": "Adakah Hlas berfungsi luar talian?",
-        "a": "Ya. Dengan enjin tempatan, Whisper berjalan pada Mac anda dan tidak memerlukan internet selepas model 547 MB dimuat turun sekali."
+        "a": "Ya. Dengan enjin tempatan, Whisper berjalan pada Mac anda dan tidak memerlukan internet selepas model 574 MB dimuat turun sekali."
       },
       {
         "q": "Sejauh mana Hlas memahami bahasa Melayu?",
@@ -294,7 +321,7 @@
       },
       {
         "q": "Berapa banyak RAM yang digunakan semasa mendikte?",
-        "a": "Kira-kira 60 MB ketika rehat. Ketika model tempatan dimuatkan, kira-kira 1 GB, dan ia dilepaskan selepas 3 minit senyap. Hlas Cloud langsung tidak memuatkan model."
+        "a": "Kira-kira 80 MB ketika rehat. Ketika model tempatan dimuatkan, kira-kira 1 GB, dan ia dilepaskan selepas 3 minit senyap. Hlas Cloud langsung tidak memuatkan model."
       },
       {
         "q": "Adakah ia berjalan pada Mac Intel?",
@@ -333,7 +360,7 @@
     "press": "Media",
     "changelog": "Log perubahan",
     "languages": "Semua bahasa",
-    "trust": "Versi 0.7.0 bertarikh 11 Disember 2026. Aplikasi Mac ditandatangani dengan Apple Developer ID dan dinotari oleh Apple."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud akan dilancarkan tidak lama lagi. Muat turun versi percuma dahulu."

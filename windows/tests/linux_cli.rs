@@ -3,18 +3,28 @@
 use std::process::{Command, Output};
 
 fn hlas(args: &[&str]) -> Output {
-    let data = std::env::temp_dir().join(format!("hlas-linux-cli-tests-{}", std::process::id()));
+    // One directory per call: tests run in parallel, and a client probing for
+    // an instance briefly holds the lock, so a shared directory makes another
+    // test wait for a socket that never appears.
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let call = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let data = std::env::temp_dir().join(format!(
+        "hlas-linux-cli-tests-{}-{call}",
+        std::process::id()
+    ));
     let _ = std::fs::create_dir_all(&data);
     // Never start or talk to the real desktop instance: its socket lives in
     // XDG_RUNTIME_DIR, so point that at the scratch directory too. Tests
     // must not start the desktop app itself either (it would keep running).
-    Command::new(env!("CARGO_BIN_EXE_hlas"))
+    let output = Command::new(env!("CARGO_BIN_EXE_hlas"))
         .args(args)
         .env("XDG_DATA_HOME", &data)
         .env("XDG_CONFIG_HOME", &data)
         .env("XDG_RUNTIME_DIR", &data)
         .output()
-        .expect("run the Linux CLI")
+        .expect("run the Linux CLI");
+    let _ = std::fs::remove_dir_all(&data);
+    output
 }
 
 #[test]
@@ -22,6 +32,13 @@ fn cancel_without_a_running_instance_does_not_start_one() {
     let output = hlas(&["--cancel"]);
     assert_eq!(output.status.code(), Some(0));
     assert!(String::from_utf8_lossy(&output.stderr).contains("nothing to cancel"));
+}
+
+#[test]
+fn recover_without_a_running_instance_does_not_start_one() {
+    let output = hlas(&["--recover"]);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("nothing to recover"));
 }
 
 #[test]
@@ -63,6 +80,7 @@ fn help_lists_the_headless_commands() {
         "--help",
         "--toggle",
         "--cancel",
+        "--recover",
         "--set-key",
         "--clear-key",
     ] {

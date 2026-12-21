@@ -22,6 +22,8 @@ pub struct HistoryWindow {
     copy: nwg::Button,
     copy_original: nwg::Button,
     smart: nwg::Button,
+    notes: nwg::Button,
+    delete: nwg::Button,
     clear: nwg::Button,
     note: Text,
     timer: nwg::AnimationTimer,
@@ -73,22 +75,30 @@ impl HistoryWindow {
         let search = s.input(0, (20, 76, 640, 36), false)?;
         let list = s.list(0, (20, 124, 640, 230))?;
         let detail = s.text_box(0, (20, 366, 640, 120), true)?;
-        let copy = s.button(0, "Copy text", (20, 498, 130, 36), Kind::Primary, ds::BG)?;
+        let delete = s.button(0, "Delete", (580, 14, 80, 32), Kind::Danger, ds::BG)?;
+        let copy = s.button(0, "Copy text", (20, 498, 104, 36), Kind::Primary, ds::BG)?;
         let copy_original = s.button(
             0,
             "Copy original",
-            (160, 498, 140, 36),
+            (131, 498, 118, 36),
             Kind::Secondary,
             ds::BG,
         )?;
         let smart = s.button(
             0,
             "Make smart text",
-            (310, 498, 160, 36),
+            (256, 498, 136, 36),
             Kind::Secondary,
             ds::BG,
         )?;
-        let clear = s.button(0, "Clear all", (530, 498, 130, 36), Kind::Danger, ds::BG)?;
+        let notes = s.button(
+            0,
+            "Meeting Notes",
+            (399, 498, 128, 36),
+            Kind::Secondary,
+            ds::BG,
+        )?;
+        let clear = s.button(0, "Clear all", (536, 498, 124, 36), Kind::Danger, ds::BG)?;
         let note = s.label(0, "", (20, 542, 640, 18), &t.small, ds::FG3, skin::LINE);
         let timer = c::timer(&w, 1000)?;
 
@@ -101,6 +111,8 @@ impl HistoryWindow {
             copy,
             copy_original,
             smart,
+            notes,
+            delete,
             clear,
             note,
             timer,
@@ -136,6 +148,23 @@ impl HistoryWindow {
                         });
                         ui.note
                             .set_text("Making smart text... the result opens in its own window.");
+                    }
+                }
+                E::OnButtonClick if handle == ui.delete.handle => {
+                    if let Some(id) = ui.selected().map(|e| e.id) {
+                        state::delete_history(id);
+                        ui.reload();
+                        ui.note.set_text("Deleted.");
+                    }
+                }
+                E::OnButtonClick if handle == ui.notes.handle => {
+                    if let Some(entry) = ui.selected() {
+                        let notes = crate::core::meeting::markdown(entry.original());
+                        super::send(super::Command::ShowResult {
+                            original: notes.clone(),
+                            text: notes,
+                            message: super::result::NOTES_HINT.into(),
+                        });
                     }
                 }
                 E::OnButtonClick if handle == ui.clear.handle => {
@@ -222,6 +251,8 @@ impl HistoryWindow {
             self.copy.set_enabled(false);
             self.copy_original.set_enabled(false);
             self.smart.set_enabled(false);
+            self.notes.set_enabled(false);
+            self.delete.set_enabled(false);
             return;
         };
         let mut text = e.text.clone();
@@ -233,6 +264,8 @@ impl HistoryWindow {
         self.copy.set_enabled(true);
         self.copy_original.set_enabled(e.original() != e.text);
         self.smart.set_enabled(true);
+        self.notes.set_enabled(true);
+        self.delete.set_enabled(true);
     }
 
     fn copy_selected(&self, original: bool) {

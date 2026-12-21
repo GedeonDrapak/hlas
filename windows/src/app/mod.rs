@@ -13,5 +13,6 @@ pub mod events;
 pub mod keystore;
 pub mod logging;
 pub mod mic;
+pub mod recovery;
 pub mod state;
 pub mod update;

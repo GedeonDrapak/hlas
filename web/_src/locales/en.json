@@ -4,10 +4,10 @@
   "langNameEn": "English",
   "dec": ".",
   "meta": {
-    "title": "Hlas: offline dictation for Mac, Windows and Linux, 4 MB",
-    "description": "Hold Fn, speak, release. Your words land where the cursor is, in any app. A 4 MB native app, 60 MB of RAM when idle, offline Whisper. Free, or unlimited with Hlas Cloud for €35 a year.",
+    "title": "Hlas: offline dictation for Mac, Windows and Linux, 20 MB",
+    "description": "Hlas is free with your own API key. Your provider may charge for API usage. Whisper, Gemini, Groq, OpenAI, Soniox, Fish Audio.",
     "ogTitle": "Hlas: dictation for Mac, Windows and Linux",
-    "ogDescription": "Hold Fn, speak, release. 4 MB app, 60 MB RAM when idle, works offline."
+    "ogDescription": "Hold Fn, speak, release. 20 MB app, 80 MB RAM when idle, works offline."
   },
   "nav": {
     "features": "Features",
@@ -18,12 +18,12 @@
     "language": "Language"
   },
   "hero": {
-    "badge": "New: Gemini Transcribe 1 and Hlas for Linux",
-    "h1": "Dictation for Mac, Windows and Linux|that just *works*.",
-    "sub": "Hold <kbd>Fn</kbd>, speak, release. The text lands where your cursor is, in any app. A 4 MB app that idles at 60 MB of RAM.",
+    "badge": "Hlas Free · No subscription needed",
+    "h1": "Speak naturally.|Hlas *types for you*.",
+    "sub": "Hold <kbd>Fn</kbd> on Mac and speak. Use Whisper offline or connect your own API key.",
     "dlMac": "Download free for Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 and 11 and Linux in beta, installers not signed yet",
+    "note": "Apple Silicon · macOS 15+ · Windows 10/11 and Linux in beta",
     "privacy": "In local mode there is no account and your audio never leaves your computer.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -67,7 +67,7 @@
     ]
   },
   "stats": {
-    "app": "the whole app",
+    "app": "installed on Mac",
     "ram": "RAM when idle",
     "speed": "to transcribe 11 s of speech",
     "langs": "languages, English included"
@@ -144,7 +144,7 @@
   "mini": [
     {
       "h4": "Audio files",
-      "p": "Drop in a recording up to 10 minutes long and get the text."
+      "p": "Drop in a recording of any length and get the text."
     },
     {
       "h4": "Hold or tap",
@@ -159,13 +159,38 @@
       "p": "Searchable, local, clearable. Paste the last dictation again with one shortcut."
     }
   ],
+  "meet": {
+    "eyebrow": "New in version 0.8",
+    "h2": "Turn a meeting into notes.",
+    "p": "On Mac, record your microphone and the computer's sound. Hlas transcribes the recording and pulls out the decisions and tasks.",
+    "points": [
+      "With Whisper, everything happens on your computer",
+      "Play the recording, edit the notes, tick off tasks",
+      "On Windows and Linux, make notes from an existing recording"
+    ],
+    "note": "Notes are sentences taken from the transcript. Review them before sharing, and tell everyone who speaks that you are recording.",
+    "more": "Everything new in Hlas 0.8",
+    "lang": "en",
+    "card": {
+      "title": "Spot review",
+      "decisions": "Decisions",
+      "d": [
+        "We agreed on the second cut."
+      ],
+      "tasks": "Tasks",
+      "t": [
+        "I will send the quote by Friday.",
+        "We will prepare a new brief for the client."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Performance",
     "h2": "Lighter than the tab you forgot to close.",
     "ram": {
       "h3": "RAM when idle",
       "p": "The model loads when you speak and unloads after 3 minutes of silence.",
-      "foot": "Hlas measured on an M1 Pro with the app hidden. While the local model is loaded it uses about 1 GB. Competitor figure from our own comparison."
+      "foot": "Hlas 0.8 on M5 Pro, hidden, model unloaded, hotkey and update check off. Allow about 1 GB while Whisper is loaded."
     },
     "size": {
       "h3": "App size",
@@ -175,7 +200,7 @@
       "h3": "Faster than you can reread it",
       "speak": "You speak",
       "writes": "Hlas writes",
-      "p": "Local model on Apple Silicon, Metal accelerated."
+      "p": "Earlier test on M1 Pro with Whisper loaded. Results vary by computer and recording."
     },
     "fill": {
       "h3": "Fillers go away",
@@ -244,13 +269,13 @@
     "eyebrow": "Pricing",
     "h2": "Free on your own machine.<br>€35 a year if you want it effortless.",
     "free": {
-      "name": "Hlas",
+      "name": "Hlas Free",
       "forever": "forever",
-      "sub": "The full app. Runs on your machine, or on your own API key.",
+      "sub": "Hlas is free with your own API key. Your provider may charge for API usage.",
       "items": [
         "Local Whisper model, works offline",
-        "Or bring your own key: Gemini, Groq, OpenAI, Soniox, Fish Audio",
-        "Vocabulary, history, clean-up, audio files",
+        "Gemini, Groq, OpenAI · Soniox, Fish Audio (Mac)",
+        "Vocabulary, history and corrections",
         "Mac, Windows and Linux"
       ],
       "cta": "Download free"
@@ -259,15 +284,16 @@
       "per": "per year + VAT",
       "sub": "That is €2.92 a month, at least 54 % less than Superwhisper or Wispr Flow. Unlimited dictation through our API.",
       "items": [
-        "Unlimited dictation, no API keys to set up",
-        "No 547 MB model to download",
-        "The model never loads into your RAM, easy on the battery",
-        "Fast on older and weaker machines too"
+        "On Mac, phrases appear as you pause",
+        "No model download or API keys",
+        "Smart text adapts to the app on Mac",
+        "Fast on older and weaker machines too",
+        "30 hours of meetings and files a year, 25 more hours for €10"
       ],
-      "cta": "Pre-order for €35 a year",
+      "cta": "Subscribe for €35 a year",
       "manage": "Already subscribed? Invoices and cancellation",
       "vat": "Consumers in the EU pay €42.35 including 21 % Czech VAT. EU businesses with a VAT ID pay €35 under reverse charge.",
-      "trial": "Try it first: 7 days free, no card. Start the trial in the app under Settings, Hlas Cloud."
+      "trial": "5 days free, no card · 30 min/day. Start in the app."
     },
     "yearly": {
       "title": "What a year of dictation costs",
@@ -286,7 +312,7 @@
       },
       {
         "q": "Does Hlas work offline?",
-        "a": "Yes. With the local engine, Whisper runs on your Mac and needs no internet connection after the one-time model download of 547 MB."
+        "a": "Yes. With the local engine, Whisper runs on your Mac and needs no internet connection after the one-time model download of 574 MB."
       },
       {
         "q": "How well does it understand English?",
@@ -294,7 +320,7 @@
       },
       {
         "q": "How much RAM does it use while dictating?",
-        "a": "About 60 MB when idle. While the local model is loaded it uses about 1 GB, and it unloads after 3 minutes of silence. Hlas Cloud never loads a model at all."
+        "a": "About 80 MB when idle. While the local model is loaded it uses about 1 GB, and it unloads after 3 minutes of silence. Hlas Cloud never loads a model at all."
       },
       {
         "q": "Does it run on Intel Macs?",
@@ -320,7 +346,7 @@
   },
   "final": {
     "h2": "Stop typing. Start talking.",
-    "p": "Two minutes from download to your first dictated sentence.",
+    "p": "Start offline for free or try Cloud without a card.",
     "dlMac": "Download for Mac"
   },
   "footer": {
@@ -333,7 +359,7 @@
     "press": "Press",
     "changelog": "Changelog",
     "languages": "All languages",
-    "trust": "Version 0.7.0 from 11 December 2026. The Mac app is signed with an Apple Developer ID and notarized by Apple."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud is launching soon. Grab the free version for now."

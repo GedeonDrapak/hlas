@@ -67,9 +67,9 @@ impl OutputMode {
 #[serde(default)]
 pub struct Config {
     pub engine: Engine,
-    /// Active language code, or "auto".
+    /// Legacy primary preference. Multiple preferences enable automatic detection.
     pub language: String,
-    /// Quick-switch languages shown in the tray.
+    /// Preferred spoken languages, also available in the tray.
     pub favorite_languages: Vec<String>,
     /// Virtual-key code of the push-to-talk key. Default: Right Ctrl (0xA3).
     /// Windows has no Fn scancode, so the Mac "hold Fn" gesture maps here.
@@ -88,6 +88,12 @@ pub struct Config {
     /// Input device name. Empty follows the Windows default microphone.
     pub input_device: String,
     pub has_onboarded: bool,
+    pub check_updates: bool,
+    pub live_phrases: bool,
+    pub large_model: bool,
+    pub wayland_paste: bool,
+    /// Never send audio or text anywhere: local Whisper, plain transcript.
+    pub offline_only: bool,
     /// 0.1.0 stored favourites here; migrated on load, never written back.
     #[serde(skip_serializing)]
     pub languages: Option<Vec<String>>,
@@ -97,7 +103,7 @@ impl Default for Config {
     fn default() -> Self {
         Config {
             engine: Engine::Local,
-            language: "cs".into(),
+            language: "auto".into(),
             favorite_languages: vec!["cs".into(), "en".into()],
             hotkey_vk: 0xA3,
             launch_at_login: false,
@@ -109,6 +115,11 @@ impl Default for Config {
             model_keep_alive_secs: 180,
             input_device: String::new(),
             has_onboarded: false,
+            check_updates: false,
+            live_phrases: false,
+            large_model: false,
+            wayland_paste: false,
+            offline_only: false,
             languages: None,
         }
     }
@@ -132,24 +143,76 @@ impl Config {
         Ok(Self::dir()?.join("models"))
     }
 
-    /// The active language for Whisper, `None` meaning auto-detect.
+    /// A single-language API must not pin mixed speech to the last selection.
     pub fn whisper_language(&self) -> Option<&str> {
-        match self.language.as_str() {
-            "" | "auto" => None,
-            code => Some(code),
+        let mut codes = self
+            .favorite_languages
+            .iter()
+            .map(String::as_str)
+            .chain(std::iter::once(self.language.as_str()))
+            .filter(|code| !code.is_empty() && *code != "auto");
+        let first = codes.next()?;
+        codes.all(|code| code == first).then_some(first)
+    }
+
+    /// The config a dictation really runs with. Offline only wins over the
+    /// chosen engine and output without forgetting either choice.
+    pub fn for_dictation(mut self) -> Config {
+        if self.offline_only {
+            self.engine = Engine::Local;
+            self.output_mode = OutputMode::Transcript;
+            self.live_phrases = false;
         }
+        self
+    }
+
+    pub fn preferred(&self) -> Vec<String> {
+        let mut codes = self.favorite_languages.clone();
+        if self.language != "auto" && !self.language.is_empty() && !codes.contains(&self.language) {
+            codes.push(self.language.clone());
+        }
+        codes
+    }
+
+    pub fn set_preferred(&mut self, mut codes: Vec<String>, add: String) {
+        if add != "auto" && !codes.contains(&add) {
+            codes.push(add);
+        }
+        self.language = codes.first().cloned().unwrap_or_else(|| "auto".into());
+        self.favorite_languages = codes;
+    }
+
+    pub fn toggle_preferred(&mut self, code: String) {
+        let mut codes = self.preferred();
+        if code == "auto" {
+            codes.clear();
+        } else if codes.contains(&code) {
+            codes.retain(|c| c != &code);
+        } else {
+            codes.push(code);
+        }
+        self.set_preferred(codes, "auto".into());
     }
 
     pub fn from_json(text: &str) -> Config {
         // Notepad and PowerShell 5 write a UTF-8 BOM that serde rejects.
         let text = text.trim_start_matches('\u{feff}');
-        let mut cfg: Config = serde_json::from_str(text).unwrap_or_default();
+        let parsed = serde_json::from_str::<Config>(text);
+        let before_0_8 = parsed.is_ok() && !text.contains("\"live_phrases\"");
+        let mut cfg = parsed.unwrap_or_default();
         if let Some(old) = cfg.languages.take() {
             let old: Vec<String> = old.into_iter().filter(|l| !l.trim().is_empty()).collect();
             if !old.is_empty() {
                 cfg.language = old[0].clone();
                 cfg.favorite_languages = old;
             }
+        } else if before_0_8 {
+            // Written before 0.8, when favourites were only shortcuts in the
+            // tray. Auto stays auto and one chosen language stays the only one.
+            cfg.favorite_languages = match cfg.language.trim() {
+                "" | "auto" => Vec::new(),
+                code => vec![code.to_string()],
+            };
         }
         cfg.sanitize();
         cfg
@@ -264,6 +327,59 @@ mod tests {
     use super::*;
 
     #[test]
+    fn offline_only_overrides_cloud_choices_without_forgetting_them() {
+        let saved = Config {
+            engine: Engine::Gemini,
+            output_mode: OutputMode::Smart,
+            live_phrases: true,
+            offline_only: true,
+            ..Config::default()
+        };
+        let run = saved.clone().for_dictation();
+        assert_eq!(run.engine, Engine::Local);
+        assert_eq!(run.output_mode, OutputMode::Transcript);
+        assert!(!run.live_phrases);
+        assert_eq!(saved.engine, Engine::Gemini);
+        let online = Config {
+            offline_only: false,
+            ..saved
+        };
+        assert_eq!(online.clone().for_dictation(), online);
+    }
+
+    #[test]
+    fn an_update_from_0_7_keeps_auto_and_a_pinned_language() {
+        let auto = Config::from_json(r#"{"language":"auto","favorite_languages":["cs","en"]}"#);
+        assert_eq!(auto.whisper_language(), None);
+        assert!(auto.preferred().is_empty());
+        let czech = Config::from_json(r#"{"language":"cs","favorite_languages":["cs","en"]}"#);
+        assert_eq!(czech.whisper_language(), Some("cs"));
+        // Saved once by 0.8, the list means what Settings shows.
+        let mut chosen = czech;
+        chosen.set_preferred(vec!["cs".into(), "en".into()], "auto".into());
+        let again = Config::from_json(&serde_json::to_string(&chosen).unwrap());
+        assert_eq!(again.preferred(), vec!["cs", "en"]);
+    }
+
+    #[test]
+    fn mixed_languages_are_detected_and_cli_can_override() {
+        let mut c = Config::from_json(
+            r#"{"language":"cs","favorite_languages":["cs","en"],"live_phrases":false}"#,
+        );
+        assert_eq!(c.whisper_language(), None);
+        c.toggle_preferred("en".into());
+        assert_eq!(c.whisper_language(), Some("cs"));
+        c.toggle_preferred("sk".into());
+        assert_eq!(c.preferred(), ["cs", "sk"]);
+        assert_eq!(c.whisper_language(), None);
+        c.toggle_preferred("auto".into());
+        assert!(c.preferred().is_empty());
+        assert_eq!(c.whisper_language(), None);
+        c.language = "en".into();
+        assert_eq!(c.whisper_language(), Some("en"));
+    }
+
+    #[test]
     fn migrates_the_0_1_config() {
         let old = r#"{"engine":"Groq","languages":["en","cs"],"hotkey_vk":163,"launch_at_login":true,"vocabulary":["Hlas"]}"#;
         let cfg = Config::from_json(old);
@@ -311,10 +427,10 @@ mod tests {
     fn corrupt_or_empty_falls_back_to_defaults() {
         assert_eq!(Config::from_json("{not json"), Config::default());
         let cfg = Config::from_json(
-            r#"{"language":"","favorite_languages":["auto","","de"],"hotkey_vk":0}"#,
+            r#"{"language":"","favorite_languages":["auto","","de"],"hotkey_vk":0,"live_phrases":false}"#,
         );
         assert_eq!(cfg.language, "auto");
-        assert_eq!(cfg.whisper_language(), None);
+        assert_eq!(cfg.whisper_language(), Some("de"));
         assert_eq!(cfg.favorite_languages, vec!["de"]);
         assert_eq!(cfg.hotkey_vk, 0xA3);
     }

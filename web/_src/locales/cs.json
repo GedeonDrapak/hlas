@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "title": "Hlas: diktování česky pro Mac, Windows a Linux, i offline",
-    "description": "Podrž Fn, mluv, pusť. Text přistane tam, kde máš kurzor, v jakékoli aplikaci. Aplikace má 4 MB, v klidu bere 60 MB RAM a je laděná na češtinu. Zdarma, nebo neomezeně přes Hlas Cloud za 35 € ročně.",
+    "description": "Za Hlas neplatíš ani s vlastním API klíčem. Použití API ti může účtovat přímo poskytovatel. Whisper, Gemini, Groq, OpenAI, Soniox, Fish Audio.",
     "ogTitle": "Hlas: diktování pro Mac, Windows a Linux, které umí česky",
-    "ogDescription": "Podrž Fn, mluv, pusť. 4 MB aplikace, 60 MB RAM v klidu, laděná na češtinu."
+    "ogDescription": "Podrž Fn, mluv, pusť. 20 MB aplikace, 80 MB RAM v klidu, laděná na češtinu."
   },
   "nav": {
     "features": "Funkce",
@@ -18,12 +18,12 @@
     "language": "Jazyk"
   },
   "hero": {
-    "badge": "Novinka: Gemini Transcribe 1 a Hlas pro Linux",
-    "h1": "Diktování pro Mac, Windows a Linux,|které umí *česky*.",
-    "sub": "Podrž <kbd>Fn</kbd>, mluv, pusť. Text přistane tam, kde máš kurzor, v jakékoli aplikaci. Appka má 4 MB a v klidu bere 60 MB RAM.",
+    "badge": "Hlas Free · Zdarma bez předplatného",
+    "h1": "Řekni to. Hlas to|napíše *česky*.",
+    "sub": "Na Macu podrž <kbd>Fn</kbd> a mluv. Diktuj offline přes Whisper nebo připoj vlastní API klíč.",
     "dlMac": "Stáhnout zdarma pro Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 a 11 a Linux v betě, instalátory zatím bez podpisu",
+    "note": "Apple Silicon · macOS 15+ · Windows 10/11 a Linux v betě",
     "privacy": "V lokálním režimu nepotřebuješ účet a tvůj zvuk nikdy neopustí počítač.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -67,7 +67,7 @@
     ]
   },
   "stats": {
-    "app": "celá aplikace",
+    "app": "na disku po instalaci na Mac",
     "ram": "RAM v klidu",
     "speed": "na přepis 11 s řeči",
     "langs": "jazyků, čeština první"
@@ -85,7 +85,7 @@
       "add": "Přidat",
       "h3": "Vlastní slovník",
       "p": "Jména, značky a hantýrka. Řekni Hlasu, jak je slyší špatně.",
-      "strong": "Odteď je napíše správně.",
+      "strong": "Na Macu můžeš opravu uložit rovnou z historie.",
       "items": [
         [
           "Seedance",
@@ -144,7 +144,7 @@
   "mini": [
     {
       "h4": "Zvukové soubory",
-      "p": "Nahraj záznam do 10 minut a dostaneš text."
+      "p": "Nahraj jakkoli dlouhý záznam a dostaneš text."
     },
     {
       "h4": "Drž, nebo ťukni",
@@ -159,23 +159,48 @@
       "p": "Prohledatelná, lokální, smazatelná. Poslední diktát vložíš znovu jednou zkratkou."
     }
   ],
+  "meet": {
+    "eyebrow": "Nové ve verzi 0.8",
+    "h2": "Ze schůzky rovnou zápis.",
+    "p": "Na Macu nahraješ mikrofon i zvuk počítače. Hlas záznam přepíše a vytáhne z něj rozhodnutí a úkoly.",
+    "points": [
+      "S Whisperem vše proběhne ve tvém počítači",
+      "Přehraj si záznam, uprav zápis, odškrtni úkoly",
+      "Ve Windows a na Linuxu uděláš zápis z hotové nahrávky"
+    ],
+    "note": "Zápis vybírá věty přímo z přepisu. Před odesláním ho projdi a o nahrávání řekni všem, kdo mluví.",
+    "more": "Co všechno je nové v Hlasu 0.8",
+    "lang": "cs",
+    "card": {
+      "title": "Porada o spotu",
+      "decisions": "Rozhodnutí",
+      "d": [
+        "Dohodli jsme se na druhé verzi střihu."
+      ],
+      "tasks": "Úkoly",
+      "t": [
+        "Pošlu nabídku do pátku.",
+        "Připravíme nový podklad pro klienta."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Výkon",
     "h2": "Lehčí než záložka, kterou jsi zapomněl zavřít.",
     "ram": {
       "h3": "RAM v klidu",
       "p": "Model se načte, když mluvíš, a po 3 minutách ticha se zase uvolní.",
-      "foot": "Hlas měřen na M1 Pro se skrytou aplikací. S načteným lokálním modelem bere asi 1 GB. Údaj konkurence z našeho vlastního srovnání."
+      "foot": "Hlas 0.8 na M5 Pro, skrytá aplikace, bez modelu, zkratky a kontroly aktualizací. S načteným Whisperem počítej zhruba s 1 GB."
     },
     "size": {
       "h3": "Velikost aplikace",
-      "p": "Nativní Swift na Macu, nativní Rust na Windows a Linuxu. Žádný Electron."
+      "p": "Nativní Swift na Macu. Samostatný model pro offline přepis má 574 MB."
     },
     "speed": {
       "h3": "Rychlejší, než to po sobě přečteš",
       "speak": "Mluvíš",
       "writes": "Hlas píše",
-      "p": "Lokální model na Apple Silicon, akcelerovaný přes Metal."
+      "p": "Starší test na M1 Pro s načteným modelem Whisper. Výkon závisí na počítači a nahrávce."
     },
     "fill": {
       "h3": "Vata zmizí",
@@ -244,13 +269,13 @@
     "eyebrow": "Ceník",
     "h2": "Zdarma na vlastním stroji.<br>35 € ročně, když to chceš bez starostí.",
     "free": {
-      "name": "Hlas",
+      "name": "Hlas Free",
       "forever": "navždy",
-      "sub": "Celá aplikace. Běží na tvém stroji, nebo na tvém vlastním API klíči.",
+      "sub": "Za Hlas neplatíš ani s vlastním API klíčem. Použití API ti může účtovat přímo poskytovatel.",
       "items": [
         "Lokální model Whisper, funguje offline",
-        "Nebo vlastní klíč: Gemini, Groq, OpenAI, Soniox, Fish Audio",
-        "Slovník, historie, čištění textu, zvukové soubory",
+        "Gemini, Groq, OpenAI · Soniox, Fish Audio (Mac)",
+        "Slovník, historie a vlastní opravy",
         "Mac, Windows i Linux"
       ],
       "cta": "Stáhnout zdarma"
@@ -259,15 +284,16 @@
       "per": "ročně + DPH",
       "sub": "To je 2,92 € měsíčně, nejméně o 54 % méně než Superwhisper nebo Wispr Flow. Neomezené diktování přes naše API.",
       "items": [
-        "Neomezené diktování, žádné API klíče k nastavování",
-        "Žádný 547MB model ke stažení",
-        "Model se ti nikdy nenačte do RAM, šetří baterii",
-        "Rychlé i na starších a slabších strojích"
+        "Na Macu přepis už během řeči v přirozených pauzách",
+        "Bez stahování modelu a nastavování API klíčů",
+        "Chytrý text upraví diktát podle cílové aplikace na Macu",
+        "Rychlé i na starších a slabších strojích",
+        "30 hodin schůzek a souborů ročně, dalších 25 hodin za 10 €"
       ],
       "cta": "Předplatit za 35 € ročně",
       "manage": "Už předplácíš? Faktury a zrušení",
       "vat": "Spotřebitel v ČR a EU zaplatí 42,35 € včetně 21 % DPH. Firma z EU s DIČ zaplatí 35 € v režimu přenesení daňové povinnosti.",
-      "trial": "Nejdřív si to vyzkoušej: 7 dní zdarma bez karty. Zkušební verzi spustíš v aplikaci v Nastavení, Hlas Cloud."
+      "trial": "5 dní zdarma bez karty · 30 min/den. Spusť přímo v aplikaci."
     },
     "yearly": {
       "title": "Kolik stojí rok diktování",
@@ -286,7 +312,7 @@
       },
       {
         "q": "Funguje Hlas offline?",
-        "a": "Ano. S lokálním enginem běží Whisper přímo na tvém Macu a po jednorázovém stažení modelu (547 MB) nepotřebuje internet."
+        "a": "Ano. S lokálním enginem běží Whisper přímo na tvém Macu a po jednorázovém stažení modelu (574 MB) nepotřebuje internet."
       },
       {
         "q": "Umí i slovenštinu?",
@@ -294,7 +320,7 @@
       },
       {
         "q": "Kolik RAM bere při diktování?",
-        "a": "V klidu asi 60 MB. S načteným lokálním modelem asi 1 GB a po 3 minutách ticha se model uvolní. Hlas Cloud žádný model nenačítá."
+        "a": "V klidu asi 80 MB. S načteným lokálním modelem asi 1 GB a po 3 minutách ticha se model uvolní. Hlas Cloud žádný model nenačítá."
       },
       {
         "q": "Běží na Macu s procesorem Intel?",
@@ -320,7 +346,7 @@
   },
   "final": {
     "h2": "Přestaň psát. Začni mluvit.",
-    "p": "Dvě minuty od stažení k první nadiktované větě.",
+    "p": "Vyber si lokální přepis zdarma nebo vyzkoušej Cloud bez karty.",
     "dlMac": "Stáhnout pro Mac"
   },
   "footer": {
@@ -333,7 +359,7 @@
     "press": "Pro média",
     "changelog": "Novinky",
     "languages": "Všechny jazyky",
-    "trust": "Verze 0.7.0 z 11. 12. 2026. Aplikace pro Mac je podepsaná Apple Developer ID a notarizovaná Applem."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud spouštíme brzy. Zatím si stáhni verzi zdarma."

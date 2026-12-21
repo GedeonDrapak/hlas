@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "title": "Hlas: diktiranje na srpskom za Mac, Windows i Linux, i oflajn",
-    "description": "Drži Fn, pričaj, pusti. Tekst se pojavljuje tamo gde je kursor, u bilo kojoj aplikaciji. 4 MB, 60 MB RAM u mirovanju, Whisper oflajn. Besplatno.",
+    "description": "Drži Fn, pričaj, pusti. Aplikacija od 20 MB, 80 MB RAM u mirovanju, radi oflajn. Hlas Cloud · 60 sati godišnje · 35 €.",
     "ogTitle": "Hlas: diktiranje za Mac, Windows i Linux koje govori srpski",
-    "ogDescription": "Drži Fn, pričaj, pusti. Aplikacija od 4 MB, 60 MB RAM u mirovanju, radi oflajn.",
+    "ogDescription": "Drži Fn, pričaj, pusti. Aplikacija od 20 MB, 80 MB RAM u mirovanju, radi oflajn.",
     "kw": "diktiranje na srpskom na Macu"
   },
   "nav": {
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Novo: Gemini Transcribe 1 i Hlas za Linux",
     "h1": "Diktiranje za Mac, Windows i Linux|koje govori *srpski*.",
-    "sub": "Drži <kbd>Fn</kbd>, pričaj, pusti. Tekst se pojavljuje tamo gde ti je kursor, u bilo kojoj aplikaciji. Aplikacija ima 4 MB i u mirovanju troši 60 MB RAM-a.",
+    "sub": "Drži <kbd>Fn</kbd>, pričaj, pusti. Tekst se pojavljuje tamo gde ti je kursor, u bilo kojoj aplikaciji. Aplikacija ima 20 MB i u mirovanju troši 80 MB RAM-a.",
     "dlMac": "Preuzmi besplatno za Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10, 11 i Linux u beti, instaleri još nisu potpisani",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10, 11 i Linux u beti, instaleri još nisu potpisani",
     "privacy": "U lokalnom režimu ne treba ti nalog i tvoj glas nikad ne napušta računar.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -145,7 +145,7 @@
   "mini": [
     {
       "h4": "Audio fajlovi",
-      "p": "Ubaci snimak do 10 minuta i dobij tekst."
+      "p": "Ubaci snimak bilo koje dužine i dobij tekst."
     },
     {
       "h4": "Drži ili kucni",
@@ -160,13 +160,38 @@
       "p": "Pretraživa, lokalna, može da se obriše. Poslednje diktiranje ponovo nalepiš jednom prečicom."
     }
   ],
+  "meet": {
+    "eyebrow": "Novo u verziji 0.8",
+    "h2": "Pretvori sastanak u beleške.",
+    "p": "Na Macu snimi mikrofon i zvuk računara. Hlas transkribuje snimak i izdvaja odluke i zadatke.",
+    "points": [
+      "Uz Whisper se sve dešava na tvom računaru",
+      "Preslušaj snimak, uredi beleške, čekiraj zadatke",
+      "Na Windowsu i Linuxu napravi beleške iz postojećeg snimka"
+    ],
+    "note": "Beleške su rečenice preuzete iz transkripta. Proveri ih pre deljenja i reci svima koji govore da snimaš.",
+    "more": "Sve novo u Hlas 0.8 (na engleskom)",
+    "lang": "sr",
+    "card": {
+      "title": "Pregled spota",
+      "decisions": "Odluke",
+      "d": [
+        "Dogovorili smo se za drugu verziju montaže."
+      ],
+      "tasks": "Zadaci",
+      "t": [
+        "Poslaću ponudu do petka.",
+        "Pripremićemo novi brif za klijenta."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Performanse",
     "h2": "Lakši od taba koji si zaboravio da zatvoriš.",
     "ram": {
       "h3": "RAM u mirovanju",
       "p": "Model se učitava kad pričaš i oslobađa se posle 3 minuta tišine.",
-      "foot": "Hlas izmeren na M1 Pro sa skrivenom aplikacijom. Sa učitanim lokalnim modelom troši oko 1 GB. Podatak o konkurenciji iz našeg sopstvenog poređenja."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Veličina aplikacije",
@@ -260,14 +285,16 @@
       "per": "godišnje + PDV",
       "sub": "To je 2,92 € mesečno, najmanje 54% manje od Superwhisper-a ili Wispr Flow-a. Neograničeno diktiranje preko našeg API-ja.",
       "items": [
-        "Neograničeno diktiranje, bez podešavanja API ključeva",
-        "Bez preuzimanja modela od 547 MB",
+        "Gemini Transcribe 1 + Smart text",
+        "Bez preuzimanja modela od 574 MB",
         "Model se nikad ne učitava u RAM, štedi bateriju",
-        "Brzo i na starijim i slabijim računarima"
+        "Brzo i na starijim i slabijim računarima",
+        "30 sati sastanaka i fajlova godišnje, još 25 sati za 10 €"
       ],
-      "cta": "Poruči za 35 € godišnje",
+      "cta": "Pretplati se · 35 €",
       "manage": "Već si pretplaćen? Računi i otkazivanje",
-      "vat": "Potrošači u EU plaćaju 42,35 € sa uključenim češkim PDV-om od 21%. Firme iz EU sa PDV brojem plaćaju 35 € po principu obrnutog obračuna."
+      "vat": "Potrošači u EU plaćaju 42,35 € sa uključenim češkim PDV-om od 21%. Firme iz EU sa PDV brojem plaćaju 35 € po principu obrnutog obračuna.",
+      "trial": "5 dana besplatno bez kartice · 30 min/dan"
     },
     "yearly": {
       "title": "Koliko košta godina diktiranja",
@@ -286,7 +313,7 @@
       },
       {
         "q": "Da li Hlas radi oflajn?",
-        "a": "Da. Sa lokalnim engineom Whisper radi na tvom Macu i posle jednokratnog preuzimanja modela (547 MB) ne treba mu internet."
+        "a": "Da. Sa lokalnim engineom Whisper radi na tvom Macu i posle jednokratnog preuzimanja modela (574 MB) ne treba mu internet."
       },
       {
         "q": "Koliko dobro razume srpski?",
@@ -294,7 +321,7 @@
       },
       {
         "q": "Koliko RAM-a troši dok diktiram?",
-        "a": "Oko 60 MB u mirovanju. Sa učitanim lokalnim modelom oko 1 GB, a posle 3 minuta tišine model se oslobađa. Hlas Cloud uopšte ne učitava model."
+        "a": "Oko 80 MB u mirovanju. Sa učitanim lokalnim modelom oko 1 GB, a posle 3 minuta tišine model se oslobađa. Hlas Cloud uopšte ne učitava model."
       },
       {
         "q": "Da li radi na Macu sa Intel procesorom?",
@@ -333,7 +360,7 @@
     "press": "Za medije",
     "changelog": "Novosti",
     "languages": "Svi jezici",
-    "trust": "Verzija 0.7.0 od 11. decembra 2026. Aplikacija za Mac je potpisana Apple Developer ID-jem i notarizovana od strane Apple-a."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud uskoro kreće. Do tada preuzmi besplatnu verziju."

@@ -1,0 +1,162 @@
+name: HlasPhone
+options:
+  bundleIdPrefix: dev.hlas
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+packages:
+  LibrariesDev:
+    url: https://github.com/Jakubantalik/Libraries.dev
+    revision: 387b049ca8fe97b5d72999b5bf61a19ab1ccff81
+targets:
+  HlasCore:
+    type: library.static
+    platform: iOS
+    sources: [../Sources/HlasCore]
+  HlasPhone:
+    type: application
+    platform: iOS
+    sources:
+      - HlasPhone.swift
+      - Welcome.swift
+      - Aurora.swift
+      - ../Sources/Hlas/PillSignal.swift
+      - ../Sources/Hlas/MeetingViews.swift
+      - Recorder.swift
+      - KeyboardSession.swift
+      - PhonePreferences.swift
+      - Recordings.swift
+      - PhoneSpeech.swift
+      - Icons.xcassets
+      - ../Sources/Hlas/AudioFileImporter.swift
+      - PhoneShortcuts.swift
+      - ../Widgets/SessionActivity.swift
+      - Shared/KeyboardBridge.swift
+      - ../Sources/Hlas/KeychainStore.swift
+      - ../Sources/Hlas/Transcriber.swift
+      - ../Sources/Hlas/SmartTextProcessor.swift
+      - ../Sources/Hlas/APITranscribers.swift
+      - ../Sources/Hlas/HlasCloud.swift
+      - ../Sources/Hlas/HlasMark.swift
+      - ../Resources/Fonts/Konect-Regular.otf
+      - ../Resources/Fonts/Satoshi-Bold.otf
+      - ../Resources/Fonts/Satoshi-Regular.otf
+    dependencies:
+      - package: LibrariesDev
+        product: ThinkingOrbsKit
+      - target: HlasCore
+      - target: HlasKeyboard
+        embed: true
+      - target: HlasWidgets
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hlas.HlasPhone
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_ENTITLEMENTS: Shared/Hlas.entitlements
+        MARKETING_VERSION: 0.8.0
+        CURRENT_PROJECT_VERSION: 15
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Hlas
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UILaunchScreen:
+          UIColorName: LaunchInk
+        UIBackgroundModes: [audio]
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.hlas.HlasPhone
+            CFBundleURLSchemes: [hlasphone]
+        UIAppFonts: [Konect-Regular.otf, Satoshi-Bold.otf, Satoshi-Regular.otf]
+        NSMicrophoneUsageDescription: Mikrofon slouží k diktování a záznamu schůzek i při zamčeném displeji. Když zapneš režim klávesnice, zůstane aktivní nejvýš 5 minut. Zvuk mezi diktáty Hlas zahazuje.
+        NSSpeechRecognitionUsageDescription: Přepis na iPhonu používá jen rozpoznávání dostupné přímo v zařízení.
+  HlasWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [../Widgets/Shortcuts.swift, ../Widgets/SessionActivity.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hlas.HlasPhone.widgets
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: true
+    info:
+      path: ../Widgets/Phone-Info.plist
+      properties:
+        CFBundleDisplayName: Hlas
+        CFBundleShortVersionString: 0.8.0
+        CFBundleVersion: "15"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  HlasKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Keyboard/KeyboardController.swift
+      - Keyboard/KeyGrid.swift
+      - Shared/KeyLayout.swift
+      - Shared/KeyboardBridge.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hlas.HlasPhone.keyboard
+        CODE_SIGN_ENTITLEMENTS: Shared/Hlas.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        MARKETING_VERSION: 0.8.0
+        CURRENT_PROJECT_VERSION: 15
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: Hlas
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).KeyboardController"
+          NSExtensionAttributes:
+            IsASCIICapable: true
+            PrefersRightToLeft: false
+            PrimaryLanguage: cs-CZ
+            RequestsOpenAccess: true
+  HlasPhoneTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests, Shared/KeyLayout.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hlas.HlasPhoneTests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: HlasPhone
+  HlasPhoneUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.hlas.HlasPhoneUITests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: HlasPhone
+    dependencies:
+      - target: HlasPhone
+schemes:
+  HlasPhone:
+    build:
+      targets:
+        HlasPhone: all
+    test:
+      targets: [HlasPhoneTests, HlasPhoneUITests]

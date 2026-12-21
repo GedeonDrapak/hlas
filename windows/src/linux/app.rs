@@ -2,7 +2,7 @@
 //! desktop app (blocks 2A and 2C).
 //!
 //! - `hlas` starts the desktop app, or asks a running one to show itself.
-//! - `hlas --toggle` / `--cancel` go to the running instance over its socket.
+//! - `hlas --toggle` / `--cancel` / `--recover` go to the running instance over its socket.
 //!   With none running, `--toggle` starts the app and then starts dictating,
 //!   so the first press of the desktop shortcut launches Hlas.
 //! - `hlas --set-key <account>` reads a key from stdin (never argv, which
@@ -20,7 +20,9 @@ use super::{autostart, tray};
 use crate::app::coordinator::{self, Event};
 use crate::app::{cli, engine, keystore, logging, state};
 use crate::core::config::{Config, Engine};
+use crate::platform::ui::{self, Command as UiCommand};
 use std::io::{IsTerminal, Read};
+use std::path::Path;
 use std::time::Duration;
 
 /// Longest key accepted on stdin. Real keys are well under 200 bytes.
@@ -28,6 +30,20 @@ const MAX_KEY: usize = 4096;
 
 pub fn main() -> i32 {
     let args: Vec<String> = std::env::args().collect();
+    #[cfg(feature = "vulkan")]
+    if args.get(1).map(String::as_str) == Some("--probe-gpu") {
+        use whisper_rs::whisper_rs_sys as sys;
+        // The probe runs in its own short-lived process, without a model or user data.
+        let available = unsafe {
+            [
+                sys::ggml_backend_dev_type_GGML_BACKEND_DEVICE_TYPE_GPU,
+                sys::ggml_backend_dev_type_GGML_BACKEND_DEVICE_TYPE_IGPU,
+            ]
+            .iter()
+            .any(|kind| !sys::ggml_backend_dev_by_type(*kind).is_null())
+        };
+        return i32::from(!available);
+    }
     if cli::wants_cli(&args) {
         return cli::run(&args);
     }
@@ -80,6 +96,8 @@ pub fn main() -> i32 {
         Some(Command::Toggle)
     } else if has(&args, "--cancel") {
         Some(Command::Cancel)
+    } else if has(&args, "--recover") {
+        Some(Command::Recover)
     } else {
         None
     };
@@ -107,17 +125,22 @@ pub fn main() -> i32 {
             return 1;
         }
     };
-    if request == Some(Command::Cancel) {
-        // Nothing records, so there is nothing to cancel. Starting the app
-        // from a cancel shortcut would only surprise.
-        eprintln!("hlas: Hlas is not running, nothing to cancel");
+    if matches!(request, Some(Command::Cancel | Command::Recover)) {
+        // Recovery audio exists only in the running process, not on disk.
+        let action = if request == Some(Command::Recover) {
+            "recover"
+        } else {
+            "cancel"
+        };
+        eprintln!("hlas: Hlas is not running, nothing to {action}");
         return 0;
     }
     if args.iter().skip(1).any(|a| is_link(a)) {
         // The licence is in the keyring now (or was refused, already shown).
         // Linux cannot rewrite /proc/<pid>/cmdline, so start over without
-        // the link. exec keeps the PID: a spawned child that outlived us
-        // would lose an AppImage's files, which unmount when we exit.
+        // the link. A trusted, mounted AppImage gets a fresh mount and releases
+        // the old FUSE server's argv. With extract-and-run, the old runtime
+        // keeps its original argv until Hlas exits.
         if activated {
             notify_now(activated_notice(Config::load().engine));
         }
@@ -145,13 +168,38 @@ fn without_link(args: &[String]) -> Vec<&String> {
     args.iter().skip(1).filter(|a| !is_link(a)).collect()
 }
 
-/// Replaces this process with itself, minus the activation link. Returns
-/// only on failure.
+/// Whether the canonical APPDIR names a type2 runtime's FUSE mount.
+fn is_appimage_mount(appdir: Option<&Path>) -> bool {
+    use std::os::unix::ffi::OsStrExt;
+    appdir
+        .and_then(Path::file_name)
+        .is_some_and(|name| name.as_bytes().starts_with(b".mount_"))
+}
+
+/// Replaces this process without activation links. A trusted, mounted AppImage
+/// restarts from its disk file, closing inherited descriptors on exec to release
+/// the old FUSE server and its argv. Otherwise re-executes the current binary
+/// without changing descriptors. With extract-and-run, the old runtime keeps its
+/// original argv while Hlas runs. Returns only on failure; descriptors stay open
+/// if exec fails.
 fn restart_without_link(args: &[String]) -> i32 {
     use std::os::unix::process::CommandExt;
     let error = match std::env::current_exe() {
         Ok(exe) => {
-            let mut command = std::process::Command::new(exe);
+            let appdir = std::env::var_os("APPDIR");
+            let appdir = appdir.as_deref().map(Path::new);
+            let canonical_appdir = appdir.and_then(|dir| dir.canonicalize().ok());
+            let image = autostart::appimage_file(
+                std::env::var_os("APPIMAGE").as_deref().map(Path::new),
+                appdir,
+                &exe,
+            )
+            .filter(|_| is_appimage_mount(canonical_appdir.as_deref()));
+            let target = match image {
+                Some(image) if cloexec_inherited_fds().is_ok() => image,
+                _ => exe,
+            };
+            let mut command = std::process::Command::new(target);
             if let Some(name) = args.first() {
                 command.arg0(name);
             }
@@ -163,6 +211,31 @@ fn restart_without_link(args: &[String]) -> i32 {
     1
 }
 
+fn cloexec_inherited_fds() -> std::io::Result<()> {
+    // Finish reading before changing flags, so a read error leaves the current
+    // mount's keepalive intact across the fallback exec of current_exe().
+    let entries = std::fs::read_dir("/proc/self/fd")?.collect::<std::io::Result<Vec<_>>>()?;
+    for entry in entries {
+        let Some(fd) = entry
+            .file_name()
+            .to_str()
+            .and_then(|name| name.parse::<libc::c_int>().ok())
+            .filter(|fd| *fd >= 3)
+        else {
+            continue;
+        };
+        // SAFETY: fcntl only changes descriptor flags. A descriptor that has
+        // since closed is harmless; no descriptor is closed before exec.
+        unsafe {
+            let flags = libc::fcntl(fd, libc::F_GETFD);
+            if flags >= 0 {
+                libc::fcntl(fd, libc::F_SETFD, flags | libc::FD_CLOEXEC);
+            }
+        }
+    }
+    Ok(())
+}
+
 fn run_desktop(mut instance: Instance, toggle: bool) -> i32 {
     logging::init();
     log::info!("Hlas for Linux {} starting", env!("CARGO_PKG_VERSION"));
@@ -171,6 +244,7 @@ fn run_desktop(mut instance: Instance, toggle: bool) -> i32 {
     state::init(config.clone());
     // No `engine::model::migrate_legacy` here: it moves the model out of the
     // Windows roaming profile, where 0.1.0 kept it. Linux never had that.
+    autostart::migrate();
     // Repair missing autostart targets; preserve an existing working copy.
     if let Err(e) = autostart::refresh() {
         log::warn!("could not refresh launch at login: {e}");
@@ -178,6 +252,12 @@ fn run_desktop(mut instance: Instance, toggle: bool) -> i32 {
 
     overlay::start();
     coordinator::start(config.hotkey_vk);
+    if !config.has_onboarded {
+        ui::send(UiCommand::OpenOnboarding(0));
+    }
+    if config.has_onboarded && config.check_updates {
+        crate::app::update::check_in_background(false);
+    }
     // Queue the launching --toggle before the socket serves anything, so a
     // --cancel sent meanwhile lands after it instead of being dropped as idle.
     if toggle {
@@ -211,13 +291,23 @@ fn run_desktop(mut instance: Instance, toggle: bool) -> i32 {
 fn on_command(command: Command) {
     match command {
         Command::Toggle => coordinator::send(Event::Toggle),
+        Command::Recover => coordinator::send(Event::RecoverLocal),
         Command::Cancel => {
             coordinator::send(Event::Cancel);
             // The download notice offers hlas --cancel too, also when no
             // tray host shows the menu.
             tray::cancel_download();
         }
-        Command::Show => notify("Hlas is already running."),
+        Command::Show => {
+            let view = if state::config().has_onboarded {
+                UiCommand::OpenSettings
+            } else {
+                UiCommand::OpenOnboarding(0)
+            };
+            if !ui::send(view) {
+                notify("Hlas is already running.");
+            }
+        }
         // Says only that a link stored a licence; it changes no setting, so
         // another local process gains nothing by sending it.
         Command::Activated => {
@@ -257,7 +347,7 @@ fn activated_notice(engine: Engine) -> &'static str {
     if engine == Engine::HlasCloud {
         "Hlas Cloud is active."
     } else {
-        "Hlas Cloud licence saved. To use it, choose Engine, then Hlas Cloud in the tray menu."
+        "Hlas Cloud licence saved. To use it, choose Hlas Cloud on the Engine page in Settings."
     }
 }
 
@@ -292,7 +382,7 @@ fn unknown_option(args: &[String]) -> Option<&str> {
     args.iter()
         .skip(1)
         .map(String::as_str)
-        .find(|a| a.starts_with('-') && !matches!(*a, "--toggle" | "--cancel"))
+        .find(|a| a.starts_with('-') && !matches!(*a, "--toggle" | "--cancel" | "--recover"))
 }
 
 fn has(args: &[String], flag: &str) -> bool {
@@ -412,6 +502,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn appimage_mount_accepts_fuse_appdir() {
+        assert!(is_appimage_mount(Some(Path::new("/tmp/.mount_Hlas-abc"))));
+    }
+
+    #[test]
+    fn appimage_mount_rejects_extracted_appdir() {
+        assert!(!is_appimage_mount(Some(Path::new(
+            "/tmp/.mount_parent/appimage_extracted_123"
+        ))));
+    }
+
+    #[test]
+    fn appimage_mount_rejects_missing_appdir() {
+        assert!(!is_appimage_mount(None));
+    }
+
+    #[test]
     fn a_link_never_replaces_a_saved_licence() {
         assert_eq!(activation(None, "A"), Activation::Store);
         assert_eq!(activation(Some("A"), "A"), Activation::Same);
@@ -422,7 +529,7 @@ mod tests {
     fn a_link_never_switches_the_engine() {
         assert_eq!(activated_notice(Engine::HlasCloud), "Hlas Cloud is active.");
         for engine in [Engine::Local, Engine::Groq, Engine::OpenAI, Engine::Gemini] {
-            assert!(activated_notice(engine).contains("choose Engine"));
+            assert_eq!(activated_notice(engine), "Hlas Cloud licence saved. To use it, choose Hlas Cloud on the Engine page in Settings.");
         }
     }
 
@@ -466,9 +573,16 @@ mod tests {
         assert_eq!(unknown_option(&args(&[])), None);
         assert_eq!(unknown_option(&args(&["--toggle"])), None);
         assert_eq!(unknown_option(&args(&["--cancel"])), None);
+        assert_eq!(unknown_option(&args(&["--recover"])), None);
         assert_eq!(unknown_option(&args(&["hlas://activate?key=x"])), None);
         assert_eq!(unknown_option(&args(&["--togle"])), Some("--togle"));
         assert_eq!(unknown_option(&args(&["-t"])), Some("-t"));
+        for option in ["--appimage", "--appimage-extract", "--appimage-offset=1"] {
+            assert_eq!(
+                unknown_option(&args(&["hlas://activate?key=x", "--toggle", option])),
+                Some(option)
+            );
+        }
     }
 
     #[test]

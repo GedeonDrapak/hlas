@@ -20,7 +20,7 @@ struct LiveTests {
             let output = try await processor.process(input)
             print("SMART_FIXTURE \(processor.provider) \(start.duration(to: .now)) | \(output)")
             for word in required { #expect(output.localizedCaseInsensitiveContains(word)) }
-            #expect(!output.contains("—"))
+            #expect(!output.contains("\u{2014}"))
             if input.hasPrefix("potřebujeme") {
                 #expect(!output.contains("mu nabídku"))
             }
@@ -70,6 +70,7 @@ struct LiveTests {
         let channel = try #require(buffer.floatChannelData?[0])
         let samples = Array(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
         let engine = LocalWhisper()
+        defer { engine.unloadAndWait() }
         let start = ContinuousClock.now
         let text = try await engine.transcribe(samples: samples, language: "en", prompt: nil, keepAlive: 30)
         print("LOCAL_FIXTURE cold=\(start.duration(to: .now)) chars=\(text.count)")
@@ -87,6 +88,5 @@ struct LiveTests {
         let after = try await engine.transcribe(samples: samples, language: "en", prompt: nil, keepAlive: 0)
         print("LOCAL_FIXTURE after_cancel=\(warmAt.duration(to: .now)) chars=\(after.count)")
         #expect(after.localizedCaseInsensitiveContains("country"))
-        engine.unload()
     }
 }

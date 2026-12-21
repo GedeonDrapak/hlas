@@ -4,6 +4,7 @@
 use crate::core::errors::NetError;
 use crate::core::wav;
 use anyhow::Result;
+use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 #[derive(Clone, Copy)]
@@ -43,13 +44,59 @@ pub fn classify(err: &reqwest::Error, provider: &'static str) -> NetError {
     NetError::transport(err.is_timeout(), err.is_connect(), provider)
 }
 
+/// With several preferred languages the request runs with detection. A
+/// short Czech phrase heard as Russian is sent once more pinned to the first
+/// preferred language, like local Whisper limits detection to the preferred
+/// set. Groq reports the detected language; for OpenAI the transcript's
+/// writing system shows it.
 pub fn transcribe(
     provider: Provider,
     api_key: &str,
     samples: &[f32],
     language: Option<&str>,
+    preferred: &[String],
     prompt: Option<&str>,
+    cancel: &AtomicBool,
 ) -> Result<String> {
+    let detect = language.is_none() && preferred.len() > 1;
+    let verbose = detect && matches!(provider, Provider::Groq);
+    let (text, detected) = request(provider, api_key, samples, language, prompt, verbose)?;
+    // A language Hlas does not list can never be a preferred one.
+    let outside = detect
+        && !matches!(provider, Provider::HlasCloud)
+        && (detected.as_deref().is_some_and(|d| {
+            crate::core::languages::code_from_whisper(d)
+                .is_none_or(|code| !preferred.iter().any(|p| p == code))
+        }) || crate::core::languages::script_mismatch(&text, preferred));
+    if outside {
+        if cancel.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err(crate::core::errors::LocalError::Cancelled.into());
+        }
+        log::info!(
+            "detected language is not preferred, retrying with {}",
+            preferred[0]
+        );
+        return request(
+            provider,
+            api_key,
+            samples,
+            Some(&preferred[0]),
+            prompt,
+            false,
+        )
+        .map(|(text, _)| text);
+    }
+    Ok(text)
+}
+
+fn request(
+    provider: Provider,
+    api_key: &str,
+    samples: &[f32],
+    language: Option<&str>,
+    prompt: Option<&str>,
+    verbose: bool,
+) -> Result<(String, Option<String>)> {
     let name = provider.name();
     let audio_secs = samples.len() as f64 / 16_000.0;
     let part = reqwest::blocking::multipart::Part::bytes(wav::encode(samples, 16_000))
@@ -57,7 +104,10 @@ pub fn transcribe(
         .mime_str("audio/wav")?;
     let mut form = reqwest::blocking::multipart::Form::new()
         .text("model", provider.model())
-        .text("response_format", "json")
+        .text(
+            "response_format",
+            if verbose { "verbose_json" } else { "json" },
+        )
         .text("temperature", "0")
         .part("file", part);
     if let Some(lang) = language {
@@ -94,7 +144,100 @@ pub fn transcribe(
         .get("text")
         .and_then(|t| t.as_str())
         .ok_or(NetError::InvalidResponse { provider: name })?;
-    Ok(text.trim().to_string())
+    let detected = value
+        .get("language")
+        .and_then(|l| l.as_str())
+        .map(str::to_string);
+    Ok((text.trim().to_string(), detected))
+}
+
+/// A file that stops being readable once the user cancels.
+struct Upload {
+    file: std::fs::File,
+    cancel: std::sync::Arc<AtomicBool>,
+}
+
+impl std::io::Read for Upload {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.cancel.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err(std::io::Error::other("cancelled"));
+        }
+        self.file.read(buf)
+    }
+}
+
+/// A whole recording to Hlas Cloud in one upload, with speakers. `None` when
+/// this file or server cannot do it, so the caller sends blocks instead.
+pub fn meeting(
+    path: &std::path::Path,
+    key: &str,
+    language: Option<&str>,
+    vocabulary: &[String],
+    cancel: &std::sync::Arc<AtomicBool>,
+) -> Result<Option<(String, f64)>> {
+    const MAX_BYTES: u64 = 95 * 1024 * 1024;
+    let extension = path
+        .extension()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_ascii_lowercase();
+    let mime = match extension.as_str() {
+        "m4a" | "mp4" => "audio/mp4",
+        "aac" => "audio/aac",
+        "mp3" => "audio/mpeg",
+        "wav" => "audio/wav",
+        "flac" => "audio/flac",
+        "ogg" => "audio/ogg",
+        _ => return Ok(None),
+    };
+    let file = std::fs::File::open(path)?;
+    let size = file.metadata()?.len();
+    if size > MAX_BYTES {
+        return Ok(None);
+    }
+    let options = serde_json::json!({
+        "language": language,
+        "terms": vocabulary,
+        "seconds": crate::core::decode::duration(path).map(f64::ceil),
+    });
+    let upload = Upload {
+        file,
+        cancel: cancel.clone(),
+    };
+    let request = reqwest::blocking::Client::builder()
+        .connect_timeout(Duration::from_secs(15))
+        // Hours of audio take minutes. The server sends a space every 5 s.
+        .timeout(Duration::from_secs(1800))
+        .build()?
+        .post(crate::core::cloud::meeting_endpoint())
+        .bearer_auth(key)
+        .header(crate::core::cloud::DEVICE_HEADER, install_id())
+        .header("Content-Type", mime)
+        .header(
+            "X-Hlas-Options",
+            crate::core::cloud::header_value(&options.to_string()),
+        )
+        .body(reqwest::blocking::Body::sized(upload, size));
+    // Esc must not wait for the network. It also breaks off the upload.
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(request.send().and_then(|r| {
+            let status = r.status().as_u16();
+            r.text().map(|body| (status, body))
+        }));
+    });
+    let answer = loop {
+        if cancel.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err(crate::core::errors::LocalError::Cancelled.into());
+        }
+        match rx.recv_timeout(Duration::from_millis(100)) {
+            Ok(answer) => break answer,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            Err(_) => return Ok(None),
+        }
+    };
+    let (status, body) = answer.map_err(|e| classify(&e, "Hlas Cloud"))?;
+    crate::core::cloud::parse_meeting(status, &body)
 }
 
 /// Asks the server about a licence key. Blocking; call it off the UI thread.
@@ -209,4 +352,55 @@ pub fn start_trial() -> std::result::Result<(String, bool), String> {
         key,
         v.get("active").and_then(|a| a.as_bool()).unwrap_or(false),
     ))
+}
+
+/// One cheap request (the model list) right after a key is saved, so a wrong
+/// or revoked key shows up in Settings instead of at the first dictation.
+/// `Ok(None)` means the provider accepted the key; `Ok(Some(_))` is a message.
+pub fn check_key(engine: crate::core::config::Engine, key: &str) -> Option<String> {
+    use crate::core::config::Engine;
+    let (name, request) = {
+        let Ok(client) = reqwest::blocking::Client::builder()
+            .connect_timeout(Duration::from_secs(10))
+            .timeout(Duration::from_secs(15))
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+        else {
+            return Some("Saved. Could not start the key check.".into());
+        };
+        match engine {
+            Engine::Groq => (
+                "Groq",
+                client
+                    .get("https://api.groq.com/openai/v1/models")
+                    .bearer_auth(key),
+            ),
+            Engine::OpenAI => (
+                "OpenAI",
+                client
+                    .get("https://api.openai.com/v1/models")
+                    .bearer_auth(key),
+            ),
+            Engine::Gemini => (
+                "Gemini",
+                client
+                    .get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1")
+                    .header("x-goog-api-key", key),
+            ),
+            Engine::Local | Engine::HlasCloud => return None,
+        }
+    };
+    match request.send() {
+        Ok(resp) if resp.status().is_success() => None,
+        Ok(resp) if matches!(resp.status().as_u16(), 400 | 401 | 403) => Some(format!(
+            "{name} rejected this key. Check it and save again."
+        )),
+        Ok(resp) => Some(format!(
+            "Saved. {name} could not check the key right now (HTTP {}).",
+            resp.status().as_u16()
+        )),
+        Err(_) => Some(format!(
+            "Saved. {name} could not be reached to check the key."
+        )),
+    }
 }

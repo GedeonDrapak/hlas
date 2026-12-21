@@ -19,9 +19,9 @@ use std::time::{Duration, Instant};
 
 pub use crate::app::events::Pill;
 
-/// Matches `packaging/linux/hlas.desktop`, so GNOME groups the notifications
+/// Matches `packaging/linux/dev.hlas.Hlas.desktop`, so GNOME groups the notifications
 /// under the app once it is installed.
-pub(super) const DESKTOP_ENTRY: &str = "hlas";
+pub(super) const DESKTOP_ENTRY: &str = "dev.hlas.Hlas";
 pub(super) const NOTIFICATION_ICON: &str = "audio-input-microphone";
 
 static TX: OnceCell<Sender<(Pill, Option<Duration>)>> = OnceCell::new();
@@ -93,9 +93,9 @@ pub(super) fn activity(pill: &Pill) -> Option<TrayStatus> {
 /// say "recording" and no menu to cancel from.
 pub(super) fn notice(pill: &Pill, no_tray: bool) -> Notice {
     let cancel_hint = if no_tray {
-        "Cancel with hlas --cancel."
+        "Cancel with Esc (X11) or hlas --cancel."
     } else {
-        "Cancel from the Hlas tray menu or with hlas --cancel."
+        "Cancel with Esc (X11), from the Hlas tray menu or with hlas --cancel."
     };
     let show = |summary: &str, body: &str, critical: bool| Notice::Show {
         summary: summary.into(),
@@ -107,7 +107,7 @@ pub(super) fn notice(pill: &Pill, no_tray: bool) -> Notice {
         // marks the start only. Transcribing then replaces it in place.
         Pill::Recording { .. } if no_tray => show(
             "Listening",
-            "Run hlas --toggle again to stop, or hlas --cancel to cancel.",
+            "Stop with the hold key (X11) or run hlas --toggle again. Cancel with Esc (X11) or hlas --cancel.",
             false,
         ),
         // A new dictation starts with a fresh notification; the tray icon
@@ -116,77 +116,17 @@ pub(super) fn notice(pill: &Pill, no_tray: bool) -> Notice {
         Pill::Transcribing => show("Transcribing", cancel_hint, false),
         Pill::Formatting => show("Making smart text", cancel_hint, false),
         Pill::Downloading(p) => show(&format!("Downloading model {p}%"), cancel_hint, false),
-        Pill::Message { text, error } => show("Hlas", &linux_wording(text), *error),
+        Pill::Message { text, error }
+            if text == &crate::core::errors::LocalError::ModelLoad.to_string() =>
+        {
+            show(
+                "Hlas",
+                "The local model could not be loaded. Close Hlas, delete the model file from ~/.local/share/Hlas/models (or $XDG_DATA_HOME/Hlas/models), then reopen Hlas and download it in Settings.",
+                *error,
+            )
+        }
+        Pill::Message { text, error } => show("Hlas", text, *error),
     }
-}
-
-/// Shared messages point at the Settings window, which Linux does not have
-/// yet. Each known sentence gets its Linux way: the tray menu or
-/// `hlas --set-key`. Anything else passes unchanged.
-const LINUX_WORDING: &[(&str, &str)] = &[
-    (
-        "Your Hlas Cloud licence key was not recognised. Check it in Settings.",
-        "Your Hlas Cloud licence key was not recognised. Store it again with hlas --set-key hlascloud.",
-    ),
-    (
-        "Get Hlas Cloud in Settings or choose another engine.",
-        "Get Hlas Cloud on hlas.dev or choose another engine in the tray menu.",
-    ),
-    (
-        "Groq API key was rejected. Check it in Settings.",
-        "Groq API key was rejected. Store it again with hlas --set-key groq.",
-    ),
-    (
-        "OpenAI API key was rejected. Check it in Settings.",
-        "OpenAI API key was rejected. Store it again with hlas --set-key openai.",
-    ),
-    (
-        "Gemini API key was rejected. Check it in Settings.",
-        "Gemini API key was rejected. Store it again with hlas --set-key gemini.",
-    ),
-    (
-        "Choose Local in Settings or reconnect.",
-        "Choose Engine, then On this PC (local) in the tray menu, or reconnect.",
-    ),
-    (
-        "Add your Hlas Cloud licence key in Settings.",
-        "Add your Hlas Cloud licence key with hlas --set-key hlascloud.",
-    ),
-    (
-        "Add your Groq API key in Settings.",
-        "Add your Groq API key with hlas --set-key groq.",
-    ),
-    (
-        "Add your OpenAI API key in Settings.",
-        "Add your OpenAI API key with hlas --set-key openai.",
-    ),
-    (
-        "Add your Gemini API key in Settings.",
-        "Add your Gemini API key with hlas --set-key gemini.",
-    ),
-    (
-        "Smart text needs an OpenAI or Groq key in Settings.",
-        "Smart text needs an OpenAI or Groq key: hlas --set-key openai (or groq).",
-    ),
-    (
-        "Open Settings to download it.",
-        "Choose Download local model in the tray menu.",
-    ),
-    (
-        "Download it again in Settings.",
-        "Delete it from the models folder (Open data folder in the tray menu) and download it again.",
-    ),
-    (
-        "Connect one or pick it in Settings.",
-        "Connect one or choose it in the system sound settings.",
-    ),
-    ("Choose Groq in Settings:", "Choose Groq in the tray menu:"),
-];
-
-pub(super) fn linux_wording(text: &str) -> String {
-    LINUX_WORDING
-        .iter()
-        .fold(text.to_string(), |text, (from, to)| text.replace(from, to))
 }
 
 /// Every update re-shows the banner (GNOME treats it as new), so the
@@ -309,63 +249,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn shared_messages_lose_the_settings_window() {
-        use crate::core::errors::{LocalError, NetError, SmartTextError};
-        let messages = [
-            NetError::Http {
-                status: 401,
-                provider: "Hlas Cloud",
-            }
-            .to_string(),
-            NetError::Http {
-                status: 402,
-                provider: "Hlas Cloud",
-            }
-            .to_string(),
-            NetError::Http {
-                status: 401,
-                provider: "Groq",
-            }
-            .to_string(),
-            NetError::Http {
-                status: 403,
-                provider: "OpenAI",
-            }
-            .to_string(),
-            NetError::Http {
-                status: 401,
-                provider: "Gemini",
-            }
-            .to_string(),
-            NetError::Offline.to_string(),
-            NetError::MissingKey {
-                provider: "Hlas Cloud",
-            }
-            .to_string(),
-            NetError::MissingKey { provider: "Groq" }.to_string(),
-            NetError::MissingKey { provider: "OpenAI" }.to_string(),
-            NetError::MissingKey { provider: "Gemini" }.to_string(),
-            SmartTextError::MissingKey.to_string(),
-            LocalError::ModelMissing.to_string(),
-            LocalError::ModelLoad.to_string(),
-            LocalError::NoMicrophone.to_string(),
-            LocalError::CpuUnsupported.to_string(),
-        ];
-        for message in messages {
-            let linux = linux_wording(&message);
-            assert!(!linux.contains("Settings"), "{message} -> {linux}");
-            assert!(
-                !linux.contains(['\u{2013}', '\u{2014}']),
-                "long dash in {linux}"
-            );
-        }
-        assert_eq!(
-            linux_wording("Hlas Cloud is active."),
-            "Hlas Cloud is active."
-        );
-    }
-
-    #[test]
     fn dictation_pills_carry_tray_wording() {
         assert_eq!(
             activity(&Pill::Recording { smart: true }),
@@ -433,6 +316,34 @@ mod tests {
     }
 
     #[test]
+    fn only_model_load_errors_get_model_folder_instructions() {
+        use crate::core::errors::LocalError;
+        for error in [
+            LocalError::ModelLoad,
+            LocalError::ModelMissing,
+            LocalError::ModelDownload,
+        ] {
+            let text = error.to_string();
+            let pill = Pill::Message {
+                text: text.clone(),
+                error: true,
+            };
+            let Notice::Show { body, critical, .. } = notice(&pill, true) else {
+                panic!("an error must show a notice");
+            };
+            assert!(critical);
+            if error == LocalError::ModelLoad {
+                assert!(body.contains("Close Hlas, delete the model file"));
+                assert!(body.contains("~/.local/share/Hlas/models"));
+                assert!(body.contains("$XDG_DATA_HOME/Hlas/models"));
+                assert!(body.contains("download it in Settings"));
+            } else {
+                assert_eq!(body, text);
+            }
+        }
+    }
+
+    #[test]
     fn without_a_tray_host_recording_gets_a_notice_and_no_menu_hint() {
         let Notice::Show { summary, body, .. } = notice(&Pill::Recording { smart: true }, true)
         else {
@@ -440,15 +351,18 @@ mod tests {
         };
         assert_eq!(summary, "Listening");
         assert!(body.contains("hlas --toggle") && body.contains("hlas --cancel"));
+        assert!(body.contains("Stop with the hold key (X11)") && body.contains("Esc (X11)"));
         for pill in [Pill::Transcribing, Pill::Formatting, Pill::Downloading(5)] {
             let Notice::Show { body, .. } = notice(&pill, true) else {
                 panic!("{pill:?} shows a notice");
             };
             assert!(!body.contains("tray"), "{body}");
+            assert!(body.contains("Esc (X11)") && body.contains("hlas --cancel"));
             let Notice::Show { body, .. } = notice(&pill, false) else {
                 panic!("{pill:?} shows a notice");
             };
             assert!(body.contains("tray menu"), "{body}");
+            assert!(body.contains("Esc (X11)") && body.contains("hlas --cancel"));
         }
         assert_eq!(notice(&Pill::Hidden, true), Notice::Close);
         assert_eq!(notice(&Pill::Cancelled, true), Notice::Close);

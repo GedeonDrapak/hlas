@@ -48,11 +48,11 @@ export function welcomePage(key: string, email: string | null, portalPath: strin
   <div class="key"><code id="k">${esc(key)}</code><button class="btn ghost" id="c" type="button">Kopírovat</button></div>
   <ol>
     <li>Otevři Hlas, v Nastavení vyber engine <b>Hlas Cloud</b>.</li>
-    <li>Vlož klíč. Platí na všech tvých počítačích s Macem i Windows.</li>
+    <li>Vlož klíč. Platí na všech tvých počítačích s Macem, Windows i Linuxem.</li>
     <li>Klíč si ulož, nikomu ho nedávej.</li>
   </ol>
 </div>
-<small>Hlas Cloud is active. Open Hlas, choose the Hlas Cloud engine in Settings and paste the key above.
+<small>Předplatné nemá žádné počítadlo minut. Férové užívání je do 3 hodin zvuku denně.<br>Hlas Cloud is active. Open Hlas, choose the Hlas Cloud engine in Settings and paste the key above.
 Faktury a zrušení: <a href="${esc(portalPath)}">zákaznický portál</a>.</small>
 <script>
 document.getElementById('c').onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById('k').textContent);document.getElementById('c').textContent='Zkopírováno'}catch(e){}};
@@ -62,6 +62,27 @@ document.getElementById('c').onclick=async()=>{try{await navigator.clipboard.wri
 export function noticePage(title: string, message: string, status = 200): Response {
   const res = shell(title, `<h1>${esc(title)}</h1><p>${esc(message)}</p>`);
   return new Response(res.body, { status, headers: res.headers });
+}
+
+/** Buy a pack of hours for meetings and audio files with a licence key. */
+export function hoursPage(hours: number, euros: number): Response {
+  return shell("Hodiny navíc", `
+<h1>${hours} hodin schůzek navíc za ${euros} €</h1>
+<p>Pro předplatitele Hlas Cloudu. Hodiny platí pro schůzky a zvukové soubory a převádějí se do dalšího roku, dokud předplatné běží. Diktování roční limit nemá. K ceně se připočte DPH.</p>
+<form id="f" class="card">
+  <div class="label">Licenční klíč / License key</div>
+  <input id="k" autocomplete="off" spellcheck="false" required placeholder="hlas_XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style="width:100%;padding:12px;border-radius:12px;border:0;font:inherit;margin:8px 0 14px">
+  <button class="btn primary" type="submit">Pokračovat k platbě</button>
+  <p id="m" role="status"></p>
+</form>
+<small>${hours} extra hours of meetings and audio files for €${euros} + VAT. Paste your Hlas Cloud licence key to continue.</small>
+<script>
+document.getElementById('f').onsubmit=async(e)=>{e.preventDefault();const m=document.getElementById('m');m.textContent='...';
+try{const r=await fetch('/v1/meetings/pack',{method:'POST',headers:{Authorization:'Bearer '+document.getElementById('k').value.trim()}});const b=await r.json();
+if(r.ok){location.href=b.url;return}
+m.textContent=r.status===401?'Tenhle klíč neznáme. / Unknown key.':r.status===404?'K nákupu je potřeba aktivní předplatné. / An active subscription is needed.':'Teď to nejde, zkus to později. / Not available right now.'}
+catch(_){m.textContent='Server neodpovídá. / No answer.'}};
+</script>`);
 }
 
 /** Lost-key page: e-mail, then the 6-digit code, then the key. */

@@ -6,9 +6,9 @@
   "meta": {
     "kw": "gõ bằng giọng nói trên Mac",
     "title": "Hlas: gõ bằng giọng nói trên Mac, Windows và Linux, chạy cả offline",
-    "description": "Giữ Fn, nói, thả ra. Chữ hiện ngay tại con trỏ, trong mọi ứng dụng. Ứng dụng gốc chỉ 4 MB, dùng 60 MB RAM khi rảnh, gõ bằng giọng nói offline với Whisper. Miễn phí, hoặc không giới hạn với Hlas Cloud giá 35 € mỗi năm.",
+    "description": "Giữ Fn, nói, thả ra. Ứng dụng 20 MB, 80 MB RAM khi rảnh, chạy được offline. Hlas Cloud · 60 giờ mỗi năm · 35 €.",
     "ogTitle": "Hlas: gõ bằng giọng nói cho Mac, Windows và Linux",
-    "ogDescription": "Giữ Fn, nói, thả ra. Ứng dụng 4 MB, 60 MB RAM khi rảnh, chạy được offline."
+    "ogDescription": "Giữ Fn, nói, thả ra. Ứng dụng 20 MB, 80 MB RAM khi rảnh, chạy được offline."
   },
   "nav": {
     "features": "Tính năng",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Mới: Gemini Transcribe 1 và Hlas cho Linux",
     "h1": "Gõ bằng giọng nói cho Mac, Windows và Linux,|nói được *tiếng Việt*.",
-    "sub": "Giữ <kbd>Fn</kbd>, nói, thả ra. Chữ hiện ngay tại con trỏ, trong mọi ứng dụng. Ứng dụng chỉ 4 MB và dùng 60 MB RAM khi rảnh.",
+    "sub": "Giữ <kbd>Fn</kbd>, nói, thả ra. Chữ hiện ngay tại con trỏ, trong mọi ứng dụng. Ứng dụng chỉ 20 MB và dùng 80 MB RAM khi rảnh.",
     "dlMac": "Tải miễn phí cho Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10, 11 và Linux đang beta, các bộ cài chưa được ký",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10, 11 và Linux đang beta, các bộ cài chưa được ký",
     "privacy": "Ở chế độ cục bộ, bạn không cần tài khoản và giọng nói không bao giờ rời khỏi máy.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -145,7 +145,7 @@
   "mini": [
     {
       "h4": "Tệp âm thanh",
-      "p": "Thả vào bản ghi âm dài đến 10 phút và nhận lại văn bản."
+      "p": "Thả vào bản ghi âm dài bao nhiêu cũng được và nhận lại văn bản."
     },
     {
       "h4": "Giữ hoặc chạm",
@@ -160,13 +160,38 @@
       "p": "Tìm kiếm được, lưu trên máy, xóa được. Dán lại lần đọc gần nhất chỉ với một phím tắt."
     }
   ],
+  "meet": {
+    "eyebrow": "Mới trong phiên bản 0.8",
+    "h2": "Biến cuộc họp thành ghi chú.",
+    "p": "Trên Mac, ghi âm micrô và âm thanh máy tính. Hlas chép lại bản ghi thành văn bản rồi rút ra các quyết định và việc cần làm.",
+    "points": [
+      "Với Whisper, mọi thứ diễn ra ngay trên máy tính của bạn",
+      "Nghe lại bản ghi, sửa ghi chú, đánh dấu việc đã xong",
+      "Trên Windows và Linux, tạo ghi chú từ bản ghi âm có sẵn"
+    ],
+    "note": "Ghi chú là các câu lấy từ bản chép lời. Hãy xem lại trước khi chia sẻ và báo cho mọi người đang nói biết bạn đang ghi âm.",
+    "more": "Tất cả điểm mới trong Hlas 0.8 (bằng tiếng Anh)",
+    "lang": "vi",
+    "card": {
+      "title": "Duyệt phim quảng cáo",
+      "decisions": "Quyết định",
+      "d": [
+        "Chúng ta đã chốt bản dựng thứ hai."
+      ],
+      "tasks": "Việc cần làm",
+      "t": [
+        "Tôi sẽ gửi báo giá trước thứ Sáu.",
+        "Chúng tôi sẽ chuẩn bị bản brief mới cho khách hàng."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Hiệu năng",
     "h2": "Nhẹ hơn cả cái tab bạn quên đóng.",
     "ram": {
       "h3": "RAM khi rảnh",
       "p": "Mô hình chỉ được nạp khi bạn nói và tự giải phóng sau 3 phút im lặng.",
-      "foot": "Hlas được đo trên M1 Pro khi ẩn ứng dụng. Khi đã nạp mô hình cục bộ, ứng dụng dùng khoảng 1 GB. Số liệu đối thủ lấy từ so sánh của chính chúng tôi."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Dung lượng ứng dụng",
@@ -260,14 +285,16 @@
       "per": "mỗi năm + VAT",
       "sub": "Tức 2,92 € mỗi tháng, rẻ hơn Superwhisper hay Wispr Flow ít nhất 54 %. Đọc không giới hạn qua API của chúng tôi.",
       "items": [
-        "Đọc không giới hạn, không cần cài API key",
-        "Không phải tải mô hình 547 MB",
+        "Gemini Transcribe 1 + Smart text",
+        "Không phải tải mô hình 574 MB",
         "Mô hình không chiếm RAM của bạn, đỡ tốn pin",
-        "Nhanh cả trên máy cũ và máy yếu"
+        "Nhanh cả trên máy cũ và máy yếu",
+        "30 giờ họp và tệp mỗi năm, thêm 25 giờ với giá 10 €"
       ],
-      "cta": "Đặt trước với 35 € mỗi năm",
+      "cta": "Đăng ký · 35 €",
       "manage": "Đã đăng ký? Hóa đơn và hủy gói",
-      "vat": "Người tiêu dùng tại EU trả 42,35 € đã gồm 21 % VAT của Séc. Doanh nghiệp EU có mã số VAT trả 35 € theo cơ chế reverse charge."
+      "vat": "Người tiêu dùng tại EU trả 42,35 € đã gồm 21 % VAT của Séc. Doanh nghiệp EU có mã số VAT trả 35 € theo cơ chế reverse charge.",
+      "trial": "Dùng thử miễn phí 5 ngày không cần thẻ · 30 min/ngày"
     },
     "yearly": {
       "title": "Một năm gõ bằng giọng nói tốn bao nhiêu",
@@ -286,7 +313,7 @@
       },
       {
         "q": "Hlas có chạy offline không?",
-        "a": "Có. Với bộ máy cục bộ, Whisper chạy trên Mac của bạn và không cần internet sau khi tải mô hình 547 MB một lần."
+        "a": "Có. Với bộ máy cục bộ, Whisper chạy trên Mac của bạn và không cần internet sau khi tải mô hình 574 MB một lần."
       },
       {
         "q": "Hlas hiểu tiếng Việt tốt đến đâu?",
@@ -294,7 +321,7 @@
       },
       {
         "q": "Khi đọc, Hlas dùng bao nhiêu RAM?",
-        "a": "Khoảng 60 MB khi rảnh. Khi đã nạp mô hình cục bộ thì khoảng 1 GB, và mô hình được giải phóng sau 3 phút im lặng. Hlas Cloud hoàn toàn không nạp mô hình."
+        "a": "Khoảng 80 MB khi rảnh. Khi đã nạp mô hình cục bộ thì khoảng 1 GB, và mô hình được giải phóng sau 3 phút im lặng. Hlas Cloud hoàn toàn không nạp mô hình."
       },
       {
         "q": "Có chạy trên Mac chip Intel không?",
@@ -333,7 +360,7 @@
     "press": "Báo chí",
     "changelog": "Nhật ký thay đổi",
     "languages": "Tất cả ngôn ngữ",
-    "trust": "Phiên bản 0.7.0 ngày 11/12/2026. Ứng dụng Mac được ký bằng Apple Developer ID và được Apple công chứng."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud sắp ra mắt. Trong lúc chờ, hãy dùng thử bản miễn phí."

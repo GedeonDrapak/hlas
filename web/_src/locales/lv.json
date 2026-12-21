@@ -6,9 +6,9 @@
   "meta": {
     "kw": "diktēšanas programma Mac",
     "title": "Hlas: diktēšanas programma Mac, Windows un Linux latviski",
-    "description": "Turiet Fn, runājiet, atlaidiet. Teksts parādās tur, kur ir kursors, jebkurā lietotnē. 4 MB, 60 MB RAM miera stāvoklī, darbojas bezsaistē. Bez maksas.",
+    "description": "Turiet Fn, runājiet, atlaidiet. 20 MB lietotne, 80 MB RAM miera stāvoklī, darbojas bezsaistē. Hlas Cloud · 60 stundas gadā · 35 €.",
     "ogTitle": "Hlas: diktēšana Mac, Windows un Linux, kas runā latviski",
-    "ogDescription": "Turiet Fn, runājiet, atlaidiet. 4 MB lietotne, 60 MB RAM miera stāvoklī, darbojas bezsaistē."
+    "ogDescription": "Turiet Fn, runājiet, atlaidiet. 20 MB lietotne, 80 MB RAM miera stāvoklī, darbojas bezsaistē."
   },
   "nav": {
     "features": "Iespējas",
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Jaunums: Gemini Transcribe 1 un Hlas Linux sistēmai",
     "h1": "Diktēšana Mac, Windows un Linux,|kas runā *latviski*.",
-    "sub": "Turiet <kbd>Fn</kbd>, runājiet, atlaidiet. Teksts parādās tur, kur ir kursors, jebkurā lietotnē. Lietotne aizņem 4 MB un miera stāvoklī izmanto 60 MB RAM.",
+    "sub": "Turiet <kbd>Fn</kbd>, runājiet, atlaidiet. Teksts parādās tur, kur ir kursors, jebkurā lietotnē. Lietotne aizņem 20 MB un miera stāvoklī izmanto 80 MB RAM.",
     "dlMac": "Lejupielādēt bez maksas Mac",
     "dlWin": "Windows (beta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 un 11, kā arī Linux beta versijā, instalētāji vēl nav parakstīti",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 un 11, kā arī Linux beta versijā, instalētāji vēl nav parakstīti",
     "privacy": "Lokālajā režīmā konts nav vajadzīgs, un jūsu audio nekad neatstāj datoru.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -145,7 +145,7 @@
   "mini": [
     {
       "h4": "Audio faili",
-      "p": "Ievelciet ierakstu līdz 10 minūtēm un saņemiet tekstu."
+      "p": "Ievelciet jebkura garuma ierakstu un saņemiet tekstu."
     },
     {
       "h4": "Turiet vai pieskarieties",
@@ -160,13 +160,38 @@
       "p": "Meklējama, lokāla, dzēšama. Pēdējo diktātu atkal ielīmēsiet ar vienu īsinājumtaustiņu."
     }
   ],
+  "meet": {
+    "eyebrow": "Jaunums versijā 0.8",
+    "h2": "Pārvērtiet sapulci piezīmēs.",
+    "p": "Mac datorā ierakstiet mikrofonu un datora skaņu. Hlas transkribē ierakstu un atlasa lēmumus un uzdevumus.",
+    "points": [
+      "Ar Whisper viss notiek jūsu datorā",
+      "Atskaņojiet ierakstu, rediģējiet piezīmes, atzīmējiet uzdevumus",
+      "Windows un Linux sistēmā izveidojiet piezīmes no gatava ieraksta"
+    ],
+    "note": "Piezīmes ir teikumi no transkripcijas. Pirms kopīgošanas pārbaudiet tās un pasakiet visiem runātājiem, ka ierakstāt.",
+    "more": "Visi Hlas 0.8 jaunumi (angļu valodā)",
+    "lang": "lv",
+    "card": {
+      "title": "Reklāmas klipa apspriede",
+      "decisions": "Lēmumi",
+      "d": [
+        "Vienojāmies par otro montāžas versiju."
+      ],
+      "tasks": "Uzdevumi",
+      "t": [
+        "Līdz piektdienai nosūtīšu cenu piedāvājumu.",
+        "Sagatavosim klientam jaunu uzdevuma aprakstu."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Veiktspēja",
     "h2": "Vieglāka par cilni, ko aizmirsāt aizvērt.",
     "ram": {
       "h3": "RAM miera stāvoklī",
       "p": "Modelis ielādējas, kad runājat, un atbrīvojas pēc 3 minūšu klusuma.",
-      "foot": "Hlas mērīts uz M1 Pro ar paslēptu lietotni. Ar ielādētu lokālo modeli tas izmanto aptuveni 1 GB. Konkurenta skaitlis no mūsu pašu salīdzinājuma."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "Lietotnes izmērs",
@@ -260,14 +285,16 @@
       "per": "gadā + PVN",
       "sub": "Tie ir 2,92 € mēnesī, vismaz par 54 % mazāk nekā Superwhisper vai Wispr Flow. Neierobežota diktēšana caur mūsu API.",
       "items": [
-        "Neierobežota diktēšana, nekādas API atslēgu iestatīšanas",
-        "Nav jālejupielādē 547 MB modelis",
+        "Gemini Transcribe 1 + Smart text",
+        "Nav jālejupielādē 574 MB modelis",
         "Modelis nekad netiek ielādēts jūsu RAM, saudzē akumulatoru",
-        "Ātrs arī vecākos un vājākos datoros"
+        "Ātrs arī vecākos un vājākos datoros",
+        "30 stundas sapulču un failu gadā, vēl 25 stundas par 10 €"
       ],
-      "cta": "Iepriekš pasūtīt par 35 € gadā",
+      "cta": "Abonēt · 35 €",
       "manage": "Jau abonējat? Rēķini un atcelšana",
-      "vat": "Patērētāji ES maksā 42,35 €, ieskaitot 21 % Čehijas PVN. ES uzņēmumi ar PVN numuru maksā 35 € apgrieztās maksāšanas kārtībā."
+      "vat": "Patērētāji ES maksā 42,35 €, ieskaitot 21 % Čehijas PVN. ES uzņēmumi ar PVN numuru maksā 35 € apgrieztās maksāšanas kārtībā.",
+      "trial": "5 dienas bez maksas un bez kartes · 30 min/dienā"
     },
     "yearly": {
       "title": "Cik maksā gads diktēšanas",
@@ -286,7 +313,7 @@
       },
       {
         "q": "Vai Hlas darbojas bezsaistē?",
-        "a": "Jā. Ar lokālo dzinēju Whisper darbojas jūsu Mac un pēc vienreizējas 547 MB modeļa lejupielādes internets nav vajadzīgs."
+        "a": "Jā. Ar lokālo dzinēju Whisper darbojas jūsu Mac un pēc vienreizējas 574 MB modeļa lejupielādes internets nav vajadzīgs."
       },
       {
         "q": "Cik labi tas saprot latviski?",
@@ -294,7 +321,7 @@
       },
       {
         "q": "Cik daudz RAM tas izmanto diktējot?",
-        "a": "Miera stāvoklī aptuveni 60 MB. Ar ielādētu lokālo modeli aptuveni 1 GB, un pēc 3 minūšu klusuma modelis tiek atbrīvots. Hlas Cloud modeli neielādē nemaz."
+        "a": "Miera stāvoklī aptuveni 80 MB. Ar ielādētu lokālo modeli aptuveni 1 GB, un pēc 3 minūšu klusuma modelis tiek atbrīvots. Hlas Cloud modeli neielādē nemaz."
       },
       {
         "q": "Vai tas darbojas uz Mac ar Intel?",
@@ -333,7 +360,7 @@
     "press": "Presei",
     "changelog": "Jaunumi",
     "languages": "Visas valodas",
-    "trust": "Versija 0.7.0 no 2026. gada 11. decembra. Mac lietotne ir parakstīta ar Apple Developer ID un notarizēta Apple."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "Hlas Cloud drīz sāks darbu. Pagaidām lejupielādējiet bezmaksas versiju."

@@ -5,9 +5,9 @@
   "dec": ",",
   "meta": {
     "title": "Hlas: magyar diktálás Macre, Windowsra és Linuxra, offline is",
-    "description": "Tartsd lenyomva az Fn-t, beszélj, engedd el. A szöveg oda kerül, ahol a kurzor áll, bármelyik appban. 4 MB, 60 MB RAM üresjáratban, offline Whisper.",
+    "description": "Tartsd lenyomva az Fn-t, beszélj, engedd el. 20 MB-os app, 80 MB RAM üresjáratban, offline is működik. Hlas Cloud · Évi 60 óra · 35 €.",
     "ogTitle": "Hlas: diktálás Macre, Windowsra és Linuxra, amely magyarul is ír",
-    "ogDescription": "Tartsd lenyomva az Fn-t, beszélj, engedd el. 4 MB-os app, 60 MB RAM üresjáratban, offline is működik.",
+    "ogDescription": "Tartsd lenyomva az Fn-t, beszélj, engedd el. 20 MB-os app, 80 MB RAM üresjáratban, offline is működik.",
     "kw": "magyar diktálás Mac"
   },
   "nav": {
@@ -21,10 +21,10 @@
   "hero": {
     "badge": "Újdonság: Gemini Transcribe 1 és Hlas Linuxra",
     "h1": "Diktálás Macre, Windowsra és Linuxra,|amely *magyarul* is ír.",
-    "sub": "Tartsd lenyomva az <kbd>Fn</kbd> billentyűt, beszélj, engedd el. A szöveg oda kerül, ahol a kurzor áll, bármelyik appban. Az app 4 MB, és üresjáratban 60 MB RAM-ot használ.",
+    "sub": "Tartsd lenyomva az <kbd>Fn</kbd> billentyűt, beszélj, engedd el. A szöveg oda kerül, ahol a kurzor áll, bármelyik appban. Az app 20 MB, és üresjáratban 80 MB RAM-ot használ.",
     "dlMac": "Ingyenes letöltés Macre",
     "dlWin": "Windows (béta)",
-    "note": "Apple Silicon, macOS 15+ · 4 MB · Windows 10 és 11, valamint Linux bétában, a telepítők még nincsenek aláírva",
+    "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 és 11, valamint Linux bétában, a telepítők még nincsenek aláírva",
     "privacy": "Helyi módban nem kell fiók, és a hangod soha nem hagyja el a gépedet.",
     "dlLinux": "Linux (béta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
@@ -145,7 +145,7 @@
   "mini": [
     {
       "h4": "Hangfájlok",
-      "p": "Húzz be egy legfeljebb 10 perces felvételt, és megkapod a szöveget."
+      "p": "Húzz be egy bármilyen hosszú felvételt, és megkapod a szöveget."
     },
     {
       "h4": "Tartsd vagy koppints",
@@ -160,13 +160,38 @@
       "p": "Kereshető, helyi, törölhető. A legutóbbi diktálást egy billentyűparanccsal újra beillesztheted."
     }
   ],
+  "meet": {
+    "eyebrow": "Újdonság a 0.8-as verzióban",
+    "h2": "Csinálj jegyzetet a megbeszélésből.",
+    "p": "Macen vedd fel a mikrofonodat és a számítógép hangját. A Hlas leírja a felvételt, és kigyűjti a döntéseket és a teendőket.",
+    "points": [
+      "Whisperrel minden a saját gépeden történik",
+      "Játszd le a felvételt, szerkeszd a jegyzetet, pipáld ki a teendőket",
+      "Windowson és Linuxon meglévő felvételből készíthetsz jegyzetet"
+    ],
+    "note": "A jegyzet az átiratból vett mondatokból áll. Megosztás előtt nézd át, és szólj minden megszólalónak, hogy felvételt készítesz.",
+    "more": "Minden újdonság a Hlas 0.8-ban (angolul)",
+    "lang": "hu",
+    "card": {
+      "title": "Reklámszpot egyeztetése",
+      "decisions": "Döntések",
+      "d": [
+        "A második vágásban egyeztünk meg."
+      ],
+      "tasks": "Teendők",
+      "t": [
+        "Péntekig elküldöm az árajánlatot.",
+        "Új briefet készítünk az ügyfélnek."
+      ]
+    }
+  },
   "perf": {
     "eyebrow": "Teljesítmény",
     "h2": "Könnyebb, mint a lap, amit elfelejtettél bezárni.",
     "ram": {
       "h3": "RAM üresjáratban",
       "p": "A modell akkor töltődik be, amikor beszélsz, és 3 perc csend után felszabadul.",
-      "foot": "A Hlast M1 Prón mértük, elrejtett appal. Betöltött helyi modellel körülbelül 1 GB-ot használ. A versenytárs adata saját összehasonlításunkból származik."
+      "foot": "macOS · M5 Pro · Hlas 0.8 · RSS ~80 MB · Whisper ~1 GB"
     },
     "size": {
       "h3": "App méret",
@@ -260,14 +285,16 @@
       "per": "évente + áfa",
       "sub": "Ez havi 2,92 €, legalább 54%-kal kevesebb, mint a Superwhisper vagy a Wispr Flow. Korlátlan diktálás az API-nkon keresztül.",
       "items": [
-        "Korlátlan diktálás, nincs beállítandó API-kulcs",
-        "Nem kell letölteni az 547 MB-os modellt",
+        "Gemini Transcribe 1 + Smart text",
+        "Nem kell letölteni az 574 MB-os modellt",
         "A modell sosem töltődik a RAM-ba, kíméli az akkumulátort",
-        "Régebbi és gyengébb gépeken is gyors"
+        "Régebbi és gyengébb gépeken is gyors",
+        "Évi 30 óra megbeszélés és fájl, további 25 óra 10 €"
       ],
-      "cta": "Előrendelés évi 35 €-ért",
+      "cta": "Előfizetés · 35 €",
       "manage": "Már előfizetsz? Számlák és lemondás",
-      "vat": "Az EU-s magánszemélyek 42,35 €-t fizetnek, 21% cseh áfával. Közösségi adószámmal rendelkező EU-s cégek 35 €-t fizetnek fordított adózással."
+      "vat": "Az EU-s magánszemélyek 42,35 €-t fizetnek, 21% cseh áfával. Közösségi adószámmal rendelkező EU-s cégek 35 €-t fizetnek fordított adózással.",
+      "trial": "5 nap ingyen, bankkártya nélkül · 30 min/nap"
     },
     "yearly": {
       "title": "Mennyibe kerül egy év diktálás",
@@ -286,7 +313,7 @@
       },
       {
         "q": "Működik a Hlas offline?",
-        "a": "Igen. A helyi motorral a Whisper a Maceden fut, és a modell egyszeri letöltése (547 MB) után nem kell hozzá internet."
+        "a": "Igen. A helyi motorral a Whisper a Maceden fut, és a modell egyszeri letöltése (574 MB) után nem kell hozzá internet."
       },
       {
         "q": "Mennyire érti a magyart?",
@@ -294,7 +321,7 @@
       },
       {
         "q": "Mennyi RAM-ot használ diktálás közben?",
-        "a": "Üresjáratban körülbelül 60 MB-ot. Betöltött helyi modellel körülbelül 1 GB-ot, és 3 perc csend után a modell felszabadul. A Hlas Cloud egyáltalán nem tölt be modellt."
+        "a": "Üresjáratban körülbelül 80 MB-ot. Betöltött helyi modellel körülbelül 1 GB-ot, és 3 perc csend után a modell felszabadul. A Hlas Cloud egyáltalán nem tölt be modellt."
       },
       {
         "q": "Fut Intel processzoros Macen?",
@@ -333,7 +360,7 @@
     "press": "Sajtó",
     "changelog": "Változásnapló",
     "languages": "Minden nyelv",
-    "trust": "0.7.0-s verzió, 2026. december 11. A Mac appot Apple Developer ID írja alá, és az Apple hitelesítette."
+    "trust": "Hlas 0.8.0 · macOS · Windows · Linux"
   },
   "toast": {
     "soon": "A Hlas Cloud hamarosan indul. Addig töltsd le az ingyenes verziót."

@@ -35,7 +35,15 @@ const TITLES: [&str; 4] = [
 // row (local) or the key field (cloud) is added.
 const LOCAL: u8 = 6;
 const CLOUD: u8 = 7;
-const ENGINES: [Engine; 4] = [Engine::Local, Engine::Groq, Engine::OpenAI, Engine::Gemini];
+const TRIAL: u8 = 8;
+type Trial = std::sync::mpsc::Receiver<Result<(String, bool), String>>;
+const ENGINES: [Engine; 5] = [
+    Engine::Local,
+    Engine::HlasCloud,
+    Engine::Groq,
+    Engine::OpenAI,
+    Engine::Gemini,
+];
 const X: i32 = 312;
 const WIDE: i32 = 424;
 
@@ -56,11 +64,15 @@ pub struct Onboarding {
     engine: Segmented,
     engine_note: Text,
     model_status: Text,
+    trial: nwg::Button,
+    pending: RefCell<Option<Trial>>,
+    updates: nwg::Button,
     model_button: nwg::Button,
     model_meter: Meter,
     key_label: Text,
     key: nwg::TextInput,
     language: Dropdown,
+    preferred: nwg::TextInput,
     // Step 3
     try_box: nwg::TextBox,
     last: Text,
@@ -70,10 +82,9 @@ pub struct Onboarding {
     next: nwg::Button,
     timer: nwg::AnimationTimer,
     step: Cell<usize>,
-    /// Credential Manager account of the key shown in the key field. The
-    /// field is saved to this account, not to the engine selected now: a click
-    /// on another engine changes the selection before the step is saved.
+    // Switching tabs changes only a draft. Continue commits the selected provider.
     key_account: Cell<Option<&'static str>>,
+    drafts: RefCell<std::collections::HashMap<&'static str, String>>,
     mic_names: RefCell<Vec<String>>,
     tester: RefCell<Option<(Mic, Instant)>>,
     ticks: Cell<u32>,
@@ -103,23 +114,24 @@ fn panel_bitmaps() -> Vec<nwg::Bitmap> {
 fn engine_note(engine: Engine) -> &'static str {
     match engine {
         Engine::Local => "Runs on this PC. Private, free and offline after a one-time download.",
-        Engine::Groq => "Groq cloud. The fastest, about $3 a month with your own key.",
-        Engine::OpenAI => "OpenAI cloud. Best accuracy, about $8 a month with your own key.",
-        Engine::HlasCloud => "Hlas Cloud. Unlimited dictation for EUR 35 a year, no keys.",
+        Engine::Groq => "Groq Whisper with your API key. Groq may charge for usage.",
+        Engine::OpenAI => "OpenAI with your API key. OpenAI may charge for usage.",
+        Engine::HlasCloud => "Hlas Cloud. 5 days free, no card. Audio via Hlas to Google or Groq.",
         Engine::Gemini => {
-            "Gemini Transcribe 1 by Google. Strong Czech, about $6 a month with your own key."
+            "Gemini with your key. Google may charge or use free-tier audio for its products."
         }
     }
 }
 
 /// The API key a cloud engine in the tour needs: Credential Manager account
-/// and field label. None for Local (Hlas Cloud is set up in Settings).
+/// and field label. None for Local.
 fn engine_key(engine: Engine) -> Option<(&'static str, &'static str)> {
     match engine {
         Engine::Groq => Some((keystore::GROQ, "Groq API key")),
         Engine::OpenAI => Some((keystore::OPENAI, "OpenAI API key")),
         Engine::Gemini => Some((keystore::GEMINI, "Gemini API key")),
-        Engine::Local | Engine::HlasCloud => None,
+        Engine::HlasCloud => Some((keystore::HLAS_CLOUD, "Licence key")),
+        Engine::Local => None,
     }
 }
 
@@ -167,7 +179,7 @@ impl Onboarding {
             ),
             (
                 '\u{E945}',
-                "A tiny app. The model loads when you dictate and unloads when you stop."
+                "No Hlas subscription for your own key. Your API provider may charge for usage."
                     .to_string(),
             ),
         ];
@@ -231,7 +243,7 @@ impl Onboarding {
         // Step 2: engine and language.
         let engine = s.segmented(
             3,
-            &["On this PC", "Groq", "OpenAI", "Gemini"],
+            &["Local", "Hlas Cloud", "Groq", "OpenAI", "Gemini"],
             (X, 134, WIDE, 36),
             0,
         )?;
@@ -261,11 +273,18 @@ impl Onboarding {
             ds::FG2,
             skin::LINE,
         );
+        let trial = s.button(
+            TRIAL,
+            "Try 5 days free",
+            (X + WIDE - 167, 229, 150, 25),
+            Kind::Secondary,
+            ds::SURFACE,
+        )?;
         let key_input = s.input(CLOUD, (X + 18, 222 + 38, WIDE - 36, 34), true)?;
         s.label(
             3,
-            "Language",
-            (X, 322, 100, 34),
+            "Add language",
+            (X, 322, 130, 34),
             &t.body,
             ds::FG2,
             skin::LINE,
@@ -274,7 +293,24 @@ impl Onboarding {
             .chain(languages::ALL.iter().copied())
             .map(|(code, name)| format!("{name} ({code})"))
             .collect();
-        let language = s.combo(3, lang_items, (X + 110, 322, WIDE - 110))?;
+        let language = s.combo(3, lang_items, (X + 155, 322, WIDE - 155))?;
+        s.label(
+            3,
+            "Preferred languages",
+            (X, 366, 155, 34),
+            &t.body,
+            ds::FG2,
+            skin::LINE,
+        );
+        let preferred = s.input(3, (X + 155, 366, WIDE - 155, 34), false)?;
+        s.label(
+            3,
+            "Use codes like cs, en, sk. Multiple languages switch automatically.",
+            (X, 406, WIDE, 32),
+            &t.small,
+            ds::FG2,
+            skin::WRAP,
+        );
 
         // Step 3: try it.
         let try_box = s.text_box(4, (X, 134, WIDE, 108), false)?;
@@ -306,6 +342,15 @@ impl Onboarding {
             skin::WRAP,
         );
 
+        let updates = s.toggle(4, X + WIDE - 58, 406, ds::BG, false)?;
+        s.label(
+            4,
+            "Check for updates at launch",
+            (X, 406, WIDE - 65, 24),
+            &t.small,
+            ds::FG2,
+            skin::LINE,
+        );
         let back = s.button(0, "Back", (X, 444, 100, 36), Kind::Ghost, ds::BG)?;
         let next = s.button(
             0,
@@ -330,11 +375,15 @@ impl Onboarding {
             engine,
             engine_note,
             model_status,
+            trial,
+            pending: RefCell::new(None),
+            updates,
             model_button,
             model_meter,
             key_label,
             key: key_input,
             language,
+            preferred,
             try_box,
             last,
             launch,
@@ -343,6 +392,7 @@ impl Onboarding {
             timer,
             step: Cell::new(0),
             key_account: Cell::new(None),
+            drafts: RefCell::default(),
             mic_names: RefCell::new(Vec::new()),
             tester: RefCell::new(None),
             ticks: Cell::new(0),
@@ -363,7 +413,74 @@ impl Onboarding {
                     }
                     ui.finish(false);
                 }
+                E::OnButtonClick if handle == ui.trial.handle => {
+                    if ui.engine() != Engine::HlasCloud
+                        || ui.pending.borrow().is_some()
+                        || !ui.key.text().is_empty()
+                    {
+                        return;
+                    }
+                    let (tx, rx) = std::sync::mpsc::channel();
+                    ui.pending.replace(Some(rx));
+                    ui.trial.set_enabled(false);
+                    ui.engine_note.set_text("Starting your trial...");
+                    std::thread::spawn(move || {
+                        let _ = tx.send(crate::app::engine::cloud::start_trial());
+                    });
+                }
                 E::OnButtonClick if handle == ui.next.handle => {
+                    if ui.step.get() == 2 {
+                        if ui.engine() == Engine::Local && !model::present() {
+                            ui.engine_note
+                                .set_text("Download Whisper first, use your own API key or choose Hlas Cloud.");
+                            return;
+                        }
+                        if ui.engine() != Engine::Local && ui.key.text().trim().is_empty() {
+                            ui.engine_note
+                                .set_text("Enter a key or try Hlas Cloud free for 5 days.");
+                            return;
+                        }
+                        if let Some((account, _)) = engine_key(ui.engine()) {
+                            let input = ui.key.text();
+                            let key = if ui.engine() == Engine::HlasCloud {
+                                let Some(key) = crate::core::cloud::normalize_key(&input) else {
+                                    ui.engine_note.set_text(
+                                        "That does not look like a licence key (hlas_XXXXX-...).",
+                                    );
+                                    return;
+                                };
+                                key
+                            } else {
+                                input.trim().to_string()
+                            };
+                            let stored = keystore::read_key(account);
+                            // A key saved earlier never blocks a returning user.
+                            let unchanged = stored
+                                .as_ref()
+                                .is_ok_and(|s| s.as_deref() == Some(key.as_str()));
+                            if let Some(problem) = (!unchanged)
+                                .then(|| crate::core::keys::format_problem(ui.engine(), &key))
+                                .flatten()
+                            {
+                                ui.engine_note.set_text(problem);
+                                return;
+                            }
+                            let key = key.as_str();
+                            let saved = match stored {
+                                Ok(value) => {
+                                    value.as_deref() == Some(key)
+                                        || keystore::set_key(account, key).is_ok()
+                                }
+                                Err(_) => false,
+                            };
+                            if !saved {
+                                ui.engine_note.set_text(
+                                    "Cannot save this key. Check Credential Manager and try again.",
+                                );
+                                return;
+                            }
+                        }
+                    }
                     ui.commit_step();
                     if ui.step.get() == 3 {
                         ui.finish(true);
@@ -372,7 +489,11 @@ impl Onboarding {
                     }
                 }
                 E::OnButtonClick if handle == ui.back.handle => {
-                    ui.commit_step();
+                    if ui.step.get() == 2 {
+                        ui.remember_key();
+                    } else {
+                        ui.commit_step();
+                    }
                     ui.go(ui.step.get().saturating_sub(1));
                 }
                 E::OnButtonClick if handle == ui.mic_privacy.handle => {
@@ -387,7 +508,7 @@ impl Onboarding {
                     }
                 }
                 E::OnButtonClick if ui.engine.index_of(&handle).is_some() => {
-                    ui.commit_step();
+                    ui.remember_key();
                     ui.layout_engine();
                 }
                 E::OnTimerTick if handle == ui.timer.handle => ui.tick(),
@@ -413,9 +534,9 @@ impl Onboarding {
         self.title.set_text(TITLES[step]);
         let key = hotkeys::name(state::config().hotkey_vk);
         let subtitle = match step {
-            0 => "Your own dictation app. No subscription, no account, no cloud unless you ask for it.".to_string(),
+            0 => "Hlas Free works offline with Whisper or with your own Gemini, Groq or OpenAI API key.".to_string(),
             1 => "Hlas needs the microphone. Windows controls it under Privacy & security.".to_string(),
-            2 => "Where transcription runs. You can switch any time from the tray icon.".to_string(),
+            2 => "Hlas Free: offline Whisper or your own Gemini, Groq or OpenAI key. Hlas Cloud is optional.".to_string(),
             _ => format!("Click into the box, hold {key}, say something, release."),
         };
         self.subtitle.set_text(&subtitle);
@@ -456,23 +577,25 @@ impl Onboarding {
                     &self.engine,
                     ENGINES.iter().position(|e| *e == cfg.engine).unwrap_or(0),
                 );
-                self.language.set_selection(Some(
-                    languages::ALL
-                        .iter()
-                        .position(|(code, _)| *code == cfg.language)
-                        .map(|i| i + 1)
-                        .unwrap_or(0),
-                ));
+                self.language.set_selection(Some(0));
+                self.preferred.set_text(&cfg.preferred().join(", "));
             }
             3 => {
                 self.skin
                     .set_on(&self.launch.handle, autostart::is_enabled());
+                self.skin.set_on(&self.updates.handle, cfg.check_updates);
                 self.try_box.set_focus();
             }
             _ => {}
         }
         self.layout_engine();
         self.tick();
+    }
+
+    fn remember_key(&self) {
+        if let Some(account) = self.key_account.get() {
+            self.drafts.borrow_mut().insert(account, self.key.text());
+        }
     }
 
     /// Shows the current step; on the engine step, the model download for
@@ -483,12 +606,25 @@ impl Onboarding {
         let mut mask = 1u64 << (step + 1);
         if step == 2 {
             mask |= 1u64 << if local { LOCAL } else { CLOUD };
+            if self.engine() == Engine::HlasCloud {
+                mask |= 1u64 << TRIAL;
+            }
             self.engine_note.set_text(engine_note(self.engine()));
         }
         self.skin.set_visible(mask);
+        self.key_account.set(None);
+        self.key.set_text("");
+        if step != 2 {
+            return;
+        }
         if let Some((account, label)) = engine_key(self.engine()) {
-            self.key
-                .set_text(&keystore::get_key(account).unwrap_or_default());
+            let value = self
+                .drafts
+                .borrow()
+                .get(account)
+                .cloned()
+                .or_else(|| keystore::get_key(account));
+            self.key.set_text(value.as_deref().unwrap_or_default());
             self.key_label.set_text(label);
             self.key_account.set(Some(account));
         }
@@ -508,11 +644,7 @@ impl Onboarding {
             }
             2 => {
                 let engine = self.engine();
-                if let Some(account) = self.key_account.get() {
-                    if !self.key.text().trim().is_empty() {
-                        keystore::persist(account, &self.key.text());
-                    }
-                }
+                self.drafts.borrow_mut().clear();
                 let index = self.language.selection().unwrap_or(0);
                 let language = if index == 0 {
                     "auto".to_string()
@@ -522,12 +654,10 @@ impl Onboarding {
                         .map(|(c, _)| c.to_string())
                         .unwrap_or_else(|| "auto".into())
                 };
+                let codes = languages::parse_list(&self.preferred.text());
                 state::update_config(|cfg| {
                     cfg.engine = engine;
-                    if language != "auto" && !cfg.favorite_languages.contains(&language) {
-                        cfg.favorite_languages.insert(0, language.clone());
-                    }
-                    cfg.language = language;
+                    cfg.set_preferred(codes, language);
                 });
             }
             3 => {
@@ -535,7 +665,11 @@ impl Onboarding {
                 if let Err(e) = autostart::set(on) {
                     log::error!("autostart change failed: {e}");
                 }
-                state::update_config(|cfg| cfg.launch_at_login = on);
+                let updates = self.skin.is_on(&self.updates.handle);
+                state::update_config(|cfg| {
+                    cfg.launch_at_login = on;
+                    cfg.check_updates = updates;
+                });
             }
             _ => {}
         }
@@ -546,6 +680,9 @@ impl Onboarding {
             self.commit_step();
         }
         self.stop_mic_test();
+        self.drafts.borrow_mut().clear();
+        self.key.set_text("");
+        self.key_account.set(None);
         state::update_config(|cfg| cfg.has_onboarded = true);
         self.window.set_visible(false);
     }
@@ -580,6 +717,34 @@ impl Onboarding {
     fn tick(&self) {
         if !self.window.visible() {
             return;
+        }
+        let result = self.pending.borrow().as_ref().map(|r| r.try_recv());
+        if let Some(result) =
+            result.filter(|r| !matches!(r, Err(std::sync::mpsc::TryRecvError::Empty)))
+        {
+            self.pending.replace(None);
+            if self.step.get() == 2
+                && self.engine() == Engine::HlasCloud
+                && self.key.text().is_empty()
+                && !keystore::has_key(keystore::HLAS_CLOUD)
+            {
+                match result {
+                    Ok(Ok((key, true))) => {
+                        self.key.set_text(&key);
+                        self.engine_note
+                            .set_text("Trial ready. Select Continue to save your key and dictate.");
+                    }
+                    Ok(Ok((_, false))) => self
+                        .engine_note
+                        .set_text("Trial ended. Choose Local or subscribe from Settings."),
+                    Ok(Err(message)) => self.engine_note.set_text(&message),
+                    Err(_) => self.engine_note.set_text("Trial unavailable. Try again."),
+                }
+            }
+        }
+        if self.step.get() == 2 && self.engine() == Engine::HlasCloud {
+            self.trial
+                .set_enabled(self.pending.borrow().is_none() && self.key.text().is_empty());
         }
         let tick = self.ticks.get().wrapping_add(1);
         self.ticks.set(tick);
@@ -642,7 +807,7 @@ impl Onboarding {
                     } else {
                         (
                             s.error.unwrap_or_else(|| {
-                                "One-time 574 MB download. You can continue meanwhile.".into()
+                                format!("One-time download. Whisper {}.", model::label())
                             }),
                             "Download",
                             0,

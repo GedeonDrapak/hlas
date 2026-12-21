@@ -1,0 +1,21 @@
+{
+  "version": "0.8.0",
+  "build": "15",
+  "highlights": [
+    {
+      "symbol": "person.2",
+      "title": "Turn meetings into notes",
+      "detail": "Choose Start Meeting in the Hlas menu. Hlas records the call, then writes the notes, decisions and tasks, with speakers."
+    },
+    {
+      "symbol": "waveform",
+      "title": "See your words as you speak",
+      "detail": "With Gemini or Hlas Cloud, turn on live transcription to preview each phrase when you pause."
+    },
+    {
+      "symbol": "sparkles",
+      "title": "Ready for your AI agents",
+      "detail": "Local MCP control is on. Connect Claude Code or Codex in Settings > General. Agents ask before they read your text."
+    }
+  ]
+}
