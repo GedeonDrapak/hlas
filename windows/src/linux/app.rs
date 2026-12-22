@@ -404,13 +404,14 @@ fn value(args: &[String], flag: &str) -> Option<String> {
         .cloned()
 }
 
-const ACCOUNTS: &str = "groq, openai, gemini or hlascloud";
+const ACCOUNTS: &str = "groq, openai, gemini, elevenlabs or hlascloud";
 
 fn account(name: &str) -> Option<&'static str> {
     match name {
         "groq" => Some(keystore::GROQ),
         "openai" => Some(keystore::OPENAI),
         "gemini" => Some(keystore::GEMINI),
+        "elevenlabs" => Some(keystore::ELEVENLABS),
         "hlascloud" => Some(keystore::HLAS_CLOUD),
         _ => None,
     }
@@ -536,7 +537,7 @@ mod tests {
     #[test]
     fn a_link_never_switches_the_engine() {
         assert_eq!(activated_notice(Engine::HlasCloud), "Hlas Cloud is active.");
-        for engine in [Engine::Local, Engine::Groq, Engine::OpenAI, Engine::Gemini] {
+        for engine in Engine::ALL.into_iter().filter(|e| *e != Engine::HlasCloud) {
             assert_eq!(activated_notice(engine), "Hlas Cloud licence saved. To use it, choose Hlas Cloud on the Engine page in Settings.");
         }
     }
@@ -546,6 +547,7 @@ mod tests {
         assert_eq!(account("groq"), Some(keystore::GROQ));
         assert_eq!(account("openai"), Some(keystore::OPENAI));
         assert_eq!(account("gemini"), Some(keystore::GEMINI));
+        assert_eq!(account("elevenlabs"), Some(keystore::ELEVENLABS));
         assert_eq!(account("hlascloud"), Some(keystore::HLAS_CLOUD));
         assert_eq!(account("Groq"), None);
         assert_eq!(account(""), None);

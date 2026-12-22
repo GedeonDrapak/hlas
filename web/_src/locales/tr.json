@@ -6,7 +6,7 @@
   "meta": {
     "kw": "Mac sesle yazma programı",
     "title": "Hlas: Mac, Windows ve Linux için sesle yazma, internetsiz de",
-    "description": "Fn'e basılı tut, konuş, bırak. 20 MB uygulama, boştayken 80 MB RAM, internetsiz çalışır. Hlas Cloud · Yılda 60 saat · 35 €.",
+    "description": "Fn'e basılı tut, konuş, bırak. 20 MB uygulama, boştayken 80 MB RAM, internetsiz çalışır. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: Mac, Windows ve Linux için Türkçe bilen dikte",
     "ogDescription": "Fn'e basılı tut, konuş, bırak. 20 MB uygulama, boştayken 80 MB RAM, internetsiz çalışır."
   },
@@ -275,7 +275,7 @@
       "sub": "Uygulamanın tamamı. Kendi bilgisayarında ya da kendi API anahtarınla çalışır.",
       "items": [
         "Yerel Whisper modeli, internetsiz çalışır",
-        "Ya da kendi anahtarın: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Ya da kendi anahtarın: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Sözlük, geçmiş, metin temizleme, ses dosyaları",
         "Mac, Windows ve Linux"
       ],

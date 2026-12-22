@@ -19,18 +19,19 @@ const PANELS: [&[u8]; 4] = [
 ];
 #[rustfmt::skip]
 const STEPS: [(&str, &str, &str); 4] = [
-    ("Welcome to Hlas", "Hlas Free works offline with Whisper or with your own Gemini, Groq or OpenAI API key.", "Continue"),
+    ("Welcome to Hlas", "Hlas Free works offline with Whisper or with your own Gemini, ElevenLabs, Groq or OpenAI API key.", "Continue"),
     ("Your microphone", "Hlas needs the microphone. Pick the one you speak into and test it.", "Continue"),
-    ("Engine & language", "Hlas Free: offline Whisper or your own Gemini, Groq or OpenAI key. Hlas Cloud is optional.", "Continue"),
+    ("Engine & language", "Hlas Free: offline Whisper or your own Gemini, ElevenLabs, Groq or OpenAI key. Hlas Cloud is optional.", "Continue"),
     ("Try it now", "Click into the box, press your shortcut, say something, press it again.", "Start dictating"),
 ];
 const LAST_STEP: usize = 3;
-const ENGINES: [Engine; 5] = [
+const ENGINES: [Engine; 6] = [
     Engine::Local,
     Engine::HlasCloud,
     Engine::Groq,
     Engine::OpenAI,
     Engine::Gemini,
+    Engine::ElevenLabs,
 ];
 #[rustfmt::skip]
 const FEATURES: [(&str, &str); 4] = [
@@ -96,7 +97,7 @@ struct Onboarding {
     engines: EnginePicker,
     model: ModelCard,
     key_card: gtk::Box,
-    keys: [Rc<SecretField>; 4],
+    keys: [Rc<SecretField>; 5],
     trial: gtk::Button,
     trial_note: gtk::Label,
     engine_error: gtk::Label,
@@ -205,12 +206,14 @@ fn build() -> Rc<Onboarding> {
         SecretField::new(keystore::GROQ, -1),
         SecretField::new(keystore::OPENAI, -1),
         SecretField::new(keystore::GEMINI, -1),
+        SecretField::new(keystore::ELEVENLABS, -1),
         SecretField::new(keystore::HLAS_CLOUD, -1),
     ];
     for (key, name) in keys.iter().zip([
         "Groq API key",
         "OpenAI API key",
         "Gemini API key",
+        "ElevenLabs API key",
         "Hlas Cloud licence",
     ]) {
         key.widget.prepend(&dim(name));
@@ -221,8 +224,8 @@ fn build() -> Rc<Onboarding> {
     ));
     let trial = button("Try 5 days free", "hlas-primary");
     let trial_note = dim("5 days, 30 min/day. Then EUR 35 a year + VAT.");
-    keys[3].widget.append(&trial);
-    keys[3].widget.append(&trial_note);
+    keys[4].widget.append(&trial);
+    keys[4].widget.append(&trial_note);
     let language = common::language_choice();
     language.set_hexpand(true);
     let add_title = dim("Add language");
@@ -335,11 +338,11 @@ fn connect(ui: &Rc<Onboarding>) {
     common::on_click(ui, &ui.back, |ui| ui.navigate(false));
     common::on_click(ui, &ui.mic_test, |ui| ui.start_mic_test());
     common::on_click(ui, &ui.trial, |ui| {
-        if !ui.keys[3].empty_ready() {
+        if !ui.keys[4].empty_ready() {
             return;
         }
         let ui = ui.clone();
-        let revision = ui.keys[3].revision();
+        let revision = ui.keys[4].revision();
         ui.trial.set_sensitive(false);
         ui.trial_note.set_label("Starting trial...");
         common::background(crate::app::engine::cloud::start_trial, move |result| {
@@ -347,14 +350,14 @@ fn connect(ui: &Rc<Onboarding>) {
             if ui.engines.selected() != Engine::HlasCloud
                 || ui.step.get() != 2
                 || !ui.window.is_visible()
-                || ui.keys[3].revision() != revision
-                || !ui.keys[3].empty_ready()
+                || ui.keys[4].revision() != revision
+                || !ui.keys[4].empty_ready()
             {
                 return;
             }
             match result.map_err(str::to_string).and_then(|r| r) {
                 Ok((key, true)) => {
-                    ui.keys[3].edit(&key);
+                    ui.keys[4].edit(&key);
                     ui.trial_note.set_label("Trial ready. Select Continue.");
                 }
                 Ok((_, false)) => ui
@@ -458,22 +461,26 @@ impl Onboarding {
             Engine::Groq => self.keys[0].available(),
             Engine::OpenAI => self.keys[1].available(),
             Engine::Gemini => self.keys[2].available(),
-            Engine::HlasCloud => self.keys[3].available(),
+            Engine::ElevenLabs => self.keys[3].available(),
+            Engine::HlasCloud => self.keys[4].available(),
             Engine::Local => true,
         };
         self.next
             .set_label(if ready { STEPS[2].2 } else { "Retry keyring" });
-        self.trial.set_sensitive(self.keys[3].empty_ready());
+        self.trial.set_sensitive(self.keys[4].empty_ready());
         self.model.widget.set_visible(engine == Engine::Local);
         self.key_card.set_visible(matches!(
             engine,
-            Engine::Groq | Engine::OpenAI | Engine::Gemini | Engine::HlasCloud
+            Engine::Groq | Engine::OpenAI | Engine::Gemini | Engine::ElevenLabs | Engine::HlasCloud
         ));
-        self.keys[3].widget.set_visible(engine == Engine::HlasCloud);
-        self.trial.set_visible(self.keys[3].entry.text().is_empty());
+        self.keys[4].widget.set_visible(engine == Engine::HlasCloud);
+        self.trial.set_visible(self.keys[4].entry.text().is_empty());
         self.keys[0].widget.set_visible(engine == Engine::Groq);
         self.keys[1].widget.set_visible(engine == Engine::OpenAI);
         self.keys[2].widget.set_visible(engine == Engine::Gemini);
+        self.keys[3]
+            .widget
+            .set_visible(engine == Engine::ElevenLabs);
     }
     fn navigate(self: &Rc<Self>, forward: bool) {
         if !self.next.is_sensitive() {
@@ -490,7 +497,8 @@ impl Onboarding {
                 Engine::Groq => Some(&self.keys[0]),
                 Engine::OpenAI => Some(&self.keys[1]),
                 Engine::Gemini => Some(&self.keys[2]),
-                Engine::HlasCloud => Some(&self.keys[3]),
+                Engine::ElevenLabs => Some(&self.keys[3]),
+                Engine::HlasCloud => Some(&self.keys[4]),
                 Engine::Local => None,
             };
             // The field already explains a busy or unavailable keyring. Asking
@@ -557,7 +565,8 @@ impl Onboarding {
                     Engine::Groq => Some(self.keys[0].clone()),
                     Engine::OpenAI => Some(self.keys[1].clone()),
                     Engine::Gemini => Some(self.keys[2].clone()),
-                    Engine::HlasCloud => Some(self.keys[3].clone()),
+                    Engine::ElevenLabs => Some(self.keys[3].clone()),
+                    Engine::HlasCloud => Some(self.keys[4].clone()),
                     _ => None,
                 }
                 .filter(|field| !field.entry.text().trim().is_empty());
@@ -677,6 +686,7 @@ fn engine_requirement(engine: Engine, model_present: bool, has_key: bool) -> Opt
         Engine::Groq if !has_key => Some("Enter your Groq API key to continue."),
         Engine::OpenAI if !has_key => Some("Enter your OpenAI API key to continue."),
         Engine::Gemini if !has_key => Some("Enter your Gemini API key to continue."),
+        Engine::ElevenLabs if !has_key => Some("Enter your ElevenLabs API key to continue."),
         Engine::HlasCloud if !has_key => Some("Start the trial or enter your licence."),
         _ => None,
     }
@@ -697,6 +707,7 @@ mod tests {
             (Engine::Groq, "Groq"),
             (Engine::OpenAI, "OpenAI"),
             (Engine::Gemini, "Gemini"),
+            (Engine::ElevenLabs, "ElevenLabs"),
         ] {
             assert_eq!(
                 engine_requirement(engine, true, false),

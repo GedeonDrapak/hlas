@@ -6,7 +6,7 @@
   "meta": {
     "kw": "sanelu Mac",
     "title": "Hlas: sanelu suomeksi Macille, Windowsille ja Linuxille",
-    "description": "Pidä Fn pohjassa, puhu, päästä irti. 20 MB sovellus, 80 MB RAM levossa, toimii offline. Hlas Cloud · 60 tuntia vuodessa · 35 €.",
+    "description": "Pidä Fn pohjassa, puhu, päästä irti. 20 MB sovellus, 80 MB RAM levossa, toimii offline. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: sanelu Macille, Windowsille ja Linuxille, joka puhuu suomea",
     "ogDescription": "Pidä Fn pohjassa, puhu, päästä irti. 20 MB sovellus, 80 MB RAM levossa, toimii offline."
   },
@@ -275,7 +275,7 @@
       "sub": "Koko sovellus. Toimii omalla koneellasi tai omalla API-avaimellasi.",
       "items": [
         "Paikallinen Whisper-malli, toimii ilman nettiä",
-        "Tai käytä omaa avainta: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Tai käytä omaa avainta: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Sanasto, historia, tekstin siistiminen, äänitiedostot",
         "Mac, Windows ja Linux"
       ],

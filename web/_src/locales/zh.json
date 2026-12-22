@@ -6,7 +6,7 @@
   "meta": {
     "kw": "Mac 语音输入",
     "title": "Hlas: Mac、Windows 和 Linux 语音输入软件，离线可用，仅 20 MB",
-    "description": "按住 Fn 说话，松开即可。20 MB 安装包，空闲内存 80 MB，支持离线。 Hlas Cloud · 每年60小时 · 35 €.",
+    "description": "按住 Fn 说话，松开即可。20 MB 安装包，空闲内存 80 MB，支持离线。 Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: Mac、Windows 和 Linux 语音输入",
     "ogDescription": "按住 Fn 说话，松开即可。20 MB 安装包，空闲内存 80 MB，支持离线。"
   },
@@ -275,7 +275,7 @@
       "sub": "完整功能。在你的电脑上运行，或使用你自己的 API 密钥。",
       "items": [
         "本地 Whisper 模型，离线可用",
-        "或接入自己的密钥: Gemini、Groq、OpenAI、Soniox、Fish Audio",
+        "或接入自己的密钥: Gemini、ElevenLabs、Groq、OpenAI、Soniox、Fish Audio",
         "词库、历史记录、文本整理、音频文件",
         "支持 Mac、Windows 和 Linux"
       ],

@@ -6,7 +6,7 @@
   "meta": {
     "kw": "diktēšanas programma Mac",
     "title": "Hlas: diktēšanas programma Mac, Windows un Linux latviski",
-    "description": "Turiet Fn, runājiet, atlaidiet. 20 MB lietotne, 80 MB RAM miera stāvoklī, darbojas bezsaistē. Hlas Cloud · 60 stundas gadā · 35 €.",
+    "description": "Turiet Fn, runājiet, atlaidiet. 20 MB lietotne, 80 MB RAM miera stāvoklī, darbojas bezsaistē. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: diktēšana Mac, Windows un Linux, kas runā latviski",
     "ogDescription": "Turiet Fn, runājiet, atlaidiet. 20 MB lietotne, 80 MB RAM miera stāvoklī, darbojas bezsaistē."
   },
@@ -275,7 +275,7 @@
       "sub": "Visa lietotne. Darbojas jūsu datorā vai ar jūsu API atslēgu.",
       "items": [
         "Lokāls Whisper modelis, darbojas bezsaistē",
-        "Vai sava atslēga: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Vai sava atslēga: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Vārdnīca, vēsture, teksta sakārtošana, audio faili",
         "Mac, Windows un Linux"
       ],

@@ -34,8 +34,8 @@ const CONSENT_TEXT = {
   sk: { msg: 'Aby sme vedeli, ktoré reklamy fungujú, radi by sme použili Google Analytics a reklamné pixely. Súhlasíš?', yes: 'Povoliť', no: 'Odmietnuť', more: 'Súkromie' },
   en: { msg: 'To see which ads work, we would like to use Google Analytics and ad pixels. Is that OK?', yes: 'Allow', no: 'Decline', more: 'Privacy' },
 };
-const UPDATED = '2026-12-22';
-const VERSION = '0.8.1';
+const UPDATED = '2026-12-23';
+const VERSION = '0.8.2';
 const DMG = 'https://hlas.dev/download/Hlas-mac-arm64.dmg';
 const EXE = 'https://hlas.dev/download/Hlas-windows-x64-setup.exe';
 // Linux packages (built by CI). tools/site-downloads.sh copies them into
@@ -280,10 +280,10 @@ function freeProviders(code, plan) {
     sk: ['Bez predplatného Hlasu. Poskytovateľ môže účtovať použitie API.', 'V aplikácii vyber Hlas Free, klikni na názov služby a vlož jej API kľúč.', 'iba na Macu']
   }[code];
   if (!hints) return `<p class="free-mini reveal">Hlas Free · 0 € · ${esc(plan.items[1])} (Soniox + Fish Audio · Mac)</p>`;
-  const providers = [['Gemini', 'Gemini Transcribe 1'], ['Groq', 'Whisper Large v3 Turbo'], ['OpenAI', 'gpt-transcribe'], ['Soniox', 'stt-async-v5'], ['Fish Audio', 'transcribe-1-pro']];
+  const providers = [['Gemini', 'Gemini Transcribe 1'], ['ElevenLabs', 'Scribe v3'], ['Groq', 'Whisper Large v3 Turbo'], ['OpenAI', 'gpt-transcribe'], ['Soniox', 'stt-async-v5'], ['Fish Audio', 'transcribe-1-pro']];
   return `<div class="free-engines reveal">
     <div role="group" aria-label="Hlas Free API">${providers.map(([name,model], i) =>
-      `<button type="button" aria-pressed="false" data-provider="${esc(model)}">${esc(name)}${i > 2 ? `<small title="${esc(hints[2])}">Mac</small>` : ''}</button>`).join('')}</div>
+      `<button type="button" aria-pressed="false" data-provider="${esc(model)}">${esc(name)}${i > 3 ? `<small title="${esc(hints[2])}">Mac</small>` : ''}</button>`).join('')}</div>
     <p aria-live="polite" data-default="${esc(hints[0])}" data-how="${esc(hints[1])}">${esc(hints[0])}</p>
   </div>`;
 }
@@ -552,10 +552,10 @@ Sitemap: ${SITE}/sitemap.xml
 > Hlas is a small native dictation app for Mac, Windows and Linux, made in Prague by Gedeon Drapák and Eden Makers s.r.o. Hold Fn, speak, release, and the text is typed where the cursor is, in any app. Czech, Slovak and English have extra tuning; 60+ other languages work through Whisper large-v3.
 
 Key facts (as of ${UPDATED}):
-- Version ${VERSION}, released 22 December 2026. Mac: Apple Silicon, macOS 15 or later, signed with Apple Developer ID and notarized. Windows 10 and 11 (x64): beta, installer not code-signed yet.
+- Version ${VERSION}, released 23 December 2026. Mac: Apple Silicon, macOS 15 or later, signed with Apple Developer ID and notarized. Windows 10 and 11 (x64): beta, installer not code-signed yet.
 - App size about 20 MB installed on Mac. Approx. 80 MB idle RSS in a Mac benchmark, about 1 GB while the local model is loaded; the model unloads after 3 minutes of silence.
 - Local transcription with whisper.cpp (Whisper large-v3 turbo, 574 MB download) works offline; audio does not leave the computer.
-- Hlas Free requires no subscription. Use local Whisper or your own API key for Gemini, Groq or OpenAI. Mac also supports Soniox and Fish Audio. Providers may charge for API use.
+- Hlas Free requires no subscription. Use local Whisper or your own API key for Gemini, ElevenLabs (Scribe v3, also for meetings with speakers), Groq or OpenAI. Mac also supports Soniox and Fish Audio. Providers may charge for API use.
 - Hlas Cloud: EUR 35 a year without VAT (EUR 42.35 for EU consumers incl. 21 % Czech VAT), dictation up to 3 hours per day with no yearly limit, 30 hours of meetings and audio files per year (25 more hours cost EUR 10 without VAT), Mac, Windows and Linux, 5-day free trial without a card in the app. Dictation goes through the Hlas server to Gemini Transcribe 1 with Groq as backup, meetings and files to ElevenLabs Scribe v3. Hlas stores neither audio nor text.
 - Source code: ${GITHUB}
 

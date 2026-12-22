@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.2 - 2026-12-23
+
+- ElevenLabs with your own key: Settings > Engine > ElevenLabs. Scribe v3 transcribes dictation, and meetings and audio files in one piece with up to 32 speakers named. On Linux also `hlas --set-key elevenlabs`.
+- Hlas checks the key when you save it, for free, and says when it lacks the Speech to Text permission.
+- When it is done, Hlas asks ElevenLabs to delete the transcript from your account's history.
+- An account without credit gets its own message, for every provider.
+
 ## 0.8.1 - 2026-12-22
 
 - Record a meeting: the microphone and, if you want, everything the computer plays. Start, pause and stop it in the tray menu, on Linux also with `hlas --meeting`. Hlas asks first and says where the audio goes when the recording ends.

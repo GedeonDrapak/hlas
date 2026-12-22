@@ -6,7 +6,7 @@
   "meta": {
     "kw": "dicteer app Mac Nederlands offline",
     "title": "Hlas: dicteer-app voor Mac, Windows en Linux in het Nederlands",
-    "description": "Houd Fn ingedrukt, praat, laat los. App van 20 MB, 80 MB RAM in rust, werkt offline. Hlas Cloud · 60 uur per jaar · 35 €.",
+    "description": "Houd Fn ingedrukt, praat, laat los. App van 20 MB, 80 MB RAM in rust, werkt offline. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: dicteren op Mac, Windows en Linux, ook in het Nederlands",
     "ogDescription": "Houd Fn ingedrukt, praat, laat los. App van 20 MB, 80 MB RAM in rust, werkt offline."
   },
@@ -275,7 +275,7 @@
       "sub": "De volledige app. Draait op je eigen computer of met je eigen API-sleutel.",
       "items": [
         "Lokaal Whisper-model, werkt offline",
-        "Of je eigen sleutel: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Of je eigen sleutel: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Woordenlijst, geschiedenis, opschonen, audiobestanden",
         "Mac, Windows en Linux"
       ],

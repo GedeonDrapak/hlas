@@ -9,6 +9,7 @@ enum EngineKind: String, CaseIterable, Codable {
     case soniox     // Soniox async API stt-async-v5
     case fish       // Fish Audio ASR transcribe-1-pro
     case gemini     // Google Gemini Transcribe gemini-transcribe-1
+    case elevenlabs // ElevenLabs Scribe scribe_v3
 
     var displayName: String {
         switch self {
@@ -19,6 +20,7 @@ enum EngineKind: String, CaseIterable, Codable {
         case .soniox: return "Soniox API"
         case .fish: return "Fish Audio API"
         case .gemini: return "Gemini API"
+        case .elevenlabs: return "ElevenLabs API"
         }
     }
 
@@ -32,6 +34,7 @@ enum EngineKind: String, CaseIterable, Codable {
         case .soniox: return "Soniox"
         case .fish: return "Fish Audio"
         case .gemini: return "Gemini"
+        case .elevenlabs: return "ElevenLabs"
         }
     }
 
@@ -45,6 +48,7 @@ enum EngineKind: String, CaseIterable, Codable {
         case .soniox: return \.sonioxAPIKey
         case .fish: return \.fishAPIKey
         case .gemini: return \.geminiAPIKey
+        case .elevenlabs: return \.elevenlabsAPIKey
         }
     }
 }
@@ -81,6 +85,7 @@ final class Settings: ObservableObject {
     @Published var sonioxAPIKey = "" { didSet { persist(sonioxAPIKey, for: .soniox) } }
     @Published var fishAPIKey = "" { didSet { persist(fishAPIKey, for: .fish) } }
     @Published var geminiAPIKey = "" { didSet { persist(geminiAPIKey, for: .gemini) } }
+    @Published var elevenlabsAPIKey = "" { didSet { persist(elevenlabsAPIKey, for: .elevenlabs) } }
 
     /// Seconds to keep the local model in RAM after last use. 0 = unload instantly.
     @Published var modelKeepAliveSeconds: Double {

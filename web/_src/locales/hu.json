@@ -5,7 +5,7 @@
   "dec": ",",
   "meta": {
     "title": "Hlas: magyar diktálás Macre, Windowsra és Linuxra, offline is",
-    "description": "Tartsd lenyomva az Fn-t, beszélj, engedd el. 20 MB-os app, 80 MB RAM üresjáratban, offline is működik. Hlas Cloud · Évi 60 óra · 35 €.",
+    "description": "Tartsd lenyomva az Fn-t, beszélj, engedd el. 20 MB-os app, 80 MB RAM üresjáratban, offline is működik. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: diktálás Macre, Windowsra és Linuxra, amely magyarul is ír",
     "ogDescription": "Tartsd lenyomva az Fn-t, beszélj, engedd el. 20 MB-os app, 80 MB RAM üresjáratban, offline is működik.",
     "kw": "magyar diktálás Mac"
@@ -275,7 +275,7 @@
       "sub": "A teljes app. A saját gépeden fut, vagy a saját API-kulcsoddal.",
       "items": [
         "Helyi Whisper modell, offline is működik",
-        "Vagy saját kulcs: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Vagy saját kulcs: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Szótár, előzmények, szövegtisztítás, hangfájlok",
         "Mac, Windows és Linux"
       ],

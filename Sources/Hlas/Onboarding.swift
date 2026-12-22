@@ -529,8 +529,8 @@ struct OnboardingView: View {
                 .background(RoundedRectangle(cornerRadius: DS.radiusSm).fill(Color.white.opacity(0.06)))
             Text("\(settings.engine.modelName) · Audio goes to \(settings.engine.shortName). Key saved in Keychain.")
                 .font(.system(size: 11)).foregroundStyle(DS.fg2)
-            if settings.engine == .gemini {
-                Text("Google may use audio from free-tier API keys to improve its products.")
+            if let note = ProviderPicker.note(settings.engine) {
+                Text(note)
                     .font(.system(size: 11)).foregroundStyle(DS.fg2)
             }
         }

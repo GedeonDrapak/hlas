@@ -6,7 +6,7 @@
   "meta": {
     "kw": "הקלדה קולית למק",
     "title": "Hlas: הקלדה קולית למק, ל-Windows ול-Linux, גם בלי אינטרנט",
-    "description": "החזיקו Fn, דברו, שחררו. אפליקציה של 20 MB ו-80 MB RAM במנוחה, עובדת גם בלי אינטרנט. Hlas Cloud · 60 שעות בשנה · 35 €.",
+    "description": "החזיקו Fn, דברו, שחררו. אפליקציה של 20 MB ו-80 MB RAM במנוחה, עובדת גם בלי אינטרנט. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: הכתבה ל-Mac, ל-Windows ול-Linux שמדברת עברית",
     "ogDescription": "החזיקו Fn, דברו, שחררו. אפליקציה של 20 MB ו-80 MB RAM במנוחה, עובדת גם בלי אינטרנט."
   },
@@ -275,7 +275,7 @@
       "sub": "האפליקציה המלאה. רצה על המחשב שלכם, או עם מפתח API משלכם.",
       "items": [
         "מודל Whisper מקומי, עובד בלי אינטרנט",
-        "או מפתח משלכם: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "או מפתח משלכם: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "מילון, היסטוריה, ניקוי טקסט, קבצי אודיו",
         "Mac, Windows ו-Linux"
       ],

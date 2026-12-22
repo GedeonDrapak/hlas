@@ -6,7 +6,7 @@
   "meta": {
     "kw": "gõ bằng giọng nói trên Mac",
     "title": "Hlas: gõ bằng giọng nói trên Mac, Windows và Linux, chạy cả offline",
-    "description": "Giữ Fn, nói, thả ra. Ứng dụng 20 MB, 80 MB RAM khi rảnh, chạy được offline. Hlas Cloud · 60 giờ mỗi năm · 35 €.",
+    "description": "Giữ Fn, nói, thả ra. Ứng dụng 20 MB, 80 MB RAM khi rảnh, chạy được offline. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: gõ bằng giọng nói cho Mac, Windows và Linux",
     "ogDescription": "Giữ Fn, nói, thả ra. Ứng dụng 20 MB, 80 MB RAM khi rảnh, chạy được offline."
   },
@@ -275,7 +275,7 @@
       "sub": "Đầy đủ ứng dụng. Chạy trên máy bạn, hoặc bằng API key của riêng bạn.",
       "items": [
         "Mô hình Whisper cục bộ, chạy offline",
-        "Hoặc dùng key riêng: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Hoặc dùng key riêng: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Từ điển, lịch sử, làm sạch văn bản, tệp âm thanh",
         "Mac, Windows và Linux"
       ],

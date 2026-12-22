@@ -1,16 +1,16 @@
 {
-  "version": "0.8.1",
-  "build": "16",
+  "version": "0.8.2",
+  "build": "17",
   "highlights": [
+    {
+      "symbol": "key",
+      "title": "Bring your ElevenLabs key",
+      "detail": "One key for dictation and meetings with Scribe v3, up to 32 speakers. Add it in Settings > Transcription."
+    },
     {
       "symbol": "person.2",
       "title": "Turn meetings into notes",
       "detail": "Choose Start Meeting in the Hlas menu. Hlas records the call, then writes the notes, decisions and tasks, with speakers."
-    },
-    {
-      "symbol": "waveform",
-      "title": "See your words as you speak",
-      "detail": "With Gemini or Hlas Cloud, turn on live transcription to preview each phrase when you pause."
     },
     {
       "symbol": "sparkles",

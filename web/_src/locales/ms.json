@@ -6,7 +6,7 @@
   "meta": {
     "kw": "aplikasi taip suara Mac",
     "title": "Hlas: aplikasi taip suara untuk Mac, Windows dan Linux",
-    "description": "Tahan Fn, bercakap, lepaskan. Aplikasi 20 MB, 80 MB RAM ketika rehat, berfungsi luar talian. Hlas Cloud · 60 jam setahun · 35 €.",
+    "description": "Tahan Fn, bercakap, lepaskan. Aplikasi 20 MB, 80 MB RAM ketika rehat, berfungsi luar talian. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: dikte untuk Mac, Windows dan Linux yang faham bahasa Melayu",
     "ogDescription": "Tahan Fn, bercakap, lepaskan. Aplikasi 20 MB, 80 MB RAM ketika rehat, berfungsi luar talian."
   },
@@ -275,7 +275,7 @@
       "sub": "Aplikasi penuh. Berjalan pada komputer anda, atau dengan kunci API anda sendiri.",
       "items": [
         "Model Whisper tempatan, berfungsi luar talian",
-        "Atau guna kunci sendiri: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Atau guna kunci sendiri: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Perbendaharaan kata, sejarah, kemas teks, fail audio",
         "Mac, Windows dan Linux"
       ],

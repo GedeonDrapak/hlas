@@ -1,6 +1,6 @@
 //! Command-line mode, used by CI and for scripting:
 //!
-//!   hlas.exe --transcribe <audio> [--out <file>] [--engine local|hlascloud|groq|openai|gemini]
+//!   hlas.exe --transcribe <audio> [--out <file>] [--engine local|hlascloud|groq|openai|gemini|elevenlabs]
 //!            [--language cs|auto] [--smart | --meeting-notes]
 //!   hlas.exe --download-model
 //!   hlas.exe --version
@@ -54,7 +54,7 @@ pub fn run(args: &[String]) -> i32 {
     }
     if args.iter().any(|a| a == "--help") {
         let executable = if cfg!(windows) { "hlas.exe" } else { "hlas" };
-        println!("{executable} --transcribe <audio> [--out <file>] [--engine local|hlascloud|groq|openai|gemini] [--language <code>|auto] [--smart | --meeting-notes]");
+        println!("{executable} --transcribe <audio> [--out <file>] [--engine local|hlascloud|groq|openai|gemini|elevenlabs] [--language <code>|auto] [--smart | --meeting-notes]");
         println!("{executable} --watch <folder> [--model turbo|large-v3]    offline only, writes .txt next to stable audio files");
         println!("{executable} --download-model [--model turbo|large-v3]");
         #[cfg(target_os = "linux")]
@@ -66,8 +66,8 @@ pub fn run(args: &[String]) -> i32 {
              {executable} --cancel    cancel recording or processing\n\
              {executable} --recover   recover the last failed recording locally within 5 min\n\
              {executable} --meeting   record a meeting, or stop and transcribe it\n\
-             {executable} --set-key groq|openai|gemini|hlascloud    read a key from stdin into the keyring\n\
-             {executable} --clear-key groq|openai|gemini|hlascloud  remove a key from the keyring"
+             {executable} --set-key groq|openai|gemini|elevenlabs|hlascloud    read a key from stdin into the keyring\n\
+             {executable} --clear-key groq|openai|gemini|elevenlabs|hlascloud  remove a key from the keyring"
         );
         return 0;
     }
@@ -98,6 +98,7 @@ pub fn run(args: &[String]) -> i32 {
             "openai" => Engine::OpenAI,
             "hlascloud" => Engine::HlasCloud,
             "gemini" => Engine::Gemini,
+            "elevenlabs" => Engine::ElevenLabs,
             _ => Engine::Local,
         };
     }

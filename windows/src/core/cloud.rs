@@ -41,6 +41,37 @@ pub fn header_value(text: &str) -> String {
         .collect()
 }
 
+/// The type of a recording a provider takes as it is, by its extension.
+pub fn audio_type(path: &std::path::Path) -> Option<&'static str> {
+    let extension = path.extension()?.to_string_lossy().to_ascii_lowercase();
+    Some(match extension.as_str() {
+        "m4a" | "mp4" => "audio/mp4",
+        "aac" => "audio/aac",
+        "mp3" => "audio/mpeg",
+        "wav" => "audio/wav",
+        "flac" => "audio/flac",
+        "ogg" => "audio/ogg",
+        _ => return None,
+    })
+}
+
+/// One line per turn, with the speaker named where it changes.
+pub fn speaker_lines<'a>(turns: impl Iterator<Item = (u64, &'a str)>) -> String {
+    let mut out = String::new();
+    let mut last = 0;
+    for (speaker, text) in turns {
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        if speaker != last {
+            out.push_str(&format!("Speaker {speaker}: "));
+            last = speaker;
+        }
+        out.push_str(text.trim());
+    }
+    out
+}
+
 /// The answer of `POST /v1/meetings`: text with speakers and its length.
 /// `None` means this server or file cannot do it and blocks should be sent.
 /// A late failure comes with status 200 and an `error` object.
@@ -53,20 +84,12 @@ pub fn parse_meeting(status: u16, body: &str) -> anyhow::Result<Option<(String, 
             let text = if turns.is_empty() {
                 text.trim().to_string()
             } else {
-                let mut out = String::new();
-                let mut last = 0;
-                for turn in turns {
-                    let speaker = turn["speaker"].as_u64().unwrap_or(1);
-                    if !out.is_empty() {
-                        out.push('\n');
-                    }
-                    if speaker != last {
-                        out.push_str(&format!("Speaker {speaker}: "));
-                        last = speaker;
-                    }
-                    out.push_str(turn["text"].as_str().unwrap_or_default().trim());
-                }
-                out
+                speaker_lines(turns.iter().map(|turn| {
+                    (
+                        turn["speaker"].as_u64().unwrap_or(1),
+                        turn["text"].as_str().unwrap_or_default(),
+                    )
+                }))
             };
             (text, v["duration"].as_f64().unwrap_or(0.0))
         })),

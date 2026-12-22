@@ -26,6 +26,7 @@ tests/fixtures/czech-48k.wav   6 s of Czech speech for end-to-end checks
 | `core/flac.rs` | streaming FLAC encoder for meeting recordings, playable after a crash |
 | `core/recording.rs` | microphone and computer sound on one timeline |
 | `core/gemini.rs` | Gemini Transcribe 1 request bodies, transcript parsing, inline vs Files API, key errors |
+| `core/scribe.rs` | ElevenLabs Scribe v3 form fields, error mapping, speaker turns |
 | `core/history.rs` | last 50 results, retention, search |
 | `core/decode.rs` | audio file import via symphonia |
 | `core/model.rs` | model presence, SHA-256, legacy move |
@@ -67,7 +68,7 @@ hotkey-to-Notepad run. Download the `qa-screenshots` artifact to see the UI.
 | `HLAS_SHOW=settings\|history\|result\|meeting\|pill-recording\|pill-transcribing\|pill-error` | opens one surface |
 | `HLAS_FAKE_AUDIO=<file>` | the "microphone" returns this file, so the whole pipeline runs without one. With `HLAS_SHOW=meeting` it records and transcribes a meeting without asking |
 
-Command line: `hlas.exe --transcribe <file> [--out f] [--engine local|hlascloud|groq|openai|gemini] [--language cs] [--smart]`,
+Command line: `hlas.exe --transcribe <file> [--out f] [--engine local|hlascloud|groq|openai|gemini|elevenlabs] [--language cs] [--smart]`,
 `hlas.exe --download-model`, `hlas.exe --version`.
 
 Logs: `%LOCALAPPDATA%\Hlas\debug.log` (rotates at 1 MB). Never log transcript

@@ -6,7 +6,7 @@
   "meta": {
     "kw": "programa de dictado por voz para Mac en español",
     "title": "Hlas: dictado por voz en español para Mac, Windows y Linux",
-    "description": "Mantén Fn, habla y suelta. App de 20 MB, 80 MB de RAM en reposo, funciona sin conexión. Hlas Cloud · 60 horas al año · 35 €.",
+    "description": "Mantén Fn, habla y suelta. App de 20 MB, 80 MB de RAM en reposo, funciona sin conexión. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: dictado para Mac, Windows y Linux que habla español",
     "ogDescription": "Mantén Fn, habla y suelta. App de 20 MB, 80 MB de RAM en reposo, funciona sin conexión."
   },
@@ -275,7 +275,7 @@
       "sub": "La app completa. Funciona en tu equipo o con tu propia clave de API.",
       "items": [
         "Modelo Whisper local, funciona sin conexión",
-        "O con tu propia clave: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "O con tu propia clave: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Vocabulario, historial, limpieza de texto, archivos de audio",
         "Mac, Windows y Linux"
       ],

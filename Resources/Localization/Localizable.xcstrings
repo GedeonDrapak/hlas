@@ -814,6 +814,16 @@
         }
       }
     },
+    "Bring your ElevenLabs key" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Připoj svůj klíč ElevenLabs"
+          }
+        }
+      }
+    },
     "Built-in mic (always)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2319,6 +2329,16 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Aussprache bearbeiten"
+          }
+        }
+      }
+    },
+    "ElevenLabs gets the whole recording and tells up to 32 voices apart. Review the labels before sharing." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ElevenLabs dostane celou nahrávku a rozliší až 32 hlasů. Před sdílením popisky zkontroluj."
           }
         }
       }
@@ -4442,6 +4462,26 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Auf diesem Mac"
+          }
+        }
+      }
+    },
+    "One key for dictation and meetings with Scribe v3, up to 32 speakers. Add it in Settings > Transcription." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeden klíč na diktování i schůzky přes Scribe v3, až 32 mluvčích. Vlož ho v Nastavení > Přepis."
+          }
+        }
+      }
+    },
+    "One key for dictation and meetings, with up to 32 speakers. ElevenLabs may use audio to improve its models unless you turn that off in your account." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeden klíč na diktování i schůzky, až 32 mluvčích. ElevenLabs může zvuk použít ke zlepšování svých modelů, pokud to ve svém účtu nevypneš."
           }
         }
       }
@@ -6809,18 +6849,18 @@
         }
       }
     },
-    "The full audio will be sent in parts. Provider charges or usage limits may apply. Notes are saved on this Mac." : {
+    "The full audio will be sent. Provider charges or usage limits may apply. Notes are saved on this Mac." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Celá nahrávka se odešle po částech. Mohou se uplatnit limity nebo poplatky. Zápis se uloží na tomto Macu."
+            "value" : "Odešle se celá nahrávka. Mohou se uplatnit limity nebo poplatky. Zápis se uloží na tomto Macu."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Das vollständige Audio wird in Teilen gesendet. Es können Gebühren des Anbieters oder Nutzungslimits anfallen. Notizen werden auf diesem Mac gespeichert."
+            "value" : "Das vollständige Audio wird gesendet. Es können Gebühren des Anbieters oder Nutzungslimits anfallen. Notizen werden auf diesem Mac gespeichert."
           }
         }
       }

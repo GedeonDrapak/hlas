@@ -6,7 +6,7 @@
   "meta": {
     "kw": "พิมพ์ด้วยเสียง Mac",
     "title": "Hlas: แอปพิมพ์ด้วยเสียงสำหรับ Mac, Windows และ Linux ใช้ออฟไลน์ได้",
-    "description": "กด Fn ค้างไว้ พูด แล้วปล่อย แอป 20 MB ใช้ RAM ขณะว่าง 80 MB ทำงานออฟไลน์ได้ Hlas Cloud · 60 ชั่วโมงต่อปี · 35 €.",
+    "description": "กด Fn ค้างไว้ พูด แล้วปล่อย แอป 20 MB ใช้ RAM ขณะว่าง 80 MB ทำงานออฟไลน์ได้ Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: พิมพ์ด้วยเสียงสำหรับ Mac, Windows และ Linux",
     "ogDescription": "กด Fn ค้างไว้ พูด แล้วปล่อย แอป 20 MB ใช้ RAM ขณะว่าง 80 MB ทำงานออฟไลน์ได้"
   },
@@ -275,7 +275,7 @@
       "sub": "ได้แอปครบทุกฟีเจอร์ ทำงานบนเครื่องคุณ หรือใช้ API key ของคุณเอง",
       "items": [
         "โมเดล Whisper ในเครื่อง ใช้ออฟไลน์ได้",
-        "หรือใช้คีย์ของคุณเอง: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "หรือใช้คีย์ของคุณเอง: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "คลังคำ ประวัติ จัดข้อความ ไฟล์เสียง",
         "Mac, Windows และ Linux"
       ],

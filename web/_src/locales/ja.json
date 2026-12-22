@@ -6,7 +6,7 @@
   "meta": {
     "kw": "音声入力 Mac",
     "title": "Hlas: Mac・Windows・Linux の音声入力アプリ、オフライン対応で 20 MB",
-    "description": "Fn を押しながら話して、離すだけ。アプリは 20 MB、待機中は 80 MB、オフライン対応。 Hlas Cloud · 年間60時間 · 35 €.",
+    "description": "Fn を押しながら話して、離すだけ。アプリは 20 MB、待機中は 80 MB、オフライン対応。 Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: Mac・Windows・Linux の音声入力",
     "ogDescription": "Fn を押しながら話して、離すだけ。アプリは 20 MB、待機中は 80 MB、オフライン対応。"
   },
@@ -275,7 +275,7 @@
       "sub": "すべての機能が使えます。パソコン上で動かすか、自分の API キーで使えます。",
       "items": [
         "ローカルの Whisper モデル、オフライン対応",
-        "自分のキーも使えます: Gemini、Groq、OpenAI、Soniox、Fish Audio",
+        "自分のキーも使えます: Gemini、ElevenLabs、Groq、OpenAI、Soniox、Fish Audio",
         "辞書、履歴、テキスト整形、音声ファイル",
         "Mac、Windows、Linux"
       ],

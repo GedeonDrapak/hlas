@@ -7,7 +7,7 @@ struct SettingsNavigationTests {
         for pane in SettingsPane.allCases {
             #expect(SettingsPane.find(pane.rawValue) == pane)
         }
-        for item in ["Gemini", "API key", "model", "Whisper", "trial", "Cloud", "OpenAI"] {
+        for item in ["Gemini", "API key", "model", "Whisper", "trial", "Cloud", "OpenAI", "ElevenLabs", "Scribe"] {
             #expect(SettingsPane.find(item) == .engine)
         }
         #expect(SettingsPane.find("LABS") == .output)

@@ -11,9 +11,43 @@ struct MultipartForm {
     }
 
     mutating func wav(_ name: String, _ data: Data) {
-        body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"; filename=\"audio.wav\"\r\nContent-Type: audio/wav\r\n\r\n".utf8))
+        file(name, data, filename: "audio.wav", type: "audio/wav")
+    }
+
+    mutating func file(_ name: String, _ data: Data, filename: String, type: String) {
+        fileHeader(name, filename: filename, type: type)
         body.append(data)
         body.append(Data("\r\n".utf8))
+    }
+
+    private mutating func fileHeader(_ name: String, filename: String, type: String) {
+        body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"; filename=\"\(filename)\"\r\nContent-Type: \(type)\r\n\r\n".utf8))
+    }
+
+    /// The whole form on disk with `audio` as its last part, for recordings
+    /// that must not be held in memory. The caller deletes the result.
+    mutating func write(_ name: String, audio: URL, type: String) throws -> URL {
+        fileHeader(name, filename: "audio", type: type)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("hlas-" + UUID().uuidString)
+        guard FileManager.default.createFile(atPath: url.path, contents: body, attributes: [.posixPermissions: 0o600]) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        do {
+            let input = try FileHandle(forReadingFrom: audio)
+            defer { try? input.close() }
+            let output = try FileHandle(forWritingTo: url)
+            defer { try? output.close() }
+            try output.seekToEnd()
+            while let block = try input.read(upToCount: 1 << 20), !block.isEmpty {
+                try Task.checkCancellation()
+                try output.write(contentsOf: block)
+            }
+            try output.write(contentsOf: Data("\r\n--\(boundary)--\r\n".utf8))
+            return url
+        } catch {
+            try? FileManager.default.removeItem(at: url)
+            throw error
+        }
     }
 
     func request(_ url: URL, apiKey: String) -> URLRequest {
@@ -39,12 +73,14 @@ enum CloudHTTP {
 
     /// `status` remaps an error status once the body is known: Google answers
     /// a bad key with 400, not 401.
-    static func send(_ request: URLRequest, provider: String,
+    static func send(_ request: URLRequest, body: URL? = nil, provider: String,
                      status remap: (Int, Data) -> Int = { status, _ in status }) async throws -> Data {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await URLSession.shared.data(for: request)
+            (data, response) = if let body {
+                try await URLSession.shared.upload(for: request, fromFile: body)
+            } else { try await URLSession.shared.data(for: request) }
         } catch {
             if Task.isCancelled || (error as? URLError)?.code == .cancelled { throw CancellationError() }
             throw TranscriptionNetworkError.from(error, provider: provider)
@@ -294,6 +330,78 @@ struct GeminiTranscriber: Transcriber {
     }
 }
 
+/// ElevenLabs Scribe v3 ($0.20/h, more with key terms) with the user's own key.
+/// A dictation goes as raw PCM, which ElevenLabs handles faster than WAV. A
+/// meeting goes as one file, so its speakers match from start to end.
+struct ElevenLabsTranscriber: Transcriber {
+    let apiKey: String
+    var preferred: [String] = []
+    private let endpoint = URL(string: "https://api.elevenlabs.io/v1/speech-to-text")!
+    private let provider = ScribeTranscription.provider
+
+    func transcribe(samples: [Float], language: String?, prompt: String?, keepAlive: Double) async throws -> String {
+        try CloudHTTP.requireKey(apiKey)
+        try Task.checkCancellation()
+        var form = form(language, prompt)
+        form.field("file_format", "pcm_s16le_16")
+        form.file("file", WAVEncoder.encode(samples: samples).dropFirst(WAVEncoder.headerBytes), filename: "audio.pcm", type: "application/octet-stream")
+        var request = authorized(form.request(endpoint, apiKey: apiKey))
+        request.timeoutInterval = CloudHTTP.timeout(for: samples)
+        return try await reply(request).text
+    }
+
+    static let fileTypes = ["m4a": "audio/mp4", "mp4": "audio/mp4", "aac": "audio/aac", "mp3": "audio/mpeg",
+                            "wav": "audio/wav", "flac": "audio/flac", "aiff": "audio/aiff"]
+
+    /// The whole recording in one upload. Nil when ElevenLabs does not take this
+    /// kind of file, so the caller sends decoded blocks instead.
+    func meeting(_ file: URL, language: String?, prompt: String?, speakers: Bool) async throws -> ScribeTranscription.Reply? {
+        guard let type = Self.fileTypes[file.pathExtension.lowercased()] else { return nil }
+        try CloudHTTP.requireKey(apiKey)
+        var form = form(language, prompt, speakers: speakers)
+        let body = try form.write("file", audio: file, type: type)
+        defer { try? FileManager.default.removeItem(at: body) }
+        var request = authorized(form.request(endpoint, apiKey: apiKey))
+        request.httpBody = nil
+        // Nothing arrives until the whole recording is transcribed.
+        request.timeoutInterval = 1800
+        return try await reply(request, body: body)
+    }
+
+    private func form(_ language: String?, _ prompt: String?, speakers: Bool? = nil) -> MultipartForm {
+        var form = MultipartForm()
+        for (name, value) in ScribeTranscription.fields(language: language, preferred: preferred,
+                                                        terms: prompt?.components(separatedBy: ", ") ?? [], speakers: speakers) {
+            form.field(name, value)
+        }
+        return form
+    }
+
+    private func reply(_ request: URLRequest, body: URL? = nil) async throws -> ScribeTranscription.Reply {
+        let data = try await CloudHTTP.send(request, body: body, provider: provider, status: ScribeTranscription.httpStatus)
+        let reply = try CloudHTTP.decode(ScribeTranscription.Reply.self, from: data, provider: provider)
+        if let id = reply.transcription_id { delete(id) }
+        return reply
+    }
+
+    private func authorized(_ request: URLRequest) -> URLRequest {
+        var request = request
+        request.setValue(nil, forHTTPHeaderField: "Authorization")
+        request.setValue(apiKey, forHTTPHeaderField: "xi-api-key")
+        return request
+    }
+
+    /// ElevenLabs keeps finished transcripts in the account's history. Detached,
+    /// so the text never waits for it. A key without that right leaves them there.
+    private func delete(_ id: String) {
+        var request = URLRequest(url: endpoint.appendingPathComponent("transcripts").appendingPathComponent(id))
+        request.httpMethod = "DELETE"
+        request.timeoutInterval = 30
+        let deletion = authorized(request)
+        Task.detached { _ = try? await URLSession.shared.data(for: deletion) }
+    }
+}
+
 #if os(macOS)
 @MainActor
 enum TranscriberFactory {
@@ -333,6 +441,8 @@ enum TranscriberFactory {
             return FishAudioTranscriber(apiKey: s.fishAPIKey)
         case .gemini:
             return GeminiTranscriber(apiKey: s.geminiAPIKey)
+        case .elevenlabs:
+            return ElevenLabsTranscriber(apiKey: s.elevenlabsAPIKey, preferred: s.languagePreferences.codes)
         case .local:
             return PreferredWhisper(codes: s.languagePreferences.codes)
         }

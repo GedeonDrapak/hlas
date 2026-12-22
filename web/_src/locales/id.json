@@ -6,7 +6,7 @@
   "meta": {
     "kw": "aplikasi dikte Mac",
     "title": "Hlas: aplikasi dikte untuk Mac, Windows, dan Linux, bisa offline",
-    "description": "Tahan Fn, bicara, lepas. Aplikasi 20 MB, 80 MB RAM saat diam, bisa offline. Hlas Cloud · 60 jam per tahun · 35 €.",
+    "description": "Tahan Fn, bicara, lepas. Aplikasi 20 MB, 80 MB RAM saat diam, bisa offline. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: dikte untuk Mac, Windows, dan Linux yang paham bahasa Indonesia",
     "ogDescription": "Tahan Fn, bicara, lepas. Aplikasi 20 MB, 80 MB RAM saat diam, bisa offline."
   },
@@ -275,7 +275,7 @@
       "sub": "Aplikasi lengkap. Jalan di komputermu, atau dengan API key milikmu.",
       "items": [
         "Model Whisper lokal, bisa offline",
-        "Atau pakai key sendiri: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Atau pakai key sendiri: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Kosakata, riwayat, perapian teks, file audio",
         "Mac, Windows, dan Linux"
       ],

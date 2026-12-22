@@ -37,12 +37,13 @@ const LOCAL: u8 = 6;
 const CLOUD: u8 = 7;
 const TRIAL: u8 = 8;
 type Trial = std::sync::mpsc::Receiver<Result<(String, bool), String>>;
-const ENGINES: [Engine; 5] = [
+const ENGINES: [Engine; 6] = [
     Engine::Local,
     Engine::HlasCloud,
     Engine::Groq,
     Engine::OpenAI,
     Engine::Gemini,
+    Engine::ElevenLabs,
 ];
 const X: i32 = 312;
 const WIDE: i32 = 424;
@@ -120,6 +121,9 @@ fn engine_note(engine: Engine) -> &'static str {
         Engine::Gemini => {
             "Gemini with your key. Google may charge or use free-tier audio for its products."
         }
+        Engine::ElevenLabs => {
+            "ElevenLabs Scribe v3 with your key. ElevenLabs may charge or use audio to improve its models."
+        }
     }
 }
 
@@ -130,6 +134,7 @@ fn engine_key(engine: Engine) -> Option<(&'static str, &'static str)> {
         Engine::Groq => Some((keystore::GROQ, "Groq API key")),
         Engine::OpenAI => Some((keystore::OPENAI, "OpenAI API key")),
         Engine::Gemini => Some((keystore::GEMINI, "Gemini API key")),
+        Engine::ElevenLabs => Some((keystore::ELEVENLABS, "ElevenLabs API key")),
         Engine::HlasCloud => Some((keystore::HLAS_CLOUD, "Licence key")),
         Engine::Local => None,
     }
@@ -243,7 +248,14 @@ impl Onboarding {
         // Step 2: engine and language.
         let engine = s.segmented(
             3,
-            &["Local", "Hlas Cloud", "Groq", "OpenAI", "Gemini"],
+            &[
+                "Local",
+                "Hlas Cloud",
+                "Groq",
+                "OpenAI",
+                "Gemini",
+                "ElevenLabs",
+            ],
             (X, 134, WIDE, 36),
             0,
         )?;
@@ -534,9 +546,9 @@ impl Onboarding {
         self.title.set_text(TITLES[step]);
         let key = hotkeys::name(state::config().hotkey_vk);
         let subtitle = match step {
-            0 => "Hlas Free works offline with Whisper or with your own Gemini, Groq or OpenAI API key.".to_string(),
+            0 => "Hlas Free works offline with Whisper or with your own Gemini, ElevenLabs, Groq or OpenAI API key.".to_string(),
             1 => "Hlas needs the microphone. Windows controls it under Privacy & security.".to_string(),
-            2 => "Hlas Free: offline Whisper or your own Gemini, Groq or OpenAI key. Hlas Cloud is optional.".to_string(),
+            2 => "Hlas Free: offline Whisper or your own Gemini, ElevenLabs, Groq or OpenAI key. Hlas Cloud is optional.".to_string(),
             _ => format!("Click into the box, hold {key}, say something, release."),
         };
         self.subtitle.set_text(&subtitle);

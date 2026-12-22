@@ -176,19 +176,8 @@ pub fn meeting(
     cancel: &std::sync::Arc<AtomicBool>,
 ) -> Result<Option<(String, f64)>> {
     const MAX_BYTES: u64 = 95 * 1024 * 1024;
-    let extension = path
-        .extension()
-        .unwrap_or_default()
-        .to_string_lossy()
-        .to_ascii_lowercase();
-    let mime = match extension.as_str() {
-        "m4a" | "mp4" => "audio/mp4",
-        "aac" => "audio/aac",
-        "mp3" => "audio/mpeg",
-        "wav" => "audio/wav",
-        "flac" => "audio/flac",
-        "ogg" => "audio/ogg",
-        _ => return Ok(None),
+    let Some(mime) = crate::core::cloud::audio_type(path) else {
+        return Ok(None);
     };
     let file = std::fs::File::open(path)?;
     let size = file.metadata()?.len();
@@ -387,6 +376,7 @@ pub fn check_key(engine: crate::core::config::Engine, key: &str) -> Option<Strin
                     .get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1")
                     .header("x-goog-api-key", key),
             ),
+            Engine::ElevenLabs => return super::elevenlabs::check_key(key),
             Engine::Local | Engine::HlasCloud => return None,
         }
     };

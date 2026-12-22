@@ -6,7 +6,7 @@
   "meta": {
     "kw": "diktavimo programa Mac",
     "title": "Hlas: diktavimo programa Mac, Windows ir Linux lietuviškai",
-    "description": "Laikykite Fn, kalbėkite, atleiskite. 20 MB programa, 80 MB RAM ramybės būsenoje, veikia be interneto. Hlas Cloud · 60 valandų per metus · 35 €.",
+    "description": "Laikykite Fn, kalbėkite, atleiskite. 20 MB programa, 80 MB RAM ramybės būsenoje, veikia be interneto. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: diktavimas Mac, Windows ir Linux, kuris kalba lietuviškai",
     "ogDescription": "Laikykite Fn, kalbėkite, atleiskite. 20 MB programa, 80 MB RAM ramybės būsenoje, veikia be interneto."
   },
@@ -275,7 +275,7 @@
       "sub": "Visa programa. Veikia jūsų kompiuteryje arba su jūsų API raktu.",
       "items": [
         "Vietinis Whisper modelis, veikia be interneto",
-        "Arba savas raktas: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Arba savas raktas: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Žodynas, istorija, teksto tvarkymas, garso failai",
         "Mac, Windows ir Linux"
       ],

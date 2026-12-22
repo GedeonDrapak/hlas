@@ -5,7 +5,7 @@
   "dec": ",",
   "meta": {
     "title": "Hlas: dyktowanie po polsku na Maca, Windows i Linuxa, też offline",
-    "description": "Przytrzymaj Fn, mów, puść. Aplikacja 20 MB, 80 MB RAM w spoczynku, działa offline. Hlas Cloud · 60 godzin rocznie · 35 €.",
+    "description": "Przytrzymaj Fn, mów, puść. Aplikacja 20 MB, 80 MB RAM w spoczynku, działa offline. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: dyktowanie na Maca, Windows i Linuxa, które mówi po polsku",
     "ogDescription": "Przytrzymaj Fn, mów, puść. Aplikacja 20 MB, 80 MB RAM w spoczynku, działa offline.",
     "kw": "dyktowanie po polsku na Macu"
@@ -275,7 +275,7 @@
       "sub": "Pełna aplikacja. Działa na twoim komputerze albo na twoim własnym kluczu API.",
       "items": [
         "Lokalny model Whisper, działa offline",
-        "Albo własny klucz: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Albo własny klucz: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Słownik, historia, porządkowanie tekstu, pliki audio",
         "Mac, Windows i Linux"
       ],

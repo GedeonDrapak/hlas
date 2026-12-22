@@ -98,6 +98,7 @@ fn build_menu() -> Result<Items> {
             Engine::Groq => "Groq cloud",
             Engine::OpenAI => "OpenAI cloud",
             Engine::Gemini => "Gemini cloud",
+            Engine::ElevenLabs => "ElevenLabs cloud",
         };
         let item = CheckMenuItem::new(label, true, engine == cfg.engine, None);
         engine_menu.append(&item)?;

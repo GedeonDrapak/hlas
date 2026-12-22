@@ -6,7 +6,7 @@
   "meta": {
     "kw": "맥 음성 입력",
     "title": "Hlas: 맥, 윈도우, Linux용 음성 입력 앱, 오프라인도 20 MB로",
-    "description": "Fn을 누른 채 말하고 떼면 끝. 앱 20 MB, 대기 중 메모리 80 MB, 오프라인 지원. Hlas Cloud · 연간 60시간 · 35 €.",
+    "description": "Fn을 누른 채 말하고 떼면 끝. 앱 20 MB, 대기 중 메모리 80 MB, 오프라인 지원. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: 맥, 윈도우, Linux를 위한 음성 입력",
     "ogDescription": "Fn을 누른 채 말하고 떼면 끝. 앱 20 MB, 대기 중 메모리 80 MB, 오프라인 지원."
   },
@@ -275,7 +275,7 @@
       "sub": "모든 기능을 그대로. 내 컴퓨터에서 돌리거나 내 API 키로 쓰세요.",
       "items": [
         "로컬 Whisper 모델, 오프라인 작동",
-        "또는 내 키 연결: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "또는 내 키 연결: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "단어장, 기록, 텍스트 정리, 오디오 파일",
         "맥, 윈도우, Linux"
       ],
