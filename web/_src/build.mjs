@@ -35,7 +35,7 @@ const CONSENT_TEXT = {
   en: { msg: 'To see which ads work, we would like to use Google Analytics and ad pixels. Is that OK?', yes: 'Allow', no: 'Decline', more: 'Privacy' },
 };
 const UPDATED = '2026-12-22';
-const VERSION = '0.8.0';
+const VERSION = '0.8.1';
 const DMG = 'https://hlas.dev/download/Hlas-mac-arm64.dmg';
 const EXE = 'https://hlas.dev/download/Hlas-windows-x64-setup.exe';
 // Linux packages (built by CI). tools/site-downloads.sh copies them into

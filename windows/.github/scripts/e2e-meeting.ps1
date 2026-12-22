@@ -26,11 +26,12 @@ Stop-Process -Id $hlas.Id -Force -ErrorAction SilentlyContinue
 if (-not $text.ToLowerInvariant().Contains("zkouška")) { throw "The meeting did not reach History" }
 if (@(Get-ChildItem $meetings -Filter "*.flac").Count -ne 1) { throw "Expected one recording" }
 
-# Killed after four seconds: the sound is on disk as an unfinished file.
+# Killed four seconds into the recording: the sound is on disk as an unfinished file.
 Remove-Item $meetings -Recurse -Force
 Start-Sleep -Seconds 1
 $hlas = Start-Process -FilePath $Exe -PassThru
-Start-Sleep -Seconds 6
+for ($i = 0; $i -lt 100 -and -not (Test-Path (Join-Path $meetings "*.part.flac")); $i++) { Start-Sleep -Milliseconds 100 }
+Start-Sleep -Seconds 4
 Stop-Process -Id $hlas.Id -Force
 if (@(Get-ChildItem $meetings -Filter "*.part.flac").Count -ne 1) { throw "No unfinished recording on disk" }
 Remove-Item Env:HLAS_SHOW
