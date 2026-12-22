@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.1
+
+- Record a meeting: the microphone and, if you want, everything the computer plays. Start, pause and stop it in the tray menu, on Linux also with `hlas --meeting`. Hlas asks first and says where the audio goes when the recording ends.
+- The transcript appears as soon as you stop, and one click turns it into Meeting Notes. With Hlas Cloud it names the speakers.
+- The recording is saved as it runs. After a crash or a power cut the next start offers to transcribe it. Recordings stay in the Meetings folder until you delete them. An hour takes about 40 MB.
+- Unplug a headset during the meeting and Hlas moves to the next microphone. The computer does not go to sleep while it records.
+- On Linux the computer sound needs PulseAudio or PipeWire. Without them Hlas records the microphone and says so.
+
 ## 0.8.0 - 2026-12-22
 
 Windows and Linux:

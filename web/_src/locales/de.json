@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Neu in Version 0.8",
     "h2": "Aus dem Meeting werden Notizen.",
-    "p": "Auf dem Mac nimmst du Mikrofon und Computerton auf. Hlas transkribiert die Aufnahme und zieht Entscheidungen und Aufgaben heraus.",
+    "p": "Nimm Mikrofon und Computerton auf, unter macOS, Windows und Linux. Hlas transkribiert die Aufnahme und zieht Entscheidungen und Aufgaben heraus.",
     "points": [
       "Mit Whisper passiert alles auf deinem Computer",
       "Aufnahme anhören, Notizen bearbeiten, Aufgaben abhaken",
-      "Unter Windows und Linux erstellst du Notizen aus einer fertigen Aufnahme"
+      "Notizen gibt es auch aus einer vorhandenen Aufnahme"
     ],
     "note": "Die Notizen sind Sätze aus dem Transkript. Prüfe sie vor dem Teilen und sag allen Beteiligten, dass du aufnimmst.",
     "more": "Alles Neue in Hlas 0.8 (Englisch)",

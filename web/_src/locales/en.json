@@ -162,11 +162,11 @@
   "meet": {
     "eyebrow": "New in version 0.8",
     "h2": "Turn a meeting into notes.",
-    "p": "On Mac, record your microphone and the computer's sound. Hlas transcribes the recording and pulls out the decisions and tasks.",
+    "p": "Record your microphone and the computer's sound, on Mac, Windows and Linux. Hlas transcribes the recording and pulls out the decisions and tasks.",
     "points": [
       "With Whisper, everything happens on your computer",
       "Play the recording, edit the notes, tick off tasks",
-      "On Windows and Linux, make notes from an existing recording"
+      "Make notes from a recording you already have"
     ],
     "note": "Notes are sentences taken from the transcript. Review them before sharing, and tell everyone who speaks that you are recording.",
     "more": "Everything new in Hlas 0.8",

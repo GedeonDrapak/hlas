@@ -171,6 +171,19 @@ automatically select the GPU. See [Vulkan instructions](packaging/linux/VULKAN.m
 
 MIT. whisper.cpp and the Whisper model are MIT licensed by their authors.
 
+## Record a meeting
+
+Choose **Record a meeting** in the tray menu, on Linux also `hlas --meeting`
+(the same command stops it). Hlas asks first and names what it records and who
+transcribes it. **Pause meeting** and **Stop meeting** are in the same menu.
+**Meetings > Include computer sound** decides whether the other side of a call
+is recorded. Get everyone's permission.
+
+The FLAC files are in `Meetings` next to `config.json`, in a folder only you
+can read. Hlas never deletes a recording with sound in it. On Linux the
+computer sound comes through `libpulse-simple` (package `libpulse0`), which
+works with PulseAudio and PipeWire.
+
 ## Meeting Notes preview
 
 In the Linux desktop app, transcribe an audio file and click **Meeting Notes**
