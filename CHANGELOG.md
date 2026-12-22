@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.1
+## 0.8.1 - 2026-12-22
 
 - Meetings use the microphone chosen in Settings. In 0.8.0 they always used the system default.
 - Windows and Linux record meetings too. See [windows/CHANGELOG.md](windows/CHANGELOG.md).

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.1
+## 0.8.1 - 2026-12-22
 
 - Record a meeting: the microphone and, if you want, everything the computer plays. Start, pause and stop it in the tray menu, on Linux also with `hlas --meeting`. Hlas asks first and says where the audio goes when the recording ends.
 - The transcript appears as soon as you stop, and one click turns it into Meeting Notes. With Hlas Cloud it names the speakers.
