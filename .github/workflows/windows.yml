@@ -216,17 +216,6 @@ jobs:
       - name: Unit tests on Windows
         run: cargo test --release --locked
 
-      - name: Keep the test binary for the sound card job
-        run: |
-          $exe = Get-ChildItem target\release\deps\hlas-*.exe | Sort-Object LastWriteTime | Select-Object -Last 1
-          Copy-Item $exe.FullName hlas-tests.exe
-      - name: Upload the test binary
-        uses: actions/upload-artifact@v4
-        with:
-          name: hlas-tests
-          path: windows/hlas-tests.exe
-          retention-days: 3
-
       - name: Install NSIS
         run: choco install nsis --no-progress -y
       - name: Build installer
@@ -279,6 +268,22 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         run: .github/scripts/e2e-hotkey.ps1
+      # Last: only the experimental sound card job needs it.
+      - name: Keep the test binary for the sound card job
+        if: ${{ !cancelled() }}
+        run: |
+          $exe = cargo test --release --locked --no-run --message-format=json |
+            ForEach-Object { $_ | ConvertFrom-Json } |
+            Where-Object { $_.executable -and $_.profile.test -and $_.target.name -eq "hlas" } |
+            Select-Object -Last 1 -ExpandProperty executable
+          Copy-Item $exe hlas-tests.exe
+      - name: Upload the test binary
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hlas-tests
+          path: windows/hlas-tests.exe
+          retention-days: 3
       # Last, so a new lint in a newer toolchain never hides the e2e results.
       - name: Clippy (Windows)
         run: cargo clippy --release --locked -- -D warnings
