@@ -15,6 +15,7 @@
 use super::overlay::{self, Pill};
 use super::{autostart, inject, shell};
 use crate::app::coordinator::{self, Event, Phase};
+use crate::app::meeting::{self, Phase as Meeting};
 use crate::app::{engine, state};
 use crate::core::config::{Config, Engine, OutputMode};
 use crate::core::errors::{user_message, LocalError};
@@ -72,6 +73,10 @@ impl TrayStatus {
 enum Action {
     Toggle,
     Cancel,
+    Meeting,
+    PauseMeeting,
+    ComputerSound,
+    OpenRecordings,
     OpenSettings,
     OpenHistory,
     Live,
@@ -282,14 +287,14 @@ impl ksni::Tray for HlasTray {
     // `dev.hlas.Hlas`; the AppImage and `hlas-recording` use the pixmaps.
     fn icon_name(&self) -> String {
         match self.status {
-            TrayStatus::Idle => "dev.hlas.Hlas".into(),
+            TrayStatus::Idle if !meeting::active() => "dev.hlas.Hlas".into(),
             _ => "hlas-recording".into(),
         }
     }
 
     fn icon_pixmap(&self) -> Vec<ksni::Icon> {
         vec![pixmap(match self.status {
-            TrayStatus::Idle => IDLE,
+            TrayStatus::Idle if !meeting::active() => IDLE,
             _ => RECORDING,
         })]
     }
@@ -299,6 +304,12 @@ impl ksni::Tray for HlasTray {
         // A download from the menu runs outside any dictation.
         let label = if self.status == TrayStatus::Idle && model.active {
             format!("Downloading model {}%", model.percent)
+        } else if self.status == TrayStatus::Idle && meeting::active() {
+            if meeting::phase() == Meeting::Paused {
+                "Meeting paused".into()
+            } else {
+                "Recording a meeting".into()
+            }
         } else {
             self.status.label()
         };
@@ -391,11 +402,51 @@ impl ksni::Tray for HlasTray {
             item("Download local model", true, Some(Action::DownloadModel))
         };
 
-        vec![
+        let recording = meeting::phase();
+        let mut menu = vec![
             item(&dictation_hint(cfg.hotkey_vk), false, None),
             MenuItem::Separator,
             toggle,
             cancel,
+            MenuItem::Separator,
+            item(
+                if meeting::active() {
+                    "Stop meeting"
+                } else {
+                    "Record a meeting…"
+                },
+                meeting::active() || recording == Meeting::Idle,
+                Some(Action::Meeting),
+            ),
+        ];
+        if meeting::active() {
+            menu.push(item(
+                if recording == Meeting::Paused {
+                    "Resume meeting"
+                } else {
+                    "Pause meeting"
+                },
+                true,
+                Some(Action::PauseMeeting),
+            ));
+        }
+        menu.extend([
+            SubMenu {
+                label: "Meetings".into(),
+                submenu: vec![
+                    CheckmarkItem {
+                        label: "Include computer sound".into(),
+                        checked: cfg.meeting_computer_sound,
+                        enabled: recording == Meeting::Idle,
+                        activate: Box::new(|tray: &mut Self| tray.send(Action::ComputerSound)),
+                        ..Default::default()
+                    }
+                    .into(),
+                    item("Open recordings", true, Some(Action::OpenRecordings)),
+                ],
+                ..Default::default()
+            }
+            .into(),
             MenuItem::Separator,
             item("Settings…", true, Some(Action::OpenSettings)),
             item("History…", true, Some(Action::OpenHistory)),
@@ -473,7 +524,8 @@ impl ksni::Tray for HlasTray {
             item("Open data folder", true, Some(Action::OpenDataFolder)),
             MenuItem::Separator,
             item("Quit Hlas", true, Some(Action::Quit)),
-        ]
+        ]);
+        menu
     }
 }
 
@@ -525,6 +577,7 @@ pub fn run() -> Result<()> {
     // Quit ends a dictation too: its cancel flag stops whisper, so unloading
     // the model does not wait for the whole inference, and the cancelled
     // target refuses a paste after the tray is gone.
+    meeting::shutdown();
     coordinator::send(Event::Cancel);
     cancel_download();
     handle.shutdown().wait();
@@ -556,6 +609,15 @@ fn perform(action: Action, handle: &Handle<HlasTray>) {
         Action::WelcomeTour => {
             ui::send(Command::OpenOnboarding(0));
         }
+        Action::Meeting => meeting::toggle(),
+        Action::PauseMeeting => meeting::toggle_pause(),
+        Action::ComputerSound => {
+            state::update_config(|c| c.meeting_computer_sound = !c.meeting_computer_sound)
+        }
+        Action::OpenRecordings => match meeting::folder() {
+            Ok(dir) => shell::open(&dir.to_string_lossy()),
+            Err(e) => log::error!("recordings folder unavailable: {e}"),
+        },
         Action::Toggle => coordinator::send(Event::Toggle),
         Action::Cancel => {
             coordinator::send(Event::Cancel);

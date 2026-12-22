@@ -3,11 +3,17 @@
 //! unchanged.
 
 pub use super::dialog::message;
+pub use super::power::stay_awake;
 pub use super::shell::open;
-pub use super::{hotkey, inject, overlay, ui};
+pub use super::{computer_sound, hotkey, inject, overlay, ui};
 
 /// Shown in `--version` and sent in the update check's User-Agent.
 pub const NAME: &str = "Windows";
+
+/// Asks before `_action`. A message box has fixed Yes and No buttons.
+pub fn confirm(text: &str, _action: &str) -> bool {
+    message(text, true)
+}
 
 /// Prefix of the Hlas Cloud install id (`win-<hex>`).
 pub const INSTALL_ID_PREFIX: &str = "win";

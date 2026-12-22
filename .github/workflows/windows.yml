@@ -49,6 +49,14 @@ jobs:
         run: cargo build --release --locked
       - name: Unit tests and Linux CLI checks
         run: cargo test --locked
+      - name: Record a meeting from a virtual sound card
+        run: |
+          sudo apt-get install -y pulseaudio pulseaudio-utils libasound2-plugins \
+            pipewire pipewire-pulse wireplumber dbus-x11
+          binary=$(cargo test --locked --no-run --message-format=json \
+            | jq -r 'select(.profile.test == true and .target.name == "hlas") | .executable' | tail -1)
+          dbus-run-session -- sh tests/meeting_sound.sh pulseaudio "$binary"
+          dbus-run-session -- sh tests/meeting_sound.sh pipewire "$binary"
       - name: Verify the launcher skips GPU probes for running shortcuts
         run: sh tests/linux_launcher.sh
       - name: Clippy (core and Linux)
@@ -251,11 +259,31 @@ jobs:
       - name: Screenshots of every window
         if: ${{ !cancelled() }}
         run: .github/scripts/screenshots.ps1
+      - name: Record, transcribe and recover a meeting
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: .github/scripts/e2e-meeting.ps1
       - name: Hotkey to Notepad, end to end
         if: ${{ !cancelled() }}
         continue-on-error: true
         timeout-minutes: 15
         run: .github/scripts/e2e-hotkey.ps1
+      # Last: only the experimental sound card job needs it.
+      - name: Keep the test binary for the sound card job
+        if: ${{ !cancelled() }}
+        run: |
+          $exe = cargo test --release --locked --no-run --message-format=json |
+            ForEach-Object { $_ | ConvertFrom-Json } |
+            Where-Object { $_.executable -and $_.profile.test -and $_.target.name -eq "hlas" } |
+            Select-Object -Last 1 -ExpandProperty executable
+          Copy-Item $exe hlas-tests.exe
+      - name: Upload the test binary
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hlas-tests
+          path: windows/hlas-tests.exe
+          retention-days: 3
       # Last, so a new lint in a newer toolchain never hides the e2e results.
       - name: Clippy (Windows)
         run: cargo clippy --release --locked -- -D warnings
@@ -271,6 +299,45 @@ jobs:
         with:
           name: qa-screenshots
           path: windows/screenshots/
+
+  # A job of its own: it installs a third-party virtual sound card, which must
+  # not run next to the build that is released.
+  windows-sound:
+    name: Record a meeting from a virtual sound card (Windows)
+    runs-on: windows-latest
+    needs: windows
+    if: ${{ !cancelled() }}
+    continue-on-error: true
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: hlas-tests
+          path: windows
+      - name: Install VB-CABLE
+        uses: LABSN/sound-ci-helpers@8d23f568d34e481a2ce2bc94445795476d29b53a
+      - name: Play speech and record it as microphone and computer sound
+        run: |
+          # GitHub's image turns desktop access to the microphone off.
+          $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
+          New-Item -Force "$key\NonPackaged" | Out-Null
+          Set-ItemProperty $key Value Allow
+          Set-ItemProperty "$key\NonPackaged" Value Allow
+          $player = New-Object System.Media.SoundPlayer (Resolve-Path tests\fixtures\czech-48k.wav).Path
+          $player.PlayLooping()
+          Start-Sleep -Seconds 1
+          # VB-CABLE gives silence in loopback to every program, so this proves the
+          # microphone signal and that the computer sound opens, not what it hears.
+          # A GUI program: PowerShell neither waits for it nor shows its output.
+          $p = Start-Process .\hlas-tests.exe -Wait -PassThru -NoNewWindow `
+            -ArgumentList "both_devices_live --ignored --nocapture --test-threads=1" `
+            -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          Get-Content out.txt, err.txt
+          if ($p.ExitCode -ne 0) { throw "recording from real devices failed" }
+          if (-not (Select-String -Quiet "1 passed" out.txt)) { throw "the tests did not run" }
 
   vulkan:
     name: Experimental GPU build (Vulkan)

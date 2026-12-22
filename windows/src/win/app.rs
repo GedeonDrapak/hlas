@@ -7,7 +7,7 @@ use windows::Win32::System::Console::{AttachConsole, ATTACH_PARENT_PROCESS};
 
 /// QA hooks, the Windows twin of macOS `HLAS_STEP`:
 /// - `HLAS_STEP=N` opens the welcome tour at step N;
-/// - `HLAS_SHOW=settings|history|result|pill-recording|pill-transcribing|pill-error`
+/// - `HLAS_SHOW=settings|history|result|meeting|pill-recording|pill-transcribing|pill-error`
 ///   opens one surface for screenshots.
 fn qa_hooks() {
     if let Ok(step) = std::env::var("HLAS_STEP") {
@@ -36,6 +36,8 @@ fn qa_hooks() {
                 std::thread::sleep(std::time::Duration::from_millis(30));
             });
         }
+        // With HLAS_FAKE_AUDIO a whole meeting runs by itself.
+        Ok("meeting") => crate::app::meeting::start(),
         Ok("pill-transcribing") => overlay::show(overlay::Pill::Transcribing),
         Ok("pill-error") => overlay::show(overlay::Pill::Message {
             text: "Your Groq API key was rejected. Check it in Settings.".into(),
@@ -144,6 +146,7 @@ pub fn main() -> i32 {
 
     overlay::start();
     coordinator::start(config.hotkey_vk);
+    crate::app::meeting::recover();
     ui::start();
 
     if config.has_onboarded && config.check_updates {
@@ -164,6 +167,7 @@ pub fn main() -> i32 {
     qa_hooks();
 
     let quit = tray::run();
+    crate::app::meeting::shutdown();
     // Stops a running dictation, import or recovery process first, so none
     // outlives the app and locks hlas.exe for the installer.
     crate::app::coordinator::send(crate::app::coordinator::Event::Cancel);

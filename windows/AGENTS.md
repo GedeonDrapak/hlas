@@ -23,6 +23,8 @@ tests/fixtures/czech-48k.wav   6 s of Czech speech for end-to-end checks
 | `core/text.rs` | hallucination filter, replacements, priming prompts, Smart text request/validation |
 | `core/press.rs` | hold vs quick-tap latch state machine |
 | `core/config.rs` | settings JSON, 0.1.0 migration, data folder |
+| `core/flac.rs` | streaming FLAC encoder for meeting recordings, playable after a crash |
+| `core/recording.rs` | microphone and computer sound on one timeline |
 | `core/gemini.rs` | Gemini Transcribe 1 request bodies, transcript parsing, inline vs Files API, key errors |
 | `core/history.rs` | last 50 results, retention, search |
 | `core/decode.rs` | audio file import via symphonia |
@@ -31,6 +33,8 @@ tests/fixtures/czech-48k.wav   6 s of Czech speech for end-to-end checks
 | `app/coordinator.rs` | the dictation brain: sessions, cancel, pipeline, delivery |
 | `win/hotkey.rs` | WH_KEYBOARD_LL hook: push-to-talk edges, chord cancel, Esc |
 | `app/mic.rs` | cpal/WASAPI capture, warm stream, device choice, test-file mode |
+| `app/meeting.rs` + `capture.rs` | meeting recording: question, devices, pause, repair after a crash |
+| `win/computer_sound.rs`, `linux/computer_sound.rs` | what the computer plays: WASAPI loopback, PulseAudio monitor |
 | `win/inject.rs` + `clipboard.rs` | target check, full-format clipboard snapshot, Ctrl+V |
 | `win/overlay.rs` | the status pill (layered GDI window, per-monitor DPI) |
 | `app/engine/*` | local whisper (load, prefetch, idle unload), cloud, Gemini, Smart text, model download |
@@ -60,8 +64,8 @@ hotkey-to-Notepad run. Download the `qa-screenshots` artifact to see the UI.
 | Env var | Effect |
 |---|---|
 | `HLAS_STEP=0..3` | opens the welcome tour at that step |
-| `HLAS_SHOW=settings\|history\|result\|pill-recording\|pill-transcribing\|pill-error` | opens one surface |
-| `HLAS_FAKE_AUDIO=<file>` | the "microphone" returns this file, so the whole pipeline runs without one |
+| `HLAS_SHOW=settings\|history\|result\|meeting\|pill-recording\|pill-transcribing\|pill-error` | opens one surface |
+| `HLAS_FAKE_AUDIO=<file>` | the "microphone" returns this file, so the whole pipeline runs without one. With `HLAS_SHOW=meeting` it records and transcribes a meeting without asking |
 
 Command line: `hlas.exe --transcribe <file> [--out f] [--engine local|hlascloud|groq|openai|gemini] [--language cs] [--smart]`,
 `hlas.exe --download-model`, `hlas.exe --version`.

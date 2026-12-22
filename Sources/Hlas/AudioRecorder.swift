@@ -42,6 +42,9 @@ final class AudioRecorder: NSObject, AVCaptureAudioDataOutputSampleBufferDelegat
         }
     }
 
+    /// The microphone chosen in Settings, or nil to follow the system.
+    @MainActor static func chosenMicrophone() -> AVCaptureDevice? { captureDevice(matching: preferredDevice()) }
+
     @MainActor func start(id: UUID, segmented: Bool = false) async throws -> AudioInputDevice? {
         let preferred = Self.preferredDevice()
         let token = CancellationToken()

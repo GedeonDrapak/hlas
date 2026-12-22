@@ -1,6 +1,6 @@
 [package]
 name = "hlas"
-version = "0.8.0"
+version = "0.8.1"
 edition = "2021"
 description = "Ultra-minimal dictation for Windows. Hold a key, speak, release."
 authors = ["Gedeon Drapák"]
@@ -107,6 +107,7 @@ features = [
     "Win32_Graphics_Gdi",
     "Win32_System_LibraryLoader",
     "Win32_System_Threading",
+    "Win32_System_Power",
     "Win32_System_DataExchange",
     "Win32_System_Memory",
     "Win32_System_Ole",

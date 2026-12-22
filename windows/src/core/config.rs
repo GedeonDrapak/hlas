@@ -94,6 +94,8 @@ pub struct Config {
     pub wayland_paste: bool,
     /// Never send audio or text anywhere: local Whisper, plain transcript.
     pub offline_only: bool,
+    /// A meeting recording includes what the computer plays.
+    pub meeting_computer_sound: bool,
     /// 0.1.0 stored favourites here; migrated on load, never written back.
     #[serde(skip_serializing)]
     pub languages: Option<Vec<String>>,
@@ -120,6 +122,7 @@ impl Default for Config {
             large_model: false,
             wayland_paste: false,
             offline_only: false,
+            meeting_computer_sound: true,
             languages: None,
         }
     }

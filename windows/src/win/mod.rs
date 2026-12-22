@@ -5,6 +5,7 @@
 pub mod app;
 pub mod autostart;
 pub mod clipboard;
+pub mod computer_sound;
 pub mod dialog;
 pub mod hotkey;
 pub mod inject;

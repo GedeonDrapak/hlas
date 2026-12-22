@@ -6,9 +6,9 @@
 //! - `lock` is held with `flock` for the life of the instance. A socket left
 //!   behind by a crash is replaced only by whoever holds the lock.
 //! - `hlas.sock` (mode 0600) takes one ASCII line per connection: `toggle`,
-//!   `cancel`, `recover`, `show` or `activated`. The answer is `ok` or `err <reason>`.
+//!   `cancel`, `recover`, `meeting`, `show` or `activated`. The answer is `ok` or `err <reason>`.
 //!
-//! Only those five words are ever acted on, and a rejected line is never
+//! Only those six words are ever acted on, and a rejected line is never
 //! logged. Keys never travel over the socket: `--set-key` and activation
 //! links write the keyring themselves.
 
@@ -39,6 +39,7 @@ pub enum Command {
     Toggle,
     Cancel,
     Recover,
+    Meeting,
     Show,
     Activated,
 }
@@ -49,6 +50,7 @@ impl Command {
             Command::Toggle => "toggle",
             Command::Cancel => "cancel",
             Command::Recover => "recover",
+            Command::Meeting => "meeting",
             Command::Show => "show",
             Command::Activated => "activated",
         }
@@ -60,6 +62,7 @@ impl Command {
             b"toggle" => Some(Command::Toggle),
             b"cancel" => Some(Command::Cancel),
             b"recover" => Some(Command::Recover),
+            b"meeting" => Some(Command::Meeting),
             b"show" => Some(Command::Show),
             b"activated" => Some(Command::Activated),
             _ => None,
@@ -344,6 +347,7 @@ mod tests {
             Command::Toggle,
             Command::Cancel,
             Command::Recover,
+            Command::Meeting,
             Command::Show,
             Command::Activated,
         ] {

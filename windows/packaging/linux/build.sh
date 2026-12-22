@@ -89,6 +89,7 @@ Architecture: amd64
 Maintainer: $maintainer
 Installed-Size: $installed_size
 Depends: $depends
+Recommends: libpulse0
 Suggests: libvulkan1, gnome-shell-extension-appindicator | gnome-shell-extension-ubuntu-appindicators
 Section: utils
 Priority: optional

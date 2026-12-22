@@ -63,7 +63,7 @@ struct MeetingMixer {
 
 /// No screen output is registered. Both audio callbacks and finalization
 /// are serialized, including on an OS-initiated stop.
-final class MeetingCapture: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
+final class MeetingCapture: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudioDataOutputSampleBufferDelegate, @unchecked Sendable {
     private let queue = DispatchQueue(label: "dev.hlas.meeting.audio", qos: .userInitiated)
     private var mic = CaptureResampler()
     private var system = CaptureResampler()
@@ -72,6 +72,8 @@ final class MeetingCapture: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
     private var pcm: AVAudioPCMBuffer?
     private var failure: Error?
     private var stream: SCStream?
+    private var session: AVCaptureSession?
+    private var sessionObservers: [NSObjectProtocol] = []
     private var ending = false
     private var pausedAt: Double?
     private var pausedDuration = 0.0
@@ -92,13 +94,60 @@ final class MeetingCapture: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
 
     init(stopped: @escaping @Sendable (Error) -> Void) { self.stopped = stopped }
 
-    @MainActor func start(_ url: URL) async throws {
+    /// One chosen microphone without the Mac audio.
+    @MainActor func start(_ url: URL, only microphone: AVCaptureDevice) async throws {
+        let session = AVCaptureSession()
+        let input = try AVCaptureDeviceInput(device: microphone)
+        let output = AVCaptureAudioDataOutput()
+        guard session.canAddInput(input), session.canAddOutput(output) else { throw MeetingMixer.Failure.audio }
+        session.addInput(input)
+        session.addOutput(output)
+        output.setSampleBufferDelegate(self, queue: queue)
+        for (name, object) in [(AVCaptureSession.runtimeErrorNotification, session as AnyObject),
+                               (AVCaptureDevice.wasDisconnectedNotification, microphone as AnyObject)] {
+            sessionObservers.append(NotificationCenter.default.addObserver(forName: name, object: object, queue: nil) { [weak self] _ in
+                guard let self else { return }
+                self.queue.async { self.failed(MeetingMixer.Failure.audio) }
+            })
+        }
+        try openFile(url)
+        self.session = session
+        // Starting a session blocks until the device runs.
+        await withCheckedContinuation { done in
+            DispatchQueue.global(qos: .userInitiated).async { session.startRunning(); done.resume() }
+        }
+        guard session.isRunning else {
+            endSession()
+            queue.sync { ending = true; file = nil }
+            throw MeetingMixer.Failure.audio
+        }
+    }
+
+    private func endSession() {
+        sessionObservers.forEach(NotificationCenter.default.removeObserver)
+        sessionObservers = []
+        session?.stopRunning()
+        session = nil
+    }
+
+    private func openFile(_ url: URL) throws {
+        try queue.sync {
+            let f = try AVAudioFile(forWriting: url, settings: [AVFormatIDKey: kAudioFormatMPEG4AAC,
+                AVSampleRateKey: 16_000, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 48_000])
+            file = f
+            pcm = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: 100_000)
+        }
+    }
+
+    /// `microphone` is the uniqueID of a chosen device, nil for the system one.
+    @MainActor func start(_ url: URL, microphone: String?) async throws {
         let sources = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
         guard let display = sources.displays.first else { throw MeetingMixer.Failure.audio }
         let filter = SCContentFilter(display: display, excludingWindows: [])
         let config = SCStreamConfiguration()
         config.capturesAudio = true
         config.captureMicrophone = true
+        config.microphoneCaptureDeviceID = microphone
         config.excludesCurrentProcessAudio = true
         config.channelCount = 1
         config.sampleRate = 48_000
@@ -108,12 +157,7 @@ final class MeetingCapture: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
         let stream = SCStream(filter: filter, configuration: config, delegate: self)
         try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: queue)
         try stream.addStreamOutput(self, type: .microphone, sampleHandlerQueue: queue)
-        try queue.sync {
-            let f = try AVAudioFile(forWriting: url, settings: [AVFormatIDKey: kAudioFormatMPEG4AAC,
-                AVSampleRateKey: 16_000, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 48_000])
-            file = f
-            pcm = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: 100_000)
-        }
+        try openFile(url)
         self.stream = stream
         do { try await stream.startCapture() }
         catch {
@@ -124,9 +168,16 @@ final class MeetingCapture: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
     }
 
     func stream(_ stream: SCStream, didOutputSampleBuffer sample: CMSampleBuffer, of type: SCStreamOutputType) {
+        guard type == .microphone || type == .audio else { return }
+        take(sample, isMic: type == .microphone)
+    }
+
+    func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer, from connection: AVCaptureConnection) {
+        take(sample, isMic: true)
+    }
+
+    private func take(_ sample: CMSampleBuffer, isMic: Bool) {
         guard !ending, pausedAt == nil, failure == nil, sample.isValid, sample.numSamples > 0 else { return }
-        let isMic = type == .microphone
-        guard isMic || type == .audio else { return }
         let buffer = isMic ? mic.convert(sample) : system.convert(sample)
         guard let buffer, let base = buffer.floatChannelData?[0] else { failed(MeetingMixer.Failure.audio); return }
         guard buffer.frameLength > 0 else { return }
@@ -159,11 +210,13 @@ final class MeetingCapture: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
         var stopError: Error?
         do { try await stream?.stopCapture() } catch { stopError = error }
         stream = nil
+        let single = session != nil
+        endSession()
         return try queue.sync {
             defer { file = nil; pcm = nil }
             try mixer.finish(write: write)
             if let error = failure ?? stopError { throw error }
-            return mixer.received.allSatisfy { $0 }
+            return single ? mixer.received[0] : mixer.received.allSatisfy { $0 }
         }
     }
 }

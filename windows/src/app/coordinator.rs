@@ -20,6 +20,7 @@ use crate::platform::overlay;
 use crate::platform::ui;
 use crossbeam_channel::{Receiver, Sender};
 use once_cell::sync::OnceCell;
+use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::Arc;
@@ -37,6 +38,11 @@ pub enum Event {
     RecoverLocal,
     DiscardRecording,
     ImportFile(PathBuf),
+    /// A finished meeting recording. Waits until the current dictation ends.
+    Meeting {
+        path: PathBuf,
+        cfg: Config,
+    },
     /// Reformat an earlier result with Smart text (History, tray).
     MakeSmart {
         raw: String,
@@ -182,11 +188,16 @@ struct Session {
     recovering: bool,
     /// The microphone failed mid-recording; say so after delivering the text.
     mic_lost: bool,
+    /// Transcribes a meeting. Its recording stays whatever happens here.
+    meeting: bool,
     cfg: Config,
     mode: OutputMode,
     target: Option<Target>,
     cancel: Arc<AtomicBool>,
 }
+
+const MEETING_SAVED: &str =
+    "The recording is saved. Transcribe it later with Transcribe audio file in the Hlas menu.";
 
 #[derive(Clone)]
 struct Recovery {
@@ -211,6 +222,7 @@ struct Coordinator {
     prefetched: bool,
     phrases: Phrases,
     recovery: Option<Recovery>,
+    meetings: VecDeque<(PathBuf, Config)>,
 }
 
 impl Coordinator {
@@ -224,6 +236,7 @@ impl Coordinator {
             prefetched: false,
             phrases: Phrases::default(),
             recovery: None,
+            meetings: VecDeque::new(),
         }
     }
 
@@ -249,6 +262,13 @@ impl Coordinator {
     fn tick(&mut self) {
         if self.recovery.as_ref().is_some_and(Recovery::expired) {
             self.clear_recovery();
+        }
+        if self.phase == Phase::Idle {
+            if let Some((path, mut cfg)) = self.meetings.pop_front() {
+                // Offline only may have been turned on since the question.
+                cfg.offline_only |= state::config().offline_only;
+                self.transcribe_file(path, cfg.for_dictation(), true);
+            }
         }
         if self.phase == Phase::Recording {
             let level = self.mic.level();
@@ -366,7 +386,12 @@ impl Coordinator {
                     });
                 });
             }
-            Event::ImportFile(path) => self.import(path),
+            Event::ImportFile(path) => {
+                if self.phase == Phase::Idle {
+                    self.transcribe_file(path, state::config().for_dictation(), false);
+                }
+            }
+            Event::Meeting { path, cfg } => self.meetings.push_back((path, cfg)),
             Event::MakeSmart { raw, history_id } => self.make_smart(raw, history_id),
             Event::Done { session, outcome } => {
                 if self.session.as_ref().map(|s| s.id) != Some(session) {
@@ -391,6 +416,7 @@ impl Coordinator {
             id,
             recovering: false,
             mic_lost: false,
+            meeting: false,
             cfg: state::config().for_dictation(),
             mode,
             target,
@@ -497,7 +523,9 @@ impl Coordinator {
 
     fn cancel(&mut self, visible: bool) {
         self.phrases = Phrases::default();
+        let mut meeting = false;
         if let Some(s) = self.session.take() {
+            meeting = s.meeting;
             s.cancel.store(true, Ordering::SeqCst);
             #[cfg(target_os = "linux")]
             if let Some(target) = &s.target {
@@ -514,20 +542,20 @@ impl Coordinator {
         }
         hotkey::set_active(false);
         log::info!("dictation cancelled (visible={visible})");
-        if visible {
+        if meeting {
+            show_message(format!("Transcription stopped. {MEETING_SAVED}"), false);
+        } else if visible {
             overlay::show_for(Pill::Cancelled, Duration::from_millis(800));
         } else {
             overlay::hide();
         }
     }
 
-    fn import(&mut self, path: PathBuf) {
-        if self.phase != Phase::Idle {
-            return;
-        }
-        let cfg = state::config().for_dictation();
+    fn transcribe_file(&mut self, path: PathBuf, cfg: Config, meeting: bool) {
         let id = self.new_session(None, cfg.output_mode);
-        let s = self.session.as_ref().expect("session");
+        let s = self.session.as_mut().expect("session");
+        s.meeting = meeting;
+        s.cfg = cfg;
         set_phase(&mut self.phase, Phase::Processing);
         hotkey::set_active(true);
         overlay::show(Pill::Transcribing);
@@ -581,6 +609,14 @@ impl Coordinator {
                         ),
                     });
                     Outcome::Hidden
+                }
+                Ok(engine::FileText {
+                    text: raw,
+                    seconds: duration,
+                    stopped: None,
+                }) if raw.trim().is_empty() => {
+                    log::info!("no speech in a file of {duration:.0} s");
+                    Outcome::Error(LocalError::NoSpeech.to_string())
                 }
                 Ok(engine::FileText {
                     text: raw,
@@ -667,7 +703,11 @@ impl Coordinator {
         if retry && matches!(outcome, Outcome::Review { .. } | Outcome::Delivered) {
             self.clear_recovery();
         }
+        let meeting = session.as_ref().is_some_and(|s| s.meeting);
         match outcome {
+            Outcome::Error(message) if meeting => {
+                show_message(format!("{message} {MEETING_SAVED}"), true)
+            }
             Outcome::Recoverable(reason, samples, prefix) => {
                 let Some(session) = session else { return };
                 if !retry {
@@ -722,6 +762,10 @@ impl Coordinator {
             }
         }
     }
+}
+
+fn show_message(text: String, error: bool) {
+    overlay::show_for(Pill::Message { text, error }, Duration::from_secs(8));
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

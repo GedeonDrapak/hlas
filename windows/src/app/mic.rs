@@ -245,6 +245,43 @@ fn pick_device(host: &cpal::Host, wanted: &str) -> Result<(cpal::Device, bool)> 
         .ok_or_else(|| blocked_or(LocalError::NoMicrophone))
 }
 
+/// The microphone of a meeting: the one chosen in Settings, like dictation.
+pub fn open_for_meeting(
+    wanted: &str,
+    tx: crossbeam_channel::Sender<super::capture::Message>,
+) -> Result<super::capture::Source> {
+    let (device, _) = pick_device(&cpal::default_host(), wanted)?;
+    device
+        .default_input_config()
+        .map_err(anyhow::Error::from)
+        .and_then(|config| {
+            super::capture::open(
+                &device,
+                config,
+                crate::core::recording::Track::Microphone,
+                tx,
+            )
+        })
+        .map_err(|e| {
+            log::error!("meeting microphone failed: {e:#}");
+            blocked_or(LocalError::NoMicrophone)
+        })
+}
+
+/// The device `open_for_meeting` would open now. None on Linux: there the
+/// sound server moves the default stream, and listing ALSA devices opens each
+/// of them, which would disturb a running recording.
+pub fn current_name(wanted: &str) -> Option<String> {
+    if cfg!(target_os = "linux") {
+        return None;
+    }
+    let host = cpal::default_host();
+    if !wanted.is_empty() && device_names().iter().any(|n| n == wanted) {
+        return Some(wanted.to_string());
+    }
+    host.default_input_device()?.name().ok()
+}
+
 /// Names of all input devices, for Settings and onboarding.
 pub fn device_names() -> Vec<String> {
     cpal::default_host()
