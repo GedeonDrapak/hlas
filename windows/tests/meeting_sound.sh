@@ -46,4 +46,4 @@ pactl set-default-source hlas.monitor
 pactl info
 (while paplay "$fixture"; do :; done) & pids="$pids $!"
 sleep 1
-"$binary" live --ignored --nocapture --test-threads=1 app::meeting
+"$binary" app::meeting --ignored --nocapture --test-threads=1
