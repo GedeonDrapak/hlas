@@ -723,10 +723,7 @@ impl SettingsWindow {
     pub fn show(&self) {
         self.load();
         // QA: a screenshot of another page than the first one.
-        if let Some(page) = std::env::var("HLAS_PAGE")
-            .ok()
-            .and_then(|p| p.parse().ok())
-        {
+        if let Some(page) = std::env::var("HLAS_PAGE").ok().and_then(|p| p.parse().ok()) {
             self.show_page(std::cmp::min(page, PAGES.len() - 1));
         }
         c::present(&self.window);
