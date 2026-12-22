@@ -143,7 +143,7 @@ pub fn message(title: &str, body: &str) {
 }
 
 /// Called off GTK: wait for an explicit Open response without blocking its loop.
-pub fn confirm(body: &str) -> bool {
+pub fn confirm(body: &str, action: &'static str) -> bool {
     let body = body.to_owned();
     let (answer, receive) = mpsc::sync_channel(1);
     if !invoke(move || {
@@ -154,7 +154,7 @@ pub fn confirm(body: &str) -> bool {
             .modal(true)
             .build();
         dialog.add_button("Cancel", gtk::ResponseType::Cancel);
-        dialog.add_button("Open", gtk::ResponseType::Accept);
+        dialog.add_button(action, gtk::ResponseType::Accept);
         dialog.set_default_response(gtk::ResponseType::Cancel);
         dialog.connect_response(move |dialog, response| {
             let _ = answer.send(response == gtk::ResponseType::Accept);

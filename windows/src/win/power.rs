@@ -5,6 +5,7 @@
 //! finish as fast as the CPU allows, so the process asks to run at full speed.
 //! Idle cost is unchanged: Hlas sleeps in message loops when not dictating.
 
+use windows::Win32::System::Power::{SetThreadExecutionState, ES_CONTINUOUS, ES_SYSTEM_REQUIRED};
 use windows::Win32::System::Threading::{
     GetCurrentProcess, ProcessPowerThrottling, SetProcessInformation,
     PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
@@ -27,5 +28,20 @@ pub fn disable_throttling() {
     };
     if let Err(e) = result {
         log::warn!("could not opt out of power throttling: {e}");
+    }
+}
+
+/// Keeps the computer awake while it lives; the display may turn off. Drop it
+/// on the thread that made it.
+pub struct Awake;
+
+pub fn stay_awake() -> Awake {
+    unsafe { SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED) };
+    Awake
+}
+
+impl Drop for Awake {
+    fn drop(&mut self) {
+        unsafe { SetThreadExecutionState(ES_CONTINUOUS) };
     }
 }

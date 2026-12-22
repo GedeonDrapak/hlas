@@ -5,6 +5,7 @@
 
 use super::ui::{self, Command};
 use super::{autostart, hotkey, shell};
+use crate::app::meeting::{self, Phase as Meeting};
 use crate::app::{state, update};
 use crate::core::config::{Engine, OutputMode};
 use crate::core::{hotkeys, languages};
@@ -35,6 +36,10 @@ struct Items {
     discard: MenuItem,
     live: CheckMenuItem,
     large: CheckMenuItem,
+    record: MenuItem,
+    pause: MenuItem,
+    computer_sound: CheckMenuItem,
+    recordings: MenuItem,
     last: MenuItem,
     history: MenuItem,
     import: MenuItem,
@@ -119,6 +124,35 @@ fn build_menu() -> Result<Items> {
     if crate::app::coordinator::can_recover() {
         menu.append_items(&[&retry, &discard])?;
     }
+    let recording = meeting::phase();
+    let record = MenuItem::new(
+        if meeting::active() {
+            "Stop meeting"
+        } else {
+            "Record a meeting..."
+        },
+        meeting::active() || recording == Meeting::Idle,
+        None,
+    );
+    let pause = MenuItem::new(
+        if recording == Meeting::Paused {
+            "Resume meeting"
+        } else {
+            "Pause meeting"
+        },
+        true,
+        None,
+    );
+    let computer_sound = CheckMenuItem::new(
+        "Include computer sound",
+        recording == Meeting::Idle,
+        cfg.meeting_computer_sound,
+        None,
+    );
+    let recordings = MenuItem::new("Open recordings", true, None);
+    let meeting_menu = Submenu::new("Meetings", true);
+    meeting_menu.append_items(&[&computer_sound, &recordings])?;
+
     let last = MenuItem::new("Show last result", state::last().is_some(), None);
     let history = MenuItem::new("History...", true, None);
     let import = MenuItem::new("Transcribe audio file...", true, None);
@@ -130,8 +164,12 @@ fn build_menu() -> Result<Items> {
     let privacy = MenuItem::new("Privacy", true, None);
     let quit = MenuItem::new("Quit Hlas", true, None);
 
+    menu.append_items(&[&header, &PredefinedMenuItem::separator(), &record])?;
+    if meeting::active() {
+        menu.append(&pause)?;
+    }
     menu.append_items(&[
-        &header,
+        &meeting_menu,
         &PredefinedMenuItem::separator(),
         &lang_menu,
         &out_menu,
@@ -160,6 +198,10 @@ fn build_menu() -> Result<Items> {
         live,
         retry,
         discard,
+        record,
+        pause,
+        computer_sound,
+        recordings,
         last,
         history,
         import,
@@ -203,6 +245,17 @@ fn on_click(items: &Items, id: &MenuId) -> bool {
         crate::app::coordinator::send(crate::app::coordinator::Event::DiscardRecording);
     } else if id == items.live.id() {
         state::update_config(|c| c.live_phrases = items.live.is_checked());
+    } else if id == items.record.id() {
+        meeting::toggle();
+    } else if id == items.pause.id() {
+        meeting::toggle_pause();
+    } else if id == items.computer_sound.id() {
+        state::update_config(|c| c.meeting_computer_sound = !c.meeting_computer_sound);
+    } else if id == items.recordings.id() {
+        match meeting::folder() {
+            Ok(dir) => shell::open(&dir.to_string_lossy()),
+            Err(e) => log::error!("recordings folder unavailable: {e}"),
+        }
     } else if id == items.last.id() {
         if let Some(last) = state::last() {
             ui::send(Command::ShowResult {
@@ -267,6 +320,7 @@ pub fn run() -> Result<()> {
         if super::single_instance::quit_requested()
             && crate::app::coordinator::phase() == crate::app::coordinator::Phase::Idle
             && !crate::app::coordinator::can_recover()
+            && meeting::phase() == Meeting::Idle
         {
             log::info!("quitting for the installer");
             return Ok(());
@@ -285,7 +339,7 @@ pub fn run() -> Result<()> {
             }
             let _ = tray.set_tooltip(Some(tooltip()));
         }
-        let now_busy = hotkey::is_active();
+        let now_busy = hotkey::is_active() || meeting::active();
         if now_busy != busy {
             busy = now_busy;
             let _ = tray.set_icon(icon(if busy { BUSY } else { IDLE }));
@@ -299,6 +353,11 @@ pub fn run() -> Result<()> {
 }
 
 fn tooltip() -> String {
+    match meeting::phase() {
+        Meeting::Recording => return "Hlas - recording a meeting".into(),
+        Meeting::Paused => return "Hlas - meeting paused".into(),
+        _ => {}
+    }
     format!(
         "Hlas - hold {} to dictate",
         hotkeys::name(state::config().hotkey_vk)

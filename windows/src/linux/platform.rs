@@ -1,6 +1,6 @@
 //! Desktop seam for the Linux build.
 
-pub use super::{hotkey, inject, overlay, ui};
+pub use super::{computer_sound, hotkey, inject, overlay, ui};
 
 /// Used by --version and the update check's Hlas-Linux/<version> User-Agent.
 pub const NAME: &str = "Linux";
@@ -14,10 +14,48 @@ pub fn mic_allowed() -> bool {
 pub fn message(text: &str, confirm: bool) -> bool {
     eprintln!("{text}");
     if confirm {
-        super::gui::confirm(text)
+        super::gui::confirm(text, "Open")
     } else {
         super::gui::message("Hlas", text);
         false
+    }
+}
+
+/// Asks in a window whose button says `action`.
+pub fn confirm(text: &str, action: &'static str) -> bool {
+    super::gui::confirm(text, action)
+}
+
+/// Keeps the computer awake while it lives.
+pub struct Awake(Option<std::process::Child>);
+
+/// `cat` waits on our pipe, so the lock ends with Hlas even after a crash.
+pub fn stay_awake() -> Awake {
+    use std::process::{Command, Stdio};
+    let child = Command::new("systemd-inhibit")
+        .args([
+            "--what=idle:sleep",
+            "--who=Hlas",
+            "--why=Recording a meeting",
+            "--mode=block",
+            "cat",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
+    if let Err(e) = &child {
+        log::warn!("the computer may sleep during the meeting: {e}");
+    }
+    Awake(child.ok())
+}
+
+impl Drop for Awake {
+    fn drop(&mut self) {
+        if let Some(mut child) = self.0.take() {
+            // wait() closes the pipe first and cat ends.
+            let _ = child.wait();
+        }
     }
 }
 

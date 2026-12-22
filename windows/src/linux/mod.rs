@@ -9,6 +9,7 @@
 mod app;
 pub mod autostart;
 pub mod clipboard;
+pub mod computer_sound;
 pub mod gnome_shortcut;
 pub mod gui;
 pub mod hotkey;

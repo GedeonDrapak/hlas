@@ -6,12 +6,14 @@
 //! dialogs) it calls through `crate::platform`, which is `crate::win` on
 //! Windows and `crate::linux` on Linux.
 
+pub mod capture;
 pub mod cli;
 pub mod coordinator;
 pub mod engine;
 pub mod events;
 pub mod keystore;
 pub mod logging;
+pub mod meeting;
 pub mod mic;
 pub mod recovery;
 pub mod state;

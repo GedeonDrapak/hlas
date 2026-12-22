@@ -2,7 +2,7 @@
 //! desktop app (blocks 2A and 2C).
 //!
 //! - `hlas` starts the desktop app, or asks a running one to show itself.
-//! - `hlas --toggle` / `--cancel` / `--recover` go to the running instance over its socket.
+//! - `hlas --toggle` / `--cancel` / `--recover` / `--meeting` go to the running instance over its socket.
 //!   With none running, `--toggle` starts the app and then starts dictating,
 //!   so the first press of the desktop shortcut launches Hlas.
 //! - `hlas --set-key <account>` reads a key from stdin (never argv, which
@@ -18,7 +18,7 @@ use super::overlay::{self, Pill, DESKTOP_ENTRY, NOTIFICATION_ICON};
 use super::single_instance::{self, Command, Instance};
 use super::{autostart, tray};
 use crate::app::coordinator::{self, Event};
-use crate::app::{cli, engine, keystore, logging, state};
+use crate::app::{cli, engine, keystore, logging, meeting, state};
 use crate::core::config::{Config, Engine};
 use crate::platform::ui::{self, Command as UiCommand};
 use std::io::{IsTerminal, Read};
@@ -98,6 +98,8 @@ pub fn main() -> i32 {
         Some(Command::Cancel)
     } else if has(&args, "--recover") {
         Some(Command::Recover)
+    } else if has(&args, "--meeting") {
+        Some(Command::Meeting)
     } else {
         None
     };
@@ -150,7 +152,7 @@ pub fn main() -> i32 {
         drop(instance);
         return restart_without_link(&args);
     }
-    run_desktop(instance, request == Some(Command::Toggle))
+    run_desktop(instance, request)
 }
 
 /// An activation link on the command line. Broader than
@@ -236,7 +238,7 @@ fn cloexec_inherited_fds() -> std::io::Result<()> {
     Ok(())
 }
 
-fn run_desktop(mut instance: Instance, toggle: bool) -> i32 {
+fn run_desktop(mut instance: Instance, request: Option<Command>) -> i32 {
     logging::init();
     log::info!("Hlas for Linux {} starting", env!("CARGO_PKG_VERSION"));
 
@@ -260,8 +262,13 @@ fn run_desktop(mut instance: Instance, toggle: bool) -> i32 {
     }
     // Queue the launching --toggle before the socket serves anything, so a
     // --cancel sent meanwhile lands after it instead of being dropped as idle.
-    if toggle {
+    if request == Some(Command::Toggle) {
         coordinator::send(Event::Toggle);
+    }
+    // Before a new recording: it looks for unfinished files.
+    meeting::recover();
+    if request == Some(Command::Meeting) {
+        meeting::start();
     }
     if let Err(e) = instance.serve(on_command) {
         log::error!("{e:#}, --toggle will not reach this instance");
@@ -292,6 +299,8 @@ fn on_command(command: Command) {
     match command {
         Command::Toggle => coordinator::send(Event::Toggle),
         Command::Recover => coordinator::send(Event::RecoverLocal),
+        // Another local process can ask, but the question on screen decides.
+        Command::Meeting => meeting::toggle(),
         Command::Cancel => {
             coordinator::send(Event::Cancel);
             // The download notice offers hlas --cancel too, also when no
@@ -379,10 +388,9 @@ fn notify(text: &str) {
 /// The first argument that looks like an option the desktop start does not
 /// know. Other arguments (an activation link) pass.
 fn unknown_option(args: &[String]) -> Option<&str> {
-    args.iter()
-        .skip(1)
-        .map(String::as_str)
-        .find(|a| a.starts_with('-') && !matches!(*a, "--toggle" | "--cancel" | "--recover"))
+    args.iter().skip(1).map(String::as_str).find(|a| {
+        a.starts_with('-') && !matches!(*a, "--toggle" | "--cancel" | "--recover" | "--meeting")
+    })
 }
 
 fn has(args: &[String], flag: &str) -> bool {
