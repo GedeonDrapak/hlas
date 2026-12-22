@@ -329,13 +329,15 @@ jobs:
           $player = New-Object System.Media.SoundPlayer (Resolve-Path tests\fixtures\czech-48k.wav).Path
           $player.PlayLooping()
           Start-Sleep -Seconds 1
+          # VB-CABLE gives silence in loopback to every program, so this proves the
+          # microphone signal and that the computer sound opens, not what it hears.
           # A GUI program: PowerShell neither waits for it nor shows its output.
           $p = Start-Process .\hlas-tests.exe -Wait -PassThru -NoNewWindow `
-            -ArgumentList "app::meeting --ignored --nocapture --test-threads=1" `
+            -ArgumentList "both_devices_live --ignored --nocapture --test-threads=1" `
             -RedirectStandardOutput out.txt -RedirectStandardError err.txt
           Get-Content out.txt, err.txt
           if ($p.ExitCode -ne 0) { throw "recording from real devices failed" }
-          if (-not (Select-String -Quiet "2 passed" out.txt)) { throw "the tests did not run" }
+          if (-not (Select-String -Quiet "1 passed" out.txt)) { throw "the tests did not run" }
 
   vulkan:
     name: Experimental GPU build (Vulkan)
