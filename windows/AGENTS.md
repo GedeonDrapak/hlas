@@ -66,6 +66,7 @@ hotkey-to-Notepad run. Download the `qa-screenshots` artifact to see the UI.
 |---|---|
 | `HLAS_STEP=0..3` | opens the welcome tour at that step |
 | `HLAS_SHOW=settings\|history\|result\|meeting\|pill-recording\|pill-transcribing\|pill-error` | opens one surface |
+| `HLAS_PAGE=N` | with `HLAS_SHOW=settings` on Windows: the page to open, 0 is Dictation |
 | `HLAS_FAKE_AUDIO=<file>` | the "microphone" returns this file, so the whole pipeline runs without one. With `HLAS_SHOW=meeting` it records and transcribes a meeting without asking |
 
 Command line: `hlas.exe --transcribe <file> [--out f] [--engine local|hlascloud|groq|openai|gemini|elevenlabs] [--language cs] [--smart]`,
