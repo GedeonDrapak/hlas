@@ -6,6 +6,7 @@
 - A meeting goes to ElevenLabs in one piece, so the transcript names up to 32 speakers from start to end.
 - Several preferred languages stay in one request, so you can switch language in the middle of a dictation.
 - When it is done, Hlas asks ElevenLabs to delete the transcript from your account's history.
+- Settings: the title bar has the same dark colour in every section, and search finds words from their beginning.
 
 ## 0.8.1 - 2026-12-22
 
