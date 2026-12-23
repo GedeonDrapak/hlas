@@ -12,4 +12,4 @@ Build: `node web/_src/build.mjs` (no dependencies). Output lands in `web/`.
 
 Rules: no em or en dashes; Czech, Slovak and English are the only tuned languages, every other page must say so honestly; prices checked 15 November 2026.
 
-Homepage order: hero, stats, features, performance, languages, meetings, vocabulary (Czech and English only), pricing, FAQ. News about a version goes below the languages, never between the hero and the features.
+Homepage order: hero, stats, features, performance, price comparison, languages, meetings, vocabulary (Czech and English only), pricing, FAQ. News about a version goes below the languages, never between the hero and the features.

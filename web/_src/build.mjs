@@ -498,6 +498,21 @@ function home(t, code, hreflang, dir, locales) {
   </div>
 </section>
 
+<section class="sec" id="price-compare">
+  <div class="wrap">
+    <p class="eyebrow reveal">${esc(pr.yearly.title)}</p>
+    <h2 class="reveal">${esc(pr.yearly.big)}</h2>
+    <div class="yearly reveal" id="yearly">
+      <div class="bar-row"><span class="bar-name">Hlas Free</span><div class="bar"><i class="me" style="--w:1.2%"></i></div><b>0 €</b><em></em></div>
+      <div class="bar-row"><span class="bar-name">Hlas Cloud</span><div class="bar"><i class="me" style="--w:26.9%"></i></div><b>35 €</b><em></em></div>
+      <div class="bar-row"><span class="bar-name">Superwhisper</span><div class="bar"><i style="--w:59%"></i></div><b>${n('76.90')} €</b><em>-54 %</em></div>
+      <div class="bar-row"><span class="bar-name">Wispr Flow</span><div class="bar"><i style="--w:100%"></i></div><b>${n('130.29')} €</b><em>-73 %</em></div>
+      <div class="bar-row"><span class="bar-name">Willow</span><div class="bar"><i style="--w:100%"></i></div><b>${n('130.29')} €</b><em>-73 %</em></div>
+      <p class="foot">${esc(pr.yearly.foot)} <a href="${L.compare}">${esc(pr.compareLink)}</a></p>
+    </div>
+  </div>
+</section>
+
 <section class="sec langs" id="languages">
   <div class="wrap"><p class="eyebrow reveal">${esc(t.langs.eyebrow)}</p><h2 class="reveal">${lines(t.langs.h2)}</h2></div>
   <div class="lang-marq" aria-hidden="true"><div class="lm lm-a">${hi(marqA)}</div><div class="lm lm-b">${hi(marqB)}</div></div>
@@ -537,15 +552,6 @@ ${VOCAB_DEMO[code] ? vocabDemo(VOCAB_DEMO[code]) : ''}
         <a class="manage" href="${PORTAL}" data-ev="manage">${esc(pr.cloud.manage)}</a>
       </div>
     </div>
-    <div class="yearly reveal" id="yearly">
-      <p class="yearly-title">${esc(pr.yearly.title)}</p>
-      <p class="yearly-big">${esc(pr.yearly.big)}</p>
-      <div class="bar-row"><span class="bar-name">Hlas Cloud</span><div class="bar"><i class="me" style="--w:26.9%"></i></div><b>35 €</b><em></em></div>
-      <div class="bar-row"><span class="bar-name">Superwhisper</span><div class="bar"><i style="--w:59%"></i></div><b>${n('76.90')} €</b><em>-54 %</em></div>
-      <div class="bar-row"><span class="bar-name">Wispr Flow</span><div class="bar"><i style="--w:100%"></i></div><b>${n('130.29')} €</b><em>-73 %</em></div>
-      <div class="bar-row"><span class="bar-name">Willow</span><div class="bar"><i style="--w:100%"></i></div><b>${n('130.29')} €</b><em>-73 %</em></div>
-      <p class="foot">${esc(pr.yearly.foot)} <a href="${L.compare}">${esc(pr.compareLink)}</a></p>
-    </div>
   </div>
 </section>
 
@@ -584,6 +590,7 @@ const KEEP = /(<(script|style|title|pre|code|svg)\b[\s\S]*?<\/\2>|<[^>]+>)/;
 const glue = (t) => t
   .replace(/(?<![\p{L}\p{N}\p{M}'\u2019-])([\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}]) (?=\S)/gu, `$1${NB}`)
   .replace(/(\d) (?=[\p{L}%\u20ac$])/gu, `$1${NB}`)
+  .replace(/(\d\.) (?=\d)/g, `$1${NB}`) // dates: 13. 11. 2026
   .replace(/\b(Hlas) (Cloud|Free)\b|\b(Scribe) (v3)\b|\b(Apple) (Silicon)\b|\b(Google) (Meet)\b/g, (m) => m.replace(' ', NB))
   .replace(/ ([\u00b7\u2191\u2197])/g, `${NB}$1`);
 // Czech and Slovak two-letter prepositions stay with their noun as well.
