@@ -484,6 +484,7 @@ function home(t, code, hreflang, dir, locales) {
         <div class="cell-head"><h3>${esc(p.ram.h3)}</h3><p>${esc(p.ram.p)}</p></div>
         <div class="bars">
           <div class="bar-row"><span class="bar-name">Hlas</span><div class="bar"><i class="me" style="--w:8%"></i></div><b>~80 MB</b></div>
+          <div class="bar-row"><span class="bar-name">Hlas + Cloud</span><div class="bar"><i class="me" style="--w:8%"></i></div><b>~80 MB</b></div>
           <div class="bar-row"><span class="bar-name">Hlas + Whisper</span><div class="bar"><i style="--w:100%"></i></div><b>~1 GB</b></div>
         </div>
         <p class="foot">${esc(p.ram.foot)}</p>

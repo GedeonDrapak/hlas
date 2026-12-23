@@ -275,12 +275,13 @@ h2 { font-size:clamp(30px,4.200vw,54px); font-weight:500; line-height:1.08; lett
 .race { display:flex; flex-direction:column; gap:14px; margin:8px 0; }
 .race-row { display:grid; grid-template-columns:92px 1fr 48px; align-items:center; gap:14px; font-size:15px; color:var(--fg2); }
 .race-row b { color:var(--fg); font-weight:500; text-align:right; }
-.track { height:10px; border-radius:99px; background:rgba(255,255,255,.06); overflow:hidden; }
-.track i { display:block; height:100%; width:0; border-radius:99px; }
-.t-speak { background:#6a6a6a; } .t-hlas { background:var(--brand); box-shadow:0 0 16px rgba(0,230,122,.6); }
-.run .t-speak { animation:fill 5.500s linear forwards; }
-.run .t-hlas { animation:fill .85s var(--ease) 5.500s forwards; }
-@keyframes fill { to { width:100%; } }
+.track { height:30px; border-radius:9px; background:rgba(255,255,255,.04); overflow:hidden; }
+.track i { display:block; height:100%; width:0; border-radius:9px; }
+/* Same time scale for both: 11 s of speech is the full track, 1.7 s of writing is 15.5 % of it. */
+.t-speak { --to:100%; background:linear-gradient(90deg,#3a3a3a,#555); } .t-hlas { --to:15.500%; background:linear-gradient(90deg,#00b862,var(--brand)); box-shadow:0 0 24px rgba(0,230,122,.45); }
+.run .t-speak { animation:fill 2.200s linear forwards; }
+.run .t-hlas { animation:fill .34s linear forwards; }
+@keyframes fill { to { width:var(--to); } }
 
 .filler { font-size:clamp(20px,2.300vw,27px) !important; color:var(--fg) !important; line-height:1.4; font-weight:500; }
 .filler s { text-decoration:none; position:relative; color:var(--fg); transition:color .6s, opacity .6s; }
@@ -913,4 +914,4 @@ body { position:relative; }
   .vs-dots { gap:4px; width:100%; }
 }
 @media (max-width:374px) { .vs-say { font-size:23px; } }
-@media (prefers-reduced-motion:reduce) { .vs-wave i, .mw i, .mc-rec i { animation:none; } }
+@media (prefers-reduced-motion:reduce) { .track i { width:var(--to); animation:none !important; } .vs-wave i, .mw i, .mc-rec i { animation:none; } }
