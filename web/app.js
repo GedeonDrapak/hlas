@@ -308,33 +308,76 @@ if (vocabStage) {
   if (!calm) whileVisible(vocabStage, () => { if (!manual) setVocab(!isOn()); }, 3200);
 }
 
-// Meetings: the playhead reaches a sentence, it lights up and lands in the notes.
-const meetStage = document.querySelector('#meetStage');
-if (meetStage && !calm) {
-  const lines = meetStage.querySelectorAll('.ms-rec li');
-  const notes = meetStage.querySelectorAll('.ms-notes li');
-  const bars = meetStage.querySelectorAll('.ms-wave i');
-  let step = -1;
-  const show = () => {
-    const at = step < 0 ? 0 : Math.min(1, (step + 1) / (lines.length + 1));
-    meetStage.style.setProperty('--at', at);
-    bars.forEach((b, i) => b.classList.toggle('done', i / bars.length < at));
-    lines.forEach((l) => l.classList.toggle('on', +l.dataset.n === step));
-    notes.forEach((n) => n.classList.toggle('on', +n.dataset.n <= step));
-  };
-  show();
-  // After the last sentence the finished note stays for two beats.
-  whileVisible(meetStage, () => { step = step >= lines.length + 1 ? -1 : step + 1; show(); }, 1700);
-}
+// Meetings: the call scene of the promo film. Phases 0-2 are the call in three apps,
+// 3 the transcript by speaker, 4 the notes, 5 and 6 tick the tasks, 7 holds.
+// Positions are in units of the film frame (1920 wide, 1200 on phones), CSS does the motion.
+(function meetScene() {
+  const stage = document.querySelector('#meetStage');
+  if (!stage) return;
+  const bands = [...stage.querySelectorAll('.mb')];
+  const videos = [...stage.querySelectorAll('video')];
+  const items = [...stage.querySelectorAll('.mc-notes li')];
+  const clock = stage.querySelector('.mc-rec time');
+  const HOLD = [2300, 2300, 2300, 3300, 1700, 600, 600, 2600];
+  // Who sits where: 0 big, 1 upper small, 2 lower small tile. Rows: Emma, Tom, Nina.
+  const SEAT = [[0, 1, 1], [1, 0, 2], [2, 2, 0]];
+  const WIDE = { w: 1920, h: 1080, win: [212, 246], tile: [[0, 0, 986, 674], [1002, 0, 494, 329], [1002, 345, 494, 329]], pic: [120, 304, 203] };
+  const TALL = { w: 1200, h: 1480, win: [62, 252], tile: [[0, 0, 1076, 700], [0, 716, 530, 300], [546, 716, 530, 300]], pic: [50, 400, 300] };
+  let phase = 7, timer = 0, visible = false, sec = 1;
+  const px = (n) => n.toFixed(2) + 'px';
+  const box = (el, x, y, w, h) => Object.assign(el.style, { left: px(x), top: px(y), width: px(w), height: px(h) });
+
+  function place(ph, drop = 0) {
+    const G = matchMedia('(max-width:700px)').matches ? TALL : WIDE;
+    const W = stage.clientWidth, H = stage.clientHeight, u = W / G.w, rtl = getComputedStyle(stage).direction === 'rtl';
+    const s = stage.getBoundingClientRect();
+    bands.forEach((b, i) => {
+      const pic = b.querySelector('.mv');
+      if (ph < 3) {
+        const [x, y, w, h] = G.tile[SEAT[i][ph]];
+        box(b, (G.win[0] + x) * u, (G.win[1] + y + (ph === 2 ? 82 : 0) + drop) * u, w * u, h * u);
+        box(pic, 0, 0, w * u, h * u);
+      } else if (ph === 3) {
+        const rowH = H / bands.length, [x, w, h] = G.pic;
+        box(b, 0, rowH * i, W, rowH + 1);
+        box(pic, rtl ? W - (x + w) * u : x * u, (rowH - h * u) / 2, w * u, h * u);
+      } else {
+        const r = items[i].getBoundingClientRect(), k = s.width / W; // k: the reveal may still scale the stage
+        box(b, (r.left - s.left) / k - 20 * u, (r.top - s.top) / k - 16 * u, r.width / k + 40 * u, r.height / k + 32 * u);
+      }
+      b.classList.toggle('big', ph < 3 && SEAT[i][ph] === 0);
+    });
+    stage.dataset.phase = ph;
+  }
+  const still = (fn) => { stage.classList.add('still'); fn(); void stage.offsetWidth; stage.classList.remove('still'); };
+  function next() {
+    phase = (phase + 1) % HOLD.length;
+    if (phase === 0) { sec = 1; clock.textContent = '0:01'; still(() => place(0, 1500)); }
+    place(phase);
+    timer = setTimeout(next, HOLD[phase]);
+  }
+  setInterval(() => { if (visible && phase < 4) clock.textContent = '0:' + String(++sec).padStart(2, '0'); }, 1000);
+  addEventListener('resize', () => still(() => place(phase)));
+  if (calm) { phase = 3; still(() => place(3)); return; }
+  still(() => place(7));
+  // Webcam loops load shortly before the section and play only while it is on screen.
+  const near = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    near.disconnect();
+    videos.forEach((v) => { v.src = v.dataset.src; });
+  }, { rootMargin: '900px 0px' });
+  near.observe(stage);
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    clearTimeout(timer);
+    videos.forEach((v) => { if (visible) v.play().catch(() => {}); else v.pause(); });
+    if (visible) timer = setTimeout(next, phase === 7 ? 250 : HOLD[phase]);
+  }, { threshold: 0.3 }).observe(stage);
+})();
 if (/Windows/.test(navigator.userAgent)) {
   const hint = document.querySelector('.hero-sub kbd');
   if (hint) {
     hint.textContent = 'Right Ctrl';
-    const p = hint.parentElement;
-    if (window.HLAS.code === 'cs') p.firstChild.textContent = 'Na Windows podrž ';
-    if (window.HLAS.code === 'en') {
-      p.childNodes[2].textContent = p.childNodes[2].textContent.replace(' on Mac', ' on Windows');
-    }
   }
   const cap = document.querySelector('#fnKey span');
   if (cap) cap.textContent = 'Ctrl';

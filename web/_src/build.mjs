@@ -34,9 +34,9 @@ const CONSENT_TEXT = {
   sk: { msg: 'Aby sme vedeli, ktoré reklamy fungujú, radi by sme použili Google Analytics a reklamné pixely. Súhlasíš?', yes: 'Povoliť', no: 'Odmietnuť', more: 'Súkromie' },
   en: { msg: 'To see which ads work, we would like to use Google Analytics and ad pixels. Is that OK?', yes: 'Allow', no: 'Decline', more: 'Privacy' },
 };
-// Consent banner and send-link form in the other 37 languages.
+// Hlas Cloud for meetings in every language, consent banner and send-link form in the 37 that are not here.
 const UI = JSON.parse(readFileSync(join(SRC, 'ui-strings.json'), 'utf8'));
-for (const [c, u] of Object.entries(UI)) CONSENT_TEXT[c] = u.consent;
+for (const [c, u] of Object.entries(UI)) if (u.consent) CONSENT_TEXT[c] = u.consent;
 const UPDATED = '2026-12-23';
 const VERSION = '0.8.2';
 const DMG = 'https://hlas.dev/download/Hlas-mac-arm64.dmg';
@@ -60,7 +60,7 @@ const SENDLINK = {
   sk: { title: 'Si na telefóne? Hlas je pre Mac, Windows a Linux.', label: 'Tvoj e-mail', ph: 'meno@email.sk', btn: 'Poslať odkaz do počítača', ok: 'Hotovo. Otvor e-mail v počítači.', err: 'Nepodarilo sa, skús to znova.', note: 'Adresu použijeme len na tento jeden e-mail a neukladáme ju.' },
   en: { title: 'On your phone? Hlas is for Mac, Windows and Linux.', label: 'Your e-mail', ph: 'you@example.com', btn: 'Send the link to my computer', ok: 'Done. Open the e-mail on your computer.', err: 'That did not work, please try again.', note: 'We use your address for this one e-mail only and do not store it.' },
 };
-for (const [c, u] of Object.entries(UI)) SENDLINK[c] = u.sendlink;
+for (const [c, u] of Object.entries(UI)) if (u.sendlink) SENDLINK[c] = u.sendlink;
 const PORTAL = 'https://billing.stripe.com/p/login/5kQ8wIdAe58W1YB1zI3Je00';
 const GITHUB = 'https://github.com/GedeonDrapak/hlas';
 
@@ -297,48 +297,74 @@ function vocabDemo(v) {
 </section>`;
 }
 
-/** Meetings: the recording plays, each sentence lights up and lands in the notes.
- *  The notes are sentences from the transcript, so both sides share the same strings. */
-function meetings(m, press) {
+/** Meetings: the scene from the 0.8 promo film as live HTML. A call runs in Meet, Zoom and
+ *  Teams, the tiles open into a transcript by speaker, the sentences land in the notes.
+ *  app.js (meetScene) drives it; without it the finished note shows. The people are AI generated,
+ *  sources in the promo project. Notes are sentences from the transcript, so all share the strings. */
+const CALL_APPS = [
+  ['Google Meet', 'M5.53 2.13 0 7.75h5.53zm.398 0v5.62h7.608v3.65l5.47-4.45c-.014-1.22.031-2.25-.025-3.46-.148-1.09-1.287-1.47-2.236-1.36zM23.1 4.32c-.802.295-1.358.995-2.047 1.49-2.506 2.05-4.982 4.12-7.468 6.19 3.025 2.59 6.04 5.18 9.065 7.76 1.218.671 1.428-.814 1.328-1.64v-13a.828.828 0 0 0-.877-.825zM.038 8.15v7.7h5.53v-7.7zm13.577 8.1H6.008v5.62c3.864-.006 7.737.011 11.58-.009 1.02-.07 1.618-1.12 1.468-2.07v-2.51l-5.47-4.68v3.65zm-13.577 0c.02 1.44-.041 2.88.033 4.31.162.948 1.158 1.43 2.047 1.31h3.464v-5.62z'],
+  ['Zoom', ''], // the Zoom mark is the word itself, so it gets a camera
+  ['Microsoft Teams', 'M20.625 8.127q-.55 0-1.025-.205-.475-.205-.832-.563-.358-.357-.563-.832Q18 6.053 18 5.502q0-.54.205-1.02t.563-.837q.357-.358.832-.563.474-.205 1.025-.205.54 0 1.02.205t.837.563q.358.357.563.837.205.48.205 1.02 0 .55-.205 1.025-.205.475-.563.832-.357.358-.837.563-.48.205-1.02.205zm0-3.75q-.469 0-.797.328-.328.328-.328.797 0 .469.328.797.328.328.797.328.469 0 .797-.328.328-.328.328-.797 0-.469-.328-.797-.328-.328-.797-.328zM24 10.002v5.578q0 .774-.293 1.46-.293.685-.803 1.194-.51.51-1.195.803-.686.293-1.459.293-.445 0-.908-.105-.463-.106-.85-.329-.293.95-.855 1.729-.563.78-1.319 1.336-.756.557-1.67.861-.914.305-1.898.305-1.148 0-2.162-.398-1.014-.399-1.805-1.102-.79-.703-1.312-1.664t-.674-2.086h-5.8q-.411 0-.704-.293T0 16.881V6.873q0-.41.293-.703t.703-.293h8.59q-.34-.715-.34-1.5 0-.727.275-1.365.276-.639.75-1.114.475-.474 1.114-.75.638-.275 1.365-.275t1.365.275q.639.276 1.114.75.474.475.75 1.114.275.638.275 1.365t-.275 1.365q-.276.639-.75 1.113-.475.475-1.114.75-.638.276-1.365.276-.188 0-.375-.024-.188-.023-.375-.058v1.078h10.875q.469 0 .797.328.328.328.328.797zM12.75 2.373q-.41 0-.78.158-.368.158-.638.434-.27.275-.428.639-.158.363-.158.773 0 .41.158.78.159.368.428.638.27.27.639.428.369.158.779.158.41 0 .773-.158.364-.159.64-.428.274-.27.433-.639.158-.369.158-.779 0-.41-.158-.773-.159-.364-.434-.64-.275-.275-.639-.433-.363-.158-.773-.158zM6.937 9.814h2.25V7.94H2.814v1.875h2.25v6h1.875zm10.313 7.313v-6.75H12v6.504q0 .41-.293.703t-.703.293H8.309q.152.809.556 1.5.405.691.985 1.19.58.497 1.318.779.738.281 1.582.281.926 0 1.746-.352.82-.351 1.436-.966.615-.616.966-1.43.352-.815.352-1.752zm5.25-1.547v-5.203h-3.75v6.855q.305.305.691.452.387.146.809.146.469 0 .879-.176.41-.175.715-.48.304-.305.48-.715t.176-.879Z'],
+];
+const CALL_PEOPLE = ['Emma', 'Tom', 'Nina'];
+const ICON = {
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
+  video: '<path d="m16 13 5.200 3.500a.5.5 0 0 0 .8-.4V7.900a.5.5 0 0 0-.8-.4L16 10.500"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  share: '<path d="M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3M8 21h8M12 17v4M17 8l5-5M17 3h5v5"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.870M16 3.130a4 4 0 0 1 0 7.750"/>',
+  phone: '<path d="M22 16.920v3a2 2 0 0 1-2.180 2 19.790 19.790 0 0 1-8.630-3.070 19.500 19.500 0 0 1-6-6A19.790 19.790 0 0 1 2.120 4.180 2 2 0 0 1 4.110 2h3a2 2 0 0 1 2 1.720c.127.960.361 1.903.7 2.810a2 2 0 0 1-.45 2.110L8.090 9.910a16 16 0 0 0 6 6l1.270-1.270a2 2 0 0 1 2.110-.45c.907.339 1.850.573 2.810.7A2 2 0 0 1 22 16.920z"/>',
+};
+const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
+
+function meetings(m, press, cm, trial) {
   const lines = [...m.card.d, ...m.card.t];
-  const times = ['04:12', '11:38', '26:51', '30:05'];
   const icons = [
     '<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 018 0v3"/>',
     '<circle cx="12" cy="12" r="9"/><path d="M8.500 12.300l2.400 2.400 4.700-5"/>',
     '<path d="M4 12h2M9 7v10M13 4v16M17 8v8M21 11v2"/>',
   ];
-  const note = (x, i, cls) => `<li class="${cls} on" data-n="${i}"><i></i><span>${esc(x)}</span></li>`;
+  const tick = '<svg viewBox="0 0 24 24"><circle class="r" cx="12" cy="12" r="9.400"/><circle class="f" cx="12" cy="12" r="10.200"/><path d="M7.600 12.300l3.100 3 5.900-6.300"/></svg>';
+  const bar = (n, names, end) => `<div class="mc-bar b${n}">${names.map((x) => `<i>${icon(x)}</i>`).join('')}<i class="end">${icon(end)}</i></div>`;
   return `<section class="sec" id="meetings" aria-labelledby="meet-title">
   <div class="wrap">
     <p class="eyebrow reveal">${esc(m.eyebrow)}</p>
     <h2 class="reveal" id="meet-title">${esc(m.h2)}</h2>
     <p class="sec-lead reveal">${esc(m.p)}</p>
-    <div class="stage stage-meet reveal" id="meetStage" lang="${esc(m.lang)}" aria-hidden="true">
-      <div class="glass ms-rec">
-        <div class="ms-top"><span class="ms-live"></span><b>${esc(m.card.title)}</b><time>32:07</time></div>
-        <div class="ms-wave">${waveBars(64, 7)}<u></u></div>
-        <ol>${lines.map((x, i) => `<li class="s${i % 2}" data-n="${i}"><i></i><p><time>${times[i]}</time>${esc(x)}</p></li>`).join('')}</ol>
-      </div>
-      <div class="glass ms-notes">
-        <h3>${esc(m.card.decisions)}</h3><ul>${m.card.d.map((x, i) => note(x, i, 'd')).join('')}</ul>
-        <h3>${esc(m.card.tasks)}</h3><ul>${m.card.t.map((x, i) => note(x, m.card.d.length + i, 't')).join('')}</ul>
+    <div class="stage stage-call reveal" id="meetStage" lang="${esc(m.lang)}" aria-hidden="true" data-phase="7">
+      <div class="mc">
+        <div class="mc-apps">${CALL_APPS.map(([n, d], i) => `<span class="a${i}">${d ? `<svg viewBox="0 0 24 24" fill="currentColor"><path d="${d}"/></svg>` : icon('video')}${n}</span>`).join('')}</div>
+        <div class="mc-win">${bar(0, ['mic', 'video', 'share', 'chat'], 'phone')}${bar(1, ['mic', 'video', 'users', 'chat', 'share'], 'phone')}${bar(2, ['users', 'chat', 'video', 'mic', 'share'], 'phone')}</div>
+        <div class="mc-notes">
+          <b>${esc(m.card.title)}</b>
+          <h3>${esc(m.card.decisions)}</h3><ul>${m.card.d.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+          <h3>${esc(m.card.tasks)}</h3><ul>${m.card.t.map((x, i) => `<li class="t t${i}">${tick}<span><em>${esc(x)}</em></span></li>`).join('')}</ul>
+        </div>
+        ${lines.slice(0, 3).map((x, i) => `<div class="mb mb${i}"><div class="mw">${waveBars(34, 5 + i * 3)}</div><div class="mv"><video muted loop playsinline preload="none" poster="/assets/call/${CALL_PEOPLE[i].toLowerCase()}.webp" data-src="/assets/call/${CALL_PEOPLE[i].toLowerCase()}.mp4"></video><span>${CALL_PEOPLE[i]}</span></div><p class="mt"><small>${CALL_PEOPLE[i]}</small>${esc(x)}</p></div>`).join('\n        ')}
+        ${lines.slice(0, 3).map((x, i) => `<p class="mc-cap c${i}"><span>${esc(x)}</span></p>`).join('')}
+        <div class="mc-rec"><i></i><time>0:01</time><u></u></div>
       </div>
     </div>
     <ul class="stage-points">${m.points.map((x, i) => `<li class="reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[i]}</svg>${esc(x)}</li>`).join('')}</ul>
+    <div class="cloud-meet reveal">
+      <div><p class="cm-name">${logo(18)}Hlas Cloud</p><h3>${esc(cm.title)}</h3><p>${esc(cm.body)}</p>
+        <div class="cm-cta"><a class="btn btn-brand" href="#pricing">${esc(cm.cta)}</a><small>${esc(trial)}</small></div></div>
+      <div class="cm-stat"><b dir="ltr">43 min<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg><em>21 s</em></b><span>${esc(cm.stat)}</span></div>
+    </div>
     <p class="stage-note reveal">${esc(m.note)} ${press ? `<a href="${press}">${esc(m.more)}</a>` : ''}</p>
   </div>
 </section>`;
 }
 
-function freeProviders(code, plan) {
+function freeProviders(code) {
   const hints = {
     cs: ['Bez předplatného Hlasu. Poskytovatel může účtovat použití API.', 'V aplikaci vyber Hlas Free, klikni na název služby a vlož její API klíč.', 'jen na Macu'],
     en: ['No Hlas subscription. Your provider may charge for API usage.', 'Choose Hlas Free, select the provider and paste its API key in the app.', 'Mac only'],
     sk: ['Bez predplatného Hlasu. Poskytovateľ môže účtovať použitie API.', 'V aplikácii vyber Hlas Free, klikni na názov služby a vlož jej API kľúč.', 'iba na Macu']
   }[code];
-  if (!hints) return `<p class="free-mini reveal">Hlas Free · 0 € · ${esc(plan.items[1])} (Soniox + Fish Audio · Mac)</p>`;
+  if (!hints) return ''; // the plan lists the services as text
   const providers = [['Gemini', 'Gemini Transcribe 1'], ['ElevenLabs', 'Scribe v3'], ['Groq', 'Whisper Large v3 Turbo'], ['OpenAI', 'gpt-transcribe'], ['Soniox', 'stt-async-v5'], ['Fish Audio', 'transcribe-1-pro']];
-  return `<div class="free-engines reveal">
+  return `<div class="free-engines">
     <div role="group" aria-label="Hlas Free API">${providers.map(([name,model], i) =>
       `<button type="button" aria-pressed="false" data-provider="${esc(model)}">${esc(name)}${i > 3 ? `<small title="${esc(hints[2])}">Mac</small>` : ''}</button>`).join('')}</div>
     <p aria-live="polite" data-default="${esc(hints[0])}" data-how="${esc(hints[1])}">${esc(hints[0])}</p>
@@ -385,19 +411,20 @@ function home(t, code, hreflang, dir, locales) {
   <div class="hero-bg" id="heroBg"></div>
   <div class="hero-fade"></div>
   <div class="wrap hero-inner">
-    <a class="badge reveal" href="#pricing"><span class="badge-dot"></span><span>${esc(['cs','sk','en'].includes(code) ? t.hero.badge : `Hlas Free · 0 € ${pr.free.forever}`)}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></a>
+    <a class="badge reveal" href="#pricing"><span class="badge-dot"></span><span>Hlas Cloud · ${esc(pr.cloud.trial.split(' · ')[0])}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></a>
     <h1 class="split">${headline(t.hero.h1)}</h1>
     <p class="hero-sub reveal">${t.hero.sub}</p>
-    ${freeProviders(code, pr.free)}
     <div class="cta-row reveal" id="download">
       <a class="btn btn-light" href="${DMG}" data-ev="download-mac">${apple}<span>${esc(t.hero.dlMac)}</span></a>
       <a class="btn btn-glass" href="${EXE}" data-ev="download-win">${win}<span>${esc(t.hero.dlWin)}</span></a>
       <a class="btn btn-glass" href="${DEB}" data-ev="download-linux">${tux}<span>${esc(t.hero.dlLinux)}</span></a>
     </div>
     ${sendLinkForm(code)}
+    <div class="hero-modes reveal">
+      <a href="#pricing"><b>Hlas Free<em>0 €</em></b><span>${esc(t.hero.privacy)}</span></a>
+      <a class="cloud" href="#pricing"><b>${logo(15)}Hlas Cloud<em>35 € <small>${esc(pr.cloud.per)}</small></em></b><span>${esc(UI[code].cloudHero)}</span></a>
+    </div>
     <p class="hero-note reveal">${esc(t.hero.note)}</p>
-    <p class="hero-note reveal linux-help">${esc(t.hero.linuxNote)} <a href="${DEB}" data-ev="download-linux">.deb</a> · <a href="${APPIMAGE}" data-ev="download-linux">AppImage</a></p>
-    <p class="hero-privacy reveal"><span class="badge-dot"></span>${esc(t.hero.privacy)}</p>
 
     <div class="demo reveal" id="demo" aria-hidden="true">
       <div class="win">
@@ -480,7 +507,7 @@ function home(t, code, hreflang, dir, locales) {
   ${t.langs.note ? `<p class="wrap lang-note reveal">${esc(t.langs.note)} <a href="${GITHUB}/issues">GitHub</a></p>` : ''}
 </section>
 
-${meetings(t.meet, code === 'cs' ? '/press/hlas-0-8/' : '/en/press/hlas-0-8/')}
+${meetings(t.meet, code === 'cs' ? '/press/hlas-0-8/' : '/en/press/hlas-0-8/', UI[code].cloudMeet, pr.cloud.trial)}
 
 ${VOCAB_DEMO[code] ? vocabDemo(VOCAB_DEMO[code]) : ''}
 
@@ -493,7 +520,8 @@ ${VOCAB_DEMO[code] ? vocabDemo(VOCAB_DEMO[code]) : ''}
         <p class="plan-name">${esc(pr.free.name)}</p>
         <p class="price">0 €<small>${esc(pr.free.forever)}</small></p>
         <p class="plan-sub">${esc(pr.free.sub)}</p>
-        <ul class="checks">${checks(pr.free.items)}</ul>
+        <ul class="checks">${checks(freeProviders(code) ? pr.free.items.filter((_, i) => i !== 1) : pr.free.items)}</ul>
+        ${freeProviders(code)}
         <a class="btn btn-glass" href="#download">${esc(pr.free.cta)}</a>
       </div>
       <div class="plan plan-pro spot reveal">
@@ -504,7 +532,7 @@ ${VOCAB_DEMO[code] ? vocabDemo(VOCAB_DEMO[code]) : ''}
         <p class="plan-sub">${esc(pr.cloud.sub)}</p>
         ${pr.cloud.presale ? `<p class="presale">${esc(pr.cloud.presale)}</p>` : ''}
         ${pr.cloud.trial ? `<p class="presale">${esc(pr.cloud.trial)}</p>` : ''}
-        <ul class="checks">${checks(pr.cloud.items)}</ul>
+        <ul class="checks">${checks([UI[code].cloudMeet.item, ...pr.cloud.items])}</ul>
         <a class="btn btn-brand" href="${CHECKOUT}" id="buy" rel="noopener" data-ev="checkout">${esc(pr.cloud.cta)}</a>
         ${pr.cloud.region ? `<p class="vat">${esc(pr.cloud.region)}</p>` : ''}
         <p class="vat">${esc(pr.cloud.vat)} <a href="${L.privacy}">${esc(t.footer.privacy)}</a></p>
@@ -536,6 +564,7 @@ ${VOCAB_DEMO[code] ? vocabDemo(VOCAB_DEMO[code]) : ''}
     <h2 class="reveal">${esc(t.final.h2)}</h2>
     <p class="reveal">${esc(t.final.p)}</p>
     <div class="cta-row reveal"><a class="btn btn-light" href="${DMG}" data-ev="download-mac">${esc(t.final.dlMac)}</a><a class="btn btn-glass" href="${EXE}" data-ev="download-win">${esc(t.hero.dlWin)}</a><a class="btn btn-glass" href="${DEB}" data-ev="download-linux">${esc(t.hero.dlLinux)}</a></div>
+    <p class="final-note reveal">${esc(t.hero.linuxNote)} <a href="${DEB}" data-ev="download-linux">.deb</a> · <a href="${APPIMAGE}" data-ev="download-linux">AppImage</a></p>
   </div>
 </section>
 </main>

@@ -20,11 +20,11 @@
   "hero": {
     "badge": "Hlas Free · Zdarma bez předplatného",
     "h1": "Řekni to. Hlas to|napíše *česky*.",
-    "sub": "Na Macu podrž <kbd>Fn</kbd> a mluv. Diktuj offline přes Whisper nebo připoj vlastní API klíč.",
+    "sub": "Podrž <kbd>Fn</kbd>, mluv a pusť. Text se objeví tam, kde máš kurzor, v jakékoli aplikaci.",
     "dlMac": "Stáhnout zdarma pro Mac",
     "dlWin": "Windows (beta)",
     "note": "Apple Silicon · macOS 15+ · Windows 10/11 a Linux v betě",
-    "privacy": "V lokálním režimu nepotřebuješ účet a tvůj zvuk nikdy neopustí počítač.",
+    "privacy": "Přepisuje přímo tvůj počítač, i bez internetu. Nepotřebuješ účet a tvůj zvuk nikam neodchází.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
   },

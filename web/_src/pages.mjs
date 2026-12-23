@@ -232,7 +232,7 @@ ${qa(items)}`,
       lead: cs ? 'Praha, 22. prosince 2026. Česká diktovací aplikace Hlas vychází ve verzi 0.8 pro Mac, Windows a Linux. Z nahrávky schůzky vytáhne rozhodnutí a úkoly, a to i bez internetu.' : 'Prague, 22 December 2026. The Czech dictation app Hlas is out in version 0.8 for Mac, Windows and Linux. It pulls decisions and tasks out of a meeting recording, even without the internet.',
       body: cs ? `
 <h2>Schůzka, přepis, úkoly</h2>
-<p>Na Macu Hlas nahraje mikrofon i zvuk počítače, záznam přepíše a připraví zápis s hlavními body, rozhodnutími a úkoly. Zápis se dá upravit, sdílet a přehrát spolu s nahrávkou. Ve Windows a na Linuxu vznikne zápis z hotové nahrávky. S lokálním modelem Whisper nic neopustí počítač. Zápis vybírá věty přímo z přepisu, nic si nedomýšlí. S Hlas Cloudem přepíše celou nahrávku model Scribe v3 od ElevenLabs a rozliší až 32 mluvčích. Nahrávka dlouhá 43 minut byla v našem testu hotová za 21 sekund.</p>
+<p>Na Macu Hlas nahraje mikrofon i zvuk počítače, záznam přepíše a připraví zápis s hlavními body, rozhodnutími a úkoly. Zápis se dá upravit, sdílet a přehrát spolu s nahrávkou. Od verze 0.8.1 nahrává schůzky i Hlas pro Windows a Linux. S lokálním modelem Whisper nic neopustí počítač. Zápis vybírá věty přímo z přepisu, nic si nedomýšlí. S Hlas Cloudem přepíše celou nahrávku model Scribe v3 od ElevenLabs a rozliší až 32 mluvčích. Nahrávka dlouhá 43 minut byla v našem testu hotová za 21 sekund.</p>
 <h2>Text už během řeči</h2>
 <p>S Gemini a Hlas Cloudem se každá věta přepíše v okamžiku, kdy se mluvčí odmlčí. Na konci diktátu je tak většina práce hotová. Funkce je volitelná.</p>
 <h2>Hlas poslouchá i AI agenty</h2>
@@ -248,7 +248,7 @@ ${qa(items)}`,
 <h2>O Hlasu</h2>
 <p>Hlas je diktovací aplikace z Prahy laděná na češtinu. Vyvíjí ji Gedeon Drapák, vydává Eden Makers s.r.o. a zdrojový kód je veřejný pod licencí MIT. Obrázky a fakta jsou v <a href="/press/">sekci pro média</a>.</p>` : `
 <h2>Meeting, transcript, tasks</h2>
-<p>On Mac, Hlas records the microphone and the computer's sound, transcribes the recording and prepares notes with highlights, decisions and tasks. You can edit the notes, share them and play the recording next to them. On Windows and Linux, notes are made from an existing recording. With the local Whisper model nothing leaves the computer. Notes are sentences taken from the transcript, so nothing is made up. With Hlas Cloud, Scribe v3 by ElevenLabs transcribes the whole recording and tells up to 32 speakers apart. In our test, a 43-minute recording was ready in 21 seconds.</p>
+<p>On Mac, Hlas records the microphone and the computer's sound, transcribes the recording and prepares notes with highlights, decisions and tasks. You can edit the notes, share them and play the recording next to them. Since version 0.8.1, Hlas for Windows and Linux records meetings too. With the local Whisper model nothing leaves the computer. Notes are sentences taken from the transcript, so nothing is made up. With Hlas Cloud, Scribe v3 by ElevenLabs transcribes the whole recording and tells up to 32 speakers apart. In our test, a 43-minute recording was ready in 21 seconds.</p>
 <h2>Text while you speak</h2>
 <p>With Gemini and Hlas Cloud, each phrase is transcribed the moment you pause, so most of the work is done when you finish. The option is yours to turn on.</p>
 <h2>Works with AI agents</h2>
