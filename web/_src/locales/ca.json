@@ -6,7 +6,7 @@
   "meta": {
     "kw": "aplicació de dictat per veu Mac en català",
     "title": "Hlas: dictat per veu en català per a Mac, Windows i Linux",
-    "description": "Mantén Fn, parla i deixa anar. App de 20 MB, 80 MB de RAM en repòs, funciona sense connexió. Hlas Cloud · 60 hores l’any · 35 €.",
+    "description": "Mantén Fn, parla i deixa anar. App de 20 MB, 80 MB de RAM en repòs, funciona sense connexió. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: dictat per a Mac, Windows i Linux que parla català",
     "ogDescription": "Mantén Fn, parla i deixa anar. App de 20 MB, 80 MB de RAM en repòs, funciona sense connexió."
   },
@@ -275,7 +275,7 @@
       "sub": "L'app completa. Funciona al teu ordinador o amb la teva pròpia clau d'API.",
       "items": [
         "Model Whisper local, funciona sense connexió",
-        "O amb la teva clau: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "O amb la teva clau: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Vocabulari, historial, neteja de text, fitxers d'àudio",
         "Mac, Windows i Linux"
       ],

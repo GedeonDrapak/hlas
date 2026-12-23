@@ -6,7 +6,7 @@
   "meta": {
     "kw": "tale til tekst Mac",
     "title": "Hlas: tale til tekst på dansk til Mac, Windows og Linux",
-    "description": "Hold Fn nede, tal, slip. 20 MB app, 80 MB RAM i ro, virker offline. Hlas Cloud · 60 timer om året · 35 €.",
+    "description": "Hold Fn nede, tal, slip. 20 MB app, 80 MB RAM i ro, virker offline. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: diktering til Mac, Windows og Linux, der taler dansk",
     "ogDescription": "Hold Fn nede, tal, slip. 20 MB app, 80 MB RAM i ro, virker offline."
   },
@@ -275,7 +275,7 @@
       "sub": "Hele appen. Kører på din computer eller med din egen API-nøgle.",
       "items": [
         "Lokal Whisper-model, virker offline",
-        "Eller brug din egen nøgle: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Eller brug din egen nøgle: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Ordliste, historik, tekstoprydning, lydfiler",
         "Mac, Windows og Linux"
       ],

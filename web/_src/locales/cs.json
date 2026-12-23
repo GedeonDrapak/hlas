@@ -5,7 +5,7 @@
   "dec": ",",
   "meta": {
     "title": "Hlas: diktování česky pro Mac, Windows a Linux, i offline",
-    "description": "Za Hlas neplatíš ani s vlastním API klíčem. Použití API ti může účtovat přímo poskytovatel. Whisper, Gemini, Groq, OpenAI, Soniox, Fish Audio.",
+    "description": "Za Hlas neplatíš ani s vlastním API klíčem. Použití API ti může účtovat přímo poskytovatel. Whisper, Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio.",
     "ogTitle": "Hlas: diktování pro Mac, Windows a Linux, které umí česky",
     "ogDescription": "Podrž Fn, mluv, pusť. 20 MB aplikace, 80 MB RAM v klidu, laděná na češtinu."
   },
@@ -274,7 +274,7 @@
       "sub": "Za Hlas neplatíš ani s vlastním API klíčem. Použití API ti může účtovat přímo poskytovatel.",
       "items": [
         "Lokální model Whisper, funguje offline",
-        "Gemini, Groq, OpenAI · Soniox, Fish Audio (Mac)",
+        "Gemini, ElevenLabs, Groq, OpenAI · Soniox, Fish Audio (Mac)",
         "Slovník, historie a vlastní opravy",
         "Mac, Windows i Linux"
       ],

@@ -26,6 +26,10 @@ pub fn format_problem(engine: Engine, key: &str) -> Option<&'static str> {
             },
             "This does not look like a Gemini API key. Keys from Google AI Studio start with AIza or AQ.",
         ),
+        Engine::ElevenLabs => (
+            "sk_",
+            "This does not look like an ElevenLabs API key. ElevenLabs keys start with sk_.",
+        ),
         Engine::Local | Engine::HlasCloud => return None,
     };
     let plausible = key.starts_with(prefix)
@@ -52,6 +56,10 @@ mod tests {
         // Google AI Studio issues these since May 2026.
         let auth = format!("AQ.{}", "d".repeat(50));
         assert_eq!(format_problem(Engine::Gemini, &auth), None);
+        let elevenlabs = format!("sk_{}", "0a".repeat(24));
+        assert_eq!(format_problem(Engine::ElevenLabs, &elevenlabs), None);
+        assert!(format_problem(Engine::ElevenLabs, &openai).is_some());
+        assert!(format_problem(Engine::OpenAI, &elevenlabs).is_some());
         assert!(format_problem(Engine::Groq, "x").is_some());
         assert!(format_problem(Engine::Groq, &openai).is_some());
         assert!(format_problem(Engine::Gemini, &groq).is_some());

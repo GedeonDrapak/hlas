@@ -145,6 +145,7 @@ impl EnginePicker {
                 Engine::Groq => "Groq",
                 Engine::OpenAI => "OpenAI",
                 Engine::Gemini => "Gemini",
+                Engine::ElevenLabs => "ElevenLabs",
             })
             .collect();
         let (group, buttons) = segmented(&names);
@@ -190,6 +191,9 @@ pub(super) fn engine_note(engine: Engine) -> &'static str {
         Engine::Groq => "Groq Whisper with your API key. Groq may charge for usage.",
         Engine::OpenAI => "OpenAI with your API key. OpenAI may charge for usage.",
         Engine::Gemini => "Gemini Transcribe 1 with your key. Google may charge for usage.",
+        Engine::ElevenLabs => {
+            "ElevenLabs Scribe v3 with your key. ElevenLabs may charge or use audio to improve its models."
+        }
     }
 }
 pub(super) fn language_choice() -> gtk::DropDown {
@@ -356,7 +360,7 @@ fn model_view(
     status: &model::Status,
 ) -> (String, &'static str, bool, f64) {
     let text = if !cpu {
-        "This processor cannot run the local engine. Use Hlas Cloud, Groq, OpenAI or Gemini.".into()
+        "This processor cannot run the local engine. Use Hlas Cloud or your own API key.".into()
     } else if present {
         format!("Ready. Whisper {}, works offline.", model::label())
     } else if status.active && status.verifying {
@@ -417,6 +421,7 @@ impl SecretState {
             keystore::GROQ => Some(Engine::Groq),
             keystore::OPENAI => Some(Engine::OpenAI),
             keystore::GEMINI => Some(Engine::Gemini),
+            keystore::ELEVENLABS => Some(Engine::ElevenLabs),
             _ => None,
         };
         if let Some(problem) = engine.and_then(|e| crate::core::keys::format_problem(e, &value)) {
@@ -637,6 +642,7 @@ fn check_saved_key(field: &Rc<SecretField>, value: String) {
         keystore::GROQ => Engine::Groq,
         keystore::OPENAI => Engine::OpenAI,
         keystore::GEMINI => Engine::Gemini,
+        keystore::ELEVENLABS => Engine::ElevenLabs,
         _ => return,
     };
     if value.is_empty() {

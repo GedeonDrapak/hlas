@@ -6,7 +6,7 @@
   "meta": {
     "kw": "kõne tekstiks Mac",
     "title": "Hlas: kõne tekstiks eesti keeles, Mac, Windows ja Linux",
-    "description": "Hoia Fn all, räägi, lase lahti. 20 MB rakendus, puhkeolekus 80 MB RAM-i, töötab ka võrguta. Hlas Cloud · 60 tundi aastas · 35 €.",
+    "description": "Hoia Fn all, räägi, lase lahti. 20 MB rakendus, puhkeolekus 80 MB RAM-i, töötab ka võrguta. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: dikteerimine Macile, Windowsile ja Linuxile, mis räägib eesti keelt",
     "ogDescription": "Hoia Fn all, räägi, lase lahti. 20 MB rakendus, puhkeolekus 80 MB RAM-i, töötab ka võrguta."
   },
@@ -275,7 +275,7 @@
       "sub": "Kogu rakendus. Töötab sinu arvutis või sinu enda API-võtmega.",
       "items": [
         "Kohalik Whisperi mudel, töötab ka võrguta",
-        "Või kasuta oma võtit: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Või kasuta oma võtit: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Sõnastik, ajalugu, teksti korrastamine, helifailid",
         "Mac, Windows ja Linux"
       ],

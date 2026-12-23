@@ -5,7 +5,7 @@
   "dec": ",",
   "meta": {
     "title": "Hlas: diktovanie po slovensky pre Mac, Windows a Linux, aj offline",
-    "description": "S vlastným API kľúčom je Hlas zadarmo. Použitie API ti môže účtovať poskytovateľ. Whisper, Gemini, Groq, OpenAI, Soniox, Fish Audio.",
+    "description": "S vlastným API kľúčom je Hlas zadarmo. Použitie API ti môže účtovať poskytovateľ. Whisper, Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio.",
     "ogTitle": "Hlas: diktovanie pre Mac, Windows a Linux, ktoré vie po slovensky",
     "ogDescription": "Podrž Fn, hovor, pusť. 20 MB aplikácia, 80 MB RAM v pokoji, vyladená na slovenčinu.",
     "kw": "diktovanie po slovensky na Macu"
@@ -275,7 +275,7 @@
       "sub": "S vlastným API kľúčom je Hlas zadarmo. Použitie API ti môže účtovať poskytovateľ.",
       "items": [
         "Lokálny model Whisper, funguje offline",
-        "Gemini, Groq, OpenAI · Soniox, Fish Audio (Mac)",
+        "Gemini, ElevenLabs, Groq, OpenAI · Soniox, Fish Audio (Mac)",
         "Slovník, história, čistenie textu, zvukové súbory",
         "Mac, Windows aj Linux"
       ],

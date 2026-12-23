@@ -913,26 +913,29 @@ impl Skin {
         self.deco(group, rect, Shape::Track);
         let (x, y, w, h) = rect;
         let inset = 3;
-        let n = labels.len().max(1) as i32;
-        let each = (w - 2 * inset) / n;
+        // Equal parts, or with many labels a width by the length of the text.
+        let wide = labels.len() > 5;
+        let weight = |label: &str| if wide { label.len() as i32 + 2 } else { 1 };
+        let total: i32 = labels.iter().map(|l| weight(l)).sum::<i32>().max(1);
+        let mut left = 0;
         let mut buttons = Vec::new();
         for (i, label) in labels.iter().enumerate() {
-            let i = i as i32;
-            let width = if i == n - 1 {
-                w - 2 * inset - each * (n - 1)
+            let width = if i + 1 == labels.len() {
+                w - 2 * inset - left
             } else {
-                each
+                (w - 2 * inset) * weight(label) / total
             };
             buttons.push(self.make_button(
                 group,
                 label,
-                (x + inset + i * each, y + inset, width, h - 2 * inset),
+                (x + inset + left, y + inset, width, h - 2 * inset),
                 Kind::Segment,
                 ds::RAISED,
                 set,
                 None,
                 &self.theme.medium,
             )?);
+            left += width;
         }
         let seg = Segmented { buttons };
         self.select(&seg, selected);

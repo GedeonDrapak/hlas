@@ -6,7 +6,7 @@
   "meta": {
     "kw": "Diktier-App Mac Deutsch offline",
     "title": "Hlas: Diktier-App für Mac, Windows und Linux auf Deutsch, offline",
-    "description": "Fn halten, sprechen, loslassen. 20 MB App, 80 MB RAM im Leerlauf, funktioniert offline. Hlas Cloud · 60 Stunden pro Jahr · 35 €.",
+    "description": "Fn halten, sprechen, loslassen. 20 MB App, 80 MB RAM im Leerlauf, funktioniert offline. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: Diktieren auf Mac, Windows und Linux, auch auf Deutsch",
     "ogDescription": "Fn halten, sprechen, loslassen. 20 MB App, 80 MB RAM im Leerlauf, funktioniert offline."
   },
@@ -275,7 +275,7 @@
       "sub": "Die komplette App. Läuft auf deinem Rechner oder mit deinem eigenen API-Schlüssel.",
       "items": [
         "Lokales Whisper-Modell, funktioniert offline",
-        "Oder eigener Schlüssel: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Oder eigener Schlüssel: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Vokabular, Verlauf, Textbereinigung, Audiodateien",
         "Mac, Windows und Linux"
       ],

@@ -158,6 +158,7 @@ fn destination(cfg: &Config) -> &'static str {
         Engine::Groq => "Hlas then sends the whole recording to Groq for transcription. Groq may charge for it.",
         Engine::OpenAI => "Hlas then sends the whole recording to OpenAI for transcription. OpenAI may charge for it.",
         Engine::Gemini => "Hlas then sends the whole recording to Google for transcription. Google may charge for it.",
+        Engine::ElevenLabs => "Hlas then sends the whole recording to ElevenLabs for transcription. ElevenLabs may charge for it.",
     }
 }
 

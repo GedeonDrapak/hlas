@@ -29,7 +29,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     var keywords: String {
         switch self {
         case .dictation: "hotkey shortcut microphone mic language keyboard hands-free input quick tap fn"
-        case .engine: "engine provider whisper local cloud gemini api key soniox openai groq fish audio model license trial memory live"
+        case .engine: "engine provider whisper local cloud gemini elevenlabs scribe api key soniox openai groq fish audio model license trial memory live"
         case .meetings: "recordings meeting notes overview speakers tasks schůzky zápisy"
         case .output: "output smart text transcript clean-up cleanup filler breaks labs symbols formatting punctuation"
         case .vocabulary: "dictionary text replacements spelling import export words names team"
@@ -47,7 +47,9 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     func matches(_ text: String) -> Bool {
         let term = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return term.isEmpty || (L(rawValue) + " " + rawValue + " " + keywords).localizedCaseInsensitiveContains(term)
+        // From the start of a word: "labs" is not ElevenLabs.
+        let words = " " + (L(rawValue) + " " + rawValue + " " + keywords).replacingOccurrences(of: "-", with: " ")
+        return term.isEmpty || words.localizedCaseInsensitiveContains(" " + term.replacingOccurrences(of: "-", with: " "))
     }
 }
 
@@ -74,6 +76,8 @@ enum SettingsPane: String, CaseIterable, Identifiable {
             panel.delegate = self
             panel.title = "Hlas Settings"
             panel.titleVisibility = .hidden
+            // Otherwise the system greys the bar, most of all above Meetings.
+            panel.titlebarAppearsTransparent = true
             panel.toolbarStyle = .unified
             panel.isReleasedWhenClosed = false
             panel.minSize = NSSize(width: 720, height: 500)
@@ -247,6 +251,9 @@ struct SettingsView: View {
                     .contentMargins(.top, 8, for: .scrollContent)
                 }
             }
+            // The title bar is transparent, so nothing may scroll under it.
+            .clipped()
+            .padding(.top, 1)
             .onChange(of: navigation.current) {
                 if navigation.current == .meetings { MacMeetings.shared.reloadLibrary() }
             }
@@ -321,10 +328,10 @@ struct SettingsView: View {
             } else if settings.engine.isOwnKey, let path = settings.engine.apiKeyPath {
                 apiKeyField(L("%@ API key", settings.engine.shortName), text: $settings[dynamicMember: path],
                             hint: L("%@ · Audio goes to %@. Key saved in Keychain.", settings.engine.modelName, settings.engine.shortName)).id(settings.engine)
-                if settings.engine == .gemini {
-                    Text("Google may use audio from free-tier API keys to improve its products.").font(.caption).foregroundStyle(DS.fg2)
-                    phraseToggle
+                if let note = ProviderPicker.note(settings.engine) {
+                    Text(note).font(.caption).foregroundStyle(DS.fg2)
                 }
+                if settings.engine == .gemini { phraseToggle }
             }
         }
         Section("Optional subscription") {
@@ -359,7 +366,7 @@ struct SettingsView: View {
             if settings.outputMode == .smart {
                 Text(SmartTextProcessor.configured().map { "Text goes to \($0.provider) for editing. Chat, email and notes use different formatting. Code editors keep the transcript." }
                      ?? "Choose Hlas Cloud or add an OpenAI or Groq key to enable Smart text.")
-                if [.local, .soniox, .fish, .gemini].contains(settings.engine) {
+                if [.local, .soniox, .fish, .gemini, .elevenlabs].contains(settings.engine) {
                     apiKeyField("OpenAI API key", text: $settings.openaiAPIKey, hint: "Used only for editing the transcript.")
                 }
                 Text(settings.hotkey == .rightOption ? "Hold Left Option to skip editing once." : "Hold Option with \(settings.hotkey.shortName) to skip editing once.").font(.caption)

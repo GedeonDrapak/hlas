@@ -44,4 +44,8 @@ function Capture([string]$name, [string]$var, [string]$value, [int]$wait = 5) {
 foreach ($surface in @("settings", "history", "result", "pill-recording", "pill-transcribing", "pill-error")) {
     Capture $surface "HLAS_SHOW" $surface
 }
+# The Engine page, with the API keys.
+$env:HLAS_PAGE = "1"
+Capture "settings-engine" "HLAS_SHOW" "settings"
+Remove-Item Env:HLAS_PAGE
 Get-ChildItem $shots | ForEach-Object { Write-Host $_.Name }

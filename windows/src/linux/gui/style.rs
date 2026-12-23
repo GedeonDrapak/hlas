@@ -156,10 +156,12 @@ pub(super) fn separator() -> gtk::Separator {
 pub(super) fn segmented(names: &[&str]) -> (gtk::Box, Vec<gtk::ToggleButton>) {
     let group = hbox(0);
     group.add_css_class("linked");
-    group.set_homogeneous(true);
+    // Six equal parts would be as wide as six times the longest name.
+    group.set_homogeneous(names.len() < 6);
     let mut buttons: Vec<gtk::ToggleButton> = Vec::new();
     for name in names {
         let button = gtk::ToggleButton::with_label(name);
+        button.set_hexpand(true);
         if let Some(first) = buttons.first() {
             button.set_group(Some(first));
         }

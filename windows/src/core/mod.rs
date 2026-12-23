@@ -20,6 +20,7 @@ pub mod meeting;
 pub mod model;
 pub mod press;
 pub mod recording;
+pub mod scribe;
 pub mod shared;
 pub mod text;
 pub mod version;

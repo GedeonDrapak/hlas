@@ -38,6 +38,8 @@ public enum TranscriptionNetworkError: LocalizedError {
             }
         case .http(let statusCode, let provider):
             switch statusCode {
+            case 403 where provider == ScribeTranscription.provider:
+                return "This ElevenLabs key is not allowed to transcribe. Turn on Speech to Text for it in your ElevenLabs account."
             case 401, 403:
                 return "Your \(provider) API key was rejected. Check it in Settings."
             case 402:

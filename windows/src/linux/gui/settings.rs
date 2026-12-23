@@ -72,7 +72,7 @@ struct SettingsWindow {
     wayland_paste: gtk::Switch,
     local_choice: gtk::DropDown,
     live: gtk::Switch,
-    api_keys: [Rc<SecretField>; 3],
+    api_keys: [Rc<SecretField>; 4],
     cloud_key: Rc<SecretField>,
     cloud_note: gtk::Label,
     cloud_trial: gtk::Button,
@@ -243,6 +243,7 @@ fn build() -> Rc<SettingsWindow> {
     let groq_key = SecretField::new(keystore::GROQ, CONTROL_WIDTH);
     let openai_key = SecretField::new(keystore::OPENAI, CONTROL_WIDTH);
     let gemini_key = SecretField::new(keystore::GEMINI, CONTROL_WIDTH);
+    let elevenlabs_key = SecretField::new(keystore::ELEVENLABS, CONTROL_WIDTH);
     let api_rows = [
         row("Groq API key", "", &groq_key.widget),
         row("OpenAI API key", "", &openai_key.widget),
@@ -251,8 +252,13 @@ fn build() -> Rc<SettingsWindow> {
             "Google may use audio from free-tier API keys to improve its products.",
             &gemini_key.widget,
         ),
+        row(
+            "ElevenLabs API key",
+            "One key for dictation and meetings, with up to 32 speakers.",
+            &elevenlabs_key.widget,
+        ),
     ];
-    let keys_card = section(&[&api_rows[0], &api_rows[1], &api_rows[2]]);
+    let keys_card = section(&[&api_rows[0], &api_rows[1], &api_rows[2], &api_rows[3]]);
     let cloud_hint = dim("Open Hlas Cloud in the sidebar for a trial or licence.");
     let show_engine = {
         let local = model.widget.clone();
@@ -263,12 +269,17 @@ fn build() -> Rc<SettingsWindow> {
             local.set_visible(engine == Engine::Local);
             keys.set_visible(matches!(
                 engine,
-                Engine::Groq | Engine::OpenAI | Engine::Gemini
+                Engine::Groq | Engine::OpenAI | Engine::Gemini | Engine::ElevenLabs
             ));
             cloud.set_visible(engine == Engine::HlasCloud);
-            for (provider, field) in [Engine::Groq, Engine::OpenAI, Engine::Gemini]
-                .iter()
-                .zip(&api_rows)
+            for (provider, field) in [
+                Engine::Groq,
+                Engine::OpenAI,
+                Engine::Gemini,
+                Engine::ElevenLabs,
+            ]
+            .iter()
+            .zip(&api_rows)
             {
                 field.set_visible(engine == *provider);
             }
@@ -442,7 +453,7 @@ fn build() -> Rc<SettingsWindow> {
         wayland_paste,
         local_choice,
         live,
-        api_keys: [groq_key, openai_key, gemini_key],
+        api_keys: [groq_key, openai_key, gemini_key, elevenlabs_key],
         cloud_key,
         cloud_note,
         cloud_trial,
@@ -778,6 +789,7 @@ impl SettingsWindow {
                 self.api_keys[0].clone(),
                 self.api_keys[1].clone(),
                 self.api_keys[2].clone(),
+                self.api_keys[3].clone(),
                 self.cloud_key.clone(),
             ],
             move |saved| {
@@ -793,6 +805,7 @@ impl SettingsWindow {
                             keystore::GROQ => ui.api_keys[0].has_key(),
                             keystore::OPENAI => ui.api_keys[1].has_key(),
                             keystore::GEMINI => ui.api_keys[2].has_key(),
+                            keystore::ELEVENLABS => ui.api_keys[3].has_key(),
                             _ => ui.cloud_key.has_key(),
                         },
                         || model::present() || model::status().active,
@@ -855,6 +868,9 @@ fn save_status(
         Engine::Groq if !has_key(keystore::GROQ) => "Saved. Add a Groq key to use Groq.",
         Engine::OpenAI if !has_key(keystore::OPENAI) => "Saved. Add an OpenAI key to use OpenAI.",
         Engine::Gemini if !has_key(keystore::GEMINI) => "Saved. Add a Gemini key to use Gemini.",
+        Engine::ElevenLabs if !has_key(keystore::ELEVENLABS) => {
+            "Saved. Add an ElevenLabs key to use ElevenLabs."
+        }
         Engine::Local if !model_ready() => "Saved. Download the model to use the local engine.",
         _ => return ("Saved.", Tone::Ok),
     };
@@ -953,6 +969,14 @@ mod tests {
             (Groq, false, false, false, true, "Add a Groq key"),
             (OpenAI, false, false, false, true, "Add an OpenAI key"),
             (Gemini, false, false, false, true, "Add a Gemini key"),
+            (
+                ElevenLabs,
+                false,
+                false,
+                false,
+                true,
+                "Add an ElevenLabs key",
+            ),
             (HlasCloud, false, false, false, true, "Add your licence"),
             (HlasCloud, false, false, true, false, "Saved."),
             (Groq, true, true, true, true, "licence key looks wrong"),

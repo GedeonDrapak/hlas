@@ -28,12 +28,13 @@ const RETENTION: [(u32, &str); 4] = [
     (7, "7 days"),
     (30, "30 days"),
 ];
-const ENGINES: [Engine; 5] = [
+const ENGINES: [Engine; 6] = [
     Engine::Local,
     Engine::HlasCloud,
     Engine::Groq,
     Engine::OpenAI,
     Engine::Gemini,
+    Engine::ElevenLabs,
 ];
 
 // Layout, in logical pixels.
@@ -44,9 +45,9 @@ const X0: i32 = 228;
 const CW: i32 = 524;
 const PAD: i32 = 18;
 const ROW: i32 = 52;
-/// The API key rows on the Engine page are shorter, so three fit above the
+/// The API keys on the Engine page sit two in a row, so four fit above the
 /// footer.
-const KEY_ROW: i32 = 42;
+const KEY_ROW: i32 = 63;
 const CTRL_W: i32 = 250;
 const CTRL_X: i32 = X0 + CW - PAD - CTRL_W;
 
@@ -82,6 +83,9 @@ fn engine_note(engine: Engine) -> &'static str {
         Engine::Gemini => {
             "Gemini with your key. Google may charge or use free-tier audio for its products."
         }
+        Engine::ElevenLabs => {
+            "ElevenLabs Scribe v3 with your key. ElevenLabs may charge or use audio to improve its models."
+        }
     }
 }
 
@@ -102,13 +106,14 @@ pub struct SettingsWindow {
     model_button: nwg::Button,
     model_meter: Meter,
     memory: Dropdown,
-    initial_keys: RefCell<[String; 4]>,
+    initial_keys: RefCell<[String; 5]>,
     /// A key Credential Manager could not read. Save leaves it alone, so a
     /// transient error never looks like an empty field that clears the key.
-    unreadable: RefCell<[bool; 4]>,
+    unreadable: RefCell<[bool; 5]>,
     groq_key: nwg::TextInput,
     openai_key: nwg::TextInput,
     gemini_key: nwg::TextInput,
+    elevenlabs_key: nwg::TextInput,
     cloud_key: nwg::TextInput,
     cloud_status: Text,
     cloud_check: nwg::Button,
@@ -170,15 +175,11 @@ fn language_index(code: &str) -> usize {
 
 /// A row label inside a card, vertically centred in the row.
 fn row_label(skin: &Skin, group: u8, text: &str, top: i32) {
-    row_label_in(skin, group, text, top, ROW);
-}
-
-fn row_label_in(skin: &Skin, group: u8, text: &str, top: i32, height: i32) {
     let t = skin.theme.clone();
     skin.label(
         group,
         text,
-        (X0 + PAD, top, CTRL_X - X0 - PAD - 12, height),
+        (X0 + PAD, top, CTRL_X - X0 - PAD - 12, ROW),
         &t.body,
         ds::FG,
         skin::LINE,
@@ -310,7 +311,14 @@ impl SettingsWindow {
         s.card(g, (X0, 84, CW, 100));
         let engine = s.segmented(
             g,
-            &["On this PC", "Hlas Cloud", "Groq", "OpenAI", "Gemini"],
+            &[
+                "On this PC",
+                "Hlas Cloud",
+                "Groq",
+                "OpenAI",
+                "Gemini",
+                "ElevenLabs",
+            ],
             (X0 + PAD, 84 + PAD, CW - 2 * PAD, 36),
             0,
         )?;
@@ -323,7 +331,7 @@ impl SettingsWindow {
             skin::WRAP,
         );
 
-        // 10 px between the cards (14 elsewhere) to fit three key rows.
+        // 10 px between the cards (14 elsewhere) to fit the keys.
         let m = 194;
         s.card(g, (X0, m, CW, 144));
         let local_choice = s.combo(
@@ -358,24 +366,27 @@ impl SettingsWindow {
             (CTRL_X, m + 92 + 9, CTRL_W),
         )?;
 
-        // 348 + 3 x 42 = 474, clear of the footer at HEIGHT - 50.
+        // 348 + 2 x 63 = 474, clear of the footer at HEIGHT - 50.
         let k = m + 144 + 10;
-        s.card(g, (X0, k, CW, 3 * KEY_ROW));
-        let mut keys = Vec::new();
-        for (i, name) in ["Groq API key", "OpenAI API key", "Gemini API key"]
-            .iter()
-            .enumerate()
-        {
-            let top = k + i as i32 * KEY_ROW;
-            if i > 0 {
-                s.rule(g, X0 + PAD, top, CW - 2 * PAD);
-            }
-            row_label_in(s, g, name, top, KEY_ROW);
-            keys.push(s.input(g, (CTRL_X, top + 5, CTRL_W, KEY_ROW - 10), true)?);
-        }
-        let gemini_key = keys.pop().expect("three keys");
-        let openai_key = keys.pop().expect("three keys");
-        let groq_key = keys.pop().expect("three keys");
+        s.card(g, (X0, k, CW, 2 * KEY_ROW));
+        let key_width = (CW - 3 * PAD) / 2;
+        let key_field = |i: i32, name: &str| {
+            let left = X0 + PAD + i % 2 * (key_width + PAD);
+            let top = k + i / 2 * KEY_ROW;
+            s.label(
+                g,
+                name,
+                (left, top + 7, key_width, 18),
+                &t.small,
+                ds::FG2,
+                skin::LINE,
+            );
+            s.input(g, (left, top + 27, key_width, 30), true)
+        };
+        let groq_key = key_field(0, "Groq API key")?;
+        let openai_key = key_field(1, "OpenAI API key")?;
+        let gemini_key = key_field(2, "Gemini API key")?;
+        let elevenlabs_key = key_field(3, "ElevenLabs API key")?;
 
         // 3. Hlas Cloud.
         let g = 3;
@@ -604,6 +615,7 @@ impl SettingsWindow {
             groq_key,
             openai_key,
             gemini_key,
+            elevenlabs_key,
             cloud_key,
             cloud_status,
             cloud_check,
@@ -710,6 +722,10 @@ impl SettingsWindow {
 
     pub fn show(&self) {
         self.load();
+        // QA: a screenshot of another page than the first one.
+        if let Some(page) = std::env::var("HLAS_PAGE").ok().and_then(|p| p.parse().ok()) {
+            self.show_page(std::cmp::min(page, PAGES.len() - 1));
+        }
         c::present(&self.window);
     }
 
@@ -759,7 +775,7 @@ impl SettingsWindow {
                 .unwrap_or(1),
         ));
         self.key_check.replace(Arc::default());
-        let mut unreadable = [false; 4];
+        let mut unreadable = [false; 5];
         let mut read = |i: usize, account: &str, field: &nwg::TextInput| {
             let key = keystore::read_key(account);
             unreadable[i] = key.is_err();
@@ -775,19 +791,21 @@ impl SettingsWindow {
         read(0, keystore::GROQ, &self.groq_key);
         read(1, keystore::OPENAI, &self.openai_key);
         read(2, keystore::GEMINI, &self.gemini_key);
-        let cloud_key = read(3, keystore::HLAS_CLOUD, &self.cloud_key);
+        read(3, keystore::ELEVENLABS, &self.elevenlabs_key);
+        let cloud_key = read(4, keystore::HLAS_CLOUD, &self.cloud_key);
         *self.unreadable.borrow_mut() = unreadable;
         // Enable/disable only: set_visible would show it on every Settings page.
         *self.initial_keys.borrow_mut() = [
             self.groq_key.text(),
             self.openai_key.text(),
             self.gemini_key.text(),
+            self.elevenlabs_key.text(),
             self.cloud_key.text(),
         ];
         self.cloud_trial
-            .set_enabled(cloud_key.is_none() && !unreadable[3]);
+            .set_enabled(cloud_key.is_none() && !unreadable[4]);
         self.cloud_status.set_color(ds::FG2);
-        if unreadable[3] {
+        if unreadable[4] {
             self.cloud_status.set_color(ds::DANGER);
             self.cloud_status.set_text(
                 "Credential Manager could not read your licence. Close Settings and open it again.",
@@ -814,7 +832,7 @@ impl SettingsWindow {
         self.clear_history.set_text("Clear history");
         // The shared footer is visible on every page, including Engine where
         // the API key fields are.
-        self.status.set_text(if unreadable[..3].contains(&true) {
+        self.status.set_text(if unreadable[..4].contains(&true) {
             "Credential Manager could not read a saved API key. Close Settings and open it again."
         } else {
             ""
@@ -890,7 +908,7 @@ impl SettingsWindow {
                 }
                 Err(message) => {
                     self.cloud_trial.set_enabled(
-                        self.cloud_key.text().trim().is_empty() && !self.unreadable.borrow()[3],
+                        self.cloud_key.text().trim().is_empty() && !self.unreadable.borrow()[4],
                     );
                     self.cloud_status.set_color(ds::DANGER);
                     self.cloud_status.set_text(&message);
@@ -903,6 +921,7 @@ impl SettingsWindow {
             if self.groq_key.text() != keys[0]
                 || self.openai_key.text() != keys[1]
                 || self.gemini_key.text() != keys[2]
+                || self.elevenlabs_key.text() != keys[3]
             {
                 self.status.set_text("Key changed. Save to check again.");
             } else {
@@ -915,7 +934,7 @@ impl SettingsWindow {
         if let Some(text) = self.cloud_result.lock().unwrap().take() {
             let ok = text.starts_with("Active");
             self.cloud_trial.set_enabled(
-                self.cloud_key.text().trim().is_empty() && !self.unreadable.borrow()[3],
+                self.cloud_key.text().trim().is_empty() && !self.unreadable.borrow()[4],
             );
             self.cloud_status
                 .set_color(if ok { ds::BRAND } else { ds::DANGER });
@@ -943,7 +962,7 @@ impl SettingsWindow {
         self.local_choice.button.set_enabled(!s.active);
         if !crate::app::engine::local::cpu_supported() {
             self.model_status.set_text(
-                "This processor cannot run the local engine. Use Hlas Cloud, Groq, OpenAI or Gemini.",
+                "This processor cannot run the local engine. Use Hlas Cloud or your own API key.",
             );
             self.model_button.set_text("Unavailable");
             self.model_button.set_enabled(false);
@@ -1048,6 +1067,7 @@ impl SettingsWindow {
             (0, Engine::Groq, &self.groq_key),
             (1, Engine::OpenAI, &self.openai_key),
             (2, Engine::Gemini, &self.gemini_key),
+            (3, Engine::ElevenLabs, &self.elevenlabs_key),
         ] {
             let text = field.text();
             if text == self.initial_keys.borrow()[i] {
@@ -1085,6 +1105,7 @@ impl SettingsWindow {
         if !store(0, keystore::GROQ, &self.groq_key.text())
             || !store(1, keystore::OPENAI, &self.openai_key.text())
             || !store(2, keystore::GEMINI, &self.gemini_key.text())
+            || !store(3, keystore::ELEVENLABS, &self.elevenlabs_key.text())
         {
             return;
         }
@@ -1092,7 +1113,7 @@ impl SettingsWindow {
         let cloud_key = cloud::normalize_key(&cloud_text);
         let cloud_typo = cloud_key.is_none() && !cloud_text.trim().is_empty();
         if !cloud_typo {
-            if !store(3, keystore::HLAS_CLOUD, cloud_key.as_deref().unwrap_or("")) {
+            if !store(4, keystore::HLAS_CLOUD, cloud_key.as_deref().unwrap_or("")) {
                 return;
             }
             if let Some(k) = &cloud_key {
@@ -1127,6 +1148,10 @@ impl SettingsWindow {
             Engine::Gemini if !keystore::has_key(keystore::GEMINI) => {
                 ("Saved. Add a Gemini key to use Gemini.", ds::DANGER)
             }
+            Engine::ElevenLabs if !keystore::has_key(keystore::ELEVENLABS) => (
+                "Saved. Add an ElevenLabs key to use ElevenLabs.",
+                ds::DANGER,
+            ),
             Engine::Local if !model::present() && !model::status().active => (
                 "Saved. Download the model to use the local engine.",
                 ds::DANGER,

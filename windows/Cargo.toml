@@ -1,6 +1,6 @@
 [package]
 name = "hlas"
-version = "0.8.1"
+version = "0.8.2"
 edition = "2021"
 description = "Ultra-minimal dictation for Windows. Hold a key, speak, release."
 authors = ["Gedeon Drapák"]
@@ -117,7 +117,7 @@ features = [
 # The Gemini engine's HTTP code is compiled into the macOS test build too, so
 # `HLAS_LIVE_GEMINI=1 cargo test` can call the real API from a Mac.
 [dev-dependencies]
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls", "multipart"] }
 
 [build-dependencies]
 embed-resource = "2.4"

@@ -45,7 +45,7 @@ tccutil reset Accessibility com.gedeon.hlas
 
 - **Local (default, free):** whisper.cpp `large-v3-turbo` on your computer (Metal on Mac). One-time 574 MB download, works offline, audio never leaves your computer. The model loads when you dictate and unloads after 3 minutes idle.
 - **Hlas Cloud (35 € a year):** no keys, no model download. Dictation up to 3 hours a day, 30 hours of meetings and audio files a year. 5 days free, no card. [Details on hlas.dev](https://hlas.dev/en/#pricing).
-- **Your own key:** Gemini Transcribe 1 (`gemini-transcribe-1`, ~$0.19 per hour of audio, new in 0.7.0), Groq (~$0.04 per hour), OpenAI, and on Mac also Soniox and Fish Audio. Keys stay in the macOS Keychain, Windows Credential Manager or the Linux Secret Service.
+- **Your own key:** Gemini Transcribe 1 (`gemini-transcribe-1`, ~$0.19 per hour of audio, new in 0.7.0), ElevenLabs Scribe v3 (~$0.20 per hour, one key for dictation and meetings with up to 32 speakers, new in 0.8.2), Groq (~$0.04 per hour), OpenAI, and on Mac also Soniox and Fish Audio. Keys stay in the macOS Keychain, Windows Credential Manager or the Linux Secret Service.
 
 ## Stop renting your own voice
 
@@ -67,7 +67,7 @@ Prices without VAT, as listed by each vendor. Side-by-side pages for [Wispr Flow
 
 ## Preferred languages
 
-Choose the languages you speak together. For example, select Czech and English on Mac, or use `cs, en` in the Windows or Linux preferred languages field. With multiple languages, Hlas lets Gemini detect language changes, sends language hints to Soniox and avoids forcing a single language on other engines. Local Whisper checks the language again after sustained pauses. Accuracy within a sentence depends on the model. The iPhone pilot supports mixed dictation through Hlas Cloud and Gemini. Apple on-device speech recognition uses one locale.
+Choose the languages you speak together. For example, select Czech and English on Mac, or use `cs, en` in the Windows or Linux preferred languages field. With multiple languages, Hlas lets Gemini detect language changes, sends language hints to Soniox and ElevenLabs and avoids forcing a single language on other engines. Local Whisper checks the language again after sustained pauses. Accuracy within a sentence depends on the model. The iPhone pilot supports mixed dictation through Hlas Cloud and Gemini. Apple on-device speech recognition uses one locale.
 
 ## Transcript or Smart text
 
@@ -116,7 +116,7 @@ Hlas supports Apple Silicon Macs running macOS 15 or later. Intel Macs are inten
 
 - **Local:** audio stays on the computer and is processed by the downloaded Whisper model.
 - **Hlas Cloud:** audio goes to api.hlas.dev, which passes it to Google (Gemini Transcribe, paid tier) for transcription, with Groq as a fallback. Our server does not store the audio. Details in [Privacy](https://hlas.dev/en/privacy/).
-- **Groq / OpenAI / Soniox / Fish Audio / Gemini:** audio is sent directly to the provider selected in Settings for transcription. With a free-tier Gemini key Google may use the audio to improve its products.
+- **Groq / OpenAI / Soniox / Fish Audio / Gemini / ElevenLabs:** audio is sent directly to the provider selected in Settings for transcription. With a free-tier Gemini key Google may use the audio to improve its products. ElevenLabs may use audio to improve its models unless you turn that off in your account; Hlas asks it to delete each finished transcript from your history.
 - API keys are stored in macOS Keychain. History stays local and can be cleared in Settings.
 
 The full policy ships in the app and is available in [Privacy](docs/PRIVACY.md). See [third-party notices](THIRD_PARTY_NOTICES.md) for whisper.cpp, Whisper model, Satoshi, and Konect font licenses.

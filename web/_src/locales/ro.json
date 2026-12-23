@@ -5,7 +5,7 @@
   "dec": ",",
   "meta": {
     "title": "Hlas: dictare în română pentru Mac, Windows și Linux, inclusiv offline",
-    "description": "Ține apăsat Fn, vorbește, eliberează. Aplicație de 20 MB, 80 MB RAM în repaus, merge offline. Hlas Cloud · 60 de ore pe an · 35 €.",
+    "description": "Ține apăsat Fn, vorbește, eliberează. Aplicație de 20 MB, 80 MB RAM în repaus, merge offline. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: dictare pentru Mac, Windows și Linux care vorbește românește",
     "ogDescription": "Ține apăsat Fn, vorbește, eliberează. Aplicație de 20 MB, 80 MB RAM în repaus, merge offline.",
     "kw": "dictare vocală în română pe Mac"
@@ -275,7 +275,7 @@
       "sub": "Aplicația completă. Rulează pe calculatorul tău sau cu propria cheie API.",
       "items": [
         "Model Whisper local, merge offline",
-        "Sau cheia ta: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Sau cheia ta: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Vocabular, istoric, curățare text, fișiere audio",
         "Mac, Windows și Linux"
       ],

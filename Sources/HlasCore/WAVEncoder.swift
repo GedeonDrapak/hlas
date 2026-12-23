@@ -1,6 +1,8 @@
 import Foundation
 
 public enum WAVEncoder {
+    public static let headerBytes = 44
+
     public static func encode(samples: [Float], sampleRate: Int = 16_000) -> Data {
         var data = Data(capacity: 44 + samples.count * 2)
         let byteRate = sampleRate * 2

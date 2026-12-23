@@ -8,7 +8,8 @@ use windows::Win32::System::Console::{AttachConsole, ATTACH_PARENT_PROCESS};
 /// QA hooks, the Windows twin of macOS `HLAS_STEP`:
 /// - `HLAS_STEP=N` opens the welcome tour at step N;
 /// - `HLAS_SHOW=settings|history|result|meeting|pill-recording|pill-transcribing|pill-error`
-///   opens one surface for screenshots.
+///   opens one surface for screenshots;
+/// - `HLAS_PAGE=N` picks the Settings page, 0 is Dictation.
 fn qa_hooks() {
     if let Ok(step) = std::env::var("HLAS_STEP") {
         ui::send(ui::Command::OpenOnboarding(step.parse().unwrap_or(0)));

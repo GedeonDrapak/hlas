@@ -600,7 +600,7 @@ struct MeetingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
-            Text("The full audio will be sent in parts. Provider charges or usage limits may apply. Notes are saved on this Mac.")
+            Text("The full audio will be sent. Provider charges or usage limits may apply. Notes are saved on this Mac.")
         }
     }
 
@@ -632,6 +632,12 @@ struct MeetingsView: View {
                     Toggle("Separate speakers", isOn: Binding(
                         get: { !skipSpeakerLabels }, set: { skipSpeakerLabels = !$0 }))
                     Text("Hlas Cloud sends the whole recording to ElevenLabs, which tells up to 32 voices apart. Review the labels before sharing.")
+                        .font(.caption).foregroundStyle(DS.fg2)
+                }
+                if !model.offline && settings.engine == .elevenlabs {
+                    Toggle("Separate speakers", isOn: Binding(
+                        get: { !skipSpeakerLabels }, set: { skipSpeakerLabels = !$0 }))
+                    Text("ElevenLabs gets the whole recording and tells up to 32 voices apart. Review the labels before sharing.")
                         .font(.caption).foregroundStyle(DS.fg2)
                 }
                 if !model.offline && settings.engine == .gemini {

@@ -6,7 +6,7 @@
   "meta": {
     "kw": "Mac पर हिंदी वॉइस टाइपिंग",
     "title": "Hlas: Mac, Windows और Linux के लिए हिंदी वॉइस टाइपिंग, ऑफ़लाइन भी",
-    "description": "Fn दबाए रखें, बोलें, छोड़ दें। 20 MB ऐप, खाली बैठे 80 MB RAM, ऑफ़लाइन भी चलता है। Hlas Cloud · साल में 60 घंटे · 35 €.",
+    "description": "Fn दबाए रखें, बोलें, छोड़ दें। 20 MB ऐप, खाली बैठे 80 MB RAM, ऑफ़लाइन भी चलता है। Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: Mac, Windows और Linux के लिए वॉइस टाइपिंग",
     "ogDescription": "Fn दबाए रखें, बोलें, छोड़ दें। 20 MB ऐप, खाली बैठे 80 MB RAM, ऑफ़लाइन भी चलता है।"
   },
@@ -275,7 +275,7 @@
       "sub": "पूरा ऐप। आपके कंप्यूटर पर या आपकी अपनी API की पर चलता है।",
       "items": [
         "लोकल Whisper मॉडल, ऑफ़लाइन चलता है",
-        "या अपनी की लगाएँ: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "या अपनी की लगाएँ: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "शब्दावली, हिस्ट्री, टेक्स्ट की सफ़ाई, ऑडियो फ़ाइलें",
         "Mac, Windows और Linux"
       ],

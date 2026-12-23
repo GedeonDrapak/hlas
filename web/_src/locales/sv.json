@@ -6,7 +6,7 @@
   "meta": {
     "kw": "tal till text Mac",
     "title": "Hlas: tal till text på svenska för Mac, Windows och Linux",
-    "description": "Håll in Fn, prata, släpp. 20 MB stor app, 80 MB RAM i vila, fungerar offline. Hlas Cloud · 60 timmar per år · 35 €.",
+    "description": "Håll in Fn, prata, släpp. 20 MB stor app, 80 MB RAM i vila, fungerar offline. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: diktering för Mac, Windows och Linux som talar svenska",
     "ogDescription": "Håll in Fn, prata, släpp. 20 MB stor app, 80 MB RAM i vila, fungerar offline."
   },
@@ -275,7 +275,7 @@
       "sub": "Hela appen. Körs på din dator eller med din egen API-nyckel.",
       "items": [
         "Lokal Whisper-modell, fungerar offline",
-        "Eller använd din egen nyckel: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Eller använd din egen nyckel: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Ordlista, historik, textstädning, ljudfiler",
         "Mac, Windows och Linux"
       ],

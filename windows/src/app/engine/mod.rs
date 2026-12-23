@@ -1,6 +1,7 @@
 //! Transcription engines and Smart text.
 
 pub mod cloud;
+pub mod elevenlabs;
 pub mod gemini;
 pub mod local;
 pub mod model;
@@ -9,6 +10,7 @@ pub mod smart;
 use super::keystore;
 use crate::core::config::{Config, Engine};
 use crate::core::errors::{LocalError, NetError};
+use crate::core::scribe;
 use crate::core::text::{self, SmartProvider};
 use anyhow::Result;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -79,11 +81,26 @@ pub fn transcribe(cfg: &Config, samples: &[f32], cancel: &Arc<AtomicBool>) -> Re
             // A term list instead of a prompt.
             gemini::transcribe(&key, samples, language, &cfg.vocabulary, cancel)
         }
+        Engine::ElevenLabs => {
+            let key = checked_key(
+                keystore::get_key(keystore::ELEVENLABS),
+                scribe::PROVIDER,
+                cancel,
+            )?;
+            elevenlabs::transcribe(
+                &key,
+                samples,
+                language,
+                &cfg.preferred(),
+                &cfg.vocabulary,
+                cancel,
+            )
+        }
     }
 }
 
 /// The Smart text provider and its key, if any key is configured. Gemini
-/// has no Smart text of its own: with it, as with Local, Smart text uses
+/// and ElevenLabs have no Smart text of their own: with them, as with Local, Smart text uses
 /// the OpenAI key, else the Groq key.
 pub fn smart_provider(cfg: &Config) -> Option<(SmartProvider, String)> {
     if cfg.offline_only {
@@ -131,6 +148,27 @@ pub fn transcribe_file(
         if let Some((text, seconds)) =
             cloud::meeting(path, &key, cfg.whisper_language(), &cfg.vocabulary, cancel)?
         {
+            return Ok(FileText {
+                text,
+                seconds,
+                stopped: None,
+            });
+        }
+    }
+    if cfg.engine == Engine::ElevenLabs {
+        let key = checked_key(
+            keystore::get_key(keystore::ELEVENLABS),
+            scribe::PROVIDER,
+            cancel,
+        )?;
+        if let Some((text, seconds)) = elevenlabs::meeting(
+            path,
+            &key,
+            cfg.whisper_language(),
+            &cfg.preferred(),
+            &cfg.vocabulary,
+            cancel,
+        )? {
             return Ok(FileText {
                 text,
                 seconds,

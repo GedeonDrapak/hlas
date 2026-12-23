@@ -63,6 +63,21 @@ enum AudioFileImporter {
                 // An older server, a file over 95 MB or an outage: short blocks, no speakers.
             }
         }
+        if let scribe = engine as? ElevenLabsTranscriber {
+            let seconds = try Reader(file).duration
+            progress(0.05)
+            if let reply = try await scribe.meeting(file, language: language, prompt: prompt, speakers: speakers) {
+                progress(1)
+                let turns = reply.turns
+                var speech: SpeakerTranscript?
+                if !turns.isEmpty {
+                    speech = SpeakerTranscript()
+                    for turn in turns { speech?.addLocal(speaker: turn.speaker, start: turn.start, text: turn.text) }
+                }
+                let text = speech == nil ? reply.text.trimmingCharacters(in: .whitespacesAndNewlines) : turns.map(\.text).joined(separator: "\n")
+                return (text, reply.audio_duration_secs ?? seconds, speech)
+            }
+        }
         guard speakers, let gemini = engine as? GeminiTranscriber else {
             let value = try await transcribe(file, with: engine, language: language, prompt: prompt,
                                              keepAlive: keepAlive, blockSeconds: blockSeconds, progress: progress)

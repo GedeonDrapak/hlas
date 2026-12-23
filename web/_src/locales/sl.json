@@ -6,7 +6,7 @@
   "meta": {
     "kw": "narekovanje besedila Mac",
     "title": "Hlas: narekovanje besedila v slovenščini, Mac, Windows in Linux",
-    "description": "Drži Fn, govori, spusti. Aplikacija s 20 MB, 80 MB RAM-a v mirovanju, deluje brez povezave. Hlas Cloud · 60 ur na leto · 35 €.",
+    "description": "Drži Fn, govori, spusti. Aplikacija s 20 MB, 80 MB RAM-a v mirovanju, deluje brez povezave. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: narekovanje za Mac, Windows in Linux, ki govori slovensko",
     "ogDescription": "Drži Fn, govori, spusti. Aplikacija s 20 MB, 80 MB RAM-a v mirovanju, deluje brez povezave."
   },
@@ -275,7 +275,7 @@
       "sub": "Celotna aplikacija. Teče na tvojem računalniku ali s tvojim lastnim API ključem.",
       "items": [
         "Lokalni model Whisper, deluje brez povezave",
-        "Ali lasten ključ: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Ali lasten ključ: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Slovar, zgodovina, čiščenje besedila, zvočne datoteke",
         "Mac, Windows in Linux"
       ],

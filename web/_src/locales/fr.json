@@ -6,7 +6,7 @@
   "meta": {
     "kw": "logiciel de dictée Mac français hors ligne",
     "title": "Hlas : dictée vocale en français pour Mac, Windows et Linux",
-    "description": "Maintenez Fn, parlez, relâchez. Une app de 20 Mo, 80 Mo de RAM au repos, fonctionne hors ligne. Hlas Cloud · 60 heures par an · 35 €.",
+    "description": "Maintenez Fn, parlez, relâchez. Une app de 20 Mo, 80 Mo de RAM au repos, fonctionne hors ligne. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas : la dictée pour Mac, Windows et Linux qui parle français",
     "ogDescription": "Maintenez Fn, parlez, relâchez. Une app de 20 Mo, 80 Mo de RAM au repos, fonctionne hors ligne."
   },
@@ -275,7 +275,7 @@
       "sub": "L'app complète. Elle tourne sur votre machine, ou avec votre propre clé API.",
       "items": [
         "Modèle Whisper local, fonctionne hors ligne",
-        "Ou votre propre clé : Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Ou votre propre clé : Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Vocabulaire, historique, nettoyage, fichiers audio",
         "Mac, Windows et Linux"
       ],

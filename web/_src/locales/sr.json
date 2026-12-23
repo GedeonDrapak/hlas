@@ -5,7 +5,7 @@
   "dec": ",",
   "meta": {
     "title": "Hlas: diktiranje na srpskom za Mac, Windows i Linux, i oflajn",
-    "description": "Drži Fn, pričaj, pusti. Aplikacija od 20 MB, 80 MB RAM u mirovanju, radi oflajn. Hlas Cloud · 60 sati godišnje · 35 €.",
+    "description": "Drži Fn, pričaj, pusti. Aplikacija od 20 MB, 80 MB RAM u mirovanju, radi oflajn. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: diktiranje za Mac, Windows i Linux koje govori srpski",
     "ogDescription": "Drži Fn, pričaj, pusti. Aplikacija od 20 MB, 80 MB RAM u mirovanju, radi oflajn.",
     "kw": "diktiranje na srpskom na Macu"
@@ -275,7 +275,7 @@
       "sub": "Cela aplikacija. Radi na tvom računaru ili sa tvojim API ključem.",
       "items": [
         "Lokalni Whisper model, radi oflajn",
-        "Ili tvoj ključ: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Ili tvoj ključ: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Rečnik, istorija, čišćenje teksta, audio fajlovi",
         "Mac, Windows i Linux"
       ],

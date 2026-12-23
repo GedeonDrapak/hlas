@@ -6,7 +6,7 @@
   "meta": {
     "kw": "aplicativo de ditado por voz para Mac em português",
     "title": "Hlas: ditado por voz em português para Mac, Windows e Linux",
-    "description": "Segure Fn, fale e solte. App de 20 MB, 80 MB de RAM em repouso, funciona offline. Hlas Cloud · 60 horas por ano · 35 €.",
+    "description": "Segure Fn, fale e solte. App de 20 MB, 80 MB de RAM em repouso, funciona offline. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: ditado para Mac, Windows e Linux que fala português",
     "ogDescription": "Segure Fn, fale e solte. App de 20 MB, 80 MB de RAM em repouso, funciona offline."
   },
@@ -275,7 +275,7 @@
       "sub": "O app completo. Roda no seu computador ou com a sua própria chave de API.",
       "items": [
         "Modelo Whisper local, funciona offline",
-        "Ou use sua própria chave: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Ou use sua própria chave: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Vocabulário, histórico, limpeza de texto, arquivos de áudio",
         "Mac, Windows e Linux"
       ],

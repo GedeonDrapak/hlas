@@ -23,15 +23,19 @@ pub enum Engine {
     /// so it takes the lowercase id as its config name.
     #[serde(rename = "gemini")]
     Gemini,
+    /// ElevenLabs Scribe v3, BYOK. Dictation, and meetings with speakers.
+    #[serde(rename = "elevenlabs")]
+    ElevenLabs,
 }
 
 impl Engine {
-    pub const ALL: [Engine; 5] = [
+    pub const ALL: [Engine; 6] = [
         Engine::Local,
         Engine::HlasCloud,
         Engine::Groq,
         Engine::OpenAI,
         Engine::Gemini,
+        Engine::ElevenLabs,
     ];
 
     pub fn id(self) -> &'static str {
@@ -41,6 +45,7 @@ impl Engine {
             Engine::OpenAI => "openai",
             Engine::HlasCloud => "hlascloud",
             Engine::Gemini => "gemini",
+            Engine::ElevenLabs => "elevenlabs",
         }
     }
 }
@@ -407,6 +412,7 @@ mod tests {
             ("OpenAI", Engine::OpenAI),
             ("HlasCloud", Engine::HlasCloud),
             ("gemini", Engine::Gemini),
+            ("elevenlabs", Engine::ElevenLabs),
         ];
         for (name, engine) in names {
             let cfg = Config::from_json(&format!(r#"{{"engine":"{name}","language":"de"}}"#));

@@ -3,8 +3,8 @@ import Testing
 import HlasCore
 @testable import Hlas
 
-/// Hits the real Soniox, Fish Audio and Gemini APIs. Invalid-key checks need only the network;
-/// transcription runs per engine when SONIOX_API_KEY / FISH_API_KEY / GEMINI_API_KEY is set.
+/// Hits the real Soniox, Fish Audio, Gemini and ElevenLabs APIs. Invalid-key checks need only the network;
+/// transcription runs per engine when SONIOX_API_KEY / FISH_API_KEY / GEMINI_API_KEY / ELEVENLABS_API_KEY is set.
 /// HLAS_LIVE_LARGE=1 adds the Gemini runs that upload 14-15 MB recordings.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["HLAS_LIVE_TESTS"] == "1"))
 struct CloudEngineTests {
@@ -31,6 +31,7 @@ struct CloudEngineTests {
             ("Soniox", SonioxTranscriber(apiKey: "hlas-invalid-key")),
             ("Fish Audio", FishAudioTranscriber(apiKey: "hlas-invalid-key")),
             ("Gemini", GeminiTranscriber(apiKey: "hlas-invalid-key")),
+            ("ElevenLabs", ElevenLabsTranscriber(apiKey: "hlas-invalid-key")),
             // The Files API upload is the first request for long recordings.
             ("Gemini", GeminiTranscriber(apiKey: "hlas-invalid-key", inlineLimit: 0))
         ]
@@ -60,6 +61,37 @@ struct CloudEngineTests {
         print("FISH_FIXTURE | \(text)")
         #expect(text.localizedCaseInsensitiveContains("country"))
         #expect(!text.contains("<|speaker"))
+    }
+
+    @Test(.enabled(if: env["ELEVENLABS_API_KEY"] != nil))
+    func elevenLabsTranscribes() async throws {
+        let engine = ElevenLabsTranscriber(apiKey: Self.env["ELEVENLABS_API_KEY"]!, preferred: ["cs", "en"])
+        let czech = try await engine.transcribe(samples: try czech(), language: nil, prompt: "Hlas, Edenmakers", keepAlive: 0)
+        let english = try await engine.transcribe(samples: try jfk(), language: nil, prompt: nil, keepAlive: 0)
+        let silence = try await engine.transcribe(samples: [Float](repeating: 0, count: 32_000), language: nil, prompt: nil, keepAlive: 0)
+        print("ELEVENLABS | \(czech) | \(english) | \(silence)")
+        #expect(czech.contains("Petrovi"))
+        #expect(english.localizedCaseInsensitiveContains("country"))
+        #expect(silence.isEmpty)
+    }
+
+    /// The path a meeting takes in the app. HLAS_TEST_MEETING is any recording with two voices.
+    @Test(.enabled(if: env["ELEVENLABS_API_KEY"] != nil && env["HLAS_TEST_MEETING"] != nil))
+    func elevenLabsMeeting() async throws {
+        let engine = ElevenLabsTranscriber(apiKey: Self.env["ELEVENLABS_API_KEY"]!, preferred: ["cs", "en"])
+        let file = URL(fileURLWithPath: Self.env["HLAS_TEST_MEETING"]!)
+        func run(_ speakers: Bool) async throws -> (String, Double, SpeakerTranscript?) {
+            try await AudioFileImporter.meeting(file, with: engine, language: nil, prompt: "Hlas", keepAlive: 0,
+                                                blockSeconds: 120, speakers: speakers) { _ in }
+        }
+        let labelled = try await run(true)
+        print("ELEVENLABS_MEETING \(labelled.1) s | \(labelled.2?.turns ?? [])")
+        #expect(Set(labelled.2?.turns.map(\.speaker) ?? []) == [1, 2])
+        #expect(labelled.1 > 1)
+        let plain = try await run(false)
+        #expect(plain.2 == nil && !plain.0.isEmpty)
+        let left = try FileManager.default.contentsOfDirectory(atPath: FileManager.default.temporaryDirectory.path)
+        #expect(!left.contains { $0.hasPrefix("hlas-") && $0.count == 41 })
     }
 
     @Test(.enabled(if: env["GEMINI_API_KEY"] != nil))

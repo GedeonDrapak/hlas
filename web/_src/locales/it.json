@@ -6,7 +6,7 @@
   "meta": {
     "kw": "programma di dettatura vocale per Mac in italiano",
     "title": "Hlas: dettatura vocale in italiano per Mac, Windows e Linux",
-    "description": "Tieni premuto Fn, parla, rilascia. App da 20 MB, 80 MB di RAM a riposo, funziona offline. Hlas Cloud · 60 ore all’anno · 35 €.",
+    "description": "Tieni premuto Fn, parla, rilascia. App da 20 MB, 80 MB di RAM a riposo, funziona offline. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: la dettatura per Mac, Windows e Linux che parla italiano",
     "ogDescription": "Tieni premuto Fn, parla, rilascia. App da 20 MB, 80 MB di RAM a riposo, funziona offline."
   },
@@ -275,7 +275,7 @@
       "sub": "L'app completa. Gira sul tuo computer o con la tua chiave API.",
       "items": [
         "Modello Whisper locale, funziona offline",
-        "Oppure la tua chiave: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Oppure la tua chiave: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Vocabolario, cronologia, pulizia del testo, file audio",
         "Mac, Windows e Linux"
       ],

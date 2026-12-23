@@ -54,6 +54,14 @@ impl fmt::Display for NetError {
                 _ => write!(f, "Hlas Cloud could not transcribe this recording. Try again."),
             },
             NetError::Http { status, provider } => match status {
+                403 if *provider == super::scribe::PROVIDER => write!(
+                    f,
+                    "This ElevenLabs key is not allowed to transcribe. Turn on Speech to Text for it in your ElevenLabs account."
+                ),
+                402 => write!(
+                    f,
+                    "Your {provider} account is out of credit. Top it up or choose another engine in Settings."
+                ),
                 401 | 403 => write!(
                     f,
                     "Your {provider} API key was rejected. Check it in Settings."

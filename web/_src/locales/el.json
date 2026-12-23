@@ -6,7 +6,7 @@
   "meta": {
     "kw": "εφαρμογή υπαγόρευσης για Mac στα ελληνικά",
     "title": "Hlas: υπαγόρευση στα ελληνικά για Mac, Windows και Linux",
-    "description": "Κράτα το Fn, μίλα, άφησέ το. Εφαρμογή 20 MB, 80 MB RAM σε αδράνεια, λειτουργεί offline. Hlas Cloud · 60 ώρες τον χρόνο · 35 €.",
+    "description": "Κράτα το Fn, μίλα, άφησέ το. Εφαρμογή 20 MB, 80 MB RAM σε αδράνεια, λειτουργεί offline. Hlas Cloud · 35 €.",
     "ogTitle": "Hlas: υπαγόρευση για Mac, Windows και Linux που μιλά ελληνικά",
     "ogDescription": "Κράτα το Fn, μίλα, άφησέ το. Εφαρμογή 20 MB, 80 MB RAM σε αδράνεια, λειτουργεί offline."
   },
@@ -275,7 +275,7 @@
       "sub": "Ολόκληρη η εφαρμογή. Τρέχει στον υπολογιστή σου ή με το δικό σου κλειδί API.",
       "items": [
         "Τοπικό μοντέλο Whisper, λειτουργεί offline",
-        "Ή με δικό σου κλειδί: Gemini, Groq, OpenAI, Soniox, Fish Audio",
+        "Ή με δικό σου κλειδί: Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio",
         "Λεξιλόγιο, ιστορικό, καθαρισμός κειμένου, αρχεία ήχου",
         "Mac, Windows και Linux"
       ],
