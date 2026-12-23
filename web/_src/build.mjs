@@ -595,7 +595,7 @@ const glue = (t) => t
   .replace(/\b(Hlas) (Cloud|Free)\b|\b(Scribe) (v3)\b|\b(Apple) (Silicon)\b|\b(Google) (Meet)\b/g, (m) => m.replace(' ', NB))
   .replace(/ ([\u00b7\u2191\u2197])/g, `${NB}$1`);
 // Czech and Slovak two-letter prepositions stay with their noun as well.
-const PREP = /(?<![\p{L}\p{N}\u00a0])(na|do|ve|ke|ze|od|po|za|vo|ku|zo) (?=\S)/giu;
+const PREP = /(?<![\p{L}\p{N}])(na|do|ve|ke|ze|od|po|za|vo|ku|zo) (?=\S)/giu;
 function typeset(html) {
   const west = /<html lang="(cs|sk)"/.test(html);
   const parts = html.split(KEEP);
