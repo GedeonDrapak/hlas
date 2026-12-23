@@ -155,19 +155,17 @@ const SCRIBBLE = (() => {
   }
   return `<svg class="scribble" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M${pts.join(' L')}" pathLength="1"/></svg>`;
 })();
-// "|" breaks the line, *word* (may span spaces, may touch other letters as in
+// "|" starts a new line, *word* (may span spaces, may touch other letters as in
 // Thai or Japanese) gets the scribble. Each space-separated token animates in.
+// Every line is its own block, so a sentence never spills one word into the next line.
+const lines = (h) => (h.includes('<br>') ? h.split('<br>').map((x) => `<span class="ln">${x.trim()}</span>`).join(' ') : h);
 function headline(text) {
   let i = 0;
-  const lines = text.split('|');
-  // On phones the <br> is hidden and the lines reflow, so keep a space at the
-  // break, except after Chinese or Japanese where words are not space separated.
-  const join = (a) => (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f]$/u.test(a.trim()) ? '<br>' : ' <br>');
-  return lines.map((line) => (line.trim().match(/[^\s*]*\*[^*]+\*\S*|\S+/g) || []).map((tok) => {
+  return text.split('|').map((line) => `<span class="ln">${(line.trim().match(/[^\s*]*\*[^*]+\*\S*|\S+/g) || []).map((tok) => {
     const m = tok.match(/^([^*]*)\*([^*]+)\*(.*)$/);
     const inner = m ? `${esc(m[1])}<span class="mark">${esc(m[2])}${SCRIBBLE}</span>${esc(m[3])}` : esc(tok);
     return `<span class="w" style="--i:${i++}">${inner}</span>`;
-  }).join(' ')).map((html, k) => (k < lines.length - 1 ? html + join(lines[k]) : html)).join('');
+  }).join(' ')}</span>`).join(' ');
 }
 
 export function head({ code, hreflang, dir, title, description, path, alternates, ogTitle, ogDescription, jsonld = [] }) {
@@ -452,7 +450,7 @@ function home(t, code, hreflang, dir, locales) {
 <section class="sec" id="features">
   <div class="wrap">
     <p class="eyebrow reveal">${esc(f.eyebrow)}</p>
-    <h2 class="reveal">${f.h2}</h2>
+    <h2 class="reveal">${lines(f.h2)}</h2>
     <div class="tall-grid">
       <article class="tall reveal" style="--img:url(/assets/card-mountain.webp);--tint:#8fe3ff">
         <div class="tall-art"><div class="toggle-card" id="wifi"><span>Wi-Fi</span><i class="sw"><i></i></i></div><div class="local-chip"><span class="badge-dot"></span><span>${esc(f.offline.chip)}</span></div></div>
@@ -480,7 +478,7 @@ function home(t, code, hreflang, dir, locales) {
 <section class="sec" id="light">
   <div class="wrap">
     <p class="eyebrow reveal">${esc(p.eyebrow)}</p>
-    <h2 class="reveal">${p.h2}</h2>
+    <h2 class="reveal">${lines(p.h2)}</h2>
     <div class="bento">
       <div class="cell c-ram spot reveal" id="ram">
         <div class="cell-head"><h3>${esc(p.ram.h3)}</h3><p>${esc(p.ram.p)}</p></div>
@@ -501,7 +499,7 @@ function home(t, code, hreflang, dir, locales) {
 </section>
 
 <section class="sec langs" id="languages">
-  <div class="wrap"><p class="eyebrow reveal">${esc(t.langs.eyebrow)}</p><h2 class="reveal">${t.langs.h2}</h2></div>
+  <div class="wrap"><p class="eyebrow reveal">${esc(t.langs.eyebrow)}</p><h2 class="reveal">${lines(t.langs.h2)}</h2></div>
   <div class="lang-marq" aria-hidden="true"><div class="lm lm-a">${hi(marqA)}</div><div class="lm lm-b">${hi(marqB)}</div></div>
   <div class="wrap lang-points">${t.langs.points.map((x) => `<div class="lp reveal"><b>${esc(x.b)}</b><h4>${esc(x.h4)}</h4><p>${esc(x.p)}</p></div>`).join('')}</div>
   ${t.langs.note ? `<p class="wrap lang-note reveal">${esc(t.langs.note)} <a href="${GITHUB}/issues">GitHub</a></p>` : ''}
@@ -514,7 +512,7 @@ ${VOCAB_DEMO[code] ? vocabDemo(VOCAB_DEMO[code]) : ''}
 <section class="sec" id="pricing">
   <div class="wrap">
     <p class="eyebrow reveal">${esc(pr.eyebrow)}</p>
-    <h2 class="reveal">${pr.h2}</h2>
+    <h2 class="reveal">${lines(pr.h2)}</h2>
     <div class="plans">
       <div class="plan spot reveal">
         <p class="plan-name">${esc(pr.free.name)}</p>
@@ -579,10 +577,29 @@ ${footer(t, code)}
 `;
 }
 
+// Line breaks: a one-letter word (Czech k, s, v, z, o, u, a, i and the like) stays with the
+// next word, a number with its unit, and product names stay whole. Only visible text changes.
+const NB = '\u00a0';
+const KEEP = /(<(script|style|title|pre|code|svg)\b[\s\S]*?<\/\2>|<[^>]+>)/;
+const glue = (t) => t
+  .replace(/(?<![\p{L}\p{N}\p{M}'\u2019-])([\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}]) (?=\S)/gu, `$1${NB}`)
+  .replace(/(\d) (?=[\p{L}%\u20ac$])/gu, `$1${NB}`)
+  .replace(/\b(Hlas) (Cloud|Free)\b|\b(Scribe) (v3)\b|\b(Apple) (Silicon)\b|\b(Google) (Meet)\b/g, (m) => m.replace(' ', NB))
+  .replace(/ ([\u00b7\u2191\u2197])/g, `${NB}$1`);
+// Czech and Slovak two-letter prepositions stay with their noun as well.
+const PREP = /(?<![\p{L}\p{N}\u00a0])(na|do|ve|ke|ze|od|po|za|vo|ku|zo) (?=\S)/giu;
+function typeset(html) {
+  const west = /<html lang="(cs|sk)"/.test(html);
+  const parts = html.split(KEEP);
+  // split() returns text, the kept tag, then the inner group (a tag name or undefined)
+  for (let k = 0; k < parts.length; k += 3) parts[k] = west ? glue(parts[k]).replace(PREP, `$1${NB}`) : glue(parts[k]);
+  return parts.filter((_, k) => k % 3 !== 2).join('');
+}
+
 function write(path, html) {
   const file = join(OUT, path.endsWith('/') ? path + 'index.html' : path);
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, html);
+  writeFileSync(file, path.endsWith('/') ? typeset(html) : html);
   return file;
 }
 

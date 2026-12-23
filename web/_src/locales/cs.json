@@ -19,7 +19,7 @@
   },
   "hero": {
     "badge": "Hlas Free · Zdarma bez předplatného",
-    "h1": "Řekni to. Hlas to|napíše *česky*.",
+    "h1": "Řekni to.|Hlas to napíše *česky*.",
     "sub": "Podrž <kbd>Fn</kbd>, mluv a pusť. Text se objeví tam, kde máš kurzor, v jakékoli aplikaci.",
     "dlMac": "Stáhnout zdarma pro Mac",
     "dlWin": "Windows (beta)",

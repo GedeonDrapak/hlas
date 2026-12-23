@@ -27,6 +27,11 @@ kbd {
   border-radius:7px; padding:1px 8px;
 }
 
+/* ---------- line breaks ---------- */
+h1, h2, h3, h4, summary, .checks li, .presale, .yearly-big, .free-engines p, .cm-cta small, .plan-sub, .plan-name, .stat span, .cell p, .tall p, .mini p, .lp p, .hero-modes span, .sec-lead, .stage-note, .foot, .vat, .hero-note, .final-inner p, .cm-stat span, .cm-name + h3 + p { text-wrap:balance; }
+p, li, dd, td, small { text-wrap:pretty; }
+.ln { display:block; text-wrap:balance; }
+
 /* ---------- reveal ---------- */
 .reveal { opacity:0; transform:translateY(22px); filter:blur(8px); transition:opacity .9s var(--ease), transform .9s var(--ease), filter .9s var(--ease); transition-delay:var(--d,0ms); }
 .reveal.in { opacity:1; transform:none; filter:none; }
@@ -553,7 +558,6 @@ h1 .mark .scribble path { fill:none; stroke:var(--brand); stroke-width:3.6; stro
 .split.in .mark .scribble path { animation:scribble 1.1s var(--ease) forwards; animation-delay:calc(var(--i) * 55ms + 700ms); }
 @keyframes scribble { to { stroke-dashoffset:0; } }
 @media (prefers-reduced-motion: reduce) { h1 .mark .scribble path { stroke-dashoffset:0; animation:none; } }
-@media (max-width:560px) { h1 br { display:none; } }
 .doc-cta { display:flex; gap:10px; flex-wrap:wrap; margin:34px 0 10px; }
 .doc tr.me th, .doc tr.me td { color:var(--fg); }
 /* Buttons inside text pages keep their own colours over the .doc link style. */
@@ -752,13 +756,13 @@ body { position:relative; }
 .hero-modes b {display:flex;align-items:center;gap:8px;font-size:17px;font-weight:500}
 .hero-modes em {margin-inline-start:auto;font-style:normal;font-size:15px;color:rgba(237,237,237,.8);white-space:nowrap}
 .hero-modes em small {font-size:12px}
-.hero-modes span {display:block;margin-top:7px;font-size:14.500px;line-height:1.45;color:rgba(237,237,237,.78);text-wrap:pretty}
+.hero-modes span {display:block;margin-top:7px;font-size:14.500px;line-height:1.45;color:rgba(237,237,237,.78)}
 .final-note {margin-top:18px;font-size:13.500px;color:rgba(237,237,237,.7)} .final-note a {text-decoration:underline;text-underline-offset:3px}
 @media (max-width:600px) {.hero-modes {grid-template-columns:1fr}}
 .hero .cta-row {margin-top:26px}
 
 /* ---------- stages: meetings and vocabulary ---------- */
-.sec-lead { color:var(--fg2); font-size:18px; max-width:640px; margin-top:18px; text-wrap:pretty; }
+.sec-lead { color:var(--fg2); font-size:18px; max-width:640px; margin-top:18px; }
 .stage { position:relative; isolation:isolate; overflow:hidden; border-radius:30px; margin-top:48px; }
 .stage::before { content:''; position:absolute; inset:0; z-index:-1; background:var(--shade), var(--img) center var(--y,50%) / cover; }
 .stage-note { color:var(--fg3); font-size:14px; line-height:1.6; max-width:760px; margin-top:26px; }
