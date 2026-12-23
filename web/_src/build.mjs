@@ -419,8 +419,8 @@ function home(t, code, hreflang, dir, locales) {
     </div>
     ${sendLinkForm(code)}
     <div class="hero-modes reveal">
-      <a href="#pricing"><b>Hlas Free<em>0 €</em></b><span>${esc(t.hero.privacy)}</span></a>
-      <a class="cloud" href="#pricing"><b>${logo(15)}Hlas Cloud<em>35 € <small>${esc(pr.cloud.per)}</small></em></b><span>${esc(UI[code].cloudHero)}</span></a>
+      <a href="#pricing"><b>Hlas Free<em>0 €</em></b><span>${esc(t.hero.privacy)}</span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.500" cy="15.500" r="5"/><path d="M11 12l9.500-9.500M16 7l3.500 3.500"/></svg>${esc(UI[code].ownKey)}</i></a>
+      <a class="cloud" href="#pricing"><b>${logo(15)}Hlas Cloud<em>35 € <small>${esc(pr.cloud.per)}</small></em></b><span>${esc(UI[code].cloudHero)}</span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>${esc(pr.cloud.trial.split(' · ')[0])}</i></a>
     </div>
     <p class="hero-note reveal">${esc(t.hero.note)}</p>
 

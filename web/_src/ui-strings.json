@@ -22,7 +22,8 @@
    "item": "Spotkania przez ElevenLabs Scribe v3, z rozróżnianiem mówców",
    "cta": "Wypróbuj Hlas Cloud"
   },
-  "cloudHero": "Szybki nawet na starszym komputerze. Na spotkaniu wie, kto co powiedział."
+  "cloudHero": "Szybki nawet na starszym komputerze. Na spotkaniu wie, kto co powiedział.",
+  "ownKey": "Albo użyj własnego klucza API"
  },
  "hu": {
   "consent": {
@@ -47,7 +48,8 @@
    "item": "Megbeszélések ElevenLabs Scribe v3-mal, a beszélők megkülönböztetésével",
    "cta": "Hlas Cloud kipróbálása"
   },
-  "cloudHero": "Régebbi gépen is gyors. A megbeszélésen tudja, ki mit mondott."
+  "cloudHero": "Régebbi gépen is gyors. A megbeszélésen tudja, ki mit mondott.",
+  "ownKey": "Vagy használd a saját API-kulcsodat"
  },
  "de": {
   "consent": {
@@ -72,7 +74,8 @@
    "item": "Meetings mit ElevenLabs Scribe v3, mit Unterscheidung der Sprecher",
    "cta": "Hlas Cloud testen"
   },
-  "cloudHero": "Schnell auch auf älteren Computern. Im Meeting weiß es, wer was gesagt hat."
+  "cloudHero": "Schnell auch auf älteren Computern. Im Meeting weiß es, wer was gesagt hat.",
+  "ownKey": "Oder nutze deinen eigenen API-Schlüssel"
  },
  "fr": {
   "consent": {
@@ -97,7 +100,8 @@
    "item": "Réunions avec ElevenLabs Scribe v3, qui distingue les intervenants",
    "cta": "Essayer Hlas Cloud"
   },
-  "cloudHero": "Rapide même sur un ordinateur ancien. En réunion, il sait qui a dit quoi."
+  "cloudHero": "Rapide même sur un ordinateur ancien. En réunion, il sait qui a dit quoi.",
+  "ownKey": "Ou utilisez votre propre clé API"
  },
  "es": {
   "consent": {
@@ -122,7 +126,8 @@
    "item": "Reuniones con ElevenLabs Scribe v3, que distingue a los hablantes",
    "cta": "Probar Hlas Cloud"
   },
-  "cloudHero": "Rápido incluso en un ordenador antiguo. En las reuniones sabe quién dijo qué."
+  "cloudHero": "Rápido incluso en un ordenador antiguo. En las reuniones sabe quién dijo qué.",
+  "ownKey": "O usa tu propia clave de API"
  },
  "pt": {
   "consent": {
@@ -147,7 +152,8 @@
    "item": "Reuniões com ElevenLabs Scribe v3, que diferencia os falantes",
    "cta": "Testar o Hlas Cloud"
   },
-  "cloudHero": "Rápido até em um computador antigo. Nas reuniões, sabe quem disse o quê."
+  "cloudHero": "Rápido até em um computador antigo. Nas reuniões, sabe quem disse o quê.",
+  "ownKey": "Ou use sua própria chave de API"
  },
  "it": {
   "consent": {
@@ -172,7 +178,8 @@
    "item": "Riunioni con ElevenLabs Scribe v3, che distingue chi parla",
    "cta": "Prova Hlas Cloud"
   },
-  "cloudHero": "Veloce anche su un computer datato. Nelle riunioni sa chi ha detto cosa."
+  "cloudHero": "Veloce anche su un computer datato. Nelle riunioni sa chi ha detto cosa.",
+  "ownKey": "Oppure usa la tua chiave API"
  },
  "nl": {
   "consent": {
@@ -197,7 +204,8 @@
    "item": "Vergaderingen met ElevenLabs Scribe v3, dat sprekers onderscheidt",
    "cta": "Probeer Hlas Cloud"
   },
-  "cloudHero": "Snel, ook op een oudere computer. In vergaderingen weet het wie wat zei."
+  "cloudHero": "Snel, ook op een oudere computer. In vergaderingen weet het wie wat zei.",
+  "ownKey": "Of gebruik je eigen API-sleutel"
  },
  "ro": {
   "consent": {
@@ -222,7 +230,8 @@
    "item": "Întâlniri cu ElevenLabs Scribe v3, care deosebește vorbitorii",
    "cta": "Încearcă Hlas Cloud"
   },
-  "cloudHero": "Rapid și pe un calculator mai vechi. La întâlniri știe cine ce a spus."
+  "cloudHero": "Rapid și pe un calculator mai vechi. La întâlniri știe cine ce a spus.",
+  "ownKey": "Sau folosește propria cheie API"
  },
  "uk": {
   "consent": {
@@ -247,7 +256,8 @@
    "item": "Зустрічі через ElevenLabs Scribe v3 з розрізненням мовців",
    "cta": "Спробувати Hlas Cloud"
   },
-  "cloudHero": "Швидкий навіть на старішому комп'ютері. На зустрічі знає, хто що сказав."
+  "cloudHero": "Швидкий навіть на старішому комп'ютері. На зустрічі знає, хто що сказав.",
+  "ownKey": "Або використайте власний ключ API"
  },
  "ru": {
   "consent": {
@@ -272,7 +282,8 @@
    "item": "Встречи через ElevenLabs Scribe v3 с различением говорящих",
    "cta": "Попробовать Hlas Cloud"
   },
-  "cloudHero": "Быстрый даже на старом компьютере. На встрече знает, кто что сказал."
+  "cloudHero": "Быстрый даже на старом компьютере. На встрече знает, кто что сказал.",
+  "ownKey": "Или используйте свой ключ API"
  },
  "bg": {
   "consent": {
@@ -297,7 +308,8 @@
    "item": "Срещи с ElevenLabs Scribe v3, който различава говорещите",
    "cta": "Опитайте Hlas Cloud"
   },
-  "cloudHero": "Бърз дори на по-стар компютър. На среща знае кой какво е казал."
+  "cloudHero": "Бърз дори на по-стар компютър. На среща знае кой какво е казал.",
+  "ownKey": "Или използвайте свой API ключ"
  },
  "sr": {
   "consent": {
@@ -322,7 +334,8 @@
    "item": "Sastanci preko ElevenLabs Scribe v3, uz razlikovanje govornika",
    "cta": "Isprobaj Hlas Cloud"
   },
-  "cloudHero": "Brz i na starijem računaru. Na sastanku zna ko je šta rekao."
+  "cloudHero": "Brz i na starijem računaru. Na sastanku zna ko je šta rekao.",
+  "ownKey": "Ili koristi svoj API ključ"
  },
  "hr": {
   "consent": {
@@ -347,7 +360,8 @@
    "item": "Sastanci preko ElevenLabs Scribe v3, uz razlikovanje govornika",
    "cta": "Isprobaj Hlas Cloud"
   },
-  "cloudHero": "Brz i na starijem računalu. Na sastanku zna tko je što rekao."
+  "cloudHero": "Brz i na starijem računalu. Na sastanku zna tko je što rekao.",
+  "ownKey": "Ili koristi vlastiti API ključ"
  },
  "sl": {
   "consent": {
@@ -372,7 +386,8 @@
    "item": "Sestanki z ElevenLabs Scribe v3, ki loči govorce",
    "cta": "Preizkusi Hlas Cloud"
   },
-  "cloudHero": "Hiter tudi na starejšem računalniku. Na sestanku ve, kdo je kaj rekel."
+  "cloudHero": "Hiter tudi na starejšem računalniku. Na sestanku ve, kdo je kaj rekel.",
+  "ownKey": "Ali uporabi svoj ključ API"
  },
  "el": {
   "consent": {
@@ -397,7 +412,8 @@
    "item": "Συναντήσεις με ElevenLabs Scribe v3, που ξεχωρίζει τους ομιλητές",
    "cta": "Δοκίμασε το Hlas Cloud"
   },
-  "cloudHero": "Γρήγορο ακόμα και σε παλιότερο υπολογιστή. Στις συναντήσεις ξέρει ποιος είπε τι."
+  "cloudHero": "Γρήγορο ακόμα και σε παλιότερο υπολογιστή. Στις συναντήσεις ξέρει ποιος είπε τι.",
+  "ownKey": "Ή χρησιμοποίησε το δικό σου κλειδί API"
  },
  "tr": {
   "consent": {
@@ -422,7 +438,8 @@
    "item": "Konuşmacıları ayırt eden ElevenLabs Scribe v3 ile toplantılar",
    "cta": "Hlas Cloud'u dene"
   },
-  "cloudHero": "Eski bilgisayarda bile hızlı. Toplantıda kimin ne dediğini bilir."
+  "cloudHero": "Eski bilgisayarda bile hızlı. Toplantıda kimin ne dediğini bilir.",
+  "ownKey": "Ya da kendi API anahtarını kullan"
  },
  "sv": {
   "consent": {
@@ -447,7 +464,8 @@
    "item": "Möten med ElevenLabs Scribe v3, som skiljer talarna åt",
    "cta": "Prova Hlas Cloud"
   },
-  "cloudHero": "Snabbt även på en äldre dator. På möten vet det vem som sa vad."
+  "cloudHero": "Snabbt även på en äldre dator. På möten vet det vem som sa vad.",
+  "ownKey": "Eller använd din egen API-nyckel"
  },
  "da": {
   "consent": {
@@ -472,7 +490,8 @@
    "item": "Møder med ElevenLabs Scribe v3, som skelner mellem talerne",
    "cta": "Prøv Hlas Cloud"
   },
-  "cloudHero": "Hurtig selv på en ældre computer. Til møder ved den, hvem der sagde hvad."
+  "cloudHero": "Hurtig selv på en ældre computer. Til møder ved den, hvem der sagde hvad.",
+  "ownKey": "Eller brug din egen API-nøgle"
  },
  "nb": {
   "consent": {
@@ -497,7 +516,8 @@
    "item": "Møter med ElevenLabs Scribe v3, som skiller talerne fra hverandre",
    "cta": "Prøv Hlas Cloud"
   },
-  "cloudHero": "Rask selv på en eldre datamaskin. I møter vet den hvem som sa hva."
+  "cloudHero": "Rask selv på en eldre datamaskin. I møter vet den hvem som sa hva.",
+  "ownKey": "Eller bruk din egen API-nøkkel"
  },
  "fi": {
   "consent": {
@@ -522,7 +542,8 @@
    "item": "Kokoukset ElevenLabs Scribe v3:lla, joka erottaa puhujat",
    "cta": "Kokeile Hlas Cloudia"
   },
-  "cloudHero": "Nopea vanhemmallakin tietokoneella. Kokouksissa se tietää, kuka sanoi mitä."
+  "cloudHero": "Nopea vanhemmallakin tietokoneella. Kokouksissa se tietää, kuka sanoi mitä.",
+  "ownKey": "Tai käytä omaa API-avaintasi"
  },
  "lt": {
   "consent": {
@@ -547,7 +568,8 @@
    "item": "Susitikimai su ElevenLabs Scribe v3, kuris atskiria kalbėtojus",
    "cta": "Išbandyti Hlas Cloud"
   },
-  "cloudHero": "Greitas net ir senesniame kompiuteryje. Per susitikimą žino, kas ką pasakė."
+  "cloudHero": "Greitas net ir senesniame kompiuteryje. Per susitikimą žino, kas ką pasakė.",
+  "ownKey": "Arba naudokite savo API raktą"
  },
  "lv": {
   "consent": {
@@ -572,7 +594,8 @@
    "item": "Sapulces ar ElevenLabs Scribe v3, kas atšķir runātājus",
    "cta": "Izmēģināt Hlas Cloud"
   },
-  "cloudHero": "Ātrs arī vecākā datorā. Sapulcē zina, kurš ko teica."
+  "cloudHero": "Ātrs arī vecākā datorā. Sapulcē zina, kurš ko teica.",
+  "ownKey": "Vai izmantojiet savu API atslēgu"
  },
  "et": {
   "consent": {
@@ -597,7 +620,8 @@
    "item": "Koosolekud ElevenLabs Scribe v3-ga, mis eristab kõnelejaid",
    "cta": "Proovi Hlas Cloudi"
   },
-  "cloudHero": "Kiire ka vanemas arvutis. Koosolekul teab, kes mida ütles."
+  "cloudHero": "Kiire ka vanemas arvutis. Koosolekul teab, kes mida ütles.",
+  "ownKey": "Või kasuta oma API-võtit"
  },
  "ca": {
   "consent": {
@@ -622,7 +646,8 @@
    "item": "Reunions amb ElevenLabs Scribe v3, que distingeix qui parla",
    "cta": "Prova Hlas Cloud"
   },
-  "cloudHero": "Ràpid fins i tot en un ordinador antic. A les reunions sap qui ha dit què."
+  "cloudHero": "Ràpid fins i tot en un ordinador antic. A les reunions sap qui ha dit què.",
+  "ownKey": "O fes servir la teva clau d'API"
  },
  "ja": {
   "consent": {
@@ -647,7 +672,8 @@
    "item": "話者を聞き分ける ElevenLabs Scribe v3 で会議を文字起こし",
    "cta": "Hlas Cloud を試す"
   },
-  "cloudHero": "古いパソコンでも高速。会議では誰が何を言ったかがわかります。"
+  "cloudHero": "古いパソコンでも高速。会議では誰が何を言ったかがわかります。",
+  "ownKey": "自分の API キーも使えます"
  },
  "ko": {
   "consent": {
@@ -672,7 +698,8 @@
    "item": "화자를 구분하는 ElevenLabs Scribe v3로 회의 받아쓰기",
    "cta": "Hlas Cloud 써 보기"
   },
-  "cloudHero": "오래된 컴퓨터에서도 빨라요. 회의에서는 누가 무슨 말을 했는지 알아요."
+  "cloudHero": "오래된 컴퓨터에서도 빨라요. 회의에서는 누가 무슨 말을 했는지 알아요.",
+  "ownKey": "내 API 키를 써도 돼요"
  },
  "zh": {
   "consent": {
@@ -697,7 +724,8 @@
    "item": "会议由 ElevenLabs Scribe v3 转写，可区分说话人",
    "cta": "试用 Hlas Cloud"
   },
-  "cloudHero": "旧电脑上也很快。开会时知道谁说了什么。"
+  "cloudHero": "旧电脑上也很快。开会时知道谁说了什么。",
+  "ownKey": "也可以使用自己的 API 密钥"
  },
  "hi": {
   "consent": {
@@ -722,7 +750,8 @@
    "item": "ElevenLabs Scribe v3 से मीटिंग, बोलने वालों की अलग पहचान के साथ",
    "cta": "Hlas Cloud आज़माएँ"
   },
-  "cloudHero": "पुराने कंप्यूटर पर भी तेज़। मीटिंग में जानता है कि किसने क्या कहा।"
+  "cloudHero": "पुराने कंप्यूटर पर भी तेज़। मीटिंग में जानता है कि किसने क्या कहा।",
+  "ownKey": "या अपनी API key इस्तेमाल करें"
  },
  "bn": {
   "consent": {
@@ -747,7 +776,8 @@
    "item": "ElevenLabs Scribe v3 দিয়ে মিটিং, বক্তাদের আলাদা করে চেনে",
    "cta": "Hlas Cloud ব্যবহার করে দেখুন"
   },
-  "cloudHero": "পুরোনো কম্পিউটারেও দ্রুত। মিটিংয়ে জানে কে কী বলেছে।"
+  "cloudHero": "পুরোনো কম্পিউটারেও দ্রুত। মিটিংয়ে জানে কে কী বলেছে।",
+  "ownKey": "অথবা নিজের API key ব্যবহার করুন"
  },
  "th": {
   "consent": {
@@ -772,7 +802,8 @@
    "item": "ถอดเสียงประชุมด้วย ElevenLabs Scribe v3 พร้อมแยกผู้พูด",
    "cta": "ลองใช้ Hlas Cloud"
   },
-  "cloudHero": "เร็วแม้ใช้คอมพิวเตอร์รุ่นเก่า ในการประชุมรู้ว่าใครพูดอะไร"
+  "cloudHero": "เร็วแม้ใช้คอมพิวเตอร์รุ่นเก่า ในการประชุมรู้ว่าใครพูดอะไร",
+  "ownKey": "หรือใช้ API key ของคุณเอง"
  },
  "vi": {
   "consent": {
@@ -797,7 +828,8 @@
    "item": "Cuộc họp với ElevenLabs Scribe v3, phân biệt người nói",
    "cta": "Dùng thử Hlas Cloud"
   },
-  "cloudHero": "Nhanh ngay cả trên máy tính cũ. Trong cuộc họp, biết ai đã nói gì."
+  "cloudHero": "Nhanh ngay cả trên máy tính cũ. Trong cuộc họp, biết ai đã nói gì.",
+  "ownKey": "Hoặc dùng khóa API của riêng bạn"
  },
  "id": {
   "consent": {
@@ -822,7 +854,8 @@
    "item": "Rapat dengan ElevenLabs Scribe v3 yang membedakan pembicara",
    "cta": "Coba Hlas Cloud"
   },
-  "cloudHero": "Cepat bahkan di komputer lama. Saat rapat, tahu siapa bilang apa."
+  "cloudHero": "Cepat bahkan di komputer lama. Saat rapat, tahu siapa bilang apa.",
+  "ownKey": "Atau pakai kunci API milikmu sendiri"
  },
  "ms": {
   "consent": {
@@ -847,7 +880,8 @@
    "item": "Mesyuarat dengan ElevenLabs Scribe v3 yang membezakan penutur",
    "cta": "Cuba Hlas Cloud"
   },
-  "cloudHero": "Pantas walaupun pada komputer lama. Dalam mesyuarat, tahu siapa kata apa."
+  "cloudHero": "Pantas walaupun pada komputer lama. Dalam mesyuarat, tahu siapa kata apa.",
+  "ownKey": "Atau guna kunci API anda sendiri"
  },
  "ar": {
   "consent": {
@@ -872,7 +906,8 @@
    "item": "اجتماعات عبر ElevenLabs Scribe v3 مع تمييز المتحدثين",
    "cta": "جرّب Hlas Cloud"
   },
-  "cloudHero": "سريع حتى على حاسوب قديم. وفي الاجتماعات يعرف من قال ماذا."
+  "cloudHero": "سريع حتى على حاسوب قديم. وفي الاجتماعات يعرف من قال ماذا.",
+  "ownKey": "أو استخدم مفتاح API الخاص بك"
  },
  "he": {
   "consent": {
@@ -897,7 +932,8 @@
    "item": "פגישות עם ElevenLabs Scribe v3, כולל הבחנה בין דוברים",
    "cta": "נסו את Hlas Cloud"
   },
-  "cloudHero": "מהיר גם במחשב ישן. בפגישות הוא יודע מי אמר מה."
+  "cloudHero": "מהיר גם במחשב ישן. בפגישות הוא יודע מי אמר מה.",
+  "ownKey": "או השתמשו במפתח API משלכם"
  },
  "fa": {
   "consent": {
@@ -922,7 +958,8 @@
    "item": "جلسه‌ها با ElevenLabs Scribe v3 همراه با تشخیص گوینده‌ها",
    "cta": "Hlas Cloud را امتحان کنید"
   },
-  "cloudHero": "حتی روی رایانه قدیمی هم سریع است. در جلسه می‌داند چه کسی چه گفت."
+  "cloudHero": "حتی روی رایانه قدیمی هم سریع است. در جلسه می‌داند چه کسی چه گفت.",
+  "ownKey": "یا از کلید API خودتان استفاده کنید"
  },
  "cs": {
   "cloudMeet": {
@@ -932,7 +969,8 @@
    "item": "Schůzky přes ElevenLabs Scribe v3, s rozlišením mluvčích",
    "cta": "Vyzkoušet Hlas Cloud"
   },
-  "cloudHero": "Rychlý i na starším počítači. Na schůzce pozná, kdo co řekl."
+  "cloudHero": "Rychlý i na starším počítači. Na schůzce pozná, kdo co řekl.",
+  "ownKey": "Nebo zadej vlastní API klíč"
  },
  "en": {
   "cloudMeet": {
@@ -942,7 +980,8 @@
    "item": "Meetings by ElevenLabs Scribe v3, with speakers told apart",
    "cta": "Try Hlas Cloud"
   },
-  "cloudHero": "Fast even on an older computer. In meetings it knows who said what."
+  "cloudHero": "Fast even on an older computer. In meetings it knows who said what.",
+  "ownKey": "Or use your own API key"
  },
  "sk": {
   "cloudMeet": {
@@ -952,6 +991,7 @@
    "item": "Stretnutia cez ElevenLabs Scribe v3, s rozlíšením hovoriacich",
    "cta": "Vyskúšať Hlas Cloud"
   },
-  "cloudHero": "Rýchly aj na staršom počítači. Na stretnutí spozná, kto čo povedal."
+  "cloudHero": "Rýchly aj na staršom počítači. Na stretnutí spozná, kto čo povedal.",
+  "ownKey": "Alebo zadaj vlastný API kľúč"
  }
 }

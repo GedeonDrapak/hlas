@@ -749,7 +749,7 @@ body { position:relative; }
 .free-engines p {margin-top:11px;font-size:13.500px;line-height:1.45;color:var(--fg2)}
 /* Two ways to use Hlas, right under the downloads */
 .hero-modes {display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:700px;margin:22px auto 0;text-align:start}
-.hero-modes a {padding:18px 20px 19px;border-radius:20px;background:rgba(22,25,24,.68);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transition:background-color .45s var(--ease)}
+.hero-modes a {display:flex;flex-direction:column;padding:18px 20px 19px;border-radius:20px;background:rgba(22,25,24,.68);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transition:background-color .45s var(--ease)}
 .hero-modes a:hover {background:rgba(40,46,43,.82)}
 .hero-modes .cloud {background:rgba(13,58,38,.78)}
 .hero-modes .cloud:hover {background:rgba(17,74,48,.88)}
@@ -757,6 +757,8 @@ body { position:relative; }
 .hero-modes em {margin-inline-start:auto;font-style:normal;font-size:15px;color:rgba(237,237,237,.8);white-space:nowrap}
 .hero-modes em small {font-size:12px}
 .hero-modes span {display:block;margin-top:7px;font-size:14.500px;line-height:1.45;color:rgba(237,237,237,.78)}
+.hero-modes i {display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:11px;font-style:normal;font-size:14.500px;font-weight:500;color:var(--fg)}
+.hero-modes i svg {flex:none;width:16px;height:16px;color:var(--brand)}
 .final-note {margin-top:18px;font-size:13.500px;color:rgba(237,237,237,.7)} .final-note a {text-decoration:underline;text-underline-offset:3px}
 @media (max-width:600px) {.hero-modes {grid-template-columns:1fr}}
 .hero .cta-row {margin-top:26px}
