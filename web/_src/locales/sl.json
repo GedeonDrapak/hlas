@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Novo v različici 0.8",
     "h2": "Sestanek spremeni v zapiske.",
-    "p": "Na Macu posnemi mikrofon in zvok računalnika. Hlas posnetek prepiše in iz njega izlušči sklepe in naloge.",
+    "p": "Posnemi mikrofon in zvok računalnika v sistemih Mac, Windows in Linux. Hlas posnetek prepiše in iz njega izlušči sklepe in naloge.",
     "points": [
       "Z Whisper se vse dogaja na tvojem računalniku",
       "Predvajaj posnetek, uredi zapiske, odkljukaj naloge",
-      "V sistemih Windows in Linux naredi zapiske iz obstoječega posnetka"
+      "Naredi zapiske tudi iz posnetka, ki ga že imaš"
     ],
     "note": "Zapiski so stavki iz prepisa. Preglej jih, preden jih deliš, in vsem govorcem povej, da snemaš.",
     "more": "Vse novosti v Hlas 0.8 (v angleščini)",

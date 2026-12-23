@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Uutta versiossa 0.8",
     "h2": "Tee kokouksesta muistiinpanot.",
-    "p": "Macilla voit tallentaa mikrofonin ja tietokoneen äänen. Hlas litteroi tallenteen ja poimii päätökset ja tehtävät.",
+    "p": "Tallenna mikrofoni ja tietokoneen ääni Macilla, Windowsissa ja Linuxissa. Hlas litteroi tallenteen ja poimii päätökset ja tehtävät.",
     "points": [
       "Whisperin kanssa kaikki tapahtuu omalla tietokoneellasi",
       "Toista tallenne, muokkaa muistiinpanoja, merkitse tehtävät tehdyiksi",
-      "Windowsissa ja Linuxissa teet muistiinpanot valmiista tallenteesta"
+      "Tee muistiinpanot myös tallenteesta, joka sinulla jo on"
     ],
     "note": "Muistiinpanot ovat litteroinnista poimittuja lauseita. Tarkista ne ennen jakamista ja kerro kaikille puhujille, että tallennat.",
     "more": "Kaikki Hlas 0.8:n uutuudet (englanniksi)",

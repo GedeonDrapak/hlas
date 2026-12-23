@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Baharu dalam versi 0.8",
     "h2": "Jadikan mesyuarat sebagai nota.",
-    "p": "Pada Mac, rakam mikrofon dan bunyi komputer anda. Hlas mentranskripsikan rakaman dan mengeluarkan keputusan serta tugasan.",
+    "p": "Rakam mikrofon dan bunyi komputer anda pada Mac, Windows dan Linux. Hlas mentranskripsikan rakaman dan mengeluarkan keputusan serta tugasan.",
     "points": [
       "Dengan Whisper, semuanya berlaku pada komputer anda",
       "Mainkan rakaman, sunting nota, tandakan tugasan",
-      "Pada Windows dan Linux, buat nota daripada rakaman sedia ada"
+      "Buat nota juga daripada rakaman yang anda sudah ada"
     ],
     "note": "Nota ialah ayat yang diambil daripada transkrip. Semak sebelum berkongsi, dan beritahu semua yang bercakap bahawa anda sedang merakam.",
     "more": "Semua yang baharu dalam Hlas 0.8 (dalam bahasa Inggeris)",

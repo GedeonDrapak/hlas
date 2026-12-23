@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Nouveau dans la version 0.8",
     "h2": "Transformez une réunion en notes.",
-    "p": "Sur Mac, enregistrez votre micro et le son de l'ordinateur. Hlas transcrit l'enregistrement et en dégage les décisions et les tâches.",
+    "p": "Enregistrez votre micro et le son de l'ordinateur sur Mac, Windows et Linux. Hlas transcrit l'enregistrement et en dégage les décisions et les tâches.",
     "points": [
       "Avec Whisper, tout se passe sur votre ordinateur",
       "Écoutez l'enregistrement, modifiez les notes, cochez les tâches",
-      "Sur Windows et Linux, créez des notes à partir d'un enregistrement existant"
+      "Créez aussi des notes à partir d'un enregistrement que vous avez déjà"
     ],
     "note": "Les notes sont des phrases tirées de la transcription. Relisez-les avant de les partager et prévenez tous les intervenants que vous enregistrez.",
     "more": "Toutes les nouveautés de Hlas 0.8 (en anglais)",

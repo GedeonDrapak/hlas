@@ -201,7 +201,7 @@
 
     // spoken symbols morph
     const morph = $('#morph'), say = $('.m-say', morph), get = $('.m-get', morph); let mi = 0;
-    const setMorph = () => { const [a, b] = t().morph[mi % t().morph.length]; say.textContent = `„${a}“`; get.textContent = b; };
+    const setMorph = () => { const [a, b] = t().morph[mi % t().morph.length]; say.textContent = H.q[0] + a + H.q[1]; get.textContent = b; };
     setMorph();
     onView(morph, () => setInterval(async () => {
       morph.classList.add('swap'); await sleep(360); mi++; setMorph(); morph.classList.remove('swap');
@@ -265,13 +265,67 @@
   document.addEventListener('click', (e) => { const m = $('.langmenu[open]'); if (m && !m.contains(e.target)) m.open = false; });
 })();
 
-// The two outputs come from the same benchmark clip (s06). No microphone access.
-document.querySelector('#wordToggle')?.addEventListener('click', function () {
-  const on = this.getAttribute('aria-pressed') !== 'true';
-  this.setAttribute('aria-pressed', String(on));
-  document.querySelector('#term').textContent = on ? 'Seedance' : 'jídelně';
-  document.querySelector('#score').textContent = on ? '19/20' : '15/20';
-});
+// Runs fn on an interval, but only while the element is on screen.
+function whileVisible(el, fn, ms) {
+  let timer = 0;
+  new IntersectionObserver(([e]) => {
+    clearInterval(timer);
+    if (e.isIntersecting) timer = setInterval(fn, ms);
+  }, { threshold: 0.35 }).observe(el);
+}
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Vocabulary: both outputs come from the same benchmark clip. The panel switches
+// by itself until the visitor uses the switch.
+const vocabStage = document.querySelector('#vocabStage');
+if (vocabStage) {
+  const toggle = vocabStage.querySelector('#wordToggle');
+  const bad = vocabStage.querySelector('.bad');
+  const good = vocabStage.querySelector('.good');
+  const score = vocabStage.querySelector('#score');
+  const dots = vocabStage.querySelectorAll('.vs-dots i');
+  let manual = false;
+  const fit = () => { good.parentElement.style.width = (isOn() ? good : bad).offsetWidth + 'px'; };
+  const setVocab = (on) => {
+    const n = on ? 19 : 15;
+    toggle.setAttribute('aria-pressed', String(on));
+    vocabStage.classList.toggle('with', on);
+    dots.forEach((d, i) => d.classList.toggle('hit', i < n));
+    score.textContent = n;
+    bad.setAttribute('aria-hidden', String(on));
+    good.setAttribute('aria-hidden', String(!on));
+    fit();
+  };
+  const isOn = () => toggle.getAttribute('aria-pressed') === 'true';
+  fit();
+  document.fonts?.ready.then(fit);
+  addEventListener('resize', fit);
+  toggle.addEventListener('click', () => {
+    manual = true;
+    vocabStage.querySelector('.vs-say').setAttribute('aria-live', 'polite');
+    setVocab(!isOn());
+  });
+  if (!calm) whileVisible(vocabStage, () => { if (!manual) setVocab(!isOn()); }, 3200);
+}
+
+// Meetings: the playhead reaches a sentence, it lights up and lands in the notes.
+const meetStage = document.querySelector('#meetStage');
+if (meetStage && !calm) {
+  const lines = meetStage.querySelectorAll('.ms-rec li');
+  const notes = meetStage.querySelectorAll('.ms-notes li');
+  const bars = meetStage.querySelectorAll('.ms-wave i');
+  let step = -1;
+  const show = () => {
+    const at = step < 0 ? 0 : Math.min(1, (step + 1) / (lines.length + 1));
+    meetStage.style.setProperty('--at', at);
+    bars.forEach((b, i) => b.classList.toggle('done', i / bars.length < at));
+    lines.forEach((l) => l.classList.toggle('on', +l.dataset.n === step));
+    notes.forEach((n) => n.classList.toggle('on', +n.dataset.n <= step));
+  };
+  show();
+  // After the last sentence the finished note stays for two beats.
+  whileVisible(meetStage, () => { step = step >= lines.length + 1 ? -1 : step + 1; show(); }, 1700);
+}
 if (/Windows/.test(navigator.userAgent)) {
   const hint = document.querySelector('.hero-sub kbd');
   if (hint) {

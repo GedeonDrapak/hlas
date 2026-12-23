@@ -34,6 +34,9 @@ const CONSENT_TEXT = {
   sk: { msg: 'Aby sme vedeli, ktoré reklamy fungujú, radi by sme použili Google Analytics a reklamné pixely. Súhlasíš?', yes: 'Povoliť', no: 'Odmietnuť', more: 'Súkromie' },
   en: { msg: 'To see which ads work, we would like to use Google Analytics and ad pixels. Is that OK?', yes: 'Allow', no: 'Decline', more: 'Privacy' },
 };
+// Consent banner and send-link form in the other 37 languages.
+const UI = JSON.parse(readFileSync(join(SRC, 'ui-strings.json'), 'utf8'));
+for (const [c, u] of Object.entries(UI)) CONSENT_TEXT[c] = u.consent;
 const UPDATED = '2026-12-23';
 const VERSION = '0.8.2';
 const DMG = 'https://hlas.dev/download/Hlas-mac-arm64.dmg';
@@ -51,12 +54,13 @@ const CHECKOUT = 'https://buy.stripe.com/5kQ8wIdAe58W1YB1zI3Je00';
 const EVENTS = 'https://api.hlas.dev/v1/event';
 const SEND_LINK = 'https://api.hlas.dev/v1/send-link';
 // Phone visitors can't install Hlas: offer to e-mail the links to their computer.
-// Czech, Slovak and English are tuned; every other language gets English.
+// Czech, Slovak and English live here, the other languages in ui-strings.json.
 const SENDLINK = {
   cs: { title: 'Jsi na telefonu? Hlas je pro Mac, Windows a Linux.', label: 'Tvůj e-mail', ph: 'jmeno@email.cz', btn: 'Poslat odkaz na počítač', ok: 'Hotovo. Otevři e-mail na počítači.', err: 'Nepovedlo se, zkus to znovu.', note: 'Adresu použijeme jen pro tento jeden e-mail a neukládáme ji.' },
   sk: { title: 'Si na telefóne? Hlas je pre Mac, Windows a Linux.', label: 'Tvoj e-mail', ph: 'meno@email.sk', btn: 'Poslať odkaz do počítača', ok: 'Hotovo. Otvor e-mail v počítači.', err: 'Nepodarilo sa, skús to znova.', note: 'Adresu použijeme len na tento jeden e-mail a neukladáme ju.' },
   en: { title: 'On your phone? Hlas is for Mac, Windows and Linux.', label: 'Your e-mail', ph: 'you@example.com', btn: 'Send the link to my computer', ok: 'Done. Open the e-mail on your computer.', err: 'That did not work, please try again.', note: 'We use your address for this one e-mail only and do not store it.' },
 };
+for (const [c, u] of Object.entries(UI)) SENDLINK[c] = u.sendlink;
 const PORTAL = 'https://billing.stripe.com/p/login/5kQ8wIdAe58W1YB1zI3Je00';
 const GITHUB = 'https://github.com/GedeonDrapak/hlas';
 
@@ -75,6 +79,12 @@ export const homePath = (code) => (code === 'cs' ? '/' : `/${code}/`);
 const ogLocale = { cs: 'cs_CZ', en: 'en_US', sk: 'sk_SK', pl: 'pl_PL', hu: 'hu_HU', de: 'de_DE', fr: 'fr_FR', es: 'es_ES', pt: 'pt_BR', it: 'it_IT', nl: 'nl_NL', ro: 'ro_RO', uk: 'uk_UA', ru: 'ru_RU', bg: 'bg_BG', sr: 'sr_RS', hr: 'hr_HR', sl: 'sl_SI', el: 'el_GR', tr: 'tr_TR', sv: 'sv_SE', da: 'da_DK', nb: 'nb_NO', fi: 'fi_FI', lt: 'lt_LT', lv: 'lv_LV', et: 'et_EE', ca: 'ca_ES', ja: 'ja_JP', ko: 'ko_KR', zh: 'zh_CN', hi: 'hi_IN', bn: 'bn_BD', th: 'th_TH', vi: 'vi_VN', id: 'id_ID', ms: 'ms_MY', ar: 'ar_AR', he: 'he_IL', fa: 'fa_IR' };
 // Scripts Satoshi does not cover get the system font stack.
 const systemFont = new Set(['uk', 'ru', 'bg', 'el', 'ja', 'ko', 'zh', 'hi', 'bn', 'th', 'ar', 'he', 'fa', 'vi']);
+
+// Quotation marks around the spoken symbol. Languages not listed use the English pair.
+const QUOTES = Object.fromEntries(Object.entries({
+  '\u201e\u201c': 'cs sk de sl bg lt et', '\u201e\u201d': 'pl hu ro hr sr', '\u201d\u201d': 'sv fi',
+  '\u00ab\u00bb': 'fr es ca it el uk ru nb fa', '\u300c\u300d': 'ja',
+}).flatMap(([q, codes]) => codes.split(' ').map((c) => [c, [...q]])));
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const strip = (s) => String(s).replace(/<[^>]+>/g, '');
@@ -208,7 +218,7 @@ export function footer(t, code) {
   <span class="brand">${logo(18)}<span>HLAS</span></span>
   <span class="made">${esc(f.made)} <a href="https://gedeondrapak.com">Gedeon Drapák</a> ${esc(f.and)} <a href="https://edenmakers.ai">Edenmakers</a> · <a href="https://edengen.ai">Eden Gen</a> · <a href="https://vsechnoai.cz">Všechno AI</a></span>
   <nav class="foot-links"><a href="${L.compare}">${esc(f.compare)}</a><a href="${L.faq}">${esc(f.faq)}</a><a href="${L.privacy}">${esc(f.privacy)}</a><a href="${L.about}">${esc(f.about)}</a><a href="${L.press}">${esc(f.press)}</a><a href="${L.changelog}">${esc(f.changelog)}</a><a href="${L.languages}">${esc(f.languages)}</a><a href="${GITHUB}">GitHub</a>${CONSENT_TAGS ? '<a href="#" onclick="hlasConsent();return false">Cookies</a>' : ''}</nav>
-  <p class="legal">${esc(f.trust)} Eden Makers s.r.o. · IČO 24518344 · DIČ CZ24518344 · Plzeňská 3352/156, 150 00 Praha</p>
+  <p class="legal">${esc(f.trust.replace(/\d+\.\d+\.\d+/, VERSION))} Eden Makers s.r.o. · IČO 24518344 · DIČ CZ24518344 · Plzeňská 3352/156, 150 00 Praha</p>
 </footer>`;
 }
 
@@ -237,40 +247,87 @@ function softwareLd(t, code) {
 }
 const faqLd = (items) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items.map((i) => ({ '@type': 'Question', name: strip(i.q), acceptedAnswer: { '@type': 'Answer', text: strip(i.a) } })) });
 
-function proof(cs) {
-  return `<section class="proof wrap" aria-labelledby="proof-title">
-    <div><p class="eyebrow">Gemini Transcribe 1 · Hlas</p>
-      <h2 id="proof-title">${cs ? 'Jak píše názvy, které používáš?' : 'How does it spell your tools?'}</h2>
-      <p>${cs ? 'Přepni slovník a porovnej stejnou českou větu.' : 'Toggle vocabulary to compare the same Czech sentence.'}</p>
-      <a href="${GITHUB}/blob/v0.7.0/docs/benchmarks/gemini-cs.md">${cs ? 'Výsledky a metodika' : 'Results and methodology'} ↗</a>
-    </div>
-    <div class="proof-panel">
-      <button type="button" aria-pressed="false" id="wordToggle" data-ev="demo-words"><span></span>${cs ? 'Vlastní slovník' : 'Personal vocabulary'}</button>
-      <p lang="cs" aria-live="polite">Ten záběr v <mark id="term">jídelně</mark> vypadá dobře…</p>
-      <div class="proof-numbers"><div><b id="score">15/20</b>${cs ? 'správných názvů' : 'terms correct'}</div><div><b>534 ms</b>${cs ? 'medián odezvy API' : 'median API latency'}</div></div>
-      <small>${cs ? '21 syntetických českých diktátů, 6-16 s. Odezva měřená přímo u Gemini bez slovníku. Rychlost v aplikaci se liší.' : '21 synthetic Czech clips, 6-16 s. Latency measured directly with Gemini without vocabulary. In-app times vary.'}</small>
-    </div>
-  </section>`;
+/** The same benchmark clip without and with the vocabulary, plus the score of the whole set.
+ *  Czech: docs/benchmarks/gemini-cs.md (clip s06). English: gemini-en.md (clip e01). */
+const VOCAB_DEMO = {
+  cs: {
+    eyebrow: 'Vlastní slovník', h2: 'Nauč Hlas svoje názvy.', p: 'Stejná nahrávka, jednou bez slovníku a jednou s ním.',
+    say: ['Ten záběr v ', ' vypadá dobře, ale pohyb kamery je moc rychlý.'], bad: 'jídelně', good: 'Seedance',
+    toggle: 'Se slovníkem', score: 'názvů a pojmů správně', ms: 534, msLabel: 'medián odezvy',
+    note: 'Gemini Transcribe 1, 21 syntetických českých diktátů, 6-16 s. Odezva měřená přímo u Gemini bez slovníku. Rychlost v aplikaci se liší.',
+    link: 'Výsledky a metodika', href: `${GITHUB}/blob/master/docs/benchmarks/gemini-cs.md`,
+  },
+  en: {
+    eyebrow: 'Your own vocabulary', h2: 'Teach Hlas your names.', p: 'The same recording, first without your vocabulary, then with it.',
+    say: ['The shot from ', ' looks great, but the camera moves too fast.'], bad: 'sea dance', good: 'Seedance',
+    toggle: 'With vocabulary', score: 'names and terms correct', ms: 654, msLabel: 'median response',
+    note: 'Gemini Transcribe 1, 12 synthetic English dictations, 5-9 s. Response measured directly with Gemini without vocabulary. In-app times vary.',
+    link: 'Results and methodology', href: `${GITHUB}/blob/master/docs/benchmarks/gemini-en.md`,
+  },
+};
+
+/** Static waveform bars. The seed keeps every build identical. */
+function waveBars(n, seed) {
+  let x = seed;
+  const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  return Array.from({ length: n }, (_, i) => {
+    const phrase = 0.35 + 0.65 * Math.abs(Math.sin(i * 0.21 + seed) * Math.cos(i * 0.067));
+    return `<i style="--h:${Math.round(12 + 88 * phrase * (0.45 + 0.55 * rnd()))}%"></i>`;
+  }).join('');
 }
 
-/** Meetings are the headline of 0.8. The card shows the real structure of a note. */
+function vocabDemo(v) {
+  const dots = Array.from({ length: 20 }, (_, i) => `<i style="--i:${i}"${i < 15 ? ' class="hit"' : ''}></i>`).join('');
+  return `<section class="sec" id="vocabulary" aria-labelledby="vocab-title">
+  <div class="wrap">
+    <p class="eyebrow reveal">${esc(v.eyebrow)}</p>
+    <h2 class="reveal" id="vocab-title">${esc(v.h2)}</h2>
+    <p class="sec-lead reveal">${esc(v.p)}</p>
+    <div class="stage stage-vocab reveal" id="vocabStage">
+      <div class="vs-wave" aria-hidden="true">${waveBars(56, 11)}</div>
+      <p class="vs-say">${esc(v.say[0])}<mark><span class="bad">${esc(v.bad)}</span><span class="good" aria-hidden="true">${esc(v.good)}</span></mark>${esc(v.say[1])}</p>
+      <button type="button" class="vs-toggle" aria-pressed="false" id="wordToggle" data-ev="demo-words"><span></span>${esc(v.toggle)}</button>
+      <div class="vs-numbers">
+        <div><b><span id="score">15</span>/20</b><span>${esc(v.score)}</span><div class="vs-dots" aria-hidden="true">${dots}</div></div>
+        <div><b>${v.ms} ms</b><span>${esc(v.msLabel)}</span></div>
+      </div>
+    </div>
+    <p class="stage-note reveal">${esc(v.note)} <a href="${v.href}">${esc(v.link)}</a></p>
+  </div>
+</section>`;
+}
+
+/** Meetings: the recording plays, each sentence lights up and lands in the notes.
+ *  The notes are sentences from the transcript, so both sides share the same strings. */
 function meetings(m, press) {
-  const checks = (arr) => arr.map((s) => `<li>${esc(s)}</li>`).join('');
-  const li = (items, cls) => items.map((x) => `<li class="${cls}">${esc(x)}</li>`).join('');
-  return `<section class="proof meet wrap" id="meetings" aria-labelledby="meet-title">
-    <div><p class="eyebrow">${esc(m.eyebrow)}</p>
-      <h2 id="meet-title">${esc(m.h2)}</h2>
-      <p>${esc(m.p)}</p>
-      <ul class="checks meet-points">${checks(m.points)}</ul>
-      <small>${esc(m.note)}</small>
-      ${press ? `<br><a href="${press}">${esc(m.more)}</a>` : ''}
+  const lines = [...m.card.d, ...m.card.t];
+  const times = ['04:12', '11:38', '26:51', '30:05'];
+  const icons = [
+    '<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+    '<circle cx="12" cy="12" r="9"/><path d="M8.500 12.300l2.400 2.400 4.700-5"/>',
+    '<path d="M4 12h2M9 7v10M13 4v16M17 8v8M21 11v2"/>',
+  ];
+  const note = (x, i, cls) => `<li class="${cls} on" data-n="${i}"><i></i><span>${esc(x)}</span></li>`;
+  return `<section class="sec" id="meetings" aria-labelledby="meet-title">
+  <div class="wrap">
+    <p class="eyebrow reveal">${esc(m.eyebrow)}</p>
+    <h2 class="reveal" id="meet-title">${esc(m.h2)}</h2>
+    <p class="sec-lead reveal">${esc(m.p)}</p>
+    <div class="stage stage-meet reveal" id="meetStage" lang="${esc(m.lang)}" aria-hidden="true">
+      <div class="glass ms-rec">
+        <div class="ms-top"><span class="ms-live"></span><b>${esc(m.card.title)}</b><time>32:07</time></div>
+        <div class="ms-wave">${waveBars(64, 7)}<u></u></div>
+        <ol>${lines.map((x, i) => `<li class="s${i % 2}" data-n="${i}"><i></i><p><time>${times[i]}</time>${esc(x)}</p></li>`).join('')}</ol>
+      </div>
+      <div class="glass ms-notes">
+        <h3>${esc(m.card.decisions)}</h3><ul>${m.card.d.map((x, i) => note(x, i, 'd')).join('')}</ul>
+        <h3>${esc(m.card.tasks)}</h3><ul>${m.card.t.map((x, i) => note(x, m.card.d.length + i, 't')).join('')}</ul>
+      </div>
     </div>
-    <div class="proof-panel" lang="${esc(m.lang)}" aria-hidden="true">
-      <div class="meet-top"><b>${esc(m.card.title)}</b><span>32:07</span></div>
-      <h3>${esc(m.card.decisions)}</h3><ul>${li(m.card.d, 'd')}</ul>
-      <h3>${esc(m.card.tasks)}</h3><ul>${li(m.card.t, 't')}</ul>
-    </div>
-  </section>`;
+    <ul class="stage-points">${m.points.map((x, i) => `<li class="reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[i]}</svg>${esc(x)}</li>`).join('')}</ul>
+    <p class="stage-note reveal">${esc(m.note)} ${press ? `<a href="${press}">${esc(m.more)}</a>` : ''}</p>
+  </div>
+</section>`;
 }
 
 function freeProviders(code, plan) {
@@ -305,7 +362,7 @@ function home(t, code, hreflang, dir, locales) {
   const checks = (arr) => arr.map((s) => `<li>${esc(s)}</li>`).join('');
   const ld = [softwareLd(t, code), faqLd(t.faq.items)];
   const otherLangs = Object.fromEntries(LANGS.filter(([c]) => locales[c]).map(([c, h]) => [c, { path: homePath(c), name: locales[c].langName, suggest: locales[c].suggest }]));
-  const client = { code, dec: t.dec, idle: t.demo.idle, busy: t.demo.busy, scenes: t.demo.scenes, vocab: f.vocab.cycle, morph: p.sym.morph, checkout: CHECKOUT, events: EVENTS, sendLink: SEND_LINK, sl: SENDLINK[code] || SENDLINK.en, langs: otherLangs };
+  const client = { code, dec: t.dec, idle: t.demo.idle, busy: t.demo.busy, scenes: t.demo.scenes, vocab: f.vocab.cycle, morph: p.sym.morph, q: QUOTES[code] || ['\u201c', '\u201d'], checkout: CHECKOUT, events: EVENTS, sendLink: SEND_LINK, sl: SENDLINK[code] || SENDLINK.en, langs: otherLangs };
 
   return `${head({ code, hreflang, dir, title: t.meta.title, description: t.meta.description, path: homePath(code), alternates, ogTitle: t.meta.ogTitle, ogDescription: t.meta.ogDescription, jsonld: ld })}
 <link rel="preload" as="image" href="/assets/hero.webp" fetchpriority="high">
@@ -358,8 +415,6 @@ function home(t, code, hreflang, dir, locales) {
   </div>
 </section>
 
-${meetings(t.meet, code === 'cs' ? '/press/hlas-0-8/' : '/en/press/hlas-0-8/')}
-${['cs','en'].includes(code) ? proof(code === 'cs') : ''}
 <section class="stats wrap">
   <div class="stat reveal"><b><span class="count" data-to="20">20</span> MB</b><span>${esc(t.stats.app)}</span></div>
   <div class="stat reveal"><b><span class="count" data-to="80">80</span> MB</b><span>${esc(t.stats.ram)}</span></div>
@@ -424,6 +479,10 @@ ${['cs','en'].includes(code) ? proof(code === 'cs') : ''}
   <div class="wrap lang-points">${t.langs.points.map((x) => `<div class="lp reveal"><b>${esc(x.b)}</b><h4>${esc(x.h4)}</h4><p>${esc(x.p)}</p></div>`).join('')}</div>
   ${t.langs.note ? `<p class="wrap lang-note reveal">${esc(t.langs.note)} <a href="${GITHUB}/issues">GitHub</a></p>` : ''}
 </section>
+
+${meetings(t.meet, code === 'cs' ? '/press/hlas-0-8/' : '/en/press/hlas-0-8/')}
+
+${VOCAB_DEMO[code] ? vocabDemo(VOCAB_DEMO[code]) : ''}
 
 <section class="sec" id="pricing">
   <div class="wrap">

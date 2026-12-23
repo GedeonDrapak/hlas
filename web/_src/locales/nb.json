@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Nytt i versjon 0.8",
     "h2": "Gjør et møte om til notater.",
-    "p": "På Mac kan du ta opp mikrofonen og lyden fra datamaskinen. Hlas transkriberer opptaket og henter ut beslutninger og oppgaver.",
+    "p": "Ta opp mikrofonen og lyden fra datamaskinen på Mac, Windows og Linux. Hlas transkriberer opptaket og henter ut beslutninger og oppgaver.",
     "points": [
       "Med Whisper skjer alt på din egen datamaskin",
       "Spill av opptaket, rediger notatene, huk av oppgaver",
-      "På Windows og Linux lager du notater fra et eksisterende opptak"
+      "Lag notater også fra et opptak du allerede har"
     ],
     "note": "Notatene er setninger hentet fra transkripsjonen. Se over dem før du deler, og si fra til alle som snakker om at du tar opp.",
     "more": "Alt nytt i Hlas 0.8 (på engelsk)",

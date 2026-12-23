@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Nou în versiunea 0.8",
     "h2": "Transformă o ședință în notițe.",
-    "p": "Pe Mac, înregistrează microfonul și sunetul computerului. Hlas transcrie înregistrarea și scoate deciziile și sarcinile.",
+    "p": "Înregistrează microfonul și sunetul computerului pe Mac, Windows și Linux. Hlas transcrie înregistrarea și scoate deciziile și sarcinile.",
     "points": [
       "Cu Whisper, totul se întâmplă pe computerul tău",
       "Ascultă înregistrarea, editează notițele, bifează sarcinile",
-      "Pe Windows și Linux, faci notițe dintr-o înregistrare existentă"
+      "Faci notițe și dintr-o înregistrare pe care o ai deja"
     ],
     "note": "Notițele sunt propoziții preluate din transcriere. Verifică-le înainte să le distribui și spune-le tuturor celor care vorbesc că înregistrezi.",
     "more": "Toate noutățile din Hlas 0.8 (în engleză)",

@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "0.8 sürümünde yeni",
     "h2": "Toplantıyı notlara dönüştür.",
-    "p": "Mac'te mikrofonunu ve bilgisayarın sesini kaydet. Hlas kaydı yazıya döker, kararları ve görevleri çıkarır.",
+    "p": "Mac, Windows ve Linux'ta mikrofonunu ve bilgisayarın sesini kaydet. Hlas kaydı yazıya döker, kararları ve görevleri çıkarır.",
     "points": [
       "Whisper ile her şey kendi bilgisayarında gerçekleşir",
       "Kaydı dinle, notları düzenle, görevleri işaretle",
-      "Windows ve Linux'ta mevcut bir kayıttan not çıkar"
+      "Elindeki bir kayıttan da not çıkar"
     ],
     "note": "Notlar, döküm metninden alınan cümlelerdir. Paylaşmadan önce gözden geçir ve konuşan herkese kayıt aldığını söyle.",
     "more": "Hlas 0.8'deki tüm yenilikler (İngilizce)",

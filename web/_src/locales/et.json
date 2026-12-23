@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Uut versioonis 0.8",
     "h2": "Tee koosolekust märkmed.",
-    "p": "Macis salvesta oma mikrofon ja arvuti heli. Hlas transkribeerib salvestise ja toob välja otsused ja ülesanded.",
+    "p": "Salvesta oma mikrofon ja arvuti heli Macis, Windowsis ja Linuxis. Hlas transkribeerib salvestise ja toob välja otsused ja ülesanded.",
     "points": [
       "Whisperiga toimub kõik sinu arvutis",
       "Kuula salvestist, muuda märkmeid, märgi ülesanded tehtuks",
-      "Windowsis ja Linuxis tee märkmed olemasolevast salvestisest"
+      "Tee märkmed ka salvestisest, mis sul juba olemas on"
     ],
     "note": "Märkmed on transkriptsioonist võetud laused. Vaata need enne jagamist üle ja ütle kõigile rääkijatele, et salvestad.",
     "more": "Kõik uuendused Hlas 0.8 versioonis (inglise keeles)",

@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Nové vo verzii 0.8",
     "h2": "Zo stretnutia rovno zápis.",
-    "p": "Na Macu nahráš mikrofón aj zvuk počítača. Hlas záznam prepíše a vytiahne z neho rozhodnutia a úlohy.",
+    "p": "Nahráš mikrofón aj zvuk počítača, na Macu, vo Windows aj na Linuxe. Hlas záznam prepíše a vytiahne z neho rozhodnutia a úlohy.",
     "points": [
       "S Whisperom všetko prebehne v tvojom počítači",
       "Prehraj si záznam, uprav zápis, odškrtni úlohy",
-      "Vo Windows a na Linuxe urobíš zápis z hotovej nahrávky"
+      "Zápis urobíš aj z nahrávky, ktorú už máš"
     ],
     "note": "Zápis vyberá vety priamo z prepisu. Pred odoslaním ho prejdi a o nahrávaní povedz všetkým, ktorí hovoria.",
     "more": "Čo všetko je nové v Hlase 0.8",

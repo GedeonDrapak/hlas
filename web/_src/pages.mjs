@@ -24,7 +24,7 @@ const COMPETITORS = [
 const CSS_DOC = '';
 
 export function contentPages(ctx) {
-  const { locales, head, footer, langMenu, homePath, LANGS, SITE, UPDATED, GITHUB, DMG, EXE, esc, logo, CMPV } = ctx;
+  const { locales, head, footer, langMenu, homePath, LANGS, SITE, UPDATED, VERSION, GITHUB, DMG, EXE, esc, logo, CMPV } = ctx;
   const pages = [];
 
   function shell({ code, path, title, description, h1, lead, body, alternates, jsonld = [] }) {
@@ -157,8 +157,8 @@ ${qa(items)}`,
   /* ---------- about ---------- */
   for (const code of ['cs', 'en']) {
     const cs = code === 'cs';
-    const facts = cs ? [['Název', 'Hlas'], ['Verze', '0.8.0'], ['Systémy', 'macOS 15+ na Apple Silicon, Windows 10 a 11 a Linux (beta)'], ['Velikost', '20 MB, v klidu asi 80 MB RAM'], ['Cena', 'Zdarma, Hlas Cloud 35 € ročně + DPH'], ['Jazyky', 'Čeština, slovenština a angličtina s laděním, 60+ dalších přes Whisper'], ['Autor', 'Gedeon Drapák'], ['Firma', 'Eden Makers s.r.o., IČO 24518344, Praha'], ['Zdrojový kód', 'github.com/GedeonDrapak/hlas']]
-      : [['Name', 'Hlas'], ['Version', '0.8.0'], ['Platforms', 'macOS 15+ on Apple Silicon, Windows 10 and 11 and Linux (beta)'], ['Size', '20 MB, about 80 MB RAM when idle'], ['Price', 'Free, Hlas Cloud €35 a year + VAT'], ['Languages', 'Czech, Slovak and English with extra tuning, 60+ more via Whisper'], ['Author', 'Gedeon Drapák'], ['Company', 'Eden Makers s.r.o., company ID 24518344, Prague'], ['Source code', 'github.com/GedeonDrapak/hlas']];
+    const facts = cs ? [['Název', 'Hlas'], ['Verze', VERSION], ['Systémy', 'macOS 15+ na Apple Silicon, Windows 10 a 11 a Linux (beta)'], ['Velikost', '20 MB, v klidu asi 80 MB RAM'], ['Cena', 'Zdarma, Hlas Cloud 35 € ročně + DPH'], ['Jazyky', 'Čeština, slovenština a angličtina s laděním, 60+ dalších přes Whisper'], ['Autor', 'Gedeon Drapák'], ['Firma', 'Eden Makers s.r.o., IČO 24518344, Praha'], ['Zdrojový kód', 'github.com/GedeonDrapak/hlas']]
+      : [['Name', 'Hlas'], ['Version', VERSION], ['Platforms', 'macOS 15+ on Apple Silicon, Windows 10 and 11 and Linux (beta)'], ['Size', '20 MB, about 80 MB RAM when idle'], ['Price', 'Free, Hlas Cloud €35 a year + VAT'], ['Languages', 'Czech, Slovak and English with extra tuning, 60+ more via Whisper'], ['Author', 'Gedeon Drapák'], ['Company', 'Eden Makers s.r.o., company ID 24518344, Prague'], ['Source code', 'github.com/GedeonDrapak/hlas']];
     const table = `<div class="doc-table"><table><tbody>${facts.map(([a, b]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div>`;
     shell({
       code, path: cs ? '/o-nas/' : '/en/about/', alternates: pair('/o-nas/', '/en/about/'),

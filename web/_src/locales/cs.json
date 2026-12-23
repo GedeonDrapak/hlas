@@ -312,7 +312,7 @@
       },
       {
         "q": "Funguje Hlas offline?",
-        "a": "Ano. S lokálním enginem běží Whisper přímo na tvém Macu a po jednorázovém stažení modelu (574 MB) nepotřebuje internet."
+        "a": "Ano. S lokálním enginem běží Whisper přímo ve tvém počítači a po jednorázovém stažení modelu (574 MB) nepotřebuje internet."
       },
       {
         "q": "Umí i slovenštinu?",

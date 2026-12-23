@@ -1,0 +1,631 @@
+{
+ "pl": {
+  "consent": {
+   "msg": "Aby wiedzieć, które reklamy działają, chcielibyśmy używać Google Analytics i pikseli reklamowych. Zgadzasz się?",
+   "yes": "Zezwól",
+   "no": "Odrzuć",
+   "more": "Prywatność"
+  },
+  "sendlink": {
+   "title": "Jesteś na telefonie? Hlas działa na Macu, Windows i Linuksie.",
+   "label": "Twój e-mail",
+   "btn": "Wyślij link na mój komputer",
+   "ok": "Gotowe. Otwórz e-mail na komputerze.",
+   "err": "Nie udało się, spróbuj ponownie.",
+   "note": "Adresu użyjemy tylko do tej jednej wiadomości i go nie zapisujemy.",
+   "ph": "you@example.com"
+  }
+ },
+ "hu": {
+  "consent": {
+   "msg": "Szeretnénk Google Analyticset és hirdetési képpontokat használni, hogy lássuk, mely hirdetések működnek. Rendben van?",
+   "yes": "Engedélyezem",
+   "no": "Elutasítom",
+   "more": "Adatvédelem"
+  },
+  "sendlink": {
+   "title": "Telefonon vagy? A Hlas Macre, Windowsra és Linuxra készült.",
+   "label": "E-mail-címed",
+   "btn": "Küldd a linket a számítógépemre",
+   "ok": "Kész. Nyisd meg az e-mailt a számítógépeden.",
+   "err": "Nem sikerült, próbáld újra.",
+   "note": "A címedet csak ehhez az egy e-mailhez használjuk, és nem tároljuk.",
+   "ph": "you@example.com"
+  }
+ },
+ "de": {
+  "consent": {
+   "msg": "Damit wir sehen, welche Anzeigen funktionieren, möchten wir Google Analytics und Werbepixel nutzen. Ist das in Ordnung?",
+   "yes": "Erlauben",
+   "no": "Ablehnen",
+   "more": "Datenschutz"
+  },
+  "sendlink": {
+   "title": "Am Handy? Hlas läuft auf Mac, Windows und Linux.",
+   "label": "Deine E-Mail",
+   "btn": "Link an meinen Computer senden",
+   "ok": "Fertig. Öffne die E-Mail auf deinem Computer.",
+   "err": "Das hat nicht geklappt, bitte versuche es noch einmal.",
+   "note": "Wir nutzen die Adresse nur für diese eine E-Mail und speichern sie nicht.",
+   "ph": "you@example.com"
+  }
+ },
+ "fr": {
+  "consent": {
+   "msg": "Pour savoir quelles publicités fonctionnent, nous aimerions utiliser Google Analytics et des pixels publicitaires. Êtes-vous d'accord ?",
+   "yes": "Autoriser",
+   "no": "Refuser",
+   "more": "Confidentialité"
+  },
+  "sendlink": {
+   "title": "Sur votre téléphone ? Hlas est fait pour Mac, Windows et Linux.",
+   "label": "Votre e-mail",
+   "btn": "Envoyer le lien sur mon ordinateur",
+   "ok": "C'est fait. Ouvrez l'e-mail sur votre ordinateur.",
+   "err": "Cela n'a pas marché, réessayez.",
+   "note": "Votre adresse ne sert qu'à cet e-mail et nous ne la conservons pas.",
+   "ph": "you@example.com"
+  }
+ },
+ "es": {
+  "consent": {
+   "msg": "Para saber qué anuncios funcionan, nos gustaría usar Google Analytics y píxeles publicitarios. ¿Te parece bien?",
+   "yes": "Permitir",
+   "no": "Rechazar",
+   "more": "Privacidad"
+  },
+  "sendlink": {
+   "title": "¿Estás en el móvil? Hlas es para Mac, Windows y Linux.",
+   "label": "Tu correo",
+   "btn": "Enviar el enlace a mi ordenador",
+   "ok": "Listo. Abre el correo en tu ordenador.",
+   "err": "No ha funcionado, inténtalo de nuevo.",
+   "note": "Usamos tu dirección solo para este correo y no la guardamos.",
+   "ph": "you@example.com"
+  }
+ },
+ "pt": {
+  "consent": {
+   "msg": "Para saber quais anúncios funcionam, gostaríamos de usar o Google Analytics e pixels de anúncios. Tudo bem?",
+   "yes": "Permitir",
+   "no": "Recusar",
+   "more": "Privacidade"
+  },
+  "sendlink": {
+   "title": "Está no celular? O Hlas é para Mac, Windows e Linux.",
+   "label": "Seu e-mail",
+   "btn": "Enviar o link para o meu computador",
+   "ok": "Pronto. Abra o e-mail no computador.",
+   "err": "Não funcionou, tente de novo.",
+   "note": "Usamos seu endereço só para este e-mail e não o armazenamos.",
+   "ph": "you@example.com"
+  }
+ },
+ "it": {
+  "consent": {
+   "msg": "Per capire quali annunci funzionano vorremmo usare Google Analytics e i pixel pubblicitari. Va bene?",
+   "yes": "Consenti",
+   "no": "Rifiuta",
+   "more": "Privacy"
+  },
+  "sendlink": {
+   "title": "Sei al telefono? Hlas è per Mac, Windows e Linux.",
+   "label": "La tua e-mail",
+   "btn": "Invia il link al mio computer",
+   "ok": "Fatto. Apri l'e-mail sul computer.",
+   "err": "Non ha funzionato, riprova.",
+   "note": "Usiamo il tuo indirizzo solo per questa e-mail e non lo conserviamo.",
+   "ph": "you@example.com"
+  }
+ },
+ "nl": {
+  "consent": {
+   "msg": "Om te zien welke advertenties werken, willen we graag Google Analytics en advertentiepixels gebruiken. Is dat goed?",
+   "yes": "Toestaan",
+   "no": "Weigeren",
+   "more": "Privacy"
+  },
+  "sendlink": {
+   "title": "Op je telefoon? Hlas is er voor Mac, Windows en Linux.",
+   "label": "Je e-mailadres",
+   "btn": "Stuur de link naar mijn computer",
+   "ok": "Klaar. Open de e-mail op je computer.",
+   "err": "Dat lukte niet, probeer het opnieuw.",
+   "note": "We gebruiken je adres alleen voor deze ene e-mail en bewaren het niet.",
+   "ph": "you@example.com"
+  }
+ },
+ "ro": {
+  "consent": {
+   "msg": "Ca să știm care reclame funcționează, am vrea să folosim Google Analytics și pixeli publicitari. Ești de acord?",
+   "yes": "Permite",
+   "no": "Refuză",
+   "more": "Confidențialitate"
+  },
+  "sendlink": {
+   "title": "Ești pe telefon? Hlas este pentru Mac, Windows și Linux.",
+   "label": "E-mailul tău",
+   "btn": "Trimite linkul pe computerul meu",
+   "ok": "Gata. Deschide e-mailul pe computer.",
+   "err": "Nu a mers, încearcă din nou.",
+   "note": "Folosim adresa doar pentru acest e-mail și nu o păstrăm.",
+   "ph": "you@example.com"
+  }
+ },
+ "uk": {
+  "consent": {
+   "msg": "Щоб знати, яка реклама працює, ми хотіли б використовувати Google Analytics і рекламні пікселі. Ви не проти?",
+   "yes": "Дозволити",
+   "no": "Відхилити",
+   "more": "Приватність"
+  },
+  "sendlink": {
+   "title": "Ви з телефона? Hlas працює на Mac, Windows і Linux.",
+   "label": "Ваш e-mail",
+   "btn": "Надіслати посилання на комп'ютер",
+   "ok": "Готово. Відкрийте лист на комп'ютері.",
+   "err": "Не вдалося, спробуйте ще раз.",
+   "note": "Адресу використаємо лише для цього листа й не зберігатимемо.",
+   "ph": "you@example.com"
+  }
+ },
+ "ru": {
+  "consent": {
+   "msg": "Чтобы понимать, какая реклама работает, мы хотели бы использовать Google Analytics и рекламные пиксели. Вы не против?",
+   "yes": "Разрешить",
+   "no": "Отклонить",
+   "more": "Конфиденциальность"
+  },
+  "sendlink": {
+   "title": "Вы с телефона? Hlas работает на Mac, Windows и Linux.",
+   "label": "Ваш e-mail",
+   "btn": "Отправить ссылку на компьютер",
+   "ok": "Готово. Откройте письмо на компьютере.",
+   "err": "Не получилось, попробуйте ещё раз.",
+   "note": "Адрес нужен только для этого письма, мы его не храним.",
+   "ph": "you@example.com"
+  }
+ },
+ "bg": {
+  "consent": {
+   "msg": "За да знаем кои реклами работят, бихме искали да използваме Google Analytics и рекламни пиксели. Съгласни ли сте?",
+   "yes": "Разрешавам",
+   "no": "Отказвам",
+   "more": "Поверителност"
+  },
+  "sendlink": {
+   "title": "На телефон ли сте? Hlas е за Mac, Windows и Linux.",
+   "label": "Вашият имейл",
+   "btn": "Изпрати връзката до компютъра ми",
+   "ok": "Готово. Отворете имейла на компютъра.",
+   "err": "Не се получи, опитайте отново.",
+   "note": "Използваме адреса само за този имейл и не го съхраняваме.",
+   "ph": "you@example.com"
+  }
+ },
+ "sr": {
+  "consent": {
+   "msg": "Da bismo znali koji oglasi rade, želeli bismo da koristimo Google Analytics i reklamne piksele. Da li je to u redu?",
+   "yes": "Dozvoli",
+   "no": "Odbij",
+   "more": "Privatnost"
+  },
+  "sendlink": {
+   "title": "Na telefonu si? Hlas je za Mac, Windows i Linux.",
+   "label": "Tvoj e-mail",
+   "btn": "Pošalji link na moj računar",
+   "ok": "Gotovo. Otvori e-mail na računaru.",
+   "err": "Nije uspelo, pokušaj ponovo.",
+   "note": "Adresu koristimo samo za ovaj jedan e-mail i ne čuvamo je.",
+   "ph": "you@example.com"
+  }
+ },
+ "hr": {
+  "consent": {
+   "msg": "Da bismo znali koji oglasi rade, htjeli bismo koristiti Google Analytics i oglasne piksele. Je li to u redu?",
+   "yes": "Dopusti",
+   "no": "Odbij",
+   "more": "Privatnost"
+  },
+  "sendlink": {
+   "title": "Na mobitelu si? Hlas je za Mac, Windows i Linux.",
+   "label": "Tvoj e-mail",
+   "btn": "Pošalji poveznicu na moje računalo",
+   "ok": "Gotovo. Otvori e-mail na računalu.",
+   "err": "Nije uspjelo, pokušaj ponovno.",
+   "note": "Adresu koristimo samo za ovaj jedan e-mail i ne spremamo je.",
+   "ph": "you@example.com"
+  }
+ },
+ "sl": {
+  "consent": {
+   "msg": "Da bi vedeli, kateri oglasi delujejo, bi radi uporabljali Google Analytics in oglaševalske piksle. Se strinjaš?",
+   "yes": "Dovoli",
+   "no": "Zavrni",
+   "more": "Zasebnost"
+  },
+  "sendlink": {
+   "title": "Si na telefonu? Hlas je za Mac, Windows in Linux.",
+   "label": "Tvoj e-naslov",
+   "btn": "Pošlji povezavo na moj računalnik",
+   "ok": "Končano. Odpri e-pošto na računalniku.",
+   "err": "Ni uspelo, poskusi znova.",
+   "note": "Naslov uporabimo samo za to eno sporočilo in ga ne shranimo.",
+   "ph": "you@example.com"
+  }
+ },
+ "el": {
+  "consent": {
+   "msg": "Για να ξέρουμε ποιες διαφημίσεις αποδίδουν, θα θέλαμε να χρησιμοποιούμε Google Analytics και διαφημιστικά pixel. Συμφωνείς;",
+   "yes": "Να επιτρέπεται",
+   "no": "Απόρριψη",
+   "more": "Απόρρητο"
+  },
+  "sendlink": {
+   "title": "Είσαι στο κινητό; Το Hlas είναι για Mac, Windows και Linux.",
+   "label": "Το e-mail σου",
+   "btn": "Στείλε τον σύνδεσμο στον υπολογιστή μου",
+   "ok": "Έτοιμο. Άνοιξε το e-mail στον υπολογιστή.",
+   "err": "Δεν πέτυχε, δοκίμασε ξανά.",
+   "note": "Χρησιμοποιούμε τη διεύθυνση μόνο για αυτό το e-mail και δεν την αποθηκεύουμε.",
+   "ph": "you@example.com"
+  }
+ },
+ "tr": {
+  "consent": {
+   "msg": "Hangi reklamların işe yaradığını görmek için Google Analytics ve reklam pikselleri kullanmak istiyoruz. Uygun mu?",
+   "yes": "İzin ver",
+   "no": "Reddet",
+   "more": "Gizlilik"
+  },
+  "sendlink": {
+   "title": "Telefonda mısın? Hlas; Mac, Windows ve Linux içindir.",
+   "label": "E-postan",
+   "btn": "Bağlantıyı bilgisayarıma gönder",
+   "ok": "Tamam. E-postayı bilgisayarında aç.",
+   "err": "Olmadı, lütfen tekrar dene.",
+   "note": "Adresini yalnızca bu e-posta için kullanırız ve saklamayız.",
+   "ph": "you@example.com"
+  }
+ },
+ "sv": {
+  "consent": {
+   "msg": "För att se vilka annonser som fungerar vill vi använda Google Analytics och annonspixlar. Är det okej?",
+   "yes": "Tillåt",
+   "no": "Avböj",
+   "more": "Integritet"
+  },
+  "sendlink": {
+   "title": "På mobilen? Hlas finns för Mac, Windows och Linux.",
+   "label": "Din e-post",
+   "btn": "Skicka länken till min dator",
+   "ok": "Klart. Öppna mejlet på datorn.",
+   "err": "Det gick inte, försök igen.",
+   "note": "Vi använder adressen bara för det här mejlet och sparar den inte.",
+   "ph": "you@example.com"
+  }
+ },
+ "da": {
+  "consent": {
+   "msg": "For at se hvilke annoncer der virker, vil vi gerne bruge Google Analytics og annoncepixels. Er det i orden?",
+   "yes": "Tillad",
+   "no": "Afvis",
+   "more": "Privatliv"
+  },
+  "sendlink": {
+   "title": "På telefonen? Hlas er til Mac, Windows og Linux.",
+   "label": "Din e-mail",
+   "btn": "Send linket til min computer",
+   "ok": "Færdig. Åbn e-mailen på din computer.",
+   "err": "Det lykkedes ikke, prøv igen.",
+   "note": "Vi bruger kun adressen til denne ene e-mail og gemmer den ikke.",
+   "ph": "you@example.com"
+  }
+ },
+ "nb": {
+  "consent": {
+   "msg": "For å se hvilke annonser som virker, vil vi gjerne bruke Google Analytics og annonsepiksler. Er det greit?",
+   "yes": "Tillat",
+   "no": "Avslå",
+   "more": "Personvern"
+  },
+  "sendlink": {
+   "title": "På telefonen? Hlas er for Mac, Windows og Linux.",
+   "label": "Din e-post",
+   "btn": "Send lenken til datamaskinen min",
+   "ok": "Ferdig. Åpne e-posten på datamaskinen.",
+   "err": "Det gikk ikke, prøv igjen.",
+   "note": "Vi bruker adressen bare til denne ene e-posten og lagrer den ikke.",
+   "ph": "you@example.com"
+  }
+ },
+ "fi": {
+  "consent": {
+   "msg": "Haluaisimme käyttää Google Analyticsia ja mainospikseleitä, jotta tiedämme, mitkä mainokset toimivat. Sopiiko?",
+   "yes": "Salli",
+   "no": "Hylkää",
+   "more": "Tietosuoja"
+  },
+  "sendlink": {
+   "title": "Puhelimella? Hlas on Macille, Windowsille ja Linuxille.",
+   "label": "Sähköpostisi",
+   "btn": "Lähetä linkki tietokoneelleni",
+   "ok": "Valmis. Avaa sähköposti tietokoneella.",
+   "err": "Ei onnistunut, yritä uudelleen.",
+   "note": "Käytämme osoitetta vain tähän yhteen viestiin emmekä tallenna sitä.",
+   "ph": "you@example.com"
+  }
+ },
+ "lt": {
+  "consent": {
+   "msg": "Kad žinotume, kurios reklamos veikia, norėtume naudoti „Google Analytics“ ir reklamos pikselius. Ar sutinkate?",
+   "yes": "Leisti",
+   "no": "Atmesti",
+   "more": "Privatumas"
+  },
+  "sendlink": {
+   "title": "Naršote telefone? Hlas skirta „Mac“, „Windows“ ir „Linux“.",
+   "label": "Jūsų el. paštas",
+   "btn": "Siųsti nuorodą į mano kompiuterį",
+   "ok": "Atlikta. Atidarykite laišką kompiuteryje.",
+   "err": "Nepavyko, bandykite dar kartą.",
+   "note": "Adresą naudojame tik šiam vienam laiškui ir jo nesaugome.",
+   "ph": "you@example.com"
+  }
+ },
+ "lv": {
+  "consent": {
+   "msg": "Lai zinātu, kuras reklāmas darbojas, mēs vēlētos izmantot Google Analytics un reklāmas pikseļus. Vai piekrītat?",
+   "yes": "Atļaut",
+   "no": "Noraidīt",
+   "more": "Privātums"
+  },
+  "sendlink": {
+   "title": "Esat telefonā? Hlas ir paredzēts Mac, Windows un Linux.",
+   "label": "Jūsu e-pasts",
+   "btn": "Nosūtīt saiti uz manu datoru",
+   "ok": "Gatavs. Atveriet e-pastu datorā.",
+   "err": "Neizdevās, mēģiniet vēlreiz.",
+   "note": "Adresi izmantojam tikai šim vienam e-pastam un to neglabājam.",
+   "ph": "you@example.com"
+  }
+ },
+ "et": {
+  "consent": {
+   "msg": "Et näha, millised reklaamid töötavad, sooviksime kasutada Google Analyticsit ja reklaamipiksleid. Kas see sobib?",
+   "yes": "Luba",
+   "no": "Keeldu",
+   "more": "Privaatsus"
+  },
+  "sendlink": {
+   "title": "Oled telefonis? Hlas on Macile, Windowsile ja Linuxile.",
+   "label": "Sinu e-post",
+   "btn": "Saada link minu arvutisse",
+   "ok": "Valmis. Ava e-kiri arvutis.",
+   "err": "See ei õnnestunud, proovi uuesti.",
+   "note": "Kasutame aadressi ainult selle ühe kirja jaoks ega salvesta seda.",
+   "ph": "you@example.com"
+  }
+ },
+ "ca": {
+  "consent": {
+   "msg": "Per saber quins anuncis funcionen, ens agradaria fer servir Google Analytics i píxels publicitaris. Et sembla bé?",
+   "yes": "Permet",
+   "no": "Rebutja",
+   "more": "Privacitat"
+  },
+  "sendlink": {
+   "title": "Ets al mòbil? Hlas és per a Mac, Windows i Linux.",
+   "label": "El teu correu",
+   "btn": "Envia l'enllaç al meu ordinador",
+   "ok": "Fet. Obre el correu a l'ordinador.",
+   "err": "No ha funcionat, torna-ho a provar.",
+   "note": "Només fem servir l'adreça per a aquest correu i no la desem.",
+   "ph": "you@example.com"
+  }
+ },
+ "ja": {
+  "consent": {
+   "msg": "どの広告が効果的かを知るため、Google アナリティクスと広告ピクセルを使用してもよろしいですか？",
+   "yes": "許可する",
+   "no": "拒否する",
+   "more": "プライバシー"
+  },
+  "sendlink": {
+   "title": "スマートフォンをお使いですか？Hlas は Mac、Windows、Linux 用です。",
+   "label": "メールアドレス",
+   "btn": "リンクをパソコンに送る",
+   "ok": "送信しました。パソコンでメールを開いてください。",
+   "err": "送信できませんでした。もう一度お試しください。",
+   "note": "アドレスはこのメール 1 通だけに使い、保存しません。",
+   "ph": "you@example.com"
+  }
+ },
+ "ko": {
+  "consent": {
+   "msg": "어떤 광고가 효과적인지 알기 위해 Google 애널리틱스와 광고 픽셀을 사용해도 될까요?",
+   "yes": "허용",
+   "no": "거부",
+   "more": "개인정보"
+  },
+  "sendlink": {
+   "title": "휴대폰으로 보고 계신가요? Hlas는 Mac, Windows, Linux용이에요.",
+   "label": "이메일",
+   "btn": "내 컴퓨터로 링크 보내기",
+   "ok": "완료됐어요. 컴퓨터에서 이메일을 열어 주세요.",
+   "err": "보내지 못했어요. 다시 시도해 주세요.",
+   "note": "주소는 이 이메일 한 통에만 쓰고 저장하지 않아요.",
+   "ph": "you@example.com"
+  }
+ },
+ "zh": {
+  "consent": {
+   "msg": "为了了解哪些广告有效，我们希望使用 Google Analytics 和广告像素。可以吗？",
+   "yes": "允许",
+   "no": "拒绝",
+   "more": "隐私"
+  },
+  "sendlink": {
+   "title": "正在用手机？Hlas 适用于 Mac、Windows 和 Linux。",
+   "label": "你的邮箱",
+   "btn": "把链接发到我的电脑",
+   "ok": "完成。请在电脑上打开邮件。",
+   "err": "发送失败，请重试。",
+   "note": "你的地址只用于这一封邮件，我们不会保存。",
+   "ph": "you@example.com"
+  }
+ },
+ "hi": {
+  "consent": {
+   "msg": "कौन से विज्ञापन काम करते हैं यह जानने के लिए हम Google Analytics और विज्ञापन पिक्सेल इस्तेमाल करना चाहते हैं। क्या यह ठीक है?",
+   "yes": "अनुमति दें",
+   "no": "मना करें",
+   "more": "गोपनीयता"
+  },
+  "sendlink": {
+   "title": "फ़ोन पर हैं? Hlas Mac, Windows और Linux के लिए है।",
+   "label": "आपका ईमेल",
+   "btn": "लिंक मेरे कंप्यूटर पर भेजें",
+   "ok": "हो गया। ईमेल अपने कंप्यूटर पर खोलें।",
+   "err": "नहीं हो पाया, कृपया फिर कोशिश करें।",
+   "note": "हम आपका पता केवल इसी ईमेल के लिए इस्तेमाल करते हैं और उसे सहेजते नहीं।",
+   "ph": "you@example.com"
+  }
+ },
+ "bn": {
+  "consent": {
+   "msg": "কোন বিজ্ঞাপন কাজ করছে তা জানতে আমরা Google Analytics ও বিজ্ঞাপনের পিক্সেল ব্যবহার করতে চাই। আপনি কি রাজি?",
+   "yes": "অনুমতি দিন",
+   "no": "প্রত্যাখ্যান",
+   "more": "গোপনীয়তা"
+  },
+  "sendlink": {
+   "title": "ফোনে আছেন? Hlas Mac, Windows ও Linux-এর জন্য।",
+   "label": "আপনার ইমেল",
+   "btn": "লিঙ্কটি আমার কম্পিউটারে পাঠান",
+   "ok": "হয়ে গেছে। কম্পিউটারে ইমেলটি খুলুন।",
+   "err": "হলো না, আবার চেষ্টা করুন।",
+   "note": "ঠিকানাটি শুধু এই একটি ইমেলের জন্য ব্যবহার করি, সংরক্ষণ করি না।",
+   "ph": "you@example.com"
+  }
+ },
+ "th": {
+  "consent": {
+   "msg": "เราอยากใช้ Google Analytics และพิกเซลโฆษณาเพื่อดูว่าโฆษณาไหนได้ผล ตกลงไหม",
+   "yes": "อนุญาต",
+   "no": "ปฏิเสธ",
+   "more": "ความเป็นส่วนตัว"
+  },
+  "sendlink": {
+   "title": "ใช้โทรศัพท์อยู่ใช่ไหม Hlas ใช้ได้บน Mac, Windows และ Linux",
+   "label": "อีเมลของคุณ",
+   "btn": "ส่งลิงก์ไปที่คอมพิวเตอร์ของฉัน",
+   "ok": "เรียบร้อย เปิดอีเมลบนคอมพิวเตอร์ได้เลย",
+   "err": "ส่งไม่สำเร็จ โปรดลองอีกครั้ง",
+   "note": "เราใช้ที่อยู่นี้กับอีเมลฉบับนี้เท่านั้นและไม่เก็บไว้",
+   "ph": "you@example.com"
+  }
+ },
+ "vi": {
+  "consent": {
+   "msg": "Để biết quảng cáo nào hiệu quả, chúng tôi muốn dùng Google Analytics và pixel quảng cáo. Bạn đồng ý chứ?",
+   "yes": "Cho phép",
+   "no": "Từ chối",
+   "more": "Quyền riêng tư"
+  },
+  "sendlink": {
+   "title": "Bạn đang dùng điện thoại? Hlas dành cho Mac, Windows và Linux.",
+   "label": "Email của bạn",
+   "btn": "Gửi liên kết đến máy tính của tôi",
+   "ok": "Xong. Hãy mở email trên máy tính.",
+   "err": "Không gửi được, vui lòng thử lại.",
+   "note": "Chúng tôi chỉ dùng địa chỉ cho email này và không lưu lại.",
+   "ph": "you@example.com"
+  }
+ },
+ "id": {
+  "consent": {
+   "msg": "Untuk mengetahui iklan mana yang berhasil, kami ingin memakai Google Analytics dan piksel iklan. Boleh?",
+   "yes": "Izinkan",
+   "no": "Tolak",
+   "more": "Privasi"
+  },
+  "sendlink": {
+   "title": "Sedang di ponsel? Hlas untuk Mac, Windows, dan Linux.",
+   "label": "E-mail kamu",
+   "btn": "Kirim tautan ke komputerku",
+   "ok": "Selesai. Buka e-mailnya di komputermu.",
+   "err": "Gagal, silakan coba lagi.",
+   "note": "Alamatmu hanya kami pakai untuk satu e-mail ini dan tidak kami simpan.",
+   "ph": "you@example.com"
+  }
+ },
+ "ms": {
+  "consent": {
+   "msg": "Untuk mengetahui iklan mana yang berkesan, kami ingin menggunakan Google Analytics dan piksel iklan. Boleh?",
+   "yes": "Benarkan",
+   "no": "Tolak",
+   "more": "Privasi"
+  },
+  "sendlink": {
+   "title": "Guna telefon? Hlas untuk Mac, Windows dan Linux.",
+   "label": "E-mel anda",
+   "btn": "Hantar pautan ke komputer saya",
+   "ok": "Siap. Buka e-mel di komputer anda.",
+   "err": "Tidak berjaya, sila cuba lagi.",
+   "note": "Alamat anda hanya digunakan untuk satu e-mel ini dan tidak kami simpan.",
+   "ph": "you@example.com"
+  }
+ },
+ "ar": {
+  "consent": {
+   "msg": "لمعرفة الإعلانات الناجحة، نود استخدام Google Analytics وبكسلات الإعلانات. هل توافق؟",
+   "yes": "السماح",
+   "no": "رفض",
+   "more": "الخصوصية"
+  },
+  "sendlink": {
+   "title": "تتصفح من هاتفك؟ Hlas مخصص لأجهزة Mac وWindows وLinux.",
+   "label": "بريدك الإلكتروني",
+   "btn": "أرسل الرابط إلى حاسوبي",
+   "ok": "تم. افتح الرسالة على حاسوبك.",
+   "err": "لم ينجح الإرسال، حاول مرة أخرى.",
+   "note": "نستخدم عنوانك لهذه الرسالة فقط ولا نحتفظ به.",
+   "ph": "you@example.com"
+  }
+ },
+ "he": {
+  "consent": {
+   "msg": "כדי לדעת אילו מודעות עובדות, נרצה להשתמש ב-Google Analytics ובפיקסלים של פרסום. זה בסדר?",
+   "yes": "לאשר",
+   "no": "לדחות",
+   "more": "פרטיות"
+  },
+  "sendlink": {
+   "title": "גולשים מהטלפון? Hlas מיועד ל-Mac, ל-Windows ול-Linux.",
+   "label": "האימייל שלך",
+   "btn": "שליחת הקישור למחשב שלי",
+   "ok": "בוצע. פתחו את האימייל במחשב.",
+   "err": "זה לא הצליח, נסו שוב.",
+   "note": "נשתמש בכתובת רק עבור האימייל הזה ולא נשמור אותה.",
+   "ph": "you@example.com"
+  }
+ },
+ "fa": {
+  "consent": {
+   "msg": "برای اینکه بدانیم کدام تبلیغ‌ها مؤثرند، می‌خواهیم از Google Analytics و پیکسل‌های تبلیغاتی استفاده کنیم. موافقید؟",
+   "yes": "اجازه می‌دهم",
+   "no": "رد می‌کنم",
+   "more": "حریم خصوصی"
+  },
+  "sendlink": {
+   "title": "با گوشی هستید؟ Hlas برای Mac، Windows و Linux است.",
+   "label": "ایمیل شما",
+   "btn": "لینک را به کامپیوترم بفرست",
+   "ok": "انجام شد. ایمیل را در کامپیوتر باز کنید.",
+   "err": "نشد، لطفاً دوباره امتحان کنید.",
+   "note": "نشانی شما فقط برای همین یک ایمیل استفاده می‌شود و ذخیره نمی‌شود.",
+   "ph": "you@example.com"
+  }
+ }
+}

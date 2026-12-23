@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Baru di versi 0.8",
     "h2": "Ubah rapat jadi catatan.",
-    "p": "Di Mac, rekam mikrofon dan suara komputermu. Hlas mentranskripsikan rekaman lalu menarik keputusan dan tugasnya.",
+    "p": "Rekam mikrofon dan suara komputermu di Mac, Windows, dan Linux. Hlas mentranskripsikan rekaman lalu menarik keputusan dan tugasnya.",
     "points": [
       "Dengan Whisper, semuanya diproses di komputermu",
       "Putar rekaman, edit catatan, centang tugas",
-      "Di Windows dan Linux, buat catatan dari rekaman yang sudah ada"
+      "Buat catatan juga dari rekaman yang sudah kamu punya"
     ],
     "note": "Catatan berisi kalimat yang diambil dari transkrip. Periksa dulu sebelum dibagikan, dan beri tahu semua yang bicara bahwa kamu sedang merekam.",
     "more": "Semua yang baru di Hlas 0.8 (dalam bahasa Inggris)",

@@ -312,7 +312,7 @@
       },
       {
         "q": "Does Hlas work offline?",
-        "a": "Yes. With the local engine, Whisper runs on your Mac and needs no internet connection after the one-time model download of 574 MB."
+        "a": "Yes. With the local engine, Whisper runs on your computer and needs no internet connection after the one-time model download of 574 MB."
       },
       {
         "q": "How well does it understand English?",
