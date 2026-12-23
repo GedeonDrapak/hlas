@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Nowość w wersji 0.8",
     "h2": "Zamień spotkanie w notatki.",
-    "p": "Na Macu nagrasz mikrofon i dźwięk z komputera. Hlas przepisuje nagranie i wyciąga z niego decyzje oraz zadania.",
+    "p": "Nagraj mikrofon i dźwięk z komputera na Macu, w Windows i na Linuksie. Hlas przepisuje nagranie i wyciąga z niego decyzje oraz zadania.",
     "points": [
       "Z Whisper wszystko dzieje się na Twoim komputerze",
       "Odsłuchuj nagranie, edytuj notatki, odhaczaj zadania",
-      "Na Windows i Linuxie zrobisz notatki z gotowego nagrania"
+      "Zrobisz notatki także z nagrania, które już masz"
     ],
     "note": "Notatki to zdania wzięte z transkrypcji. Sprawdź je przed udostępnieniem i uprzedź wszystkich rozmówców, że nagrywasz.",
     "more": "Wszystkie nowości w Hlas 0.8 (po angielsku)",

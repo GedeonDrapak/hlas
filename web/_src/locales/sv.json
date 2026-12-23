@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Nytt i version 0.8",
     "h2": "Gör ett möte till anteckningar.",
-    "p": "På Mac kan du spela in mikrofonen och datorns ljud. Hlas transkriberar inspelningen och plockar ut beslut och uppgifter.",
+    "p": "Spela in mikrofonen och datorns ljud på Mac, Windows och Linux. Hlas transkriberar inspelningen och plockar ut beslut och uppgifter.",
     "points": [
       "Med Whisper sker allt på din dator",
       "Spela upp inspelningen, redigera anteckningarna, bocka av uppgifter",
-      "På Windows och Linux gör du anteckningar från en befintlig inspelning"
+      "Gör anteckningar även från en inspelning du redan har"
     ],
     "note": "Anteckningarna är meningar hämtade ur transkriptionen. Granska dem innan du delar dem och berätta för alla som pratar att du spelar in.",
     "more": "Allt nytt i Hlas 0.8 (på engelska)",

@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Mới trong phiên bản 0.8",
     "h2": "Biến cuộc họp thành ghi chú.",
-    "p": "Trên Mac, ghi âm micrô và âm thanh máy tính. Hlas chép lại bản ghi thành văn bản rồi rút ra các quyết định và việc cần làm.",
+    "p": "Ghi âm micrô và âm thanh máy tính trên Mac, Windows và Linux. Hlas chép lại bản ghi thành văn bản rồi rút ra các quyết định và việc cần làm.",
     "points": [
       "Với Whisper, mọi thứ diễn ra ngay trên máy tính của bạn",
       "Nghe lại bản ghi, sửa ghi chú, đánh dấu việc đã xong",
-      "Trên Windows và Linux, tạo ghi chú từ bản ghi âm có sẵn"
+      "Tạo ghi chú từ cả bản ghi âm bạn đã có"
     ],
     "note": "Ghi chú là các câu lấy từ bản chép lời. Hãy xem lại trước khi chia sẻ và báo cho mọi người đang nói biết bạn đang ghi âm.",
     "more": "Tất cả điểm mới trong Hlas 0.8 (bằng tiếng Anh)",

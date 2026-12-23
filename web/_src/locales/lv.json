@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Jaunums versijā 0.8",
     "h2": "Pārvērtiet sapulci piezīmēs.",
-    "p": "Mac datorā ierakstiet mikrofonu un datora skaņu. Hlas transkribē ierakstu un atlasa lēmumus un uzdevumus.",
+    "p": "Ierakstiet mikrofonu un datora skaņu Mac, Windows un Linux datorā. Hlas transkribē ierakstu un atlasa lēmumus un uzdevumus.",
     "points": [
       "Ar Whisper viss notiek jūsu datorā",
       "Atskaņojiet ierakstu, rediģējiet piezīmes, atzīmējiet uzdevumus",
-      "Windows un Linux sistēmā izveidojiet piezīmes no gatava ieraksta"
+      "Izveidojiet piezīmes arī no ieraksta, kas jums jau ir"
     ],
     "note": "Piezīmes ir teikumi no transkripcijas. Pirms kopīgošanas pārbaudiet tās un pasakiet visiem runātājiem, ka ierakstāt.",
     "more": "Visi Hlas 0.8 jaunumi (angļu valodā)",

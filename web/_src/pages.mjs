@@ -24,7 +24,7 @@ const COMPETITORS = [
 const CSS_DOC = '';
 
 export function contentPages(ctx) {
-  const { locales, head, footer, langMenu, homePath, LANGS, SITE, UPDATED, GITHUB, DMG, EXE, esc, logo, CMPV } = ctx;
+  const { locales, head, footer, langMenu, homePath, LANGS, SITE, UPDATED, VERSION, GITHUB, DMG, EXE, esc, logo, CMPV } = ctx;
   const pages = [];
 
   function shell({ code, path, title, description, h1, lead, body, alternates, jsonld = [] }) {
@@ -157,8 +157,8 @@ ${qa(items)}`,
   /* ---------- about ---------- */
   for (const code of ['cs', 'en']) {
     const cs = code === 'cs';
-    const facts = cs ? [['Název', 'Hlas'], ['Verze', '0.8.0'], ['Systémy', 'macOS 15+ na Apple Silicon, Windows 10 a 11 a Linux (beta)'], ['Velikost', '20 MB, v klidu asi 80 MB RAM'], ['Cena', 'Zdarma, Hlas Cloud 35 € ročně + DPH'], ['Jazyky', 'Čeština, slovenština a angličtina s laděním, 60+ dalších přes Whisper'], ['Autor', 'Gedeon Drapák'], ['Firma', 'Eden Makers s.r.o., IČO 24518344, Praha'], ['Zdrojový kód', 'github.com/GedeonDrapak/hlas']]
-      : [['Name', 'Hlas'], ['Version', '0.8.0'], ['Platforms', 'macOS 15+ on Apple Silicon, Windows 10 and 11 and Linux (beta)'], ['Size', '20 MB, about 80 MB RAM when idle'], ['Price', 'Free, Hlas Cloud €35 a year + VAT'], ['Languages', 'Czech, Slovak and English with extra tuning, 60+ more via Whisper'], ['Author', 'Gedeon Drapák'], ['Company', 'Eden Makers s.r.o., company ID 24518344, Prague'], ['Source code', 'github.com/GedeonDrapak/hlas']];
+    const facts = cs ? [['Název', 'Hlas'], ['Verze', VERSION], ['Systémy', 'macOS 15+ na Apple Silicon, Windows 10 a 11 a Linux (beta)'], ['Velikost', '20 MB, v klidu asi 80 MB RAM'], ['Cena', 'Zdarma, Hlas Cloud 35 € ročně + DPH'], ['Jazyky', 'Čeština, slovenština a angličtina s laděním, 60+ dalších přes Whisper'], ['Autor', 'Gedeon Drapák'], ['Firma', 'Eden Makers s.r.o., IČO 24518344, Praha'], ['Zdrojový kód', 'github.com/GedeonDrapak/hlas']]
+      : [['Name', 'Hlas'], ['Version', VERSION], ['Platforms', 'macOS 15+ on Apple Silicon, Windows 10 and 11 and Linux (beta)'], ['Size', '20 MB, about 80 MB RAM when idle'], ['Price', 'Free, Hlas Cloud €35 a year + VAT'], ['Languages', 'Czech, Slovak and English with extra tuning, 60+ more via Whisper'], ['Author', 'Gedeon Drapák'], ['Company', 'Eden Makers s.r.o., company ID 24518344, Prague'], ['Source code', 'github.com/GedeonDrapak/hlas']];
     const table = `<div class="doc-table"><table><tbody>${facts.map(([a, b]) => `<tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div>`;
     shell({
       code, path: cs ? '/o-nas/' : '/en/about/', alternates: pair('/o-nas/', '/en/about/'),
@@ -232,7 +232,7 @@ ${qa(items)}`,
       lead: cs ? 'Praha, 22. prosince 2026. Česká diktovací aplikace Hlas vychází ve verzi 0.8 pro Mac, Windows a Linux. Z nahrávky schůzky vytáhne rozhodnutí a úkoly, a to i bez internetu.' : 'Prague, 22 December 2026. The Czech dictation app Hlas is out in version 0.8 for Mac, Windows and Linux. It pulls decisions and tasks out of a meeting recording, even without the internet.',
       body: cs ? `
 <h2>Schůzka, přepis, úkoly</h2>
-<p>Na Macu Hlas nahraje mikrofon i zvuk počítače, záznam přepíše a připraví zápis s hlavními body, rozhodnutími a úkoly. Zápis se dá upravit, sdílet a přehrát spolu s nahrávkou. Ve Windows a na Linuxu vznikne zápis z hotové nahrávky. S lokálním modelem Whisper nic neopustí počítač. Zápis vybírá věty přímo z přepisu, nic si nedomýšlí. S Hlas Cloudem přepíše celou nahrávku model Scribe v3 od ElevenLabs a rozliší až 32 mluvčích. Nahrávka dlouhá 43 minut byla v našem testu hotová za 21 sekund.</p>
+<p>Na Macu Hlas nahraje mikrofon i zvuk počítače, záznam přepíše a připraví zápis s hlavními body, rozhodnutími a úkoly. Zápis se dá upravit, sdílet a přehrát spolu s nahrávkou. Od verze 0.8.1 nahrává schůzky i Hlas pro Windows a Linux. S lokálním modelem Whisper nic neopustí počítač. Zápis vybírá věty přímo z přepisu, nic si nedomýšlí. S Hlas Cloudem přepíše celou nahrávku model Scribe v3 od ElevenLabs a rozliší až 32 mluvčích. Nahrávka dlouhá 43 minut byla v našem testu hotová za 21 sekund.</p>
 <h2>Text už během řeči</h2>
 <p>S Gemini a Hlas Cloudem se každá věta přepíše v okamžiku, kdy se mluvčí odmlčí. Na konci diktátu je tak většina práce hotová. Funkce je volitelná.</p>
 <h2>Hlas poslouchá i AI agenty</h2>
@@ -248,7 +248,7 @@ ${qa(items)}`,
 <h2>O Hlasu</h2>
 <p>Hlas je diktovací aplikace z Prahy laděná na češtinu. Vyvíjí ji Gedeon Drapák, vydává Eden Makers s.r.o. a zdrojový kód je veřejný pod licencí MIT. Obrázky a fakta jsou v <a href="/press/">sekci pro média</a>.</p>` : `
 <h2>Meeting, transcript, tasks</h2>
-<p>On Mac, Hlas records the microphone and the computer's sound, transcribes the recording and prepares notes with highlights, decisions and tasks. You can edit the notes, share them and play the recording next to them. On Windows and Linux, notes are made from an existing recording. With the local Whisper model nothing leaves the computer. Notes are sentences taken from the transcript, so nothing is made up. With Hlas Cloud, Scribe v3 by ElevenLabs transcribes the whole recording and tells up to 32 speakers apart. In our test, a 43-minute recording was ready in 21 seconds.</p>
+<p>On Mac, Hlas records the microphone and the computer's sound, transcribes the recording and prepares notes with highlights, decisions and tasks. You can edit the notes, share them and play the recording next to them. Since version 0.8.1, Hlas for Windows and Linux records meetings too. With the local Whisper model nothing leaves the computer. Notes are sentences taken from the transcript, so nothing is made up. With Hlas Cloud, Scribe v3 by ElevenLabs transcribes the whole recording and tells up to 32 speakers apart. In our test, a 43-minute recording was ready in 21 seconds.</p>
 <h2>Text while you speak</h2>
 <p>With Gemini and Hlas Cloud, each phrase is transcribed the moment you pause, so most of the work is done when you finish. The option is yours to turn on.</p>
 <h2>Works with AI agents</h2>

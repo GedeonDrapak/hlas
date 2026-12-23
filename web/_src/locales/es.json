@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Novedad en la versión 0.8",
     "h2": "Convierte una reunión en notas.",
-    "p": "En Mac, graba tu micrófono y el sonido del ordenador. Hlas transcribe la grabación y extrae las decisiones y las tareas.",
+    "p": "Graba tu micrófono y el sonido del ordenador en Mac, Windows y Linux. Hlas transcribe la grabación y extrae las decisiones y las tareas.",
     "points": [
       "Con Whisper, todo ocurre en tu ordenador",
       "Reproduce la grabación, edita las notas y marca las tareas",
-      "En Windows y Linux, crea notas a partir de una grabación existente"
+      "Crea notas también a partir de una grabación que ya tengas"
     ],
     "note": "Las notas son frases tomadas de la transcripción. Revísalas antes de compartirlas y avisa a todos los que hablen de que estás grabando.",
     "more": "Todas las novedades de Hlas 0.8 (en inglés)",

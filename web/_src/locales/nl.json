@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Nieuw in versie 0.8",
     "h2": "Maak van een vergadering notities.",
-    "p": "Op de Mac neem je je microfoon en het computergeluid op. Hlas schrijft de opname uit en haalt de besluiten en taken eruit.",
+    "p": "Neem je microfoon en het computergeluid op, op Mac, Windows en Linux. Hlas schrijft de opname uit en haalt de besluiten en taken eruit.",
     "points": [
       "Met Whisper gebeurt alles op je eigen computer",
       "Speel de opname af, bewerk de notities, vink taken af",
-      "Op Windows en Linux maak je notities van een bestaande opname"
+      "Maak ook notities van een opname die je al hebt"
     ],
     "note": "De notities zijn zinnen uit het transcript. Controleer ze voordat je ze deelt en vertel iedereen die spreekt dat je opneemt.",
     "more": "Alles wat nieuw is in Hlas 0.8 (in het Engels)",

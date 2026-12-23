@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Nauja 0.8 versijoje",
     "h2": "Paverskite susitikimą užrašais.",
-    "p": "„Mac“ kompiuteryje įrašykite mikrofoną ir kompiuterio garsą. Hlas transkribuoja įrašą ir išrenka sprendimus bei užduotis.",
+    "p": "Įrašykite mikrofoną ir kompiuterio garsą „Mac“, „Windows“ ir „Linux“ kompiuteriuose. Hlas transkribuoja įrašą ir išrenka sprendimus bei užduotis.",
     "points": [
       "Su Whisper viskas vyksta jūsų kompiuteryje",
       "Perklausykite įrašą, redaguokite užrašus, žymėkite atliktas užduotis",
-      "Windows ir Linux sistemose sukurkite užrašus iš turimo įrašo"
+      "Sukurkite užrašus ir iš jau turimo įrašo"
     ],
     "note": "Užrašai yra sakiniai iš transkripcijos. Prieš dalydamiesi juos peržiūrėkite ir visiems kalbantiems pasakykite, kad įrašinėjate.",
     "more": "Visos Hlas 0.8 naujovės (anglų k.)",

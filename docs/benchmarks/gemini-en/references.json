@@ -1,0 +1,19 @@
+{
+  "tts_model": "gemini-3.8-flash-tts",
+  "voices": ["Kore", "Puck", "Charon", "Aoede"],
+  "vocabulary": ["Seedance", "Higgsfield", "Kling", "ElevenLabs", "Figma", "Supabase", "Vercel", "Kubernetes", "PostgreSQL", "Claude Code", "Cursor", "Notion", "Obsidian", "Anthropic", "Nguyen", "Siobhan", "EBITDA", "Hlas", "pull request", "storyboard"],
+  "utterances": [
+    {"id": "e01", "terms": ["Seedance", "Kling"], "text": "The shot from Seedance looks great, but the camera moves too fast. Try it again in Kling with a longer prompt and no music."},
+    {"id": "e02", "terms": ["Higgsfield"], "text": "Higgsfield burned our credits on failed takes again. Next time make a cheap draft first and render the final after approval."},
+    {"id": "e03", "terms": ["ElevenLabs", "storyboard"], "text": "We will record the voiceover with ElevenLabs once the storyboard is approved, probably on Monday morning."},
+    {"id": "e04", "terms": ["Figma", "Siobhan"], "text": "Siobhan has the new screens ready in Figma. Please leave your comments there before the end of the day."},
+    {"id": "e05", "terms": ["Supabase", "PostgreSQL"], "text": "The app runs on Supabase, so underneath it is plain PostgreSQL and we can export everything whenever we want."},
+    {"id": "e06", "terms": ["Vercel", "pull request"], "text": "Open a pull request and wait for the preview from Vercel. I will review it as soon as the tests pass."},
+    {"id": "e07", "terms": ["Kubernetes"], "text": "We do not need Kubernetes for this. One small server is enough until we have a thousand customers."},
+    {"id": "e08", "terms": ["Claude Code", "Cursor"], "text": "I dictate most prompts now, half of them into Claude Code and the rest into Cursor, and it saves me an hour a day."},
+    {"id": "e09", "terms": ["Notion", "Obsidian"], "text": "Move the meeting notes from Notion to Obsidian and keep only the decisions and the open tasks."},
+    {"id": "e10", "terms": ["Anthropic", "Nguyen"], "text": "Doctor Nguyen is giving a talk about the latest research from Anthropic on Thursday at half past two."},
+    {"id": "e11", "terms": ["EBITDA"], "text": "Revenue grew by twelve percent and EBITDA stayed flat, mostly because we hired two more editors in the spring."},
+    {"id": "e12", "terms": ["Hlas"], "text": "I wrote this whole email with Hlas while I was walking around the office, and I did not touch the keyboard once."}
+  ]
+}

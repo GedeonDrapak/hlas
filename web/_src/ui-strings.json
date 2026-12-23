@@ -1,0 +1,997 @@
+{
+ "pl": {
+  "consent": {
+   "msg": "Aby wiedzieć, które reklamy działają, chcielibyśmy używać Google Analytics i pikseli reklamowych. Zgadzasz się?",
+   "yes": "Zezwól",
+   "no": "Odrzuć",
+   "more": "Prywatność"
+  },
+  "sendlink": {
+   "title": "Jesteś na telefonie? Hlas działa na Macu, Windows i Linuksie.",
+   "label": "Twój e-mail",
+   "btn": "Wyślij link na mój komputer",
+   "ok": "Gotowe. Otwórz e-mail na komputerze.",
+   "err": "Nie udało się, spróbuj ponownie.",
+   "note": "Adresu użyjemy tylko do tej jednej wiadomości i go nie zapisujemy.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud wie, kto co powiedział.",
+   "body": "Spotkania przepisuje ElevenLabs Scribe v3. Rozróżnia głosy, a ty tylko dodajesz imiona. W cenie jest 30 godzin rocznie.",
+   "stat": "długość spotkania i czas transkrypcji, nasz test",
+   "item": "Spotkania przez ElevenLabs Scribe v3, z rozróżnianiem mówców",
+   "cta": "Wypróbuj Hlas Cloud"
+  },
+  "cloudHero": "Szybki nawet na starszym komputerze. Na spotkaniu wie, kto co powiedział.",
+  "ownKey": "Albo użyj własnego klucza API"
+ },
+ "hu": {
+  "consent": {
+   "msg": "Szeretnénk Google Analyticset és hirdetési képpontokat használni, hogy lássuk, mely hirdetések működnek. Rendben van?",
+   "yes": "Engedélyezem",
+   "no": "Elutasítom",
+   "more": "Adatvédelem"
+  },
+  "sendlink": {
+   "title": "Telefonon vagy? A Hlas Macre, Windowsra és Linuxra készült.",
+   "label": "E-mail-címed",
+   "btn": "Küldd a linket a számítógépemre",
+   "ok": "Kész. Nyisd meg az e-mailt a számítógépeden.",
+   "err": "Nem sikerült, próbáld újra.",
+   "note": "A címedet csak ehhez az egy e-mailhez használjuk, és nem tároljuk.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "A Hlas Cloud tudja, ki mit mondott.",
+   "body": "A megbeszéléseket az ElevenLabs Scribe v3 írja le. Megkülönbözteti a hangokat, neked csak a neveket kell megadnod. Évi 30 óra benne van az árban.",
+   "stat": "a megbeszélés hossza és a leírás ideje, saját teszt",
+   "item": "Megbeszélések ElevenLabs Scribe v3-mal, a beszélők megkülönböztetésével",
+   "cta": "Hlas Cloud kipróbálása"
+  },
+  "cloudHero": "Régebbi gépen is gyors. A megbeszélésen tudja, ki mit mondott.",
+  "ownKey": "Vagy használd a saját API-kulcsodat"
+ },
+ "de": {
+  "consent": {
+   "msg": "Damit wir sehen, welche Anzeigen funktionieren, möchten wir Google Analytics und Werbepixel nutzen. Ist das in Ordnung?",
+   "yes": "Erlauben",
+   "no": "Ablehnen",
+   "more": "Datenschutz"
+  },
+  "sendlink": {
+   "title": "Am Handy? Hlas läuft auf Mac, Windows und Linux.",
+   "label": "Deine E-Mail",
+   "btn": "Link an meinen Computer senden",
+   "ok": "Fertig. Öffne die E-Mail auf deinem Computer.",
+   "err": "Das hat nicht geklappt, bitte versuche es noch einmal.",
+   "note": "Wir nutzen die Adresse nur für diese eine E-Mail und speichern sie nicht.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud weiß, wer was gesagt hat.",
+   "body": "Meetings transkribiert ElevenLabs Scribe v3. Es unterscheidet die Stimmen, du ergänzt nur die Namen. 30 Stunden im Jahr sind enthalten.",
+   "stat": "Länge des Meetings und Dauer der Transkription, eigener Test",
+   "item": "Meetings mit ElevenLabs Scribe v3, mit Unterscheidung der Sprecher",
+   "cta": "Hlas Cloud testen"
+  },
+  "cloudHero": "Schnell auch auf älteren Computern. Im Meeting weiß es, wer was gesagt hat.",
+  "ownKey": "Oder nutze deinen eigenen API-Schlüssel"
+ },
+ "fr": {
+  "consent": {
+   "msg": "Pour savoir quelles publicités fonctionnent, nous aimerions utiliser Google Analytics et des pixels publicitaires. Êtes-vous d'accord ?",
+   "yes": "Autoriser",
+   "no": "Refuser",
+   "more": "Confidentialité"
+  },
+  "sendlink": {
+   "title": "Sur votre téléphone ? Hlas est fait pour Mac, Windows et Linux.",
+   "label": "Votre e-mail",
+   "btn": "Envoyer le lien sur mon ordinateur",
+   "ok": "C'est fait. Ouvrez l'e-mail sur votre ordinateur.",
+   "err": "Cela n'a pas marché, réessayez.",
+   "note": "Votre adresse ne sert qu'à cet e-mail et nous ne la conservons pas.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud sait qui a dit quoi.",
+   "body": "Les réunions sont transcrites par ElevenLabs Scribe v3. Il distingue les voix, vous ajoutez simplement les noms. 30 heures par an sont incluses.",
+   "stat": "durée de la réunion et temps de transcription, notre test",
+   "item": "Réunions avec ElevenLabs Scribe v3, qui distingue les intervenants",
+   "cta": "Essayer Hlas Cloud"
+  },
+  "cloudHero": "Rapide même sur un ordinateur ancien. En réunion, il sait qui a dit quoi.",
+  "ownKey": "Ou utilisez votre propre clé API"
+ },
+ "es": {
+  "consent": {
+   "msg": "Para saber qué anuncios funcionan, nos gustaría usar Google Analytics y píxeles publicitarios. ¿Te parece bien?",
+   "yes": "Permitir",
+   "no": "Rechazar",
+   "more": "Privacidad"
+  },
+  "sendlink": {
+   "title": "¿Estás en el móvil? Hlas es para Mac, Windows y Linux.",
+   "label": "Tu correo",
+   "btn": "Enviar el enlace a mi ordenador",
+   "ok": "Listo. Abre el correo en tu ordenador.",
+   "err": "No ha funcionado, inténtalo de nuevo.",
+   "note": "Usamos tu dirección solo para este correo y no la guardamos.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud sabe quién dijo qué.",
+   "body": "Las reuniones las transcribe ElevenLabs Scribe v3. Distingue las voces y tú solo añades los nombres. Incluye 30 horas al año.",
+   "stat": "duración de la reunión y tiempo de transcripción, prueba propia",
+   "item": "Reuniones con ElevenLabs Scribe v3, que distingue a los hablantes",
+   "cta": "Probar Hlas Cloud"
+  },
+  "cloudHero": "Rápido incluso en un ordenador antiguo. En las reuniones sabe quién dijo qué.",
+  "ownKey": "O usa tu propia clave de API"
+ },
+ "pt": {
+  "consent": {
+   "msg": "Para saber quais anúncios funcionam, gostaríamos de usar o Google Analytics e pixels de anúncios. Tudo bem?",
+   "yes": "Permitir",
+   "no": "Recusar",
+   "more": "Privacidade"
+  },
+  "sendlink": {
+   "title": "Está no celular? O Hlas é para Mac, Windows e Linux.",
+   "label": "Seu e-mail",
+   "btn": "Enviar o link para o meu computador",
+   "ok": "Pronto. Abra o e-mail no computador.",
+   "err": "Não funcionou, tente de novo.",
+   "note": "Usamos seu endereço só para este e-mail e não o armazenamos.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "O Hlas Cloud sabe quem disse o quê.",
+   "body": "As reuniões são transcritas pelo ElevenLabs Scribe v3. Ele diferencia as vozes e você só coloca os nomes. 30 horas por ano estão incluídas.",
+   "stat": "duração da reunião e tempo de transcrição, teste nosso",
+   "item": "Reuniões com ElevenLabs Scribe v3, que diferencia os falantes",
+   "cta": "Testar o Hlas Cloud"
+  },
+  "cloudHero": "Rápido até em um computador antigo. Nas reuniões, sabe quem disse o quê.",
+  "ownKey": "Ou use sua própria chave de API"
+ },
+ "it": {
+  "consent": {
+   "msg": "Per capire quali annunci funzionano vorremmo usare Google Analytics e i pixel pubblicitari. Va bene?",
+   "yes": "Consenti",
+   "no": "Rifiuta",
+   "more": "Privacy"
+  },
+  "sendlink": {
+   "title": "Sei al telefono? Hlas è per Mac, Windows e Linux.",
+   "label": "La tua e-mail",
+   "btn": "Invia il link al mio computer",
+   "ok": "Fatto. Apri l'e-mail sul computer.",
+   "err": "Non ha funzionato, riprova.",
+   "note": "Usiamo il tuo indirizzo solo per questa e-mail e non lo conserviamo.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud sa chi ha detto cosa.",
+   "body": "Le riunioni le trascrive ElevenLabs Scribe v3. Distingue le voci e tu aggiungi solo i nomi. Sono incluse 30 ore all'anno.",
+   "stat": "durata della riunione e tempo di trascrizione, nostro test",
+   "item": "Riunioni con ElevenLabs Scribe v3, che distingue chi parla",
+   "cta": "Prova Hlas Cloud"
+  },
+  "cloudHero": "Veloce anche su un computer datato. Nelle riunioni sa chi ha detto cosa.",
+  "ownKey": "Oppure usa la tua chiave API"
+ },
+ "nl": {
+  "consent": {
+   "msg": "Om te zien welke advertenties werken, willen we graag Google Analytics en advertentiepixels gebruiken. Is dat goed?",
+   "yes": "Toestaan",
+   "no": "Weigeren",
+   "more": "Privacy"
+  },
+  "sendlink": {
+   "title": "Op je telefoon? Hlas is er voor Mac, Windows en Linux.",
+   "label": "Je e-mailadres",
+   "btn": "Stuur de link naar mijn computer",
+   "ok": "Klaar. Open de e-mail op je computer.",
+   "err": "Dat lukte niet, probeer het opnieuw.",
+   "note": "We gebruiken je adres alleen voor deze ene e-mail en bewaren het niet.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud weet wie wat zei.",
+   "body": "Vergaderingen worden uitgeschreven door ElevenLabs Scribe v3. Het houdt de stemmen uit elkaar, jij vult alleen de namen in. 30 uur per jaar is inbegrepen.",
+   "stat": "lengte van de vergadering en tijd voor het uitschrijven, eigen test",
+   "item": "Vergaderingen met ElevenLabs Scribe v3, dat sprekers onderscheidt",
+   "cta": "Probeer Hlas Cloud"
+  },
+  "cloudHero": "Snel, ook op een oudere computer. In vergaderingen weet het wie wat zei.",
+  "ownKey": "Of gebruik je eigen API-sleutel"
+ },
+ "ro": {
+  "consent": {
+   "msg": "Ca să știm care reclame funcționează, am vrea să folosim Google Analytics și pixeli publicitari. Ești de acord?",
+   "yes": "Permite",
+   "no": "Refuză",
+   "more": "Confidențialitate"
+  },
+  "sendlink": {
+   "title": "Ești pe telefon? Hlas este pentru Mac, Windows și Linux.",
+   "label": "E-mailul tău",
+   "btn": "Trimite linkul pe computerul meu",
+   "ok": "Gata. Deschide e-mailul pe computer.",
+   "err": "Nu a mers, încearcă din nou.",
+   "note": "Folosim adresa doar pentru acest e-mail și nu o păstrăm.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud știe cine ce a spus.",
+   "body": "Întâlnirile sunt transcrise de ElevenLabs Scribe v3. Deosebește vocile, tu adaugi doar numele. Sunt incluse 30 de ore pe an.",
+   "stat": "durata întâlnirii și timpul de transcriere, testul nostru",
+   "item": "Întâlniri cu ElevenLabs Scribe v3, care deosebește vorbitorii",
+   "cta": "Încearcă Hlas Cloud"
+  },
+  "cloudHero": "Rapid și pe un calculator mai vechi. La întâlniri știe cine ce a spus.",
+  "ownKey": "Sau folosește propria cheie API"
+ },
+ "uk": {
+  "consent": {
+   "msg": "Щоб знати, яка реклама працює, ми хотіли б використовувати Google Analytics і рекламні пікселі. Ви не проти?",
+   "yes": "Дозволити",
+   "no": "Відхилити",
+   "more": "Приватність"
+  },
+  "sendlink": {
+   "title": "Ви з телефона? Hlas працює на Mac, Windows і Linux.",
+   "label": "Ваш e-mail",
+   "btn": "Надіслати посилання на комп'ютер",
+   "ok": "Готово. Відкрийте лист на комп'ютері.",
+   "err": "Не вдалося, спробуйте ще раз.",
+   "note": "Адресу використаємо лише для цього листа й не зберігатимемо.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud знає, хто що сказав.",
+   "body": "Зустрічі розшифровує ElevenLabs Scribe v3. Він розрізняє голоси, а ви лише додаєте імена. 30 годин на рік уже в ціні.",
+   "stat": "тривалість зустрічі й час розшифрування, наш тест",
+   "item": "Зустрічі через ElevenLabs Scribe v3 з розрізненням мовців",
+   "cta": "Спробувати Hlas Cloud"
+  },
+  "cloudHero": "Швидкий навіть на старішому комп'ютері. На зустрічі знає, хто що сказав.",
+  "ownKey": "Або використайте власний ключ API"
+ },
+ "ru": {
+  "consent": {
+   "msg": "Чтобы понимать, какая реклама работает, мы хотели бы использовать Google Analytics и рекламные пиксели. Вы не против?",
+   "yes": "Разрешить",
+   "no": "Отклонить",
+   "more": "Конфиденциальность"
+  },
+  "sendlink": {
+   "title": "Вы с телефона? Hlas работает на Mac, Windows и Linux.",
+   "label": "Ваш e-mail",
+   "btn": "Отправить ссылку на компьютер",
+   "ok": "Готово. Откройте письмо на компьютере.",
+   "err": "Не получилось, попробуйте ещё раз.",
+   "note": "Адрес нужен только для этого письма, мы его не храним.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud знает, кто что сказал.",
+   "body": "Встречи расшифровывает ElevenLabs Scribe v3. Он различает голоса, а вы только добавляете имена. 30 часов в год уже в цене.",
+   "stat": "длина встречи и время расшифровки, наш тест",
+   "item": "Встречи через ElevenLabs Scribe v3 с различением говорящих",
+   "cta": "Попробовать Hlas Cloud"
+  },
+  "cloudHero": "Быстрый даже на старом компьютере. На встрече знает, кто что сказал.",
+  "ownKey": "Или используйте свой ключ API"
+ },
+ "bg": {
+  "consent": {
+   "msg": "За да знаем кои реклами работят, бихме искали да използваме Google Analytics и рекламни пиксели. Съгласни ли сте?",
+   "yes": "Разрешавам",
+   "no": "Отказвам",
+   "more": "Поверителност"
+  },
+  "sendlink": {
+   "title": "На телефон ли сте? Hlas е за Mac, Windows и Linux.",
+   "label": "Вашият имейл",
+   "btn": "Изпрати връзката до компютъра ми",
+   "ok": "Готово. Отворете имейла на компютъра.",
+   "err": "Не се получи, опитайте отново.",
+   "note": "Използваме адреса само за този имейл и не го съхраняваме.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud знае кой какво е казал.",
+   "body": "Срещите се транскрибират от ElevenLabs Scribe v3. Той различава гласовете, а вие само добавяте имената. Включени са 30 часа годишно.",
+   "stat": "дължина на срещата и време за транскрипция, наш тест",
+   "item": "Срещи с ElevenLabs Scribe v3, който различава говорещите",
+   "cta": "Опитайте Hlas Cloud"
+  },
+  "cloudHero": "Бърз дори на по-стар компютър. На среща знае кой какво е казал.",
+  "ownKey": "Или използвайте свой API ключ"
+ },
+ "sr": {
+  "consent": {
+   "msg": "Da bismo znali koji oglasi rade, želeli bismo da koristimo Google Analytics i reklamne piksele. Da li je to u redu?",
+   "yes": "Dozvoli",
+   "no": "Odbij",
+   "more": "Privatnost"
+  },
+  "sendlink": {
+   "title": "Na telefonu si? Hlas je za Mac, Windows i Linux.",
+   "label": "Tvoj e-mail",
+   "btn": "Pošalji link na moj računar",
+   "ok": "Gotovo. Otvori e-mail na računaru.",
+   "err": "Nije uspelo, pokušaj ponovo.",
+   "note": "Adresu koristimo samo za ovaj jedan e-mail i ne čuvamo je.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud zna ko je šta rekao.",
+   "body": "Sastanke transkribuje ElevenLabs Scribe v3. Razlikuje glasove, a ti samo dodaš imena. Uključeno je 30 sati godišnje.",
+   "stat": "dužina sastanka i vreme transkripcije, naš test",
+   "item": "Sastanci preko ElevenLabs Scribe v3, uz razlikovanje govornika",
+   "cta": "Isprobaj Hlas Cloud"
+  },
+  "cloudHero": "Brz i na starijem računaru. Na sastanku zna ko je šta rekao.",
+  "ownKey": "Ili koristi svoj API ključ"
+ },
+ "hr": {
+  "consent": {
+   "msg": "Da bismo znali koji oglasi rade, htjeli bismo koristiti Google Analytics i oglasne piksele. Je li to u redu?",
+   "yes": "Dopusti",
+   "no": "Odbij",
+   "more": "Privatnost"
+  },
+  "sendlink": {
+   "title": "Na mobitelu si? Hlas je za Mac, Windows i Linux.",
+   "label": "Tvoj e-mail",
+   "btn": "Pošalji poveznicu na moje računalo",
+   "ok": "Gotovo. Otvori e-mail na računalu.",
+   "err": "Nije uspjelo, pokušaj ponovno.",
+   "note": "Adresu koristimo samo za ovaj jedan e-mail i ne spremamo je.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud zna tko je što rekao.",
+   "body": "Sastanke transkribira ElevenLabs Scribe v3. Razlikuje glasove, a ti samo dodaš imena. Uključeno je 30 sati godišnje.",
+   "stat": "trajanje sastanka i vrijeme transkripcije, naš test",
+   "item": "Sastanci preko ElevenLabs Scribe v3, uz razlikovanje govornika",
+   "cta": "Isprobaj Hlas Cloud"
+  },
+  "cloudHero": "Brz i na starijem računalu. Na sastanku zna tko je što rekao.",
+  "ownKey": "Ili koristi vlastiti API ključ"
+ },
+ "sl": {
+  "consent": {
+   "msg": "Da bi vedeli, kateri oglasi delujejo, bi radi uporabljali Google Analytics in oglaševalske piksle. Se strinjaš?",
+   "yes": "Dovoli",
+   "no": "Zavrni",
+   "more": "Zasebnost"
+  },
+  "sendlink": {
+   "title": "Si na telefonu? Hlas je za Mac, Windows in Linux.",
+   "label": "Tvoj e-naslov",
+   "btn": "Pošlji povezavo na moj računalnik",
+   "ok": "Končano. Odpri e-pošto na računalniku.",
+   "err": "Ni uspelo, poskusi znova.",
+   "note": "Naslov uporabimo samo za to eno sporočilo in ga ne shranimo.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud ve, kdo je kaj rekel.",
+   "body": "Sestanke prepiše ElevenLabs Scribe v3. Loči glasove, ti pa samo dodaš imena. Vključenih je 30 ur na leto.",
+   "stat": "dolžina sestanka in čas prepisa, naš preizkus",
+   "item": "Sestanki z ElevenLabs Scribe v3, ki loči govorce",
+   "cta": "Preizkusi Hlas Cloud"
+  },
+  "cloudHero": "Hiter tudi na starejšem računalniku. Na sestanku ve, kdo je kaj rekel.",
+  "ownKey": "Ali uporabi svoj ključ API"
+ },
+ "el": {
+  "consent": {
+   "msg": "Για να ξέρουμε ποιες διαφημίσεις αποδίδουν, θα θέλαμε να χρησιμοποιούμε Google Analytics και διαφημιστικά pixel. Συμφωνείς;",
+   "yes": "Να επιτρέπεται",
+   "no": "Απόρριψη",
+   "more": "Απόρρητο"
+  },
+  "sendlink": {
+   "title": "Είσαι στο κινητό; Το Hlas είναι για Mac, Windows και Linux.",
+   "label": "Το e-mail σου",
+   "btn": "Στείλε τον σύνδεσμο στον υπολογιστή μου",
+   "ok": "Έτοιμο. Άνοιξε το e-mail στον υπολογιστή.",
+   "err": "Δεν πέτυχε, δοκίμασε ξανά.",
+   "note": "Χρησιμοποιούμε τη διεύθυνση μόνο για αυτό το e-mail και δεν την αποθηκεύουμε.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Το Hlas Cloud ξέρει ποιος είπε τι.",
+   "body": "Τις συναντήσεις τις απομαγνητοφωνεί το ElevenLabs Scribe v3. Ξεχωρίζει τις φωνές και εσύ προσθέτεις μόνο τα ονόματα. Περιλαμβάνονται 30 ώρες τον χρόνο.",
+   "stat": "διάρκεια συνάντησης και χρόνος απομαγνητοφώνησης, δική μας δοκιμή",
+   "item": "Συναντήσεις με ElevenLabs Scribe v3, που ξεχωρίζει τους ομιλητές",
+   "cta": "Δοκίμασε το Hlas Cloud"
+  },
+  "cloudHero": "Γρήγορο ακόμα και σε παλιότερο υπολογιστή. Στις συναντήσεις ξέρει ποιος είπε τι.",
+  "ownKey": "Ή χρησιμοποίησε το δικό σου κλειδί API"
+ },
+ "tr": {
+  "consent": {
+   "msg": "Hangi reklamların işe yaradığını görmek için Google Analytics ve reklam pikselleri kullanmak istiyoruz. Uygun mu?",
+   "yes": "İzin ver",
+   "no": "Reddet",
+   "more": "Gizlilik"
+  },
+  "sendlink": {
+   "title": "Telefonda mısın? Hlas; Mac, Windows ve Linux içindir.",
+   "label": "E-postan",
+   "btn": "Bağlantıyı bilgisayarıma gönder",
+   "ok": "Tamam. E-postayı bilgisayarında aç.",
+   "err": "Olmadı, lütfen tekrar dene.",
+   "note": "Adresini yalnızca bu e-posta için kullanırız ve saklamayız.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud kimin ne dediğini bilir.",
+   "body": "Toplantıları ElevenLabs Scribe v3 yazıya döker. Sesleri ayırt eder, sen yalnızca adları eklersin. Yılda 30 saat dahildir.",
+   "stat": "toplantı uzunluğu ve yazıya dökme süresi, kendi testimiz",
+   "item": "Konuşmacıları ayırt eden ElevenLabs Scribe v3 ile toplantılar",
+   "cta": "Hlas Cloud'u dene"
+  },
+  "cloudHero": "Eski bilgisayarda bile hızlı. Toplantıda kimin ne dediğini bilir.",
+  "ownKey": "Ya da kendi API anahtarını kullan"
+ },
+ "sv": {
+  "consent": {
+   "msg": "För att se vilka annonser som fungerar vill vi använda Google Analytics och annonspixlar. Är det okej?",
+   "yes": "Tillåt",
+   "no": "Avböj",
+   "more": "Integritet"
+  },
+  "sendlink": {
+   "title": "På mobilen? Hlas finns för Mac, Windows och Linux.",
+   "label": "Din e-post",
+   "btn": "Skicka länken till min dator",
+   "ok": "Klart. Öppna mejlet på datorn.",
+   "err": "Det gick inte, försök igen.",
+   "note": "Vi använder adressen bara för det här mejlet och sparar den inte.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud vet vem som sa vad.",
+   "body": "Möten transkriberas av ElevenLabs Scribe v3. Den skiljer rösterna åt, du lägger bara till namnen. 30 timmar per år ingår.",
+   "stat": "mötets längd och tid för transkribering, vårt test",
+   "item": "Möten med ElevenLabs Scribe v3, som skiljer talarna åt",
+   "cta": "Prova Hlas Cloud"
+  },
+  "cloudHero": "Snabbt även på en äldre dator. På möten vet det vem som sa vad.",
+  "ownKey": "Eller använd din egen API-nyckel"
+ },
+ "da": {
+  "consent": {
+   "msg": "For at se hvilke annoncer der virker, vil vi gerne bruge Google Analytics og annoncepixels. Er det i orden?",
+   "yes": "Tillad",
+   "no": "Afvis",
+   "more": "Privatliv"
+  },
+  "sendlink": {
+   "title": "På telefonen? Hlas er til Mac, Windows og Linux.",
+   "label": "Din e-mail",
+   "btn": "Send linket til min computer",
+   "ok": "Færdig. Åbn e-mailen på din computer.",
+   "err": "Det lykkedes ikke, prøv igen.",
+   "note": "Vi bruger kun adressen til denne ene e-mail og gemmer den ikke.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud ved, hvem der sagde hvad.",
+   "body": "Møder transskriberes af ElevenLabs Scribe v3. Den skelner mellem stemmerne, du tilføjer bare navnene. 30 timer om året er inkluderet.",
+   "stat": "mødets længde og tid til transskription, vores test",
+   "item": "Møder med ElevenLabs Scribe v3, som skelner mellem talerne",
+   "cta": "Prøv Hlas Cloud"
+  },
+  "cloudHero": "Hurtig selv på en ældre computer. Til møder ved den, hvem der sagde hvad.",
+  "ownKey": "Eller brug din egen API-nøgle"
+ },
+ "nb": {
+  "consent": {
+   "msg": "For å se hvilke annonser som virker, vil vi gjerne bruke Google Analytics og annonsepiksler. Er det greit?",
+   "yes": "Tillat",
+   "no": "Avslå",
+   "more": "Personvern"
+  },
+  "sendlink": {
+   "title": "På telefonen? Hlas er for Mac, Windows og Linux.",
+   "label": "Din e-post",
+   "btn": "Send lenken til datamaskinen min",
+   "ok": "Ferdig. Åpne e-posten på datamaskinen.",
+   "err": "Det gikk ikke, prøv igjen.",
+   "note": "Vi bruker adressen bare til denne ene e-posten og lagrer den ikke.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud vet hvem som sa hva.",
+   "body": "Møter transkriberes av ElevenLabs Scribe v3. Den skiller stemmene fra hverandre, du legger bare til navnene. 30 timer i året er inkludert.",
+   "stat": "møtets lengde og tid til transkripsjon, vår test",
+   "item": "Møter med ElevenLabs Scribe v3, som skiller talerne fra hverandre",
+   "cta": "Prøv Hlas Cloud"
+  },
+  "cloudHero": "Rask selv på en eldre datamaskin. I møter vet den hvem som sa hva.",
+  "ownKey": "Eller bruk din egen API-nøkkel"
+ },
+ "fi": {
+  "consent": {
+   "msg": "Haluaisimme käyttää Google Analyticsia ja mainospikseleitä, jotta tiedämme, mitkä mainokset toimivat. Sopiiko?",
+   "yes": "Salli",
+   "no": "Hylkää",
+   "more": "Tietosuoja"
+  },
+  "sendlink": {
+   "title": "Puhelimella? Hlas on Macille, Windowsille ja Linuxille.",
+   "label": "Sähköpostisi",
+   "btn": "Lähetä linkki tietokoneelleni",
+   "ok": "Valmis. Avaa sähköposti tietokoneella.",
+   "err": "Ei onnistunut, yritä uudelleen.",
+   "note": "Käytämme osoitetta vain tähän yhteen viestiin emmekä tallenna sitä.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud tietää, kuka sanoi mitä.",
+   "body": "Kokoukset litteroi ElevenLabs Scribe v3. Se erottaa äänet, sinä lisäät vain nimet. Hintaan kuuluu 30 tuntia vuodessa.",
+   "stat": "kokouksen pituus ja litterointiaika, oma testi",
+   "item": "Kokoukset ElevenLabs Scribe v3:lla, joka erottaa puhujat",
+   "cta": "Kokeile Hlas Cloudia"
+  },
+  "cloudHero": "Nopea vanhemmallakin tietokoneella. Kokouksissa se tietää, kuka sanoi mitä.",
+  "ownKey": "Tai käytä omaa API-avaintasi"
+ },
+ "lt": {
+  "consent": {
+   "msg": "Kad žinotume, kurios reklamos veikia, norėtume naudoti „Google Analytics“ ir reklamos pikselius. Ar sutinkate?",
+   "yes": "Leisti",
+   "no": "Atmesti",
+   "more": "Privatumas"
+  },
+  "sendlink": {
+   "title": "Naršote telefone? Hlas skirta „Mac“, „Windows“ ir „Linux“.",
+   "label": "Jūsų el. paštas",
+   "btn": "Siųsti nuorodą į mano kompiuterį",
+   "ok": "Atlikta. Atidarykite laišką kompiuteryje.",
+   "err": "Nepavyko, bandykite dar kartą.",
+   "note": "Adresą naudojame tik šiam vienam laiškui ir jo nesaugome.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud žino, kas ką pasakė.",
+   "body": "Susitikimus transkribuoja ElevenLabs Scribe v3. Jis atskiria balsus, jums lieka tik įrašyti vardus. Įskaičiuota 30 valandų per metus.",
+   "stat": "susitikimo trukmė ir transkripcijos laikas, mūsų testas",
+   "item": "Susitikimai su ElevenLabs Scribe v3, kuris atskiria kalbėtojus",
+   "cta": "Išbandyti Hlas Cloud"
+  },
+  "cloudHero": "Greitas net ir senesniame kompiuteryje. Per susitikimą žino, kas ką pasakė.",
+  "ownKey": "Arba naudokite savo API raktą"
+ },
+ "lv": {
+  "consent": {
+   "msg": "Lai zinātu, kuras reklāmas darbojas, mēs vēlētos izmantot Google Analytics un reklāmas pikseļus. Vai piekrītat?",
+   "yes": "Atļaut",
+   "no": "Noraidīt",
+   "more": "Privātums"
+  },
+  "sendlink": {
+   "title": "Esat telefonā? Hlas ir paredzēts Mac, Windows un Linux.",
+   "label": "Jūsu e-pasts",
+   "btn": "Nosūtīt saiti uz manu datoru",
+   "ok": "Gatavs. Atveriet e-pastu datorā.",
+   "err": "Neizdevās, mēģiniet vēlreiz.",
+   "note": "Adresi izmantojam tikai šim vienam e-pastam un to neglabājam.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud zina, kurš ko teica.",
+   "body": "Sapulces transkribē ElevenLabs Scribe v3. Tas atšķir balsis, jums tikai jāpievieno vārdi. Iekļautas 30 stundas gadā.",
+   "stat": "sapulces ilgums un transkripcijas laiks, mūsu tests",
+   "item": "Sapulces ar ElevenLabs Scribe v3, kas atšķir runātājus",
+   "cta": "Izmēģināt Hlas Cloud"
+  },
+  "cloudHero": "Ātrs arī vecākā datorā. Sapulcē zina, kurš ko teica.",
+  "ownKey": "Vai izmantojiet savu API atslēgu"
+ },
+ "et": {
+  "consent": {
+   "msg": "Et näha, millised reklaamid töötavad, sooviksime kasutada Google Analyticsit ja reklaamipiksleid. Kas see sobib?",
+   "yes": "Luba",
+   "no": "Keeldu",
+   "more": "Privaatsus"
+  },
+  "sendlink": {
+   "title": "Oled telefonis? Hlas on Macile, Windowsile ja Linuxile.",
+   "label": "Sinu e-post",
+   "btn": "Saada link minu arvutisse",
+   "ok": "Valmis. Ava e-kiri arvutis.",
+   "err": "See ei õnnestunud, proovi uuesti.",
+   "note": "Kasutame aadressi ainult selle ühe kirja jaoks ega salvesta seda.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud teab, kes mida ütles.",
+   "body": "Koosolekud transkribeerib ElevenLabs Scribe v3. See eristab hääli, sina lisad ainult nimed. Hinnas on 30 tundi aastas.",
+   "stat": "koosoleku pikkus ja transkribeerimise aeg, meie test",
+   "item": "Koosolekud ElevenLabs Scribe v3-ga, mis eristab kõnelejaid",
+   "cta": "Proovi Hlas Cloudi"
+  },
+  "cloudHero": "Kiire ka vanemas arvutis. Koosolekul teab, kes mida ütles.",
+  "ownKey": "Või kasuta oma API-võtit"
+ },
+ "ca": {
+  "consent": {
+   "msg": "Per saber quins anuncis funcionen, ens agradaria fer servir Google Analytics i píxels publicitaris. Et sembla bé?",
+   "yes": "Permet",
+   "no": "Rebutja",
+   "more": "Privacitat"
+  },
+  "sendlink": {
+   "title": "Ets al mòbil? Hlas és per a Mac, Windows i Linux.",
+   "label": "El teu correu",
+   "btn": "Envia l'enllaç al meu ordinador",
+   "ok": "Fet. Obre el correu a l'ordinador.",
+   "err": "No ha funcionat, torna-ho a provar.",
+   "note": "Només fem servir l'adreça per a aquest correu i no la desem.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud sap qui ha dit què.",
+   "body": "Les reunions les transcriu ElevenLabs Scribe v3. Distingeix les veus i tu només hi afegeixes els noms. Inclou 30 hores l'any.",
+   "stat": "durada de la reunió i temps de transcripció, prova nostra",
+   "item": "Reunions amb ElevenLabs Scribe v3, que distingeix qui parla",
+   "cta": "Prova Hlas Cloud"
+  },
+  "cloudHero": "Ràpid fins i tot en un ordinador antic. A les reunions sap qui ha dit què.",
+  "ownKey": "O fes servir la teva clau d'API"
+ },
+ "ja": {
+  "consent": {
+   "msg": "どの広告が効果的かを知るため、Google アナリティクスと広告ピクセルを使用してもよろしいですか？",
+   "yes": "許可する",
+   "no": "拒否する",
+   "more": "プライバシー"
+  },
+  "sendlink": {
+   "title": "スマートフォンをお使いですか？Hlas は Mac、Windows、Linux 用です。",
+   "label": "メールアドレス",
+   "btn": "リンクをパソコンに送る",
+   "ok": "送信しました。パソコンでメールを開いてください。",
+   "err": "送信できませんでした。もう一度お試しください。",
+   "note": "アドレスはこのメール 1 通だけに使い、保存しません。",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud は、誰が何を言ったかがわかります。",
+   "body": "会議は ElevenLabs Scribe v3 が文字に起こします。声を聞き分けるので、あとは名前を付けるだけ。年間 30 時間分が含まれます。",
+   "stat": "会議の長さと文字起こしの時間（自社テスト）",
+   "item": "話者を聞き分ける ElevenLabs Scribe v3 で会議を文字起こし",
+   "cta": "Hlas Cloud を試す"
+  },
+  "cloudHero": "古いパソコンでも高速。会議では誰が何を言ったかがわかります。",
+  "ownKey": "自分の API キーも使えます"
+ },
+ "ko": {
+  "consent": {
+   "msg": "어떤 광고가 효과적인지 알기 위해 Google 애널리틱스와 광고 픽셀을 사용해도 될까요?",
+   "yes": "허용",
+   "no": "거부",
+   "more": "개인정보"
+  },
+  "sendlink": {
+   "title": "휴대폰으로 보고 계신가요? Hlas는 Mac, Windows, Linux용이에요.",
+   "label": "이메일",
+   "btn": "내 컴퓨터로 링크 보내기",
+   "ok": "완료됐어요. 컴퓨터에서 이메일을 열어 주세요.",
+   "err": "보내지 못했어요. 다시 시도해 주세요.",
+   "note": "주소는 이 이메일 한 통에만 쓰고 저장하지 않아요.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud는 누가 무슨 말을 했는지 알아요.",
+   "body": "회의는 ElevenLabs Scribe v3가 받아써요. 목소리를 구분해 주니 이름만 붙이면 돼요. 연간 30시간이 포함돼요.",
+   "stat": "회의 길이와 받아쓰기 시간, 자체 테스트",
+   "item": "화자를 구분하는 ElevenLabs Scribe v3로 회의 받아쓰기",
+   "cta": "Hlas Cloud 써 보기"
+  },
+  "cloudHero": "오래된 컴퓨터에서도 빨라요. 회의에서는 누가 무슨 말을 했는지 알아요.",
+  "ownKey": "내 API 키를 써도 돼요"
+ },
+ "zh": {
+  "consent": {
+   "msg": "为了了解哪些广告有效，我们希望使用 Google Analytics 和广告像素。可以吗？",
+   "yes": "允许",
+   "no": "拒绝",
+   "more": "隐私"
+  },
+  "sendlink": {
+   "title": "正在用手机？Hlas 适用于 Mac、Windows 和 Linux。",
+   "label": "你的邮箱",
+   "btn": "把链接发到我的电脑",
+   "ok": "完成。请在电脑上打开邮件。",
+   "err": "发送失败，请重试。",
+   "note": "你的地址只用于这一封邮件，我们不会保存。",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud 知道谁说了什么。",
+   "body": "会议由 ElevenLabs Scribe v3 转写。它能区分不同的声音，你只需填上名字。每年包含 30 小时。",
+   "stat": "会议时长与转写用时，自家测试",
+   "item": "会议由 ElevenLabs Scribe v3 转写，可区分说话人",
+   "cta": "试用 Hlas Cloud"
+  },
+  "cloudHero": "旧电脑上也很快。开会时知道谁说了什么。",
+  "ownKey": "也可以使用自己的 API 密钥"
+ },
+ "hi": {
+  "consent": {
+   "msg": "कौन से विज्ञापन काम करते हैं यह जानने के लिए हम Google Analytics और विज्ञापन पिक्सेल इस्तेमाल करना चाहते हैं। क्या यह ठीक है?",
+   "yes": "अनुमति दें",
+   "no": "मना करें",
+   "more": "गोपनीयता"
+  },
+  "sendlink": {
+   "title": "फ़ोन पर हैं? Hlas Mac, Windows और Linux के लिए है।",
+   "label": "आपका ईमेल",
+   "btn": "लिंक मेरे कंप्यूटर पर भेजें",
+   "ok": "हो गया। ईमेल अपने कंप्यूटर पर खोलें।",
+   "err": "नहीं हो पाया, कृपया फिर कोशिश करें।",
+   "note": "हम आपका पता केवल इसी ईमेल के लिए इस्तेमाल करते हैं और उसे सहेजते नहीं।",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud जानता है कि किसने क्या कहा।",
+   "body": "मीटिंग को ElevenLabs Scribe v3 लिखता है। वह आवाज़ें अलग पहचानता है, आपको बस नाम जोड़ने हैं। साल में 30 घंटे शामिल हैं।",
+   "stat": "मीटिंग की लंबाई और लिखने का समय, हमारा टेस्ट",
+   "item": "ElevenLabs Scribe v3 से मीटिंग, बोलने वालों की अलग पहचान के साथ",
+   "cta": "Hlas Cloud आज़माएँ"
+  },
+  "cloudHero": "पुराने कंप्यूटर पर भी तेज़। मीटिंग में जानता है कि किसने क्या कहा।",
+  "ownKey": "या अपनी API key इस्तेमाल करें"
+ },
+ "bn": {
+  "consent": {
+   "msg": "কোন বিজ্ঞাপন কাজ করছে তা জানতে আমরা Google Analytics ও বিজ্ঞাপনের পিক্সেল ব্যবহার করতে চাই। আপনি কি রাজি?",
+   "yes": "অনুমতি দিন",
+   "no": "প্রত্যাখ্যান",
+   "more": "গোপনীয়তা"
+  },
+  "sendlink": {
+   "title": "ফোনে আছেন? Hlas Mac, Windows ও Linux-এর জন্য।",
+   "label": "আপনার ইমেল",
+   "btn": "লিঙ্কটি আমার কম্পিউটারে পাঠান",
+   "ok": "হয়ে গেছে। কম্পিউটারে ইমেলটি খুলুন।",
+   "err": "হলো না, আবার চেষ্টা করুন।",
+   "note": "ঠিকানাটি শুধু এই একটি ইমেলের জন্য ব্যবহার করি, সংরক্ষণ করি না।",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud জানে কে কী বলেছে।",
+   "body": "মিটিং লিখে দেয় ElevenLabs Scribe v3। এটি আলাদা আলাদা কণ্ঠ চেনে, আপনি শুধু নাম যোগ করেন। বছরে 30 ঘণ্টা অন্তর্ভুক্ত।",
+   "stat": "মিটিংয়ের দৈর্ঘ্য ও লেখার সময়, আমাদের পরীক্ষা",
+   "item": "ElevenLabs Scribe v3 দিয়ে মিটিং, বক্তাদের আলাদা করে চেনে",
+   "cta": "Hlas Cloud ব্যবহার করে দেখুন"
+  },
+  "cloudHero": "পুরোনো কম্পিউটারেও দ্রুত। মিটিংয়ে জানে কে কী বলেছে।",
+  "ownKey": "অথবা নিজের API key ব্যবহার করুন"
+ },
+ "th": {
+  "consent": {
+   "msg": "เราอยากใช้ Google Analytics และพิกเซลโฆษณาเพื่อดูว่าโฆษณาไหนได้ผล ตกลงไหม",
+   "yes": "อนุญาต",
+   "no": "ปฏิเสธ",
+   "more": "ความเป็นส่วนตัว"
+  },
+  "sendlink": {
+   "title": "ใช้โทรศัพท์อยู่ใช่ไหม Hlas ใช้ได้บน Mac, Windows และ Linux",
+   "label": "อีเมลของคุณ",
+   "btn": "ส่งลิงก์ไปที่คอมพิวเตอร์ของฉัน",
+   "ok": "เรียบร้อย เปิดอีเมลบนคอมพิวเตอร์ได้เลย",
+   "err": "ส่งไม่สำเร็จ โปรดลองอีกครั้ง",
+   "note": "เราใช้ที่อยู่นี้กับอีเมลฉบับนี้เท่านั้นและไม่เก็บไว้",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud รู้ว่าใครพูดอะไร",
+   "body": "การประชุมถอดเสียงด้วย ElevenLabs Scribe v3 ซึ่งแยกเสียงแต่ละคนได้ คุณแค่ใส่ชื่อ รวม 30 ชั่วโมงต่อปีแล้ว",
+   "stat": "ความยาวการประชุมและเวลาถอดเสียง จากการทดสอบของเรา",
+   "item": "ถอดเสียงประชุมด้วย ElevenLabs Scribe v3 พร้อมแยกผู้พูด",
+   "cta": "ลองใช้ Hlas Cloud"
+  },
+  "cloudHero": "เร็วแม้ใช้คอมพิวเตอร์รุ่นเก่า ในการประชุมรู้ว่าใครพูดอะไร",
+  "ownKey": "หรือใช้ API key ของคุณเอง"
+ },
+ "vi": {
+  "consent": {
+   "msg": "Để biết quảng cáo nào hiệu quả, chúng tôi muốn dùng Google Analytics và pixel quảng cáo. Bạn đồng ý chứ?",
+   "yes": "Cho phép",
+   "no": "Từ chối",
+   "more": "Quyền riêng tư"
+  },
+  "sendlink": {
+   "title": "Bạn đang dùng điện thoại? Hlas dành cho Mac, Windows và Linux.",
+   "label": "Email của bạn",
+   "btn": "Gửi liên kết đến máy tính của tôi",
+   "ok": "Xong. Hãy mở email trên máy tính.",
+   "err": "Không gửi được, vui lòng thử lại.",
+   "note": "Chúng tôi chỉ dùng địa chỉ cho email này và không lưu lại.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud biết ai đã nói gì.",
+   "body": "Cuộc họp được ElevenLabs Scribe v3 chép lại. Nó phân biệt các giọng nói, bạn chỉ cần thêm tên. Đã bao gồm 30 giờ mỗi năm.",
+   "stat": "độ dài cuộc họp và thời gian chép lại, thử nghiệm của chúng tôi",
+   "item": "Cuộc họp với ElevenLabs Scribe v3, phân biệt người nói",
+   "cta": "Dùng thử Hlas Cloud"
+  },
+  "cloudHero": "Nhanh ngay cả trên máy tính cũ. Trong cuộc họp, biết ai đã nói gì.",
+  "ownKey": "Hoặc dùng khóa API của riêng bạn"
+ },
+ "id": {
+  "consent": {
+   "msg": "Untuk mengetahui iklan mana yang berhasil, kami ingin memakai Google Analytics dan piksel iklan. Boleh?",
+   "yes": "Izinkan",
+   "no": "Tolak",
+   "more": "Privasi"
+  },
+  "sendlink": {
+   "title": "Sedang di ponsel? Hlas untuk Mac, Windows, dan Linux.",
+   "label": "E-mail kamu",
+   "btn": "Kirim tautan ke komputerku",
+   "ok": "Selesai. Buka e-mailnya di komputermu.",
+   "err": "Gagal, silakan coba lagi.",
+   "note": "Alamatmu hanya kami pakai untuk satu e-mail ini dan tidak kami simpan.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud tahu siapa bilang apa.",
+   "body": "Rapat ditranskripsikan oleh ElevenLabs Scribe v3. Ia membedakan suara, kamu tinggal menambahkan nama. Sudah termasuk 30 jam per tahun.",
+   "stat": "durasi rapat dan waktu transkripsi, uji kami sendiri",
+   "item": "Rapat dengan ElevenLabs Scribe v3 yang membedakan pembicara",
+   "cta": "Coba Hlas Cloud"
+  },
+  "cloudHero": "Cepat bahkan di komputer lama. Saat rapat, tahu siapa bilang apa.",
+  "ownKey": "Atau pakai kunci API milikmu sendiri"
+ },
+ "ms": {
+  "consent": {
+   "msg": "Untuk mengetahui iklan mana yang berkesan, kami ingin menggunakan Google Analytics dan piksel iklan. Boleh?",
+   "yes": "Benarkan",
+   "no": "Tolak",
+   "more": "Privasi"
+  },
+  "sendlink": {
+   "title": "Guna telefon? Hlas untuk Mac, Windows dan Linux.",
+   "label": "E-mel anda",
+   "btn": "Hantar pautan ke komputer saya",
+   "ok": "Siap. Buka e-mel di komputer anda.",
+   "err": "Tidak berjaya, sila cuba lagi.",
+   "note": "Alamat anda hanya digunakan untuk satu e-mel ini dan tidak kami simpan.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud tahu siapa kata apa.",
+   "body": "Mesyuarat ditranskripsikan oleh ElevenLabs Scribe v3. Ia membezakan suara, anda hanya perlu menambah nama. Termasuk 30 jam setahun.",
+   "stat": "tempoh mesyuarat dan masa transkripsi, ujian kami",
+   "item": "Mesyuarat dengan ElevenLabs Scribe v3 yang membezakan penutur",
+   "cta": "Cuba Hlas Cloud"
+  },
+  "cloudHero": "Pantas walaupun pada komputer lama. Dalam mesyuarat, tahu siapa kata apa.",
+  "ownKey": "Atau guna kunci API anda sendiri"
+ },
+ "ar": {
+  "consent": {
+   "msg": "لمعرفة الإعلانات الناجحة، نود استخدام Google Analytics وبكسلات الإعلانات. هل توافق؟",
+   "yes": "السماح",
+   "no": "رفض",
+   "more": "الخصوصية"
+  },
+  "sendlink": {
+   "title": "تتصفح من هاتفك؟ Hlas مخصص لأجهزة Mac وWindows وLinux.",
+   "label": "بريدك الإلكتروني",
+   "btn": "أرسل الرابط إلى حاسوبي",
+   "ok": "تم. افتح الرسالة على حاسوبك.",
+   "err": "لم ينجح الإرسال، حاول مرة أخرى.",
+   "note": "نستخدم عنوانك لهذه الرسالة فقط ولا نحتفظ به.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "يعرف Hlas Cloud من قال ماذا.",
+   "body": "يتولى ElevenLabs Scribe v3 تفريغ الاجتماعات. يميّز الأصوات، وأنت تضيف الأسماء فقط. تشمل الخطة 30 ساعة سنويًا.",
+   "stat": "مدة الاجتماع ووقت التفريغ، اختبارنا",
+   "item": "اجتماعات عبر ElevenLabs Scribe v3 مع تمييز المتحدثين",
+   "cta": "جرّب Hlas Cloud"
+  },
+  "cloudHero": "سريع حتى على حاسوب قديم. وفي الاجتماعات يعرف من قال ماذا.",
+  "ownKey": "أو استخدم مفتاح API الخاص بك"
+ },
+ "he": {
+  "consent": {
+   "msg": "כדי לדעת אילו מודעות עובדות, נרצה להשתמש ב-Google Analytics ובפיקסלים של פרסום. זה בסדר?",
+   "yes": "לאשר",
+   "no": "לדחות",
+   "more": "פרטיות"
+  },
+  "sendlink": {
+   "title": "גולשים מהטלפון? Hlas מיועד ל-Mac, ל-Windows ול-Linux.",
+   "label": "האימייל שלך",
+   "btn": "שליחת הקישור למחשב שלי",
+   "ok": "בוצע. פתחו את האימייל במחשב.",
+   "err": "זה לא הצליח, נסו שוב.",
+   "note": "נשתמש בכתובת רק עבור האימייל הזה ולא נשמור אותה.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud יודע מי אמר מה.",
+   "body": "את הפגישות מתמלל ElevenLabs Scribe v3. הוא מבחין בין הקולות, ואתם רק מוסיפים שמות. כלולות 30 שעות בשנה.",
+   "stat": "אורך הפגישה וזמן התמלול, בדיקה שלנו",
+   "item": "פגישות עם ElevenLabs Scribe v3, כולל הבחנה בין דוברים",
+   "cta": "נסו את Hlas Cloud"
+  },
+  "cloudHero": "מהיר גם במחשב ישן. בפגישות הוא יודע מי אמר מה.",
+  "ownKey": "או השתמשו במפתח API משלכם"
+ },
+ "fa": {
+  "consent": {
+   "msg": "برای اینکه بدانیم کدام تبلیغ‌ها مؤثرند، می‌خواهیم از Google Analytics و پیکسل‌های تبلیغاتی استفاده کنیم. موافقید؟",
+   "yes": "اجازه می‌دهم",
+   "no": "رد می‌کنم",
+   "more": "حریم خصوصی"
+  },
+  "sendlink": {
+   "title": "با گوشی هستید؟ Hlas برای Mac، Windows و Linux است.",
+   "label": "ایمیل شما",
+   "btn": "لینک را به کامپیوترم بفرست",
+   "ok": "انجام شد. ایمیل را در کامپیوتر باز کنید.",
+   "err": "نشد، لطفاً دوباره امتحان کنید.",
+   "note": "نشانی شما فقط برای همین یک ایمیل استفاده می‌شود و ذخیره نمی‌شود.",
+   "ph": "you@example.com"
+  },
+  "cloudMeet": {
+   "title": "Hlas Cloud می‌داند چه کسی چه گفت.",
+   "body": "جلسه‌ها را ElevenLabs Scribe v3 پیاده می‌کند. صداها را از هم تشخیص می‌دهد و شما فقط نام‌ها را اضافه می‌کنید. سالانه 30 ساعت در قیمت هست.",
+   "stat": "مدت جلسه و زمان پیاده‌سازی، آزمایش خودمان",
+   "item": "جلسه‌ها با ElevenLabs Scribe v3 همراه با تشخیص گوینده‌ها",
+   "cta": "Hlas Cloud را امتحان کنید"
+  },
+  "cloudHero": "حتی روی رایانه قدیمی هم سریع است. در جلسه می‌داند چه کسی چه گفت.",
+  "ownKey": "یا از کلید API خودتان استفاده کنید"
+ },
+ "cs": {
+  "cloudMeet": {
+   "title": "Hlas Cloud pozná, kdo co řekl.",
+   "body": "Schůzky přepisuje ElevenLabs Scribe v3. Rozliší hlasy a ty jen doplníš jména. V ceně je 30 hodin ročně.",
+   "stat": "délka schůzky a čas přepisu, náš test",
+   "item": "Schůzky přes ElevenLabs Scribe v3, s rozlišením mluvčích",
+   "cta": "Vyzkoušet Hlas Cloud"
+  },
+  "cloudHero": "Rychlý i na starším počítači. Na schůzce pozná, kdo co řekl.",
+  "ownKey": "Nebo zadej vlastní API klíč"
+ },
+ "en": {
+  "cloudMeet": {
+   "title": "Hlas Cloud knows who said what.",
+   "body": "Meetings are transcribed by ElevenLabs Scribe v3. It tells the voices apart, you just add the names. 30 hours a year are included.",
+   "stat": "meeting length and time to transcribe, our test",
+   "item": "Meetings by ElevenLabs Scribe v3, with speakers told apart",
+   "cta": "Try Hlas Cloud"
+  },
+  "cloudHero": "Fast even on an older computer. In meetings it knows who said what.",
+  "ownKey": "Or use your own API key"
+ },
+ "sk": {
+  "cloudMeet": {
+   "title": "Hlas Cloud spozná, kto čo povedal.",
+   "body": "Stretnutia prepisuje ElevenLabs Scribe v3. Rozlíši hlasy a ty len doplníš mená. V cene je 30 hodín ročne.",
+   "stat": "dĺžka stretnutia a čas prepisu, náš test",
+   "item": "Stretnutia cez ElevenLabs Scribe v3, s rozlíšením hovoriacich",
+   "cta": "Vyskúšať Hlas Cloud"
+  },
+  "cloudHero": "Rýchly aj na staršom počítači. Na stretnutí spozná, kto čo povedal.",
+  "ownKey": "Alebo zadaj vlastný API kľúč"
+ }
+}

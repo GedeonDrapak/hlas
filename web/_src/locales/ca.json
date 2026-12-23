@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Novetat a la versió 0.8",
     "h2": "Converteix una reunió en notes.",
-    "p": "Al Mac, grava el micròfon i el so de l'ordinador. Hlas transcriu la gravació i n'extreu les decisions i les tasques.",
+    "p": "Grava el micròfon i el so de l'ordinador al Mac, a Windows i a Linux. Hlas transcriu la gravació i n'extreu les decisions i les tasques.",
     "points": [
       "Amb Whisper, tot passa al teu ordinador",
       "Reprodueix la gravació, edita les notes i marca les tasques fetes",
-      "A Windows i Linux, crea notes a partir d'una gravació existent"
+      "Crea notes també a partir d'una gravació que ja tinguis"
     ],
     "note": "Les notes són frases extretes de la transcripció. Revisa-les abans de compartir-les i avisa tothom qui parli que estàs gravant.",
     "more": "Totes les novetats de Hlas 0.8 (en anglès)",

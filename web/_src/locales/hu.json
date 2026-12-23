@@ -163,11 +163,11 @@
   "meet": {
     "eyebrow": "Újdonság a 0.8-as verzióban",
     "h2": "Csinálj jegyzetet a megbeszélésből.",
-    "p": "Macen vedd fel a mikrofonodat és a számítógép hangját. A Hlas leírja a felvételt, és kigyűjti a döntéseket és a teendőket.",
+    "p": "Vedd fel a mikrofonodat és a számítógép hangját Macen, Windowson és Linuxon. A Hlas leírja a felvételt, és kigyűjti a döntéseket és a teendőket.",
     "points": [
       "Whisperrel minden a saját gépeden történik",
       "Játszd le a felvételt, szerkeszd a jegyzetet, pipáld ki a teendőket",
-      "Windowson és Linuxon meglévő felvételből készíthetsz jegyzetet"
+      "Meglévő felvételből is készíthetsz jegyzetet"
     ],
     "note": "A jegyzet az átiratból vett mondatokból áll. Megosztás előtt nézd át, és szólj minden megszólalónak, hogy felvételt készítesz.",
     "more": "Minden újdonság a Hlas 0.8-ban (angolul)",

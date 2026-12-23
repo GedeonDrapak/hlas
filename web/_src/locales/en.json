@@ -20,11 +20,11 @@
   "hero": {
     "badge": "Hlas Free · No subscription needed",
     "h1": "Speak naturally.|Hlas *types for you*.",
-    "sub": "Hold <kbd>Fn</kbd> on Mac and speak. Use Whisper offline or connect your own API key.",
+    "sub": "Hold <kbd>Fn</kbd>, speak and let go. The text appears where your cursor is, in any app.",
     "dlMac": "Download free for Mac",
     "dlWin": "Windows (beta)",
     "note": "Apple Silicon · macOS 15+ · Windows 10/11 and Linux in beta",
-    "privacy": "In local mode there is no account and your audio never leaves your computer.",
+    "privacy": "Runs right on your computer, even without the internet. No account, and your audio never leaves it.",
     "dlLinux": "Linux (beta)",
     "linuxNote": "Linux (Ubuntu 22.04+, Debian 12+):"
   },
@@ -312,7 +312,7 @@
       },
       {
         "q": "Does Hlas work offline?",
-        "a": "Yes. With the local engine, Whisper runs on your Mac and needs no internet connection after the one-time model download of 574 MB."
+        "a": "Yes. With the local engine, Whisper runs on your computer and needs no internet connection after the one-time model download of 574 MB."
       },
       {
         "q": "How well does it understand English?",

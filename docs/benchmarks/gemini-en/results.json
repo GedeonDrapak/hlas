@@ -1,0 +1,212 @@
+{
+ "terms": 20,
+ "correct_plain": 15,
+ "correct_vocab": 19,
+ "median_ms_plain": 653.5,
+ "rows": [
+  {
+   "id": "e01",
+   "dur_s": 8.5,
+   "plain": {
+    "text": "The shot from sea dance looks great, but the camera moves too fast. Try it again in Kling with a longer prompt and no music.",
+    "ms": 729,
+    "retries": 0,
+    "missed": [
+     "Seedance"
+    ]
+   },
+   "vocab": {
+    "text": "The shot from Seedance looks great, but the camera moves too fast. Try it again in Kling with a longer prompt and no music.",
+    "ms": 859,
+    "retries": 0,
+    "missed": []
+   }
+  },
+  {
+   "id": "e02",
+   "dur_s": 7.5,
+   "plain": {
+    "text": "Kingsfield burned our credits on failed takes again. Next time, make a cheap draft first and render the final after approval.",
+    "ms": 602,
+    "retries": 0,
+    "missed": [
+     "Higgsfield"
+    ]
+   },
+   "vocab": {
+    "text": "Higgsfield burned our credits on failed takes again. Next time, make a cheap draft first and render the final after approval.",
+    "ms": 627,
+    "retries": 0,
+    "missed": []
+   }
+  },
+  {
+   "id": "e03",
+   "dur_s": 5.6,
+   "plain": {
+    "text": "We will record the voiceover with ElevenLabs once the storyboard is approved, probably on Monday morning.",
+    "ms": 673,
+    "retries": 0,
+    "missed": []
+   },
+   "vocab": {
+    "text": "We will record the voiceover with ElevenLabs once the storyboard is approved, probably on Monday morning.",
+    "ms": 559,
+    "retries": 0,
+    "missed": []
+   }
+  },
+  {
+   "id": "e04",
+   "dur_s": 5.0,
+   "plain": {
+    "text": "Shivan has the new screens ready in Figma. Please leave your comments there before the end of the day.",
+    "ms": 661,
+    "retries": 0,
+    "missed": [
+     "Siobhan"
+    ]
+   },
+   "vocab": {
+    "text": "Siobhan has the new screens ready in Figma. Please leave your comments there before the end of the day.",
+    "ms": 680,
+    "retries": 0,
+    "missed": []
+   }
+  },
+  {
+   "id": "e05",
+   "dur_s": 8.0,
+   "plain": {
+    "text": "The app runs on Supabase, so underneath it is plain PostgreSQL, and we can export everything whenever we want.",
+    "ms": 646,
+    "retries": 0,
+    "missed": []
+   },
+   "vocab": {
+    "text": "The app runs on Supabase, so underneath it is plain PostgreSQL, and we can export everything whenever we want.",
+    "ms": 700,
+    "retries": 0,
+    "missed": []
+   }
+  },
+  {
+   "id": "e06",
+   "dur_s": 6.1,
+   "plain": {
+    "text": "Open a pull request and wait for the preview from Vercel. I will review it as soon as the tests pass.",
+    "ms": 624,
+    "retries": 0,
+    "missed": []
+   },
+   "vocab": {
+    "text": "Open a pull request and wait for the preview from Vercel. I will review it as soon as the tests pass.",
+    "ms": 700,
+    "retries": 0,
+    "missed": []
+   }
+  },
+  {
+   "id": "e07",
+   "dur_s": 6.3,
+   "plain": {
+    "text": "We do not need Kubernetes for this. One small server is enough until we have a thousand customers.",
+    "ms": 598,
+    "retries": 0,
+    "missed": []
+   },
+   "vocab": {
+    "text": "We do not need Kubernetes for this. One small server is enough until we have a thousand customers.",
+    "ms": 874,
+    "retries": 0,
+    "missed": []
+   }
+  },
+  {
+   "id": "e08",
+   "dur_s": 6.4,
+   "plain": {
+    "text": "I dictate most prompts now, half of them into Claude code and the rest into Cursor, and it saves me an hour a day.",
+    "ms": 770,
+    "retries": 0,
+    "missed": [
+     "Claude Code"
+    ]
+   },
+   "vocab": {
+    "text": "I dictate most prompts now, half of them into Claude Code and the rest into Cursor, and it saves me an hour a day.",
+    "ms": 651,
+    "retries": 0,
+    "missed": []
+   }
+  },
+  {
+   "id": "e09",
+   "dur_s": 5.9,
+   "plain": {
+    "text": "Move the meeting notes from Notion to Obsidian and keep only the decisions and the open tasks.",
+    "ms": 583,
+    "retries": 0,
+    "missed": []
+   },
+   "vocab": {
+    "text": "Move the meeting notes from Notion to Obsidian and keep only the decisions and the open tasks.",
+    "ms": 592,
+    "retries": 0,
+    "missed": []
+   }
+  },
+  {
+   "id": "e10",
+   "dur_s": 5.3,
+   "plain": {
+    "text": "Dr. Nguyen is giving a talk about the latest research from Anthropic on Thursday at half past two.",
+    "ms": 720,
+    "retries": 0,
+    "missed": []
+   },
+   "vocab": {
+    "text": "Dr. Nguyen is giving a talk about the latest research from Anthropic on Thursday at half past two.",
+    "ms": 690,
+    "retries": 0,
+    "missed": []
+   }
+  },
+  {
+   "id": "e11",
+   "dur_s": 5.9,
+   "plain": {
+    "text": "Revenue grew by 12% and EBITDA stayed flat, mostly because we hired two more editors in the spring.",
+    "ms": 746,
+    "retries": 0,
+    "missed": []
+   },
+   "vocab": {
+    "text": "Revenue grew by 12% and EBITDA stayed flat, mostly because we hired two more editors in the spring.",
+    "ms": 731,
+    "retries": 0,
+    "missed": []
+   }
+  },
+  {
+   "id": "e12",
+   "dur_s": 5.8,
+   "plain": {
+    "text": "I wrote this whole email with H-Was while I was walking around the office and I did not touch the keyboard once.",
+    "ms": 599,
+    "retries": 0,
+    "missed": [
+     "Hlas"
+    ]
+   },
+   "vocab": {
+    "text": "I wrote this whole email with Hwash while I was walking around the office and I did not touch the keyboard once.",
+    "ms": 620,
+    "retries": 0,
+    "missed": [
+     "Hlas"
+    ]
+   }
+  }
+ ]
+}
