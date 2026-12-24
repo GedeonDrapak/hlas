@@ -23,7 +23,8 @@
    "cta": "Wypróbuj Hlas Cloud"
   },
   "cloudHero": "Szybki nawet na starszym komputerze. Na spotkaniu wie, kto co powiedział.",
-  "ownKey": "Albo użyj własnego klucza API"
+  "ownKey": "Albo użyj własnego klucza API",
+  "yearly": "Jedna płatność za cały rok"
  },
  "hu": {
   "consent": {
@@ -49,7 +50,8 @@
    "cta": "Hlas Cloud kipróbálása"
   },
   "cloudHero": "Régebbi gépen is gyors. A megbeszélésen tudja, ki mit mondott.",
-  "ownKey": "Vagy használd a saját API-kulcsodat"
+  "ownKey": "Vagy használd a saját API-kulcsodat",
+  "yearly": "Egy fizetés az egész évre"
  },
  "de": {
   "consent": {
@@ -75,7 +77,8 @@
    "cta": "Hlas Cloud testen"
   },
   "cloudHero": "Schnell auch auf älteren Computern. Im Meeting weiß es, wer was gesagt hat.",
-  "ownKey": "Oder nutze deinen eigenen API-Schlüssel"
+  "ownKey": "Oder nutze deinen eigenen API-Schlüssel",
+  "yearly": "Eine Zahlung für das ganze Jahr"
  },
  "fr": {
   "consent": {
@@ -101,7 +104,8 @@
    "cta": "Essayer Hlas Cloud"
   },
   "cloudHero": "Rapide même sur un ordinateur ancien. En réunion, il sait qui a dit quoi.",
-  "ownKey": "Ou utilisez votre propre clé API"
+  "ownKey": "Ou utilisez votre propre clé API",
+  "yearly": "Un seul paiement pour toute l'année"
  },
  "es": {
   "consent": {
@@ -127,7 +131,8 @@
    "cta": "Probar Hlas Cloud"
   },
   "cloudHero": "Rápido incluso en un ordenador antiguo. En las reuniones sabe quién dijo qué.",
-  "ownKey": "O usa tu propia clave de API"
+  "ownKey": "O usa tu propia clave de API",
+  "yearly": "Un solo pago para todo el año"
  },
  "pt": {
   "consent": {
@@ -153,7 +158,8 @@
    "cta": "Testar o Hlas Cloud"
   },
   "cloudHero": "Rápido até em um computador antigo. Nas reuniões, sabe quem disse o quê.",
-  "ownKey": "Ou use sua própria chave de API"
+  "ownKey": "Ou use sua própria chave de API",
+  "yearly": "Um único pagamento para o ano todo"
  },
  "it": {
   "consent": {
@@ -179,7 +185,8 @@
    "cta": "Prova Hlas Cloud"
   },
   "cloudHero": "Veloce anche su un computer datato. Nelle riunioni sa chi ha detto cosa.",
-  "ownKey": "Oppure usa la tua chiave API"
+  "ownKey": "Oppure usa la tua chiave API",
+  "yearly": "Un solo pagamento per tutto l'anno"
  },
  "nl": {
   "consent": {
@@ -205,7 +212,8 @@
    "cta": "Probeer Hlas Cloud"
   },
   "cloudHero": "Snel, ook op een oudere computer. In vergaderingen weet het wie wat zei.",
-  "ownKey": "Of gebruik je eigen API-sleutel"
+  "ownKey": "Of gebruik je eigen API-sleutel",
+  "yearly": "Eén betaling voor het hele jaar"
  },
  "ro": {
   "consent": {
@@ -231,7 +239,8 @@
    "cta": "Încearcă Hlas Cloud"
   },
   "cloudHero": "Rapid și pe un calculator mai vechi. La întâlniri știe cine ce a spus.",
-  "ownKey": "Sau folosește propria cheie API"
+  "ownKey": "Sau folosește propria cheie API",
+  "yearly": "O singură plată pentru tot anul"
  },
  "uk": {
   "consent": {
@@ -257,7 +266,8 @@
    "cta": "Спробувати Hlas Cloud"
   },
   "cloudHero": "Швидкий навіть на старішому комп'ютері. На зустрічі знає, хто що сказав.",
-  "ownKey": "Або використайте власний ключ API"
+  "ownKey": "Або використайте власний ключ API",
+  "yearly": "Один платіж за весь рік"
  },
  "ru": {
   "consent": {
@@ -283,7 +293,8 @@
    "cta": "Попробовать Hlas Cloud"
   },
   "cloudHero": "Быстрый даже на старом компьютере. На встрече знает, кто что сказал.",
-  "ownKey": "Или используйте свой ключ API"
+  "ownKey": "Или используйте свой ключ API",
+  "yearly": "Один платёж за весь год"
  },
  "bg": {
   "consent": {
@@ -309,7 +320,8 @@
    "cta": "Опитайте Hlas Cloud"
   },
   "cloudHero": "Бърз дори на по-стар компютър. На среща знае кой какво е казал.",
-  "ownKey": "Или използвайте свой API ключ"
+  "ownKey": "Или използвайте свой API ключ",
+  "yearly": "Едно плащане за цялата година"
  },
  "sr": {
   "consent": {
@@ -335,7 +347,8 @@
    "cta": "Isprobaj Hlas Cloud"
   },
   "cloudHero": "Brz i na starijem računaru. Na sastanku zna ko je šta rekao.",
-  "ownKey": "Ili koristi svoj API ključ"
+  "ownKey": "Ili koristi svoj API ključ",
+  "yearly": "Jedna uplata za celu godinu"
  },
  "hr": {
   "consent": {
@@ -361,7 +374,8 @@
    "cta": "Isprobaj Hlas Cloud"
   },
   "cloudHero": "Brz i na starijem računalu. Na sastanku zna tko je što rekao.",
-  "ownKey": "Ili koristi vlastiti API ključ"
+  "ownKey": "Ili koristi vlastiti API ključ",
+  "yearly": "Jedna uplata za cijelu godinu"
  },
  "sl": {
   "consent": {
@@ -387,7 +401,8 @@
    "cta": "Preizkusi Hlas Cloud"
   },
   "cloudHero": "Hiter tudi na starejšem računalniku. Na sestanku ve, kdo je kaj rekel.",
-  "ownKey": "Ali uporabi svoj ključ API"
+  "ownKey": "Ali uporabi svoj ključ API",
+  "yearly": "Eno plačilo za celo leto"
  },
  "el": {
   "consent": {
@@ -413,7 +428,8 @@
    "cta": "Δοκίμασε το Hlas Cloud"
   },
   "cloudHero": "Γρήγορο ακόμα και σε παλιότερο υπολογιστή. Στις συναντήσεις ξέρει ποιος είπε τι.",
-  "ownKey": "Ή χρησιμοποίησε το δικό σου κλειδί API"
+  "ownKey": "Ή χρησιμοποίησε το δικό σου κλειδί API",
+  "yearly": "Μία πληρωμή για όλο τον χρόνο"
  },
  "tr": {
   "consent": {
@@ -439,7 +455,8 @@
    "cta": "Hlas Cloud'u dene"
   },
   "cloudHero": "Eski bilgisayarda bile hızlı. Toplantıda kimin ne dediğini bilir.",
-  "ownKey": "Ya da kendi API anahtarını kullan"
+  "ownKey": "Ya da kendi API anahtarını kullan",
+  "yearly": "Tüm yıl için tek ödeme"
  },
  "sv": {
   "consent": {
@@ -465,7 +482,8 @@
    "cta": "Prova Hlas Cloud"
   },
   "cloudHero": "Snabbt även på en äldre dator. På möten vet det vem som sa vad.",
-  "ownKey": "Eller använd din egen API-nyckel"
+  "ownKey": "Eller använd din egen API-nyckel",
+  "yearly": "En betalning för hela året"
  },
  "da": {
   "consent": {
@@ -491,7 +509,8 @@
    "cta": "Prøv Hlas Cloud"
   },
   "cloudHero": "Hurtig selv på en ældre computer. Til møder ved den, hvem der sagde hvad.",
-  "ownKey": "Eller brug din egen API-nøgle"
+  "ownKey": "Eller brug din egen API-nøgle",
+  "yearly": "Én betaling for hele året"
  },
  "nb": {
   "consent": {
@@ -517,7 +536,8 @@
    "cta": "Prøv Hlas Cloud"
   },
   "cloudHero": "Rask selv på en eldre datamaskin. I møter vet den hvem som sa hva.",
-  "ownKey": "Eller bruk din egen API-nøkkel"
+  "ownKey": "Eller bruk din egen API-nøkkel",
+  "yearly": "Én betaling for hele året"
  },
  "fi": {
   "consent": {
@@ -543,7 +563,8 @@
    "cta": "Kokeile Hlas Cloudia"
   },
   "cloudHero": "Nopea vanhemmallakin tietokoneella. Kokouksissa se tietää, kuka sanoi mitä.",
-  "ownKey": "Tai käytä omaa API-avaintasi"
+  "ownKey": "Tai käytä omaa API-avaintasi",
+  "yearly": "Yksi maksu koko vuodeksi"
  },
  "lt": {
   "consent": {
@@ -569,7 +590,8 @@
    "cta": "Išbandyti Hlas Cloud"
   },
   "cloudHero": "Greitas net ir senesniame kompiuteryje. Per susitikimą žino, kas ką pasakė.",
-  "ownKey": "Arba naudokite savo API raktą"
+  "ownKey": "Arba naudokite savo API raktą",
+  "yearly": "Vienas mokėjimas už visus metus"
  },
  "lv": {
   "consent": {
@@ -595,7 +617,8 @@
    "cta": "Izmēģināt Hlas Cloud"
   },
   "cloudHero": "Ātrs arī vecākā datorā. Sapulcē zina, kurš ko teica.",
-  "ownKey": "Vai izmantojiet savu API atslēgu"
+  "ownKey": "Vai izmantojiet savu API atslēgu",
+  "yearly": "Viens maksājums par visu gadu"
  },
  "et": {
   "consent": {
@@ -621,7 +644,8 @@
    "cta": "Proovi Hlas Cloudi"
   },
   "cloudHero": "Kiire ka vanemas arvutis. Koosolekul teab, kes mida ütles.",
-  "ownKey": "Või kasuta oma API-võtit"
+  "ownKey": "Või kasuta oma API-võtit",
+  "yearly": "Üks makse terveks aastaks"
  },
  "ca": {
   "consent": {
@@ -647,7 +671,8 @@
    "cta": "Prova Hlas Cloud"
   },
   "cloudHero": "Ràpid fins i tot en un ordinador antic. A les reunions sap qui ha dit què.",
-  "ownKey": "O fes servir la teva clau d'API"
+  "ownKey": "O fes servir la teva clau d'API",
+  "yearly": "Un sol pagament per a tot l'any"
  },
  "ja": {
   "consent": {
@@ -673,7 +698,8 @@
    "cta": "Hlas Cloud を試す"
   },
   "cloudHero": "古いパソコンでも高速。会議では誰が何を言ったかがわかります。",
-  "ownKey": "自分の API キーも使えます"
+  "ownKey": "自分の API キーも使えます",
+  "yearly": "1 年分を 1 回でお支払い"
  },
  "ko": {
   "consent": {
@@ -699,7 +725,8 @@
    "cta": "Hlas Cloud 써 보기"
   },
   "cloudHero": "오래된 컴퓨터에서도 빨라요. 회의에서는 누가 무슨 말을 했는지 알아요.",
-  "ownKey": "내 API 키를 써도 돼요"
+  "ownKey": "내 API 키를 써도 돼요",
+  "yearly": "1년에 한 번만 결제"
  },
  "zh": {
   "consent": {
@@ -725,7 +752,8 @@
    "cta": "试用 Hlas Cloud"
   },
   "cloudHero": "旧电脑上也很快。开会时知道谁说了什么。",
-  "ownKey": "也可以使用自己的 API 密钥"
+  "ownKey": "也可以使用自己的 API 密钥",
+  "yearly": "一次付费，使用一整年"
  },
  "hi": {
   "consent": {
@@ -751,7 +779,8 @@
    "cta": "Hlas Cloud आज़माएँ"
   },
   "cloudHero": "पुराने कंप्यूटर पर भी तेज़। मीटिंग में जानता है कि किसने क्या कहा।",
-  "ownKey": "या अपनी API key इस्तेमाल करें"
+  "ownKey": "या अपनी API key इस्तेमाल करें",
+  "yearly": "पूरे साल के लिए एक ही भुगतान"
  },
  "bn": {
   "consent": {
@@ -777,7 +806,8 @@
    "cta": "Hlas Cloud ব্যবহার করে দেখুন"
   },
   "cloudHero": "পুরোনো কম্পিউটারেও দ্রুত। মিটিংয়ে জানে কে কী বলেছে।",
-  "ownKey": "অথবা নিজের API key ব্যবহার করুন"
+  "ownKey": "অথবা নিজের API key ব্যবহার করুন",
+  "yearly": "পুরো বছরের জন্য একবারই পেমেন্ট"
  },
  "th": {
   "consent": {
@@ -803,7 +833,8 @@
    "cta": "ลองใช้ Hlas Cloud"
   },
   "cloudHero": "เร็วแม้ใช้คอมพิวเตอร์รุ่นเก่า ในการประชุมรู้ว่าใครพูดอะไร",
-  "ownKey": "หรือใช้ API key ของคุณเอง"
+  "ownKey": "หรือใช้ API key ของคุณเอง",
+  "yearly": "จ่ายครั้งเดียวใช้ได้ทั้งปี"
  },
  "vi": {
   "consent": {
@@ -829,7 +860,8 @@
    "cta": "Dùng thử Hlas Cloud"
   },
   "cloudHero": "Nhanh ngay cả trên máy tính cũ. Trong cuộc họp, biết ai đã nói gì.",
-  "ownKey": "Hoặc dùng khóa API của riêng bạn"
+  "ownKey": "Hoặc dùng khóa API của riêng bạn",
+  "yearly": "Một lần thanh toán cho cả năm"
  },
  "id": {
   "consent": {
@@ -855,7 +887,8 @@
    "cta": "Coba Hlas Cloud"
   },
   "cloudHero": "Cepat bahkan di komputer lama. Saat rapat, tahu siapa bilang apa.",
-  "ownKey": "Atau pakai kunci API milikmu sendiri"
+  "ownKey": "Atau pakai kunci API milikmu sendiri",
+  "yearly": "Satu pembayaran untuk setahun penuh"
  },
  "ms": {
   "consent": {
@@ -881,7 +914,8 @@
    "cta": "Cuba Hlas Cloud"
   },
   "cloudHero": "Pantas walaupun pada komputer lama. Dalam mesyuarat, tahu siapa kata apa.",
-  "ownKey": "Atau guna kunci API anda sendiri"
+  "ownKey": "Atau guna kunci API anda sendiri",
+  "yearly": "Satu bayaran untuk sepanjang tahun"
  },
  "ar": {
   "consent": {
@@ -907,7 +941,8 @@
    "cta": "جرّب Hlas Cloud"
   },
   "cloudHero": "سريع حتى على حاسوب قديم. وفي الاجتماعات يعرف من قال ماذا.",
-  "ownKey": "أو استخدم مفتاح API الخاص بك"
+  "ownKey": "أو استخدم مفتاح API الخاص بك",
+  "yearly": "دفعة واحدة لسنة كاملة"
  },
  "he": {
   "consent": {
@@ -933,7 +968,8 @@
    "cta": "נסו את Hlas Cloud"
   },
   "cloudHero": "מהיר גם במחשב ישן. בפגישות הוא יודע מי אמר מה.",
-  "ownKey": "או השתמשו במפתח API משלכם"
+  "ownKey": "או השתמשו במפתח API משלכם",
+  "yearly": "תשלום אחד לכל השנה"
  },
  "fa": {
   "consent": {
@@ -959,7 +995,8 @@
    "cta": "Hlas Cloud را امتحان کنید"
   },
   "cloudHero": "حتی روی رایانه قدیمی هم سریع است. در جلسه می‌داند چه کسی چه گفت.",
-  "ownKey": "یا از کلید API خودتان استفاده کنید"
+  "ownKey": "یا از کلید API خودتان استفاده کنید",
+  "yearly": "یک پرداخت برای تمام سال"
  },
  "cs": {
   "cloudMeet": {
@@ -970,7 +1007,8 @@
    "cta": "Vyzkoušet Hlas Cloud"
   },
   "cloudHero": "Rychlý i na starším počítači. Na schůzce pozná, kdo co řekl.",
-  "ownKey": "Nebo zadej vlastní API klíč"
+  "ownKey": "Nebo zadej vlastní API klíč",
+  "yearly": "Jedna platba za celý rok"
  },
  "en": {
   "cloudMeet": {
@@ -981,7 +1019,8 @@
    "cta": "Try Hlas Cloud"
   },
   "cloudHero": "Fast even on an older computer. In meetings it knows who said what.",
-  "ownKey": "Or use your own API key"
+  "ownKey": "Or use your own API key",
+  "yearly": "One payment for the whole year"
  },
  "sk": {
   "cloudMeet": {
@@ -992,6 +1031,7 @@
    "cta": "Vyskúšať Hlas Cloud"
   },
   "cloudHero": "Rýchly aj na staršom počítači. Na stretnutí spozná, kto čo povedal.",
-  "ownKey": "Alebo zadaj vlastný API kľúč"
+  "ownKey": "Alebo zadaj vlastný API kľúč",
+  "yearly": "Jedna platba za celý rok"
  }
 }
