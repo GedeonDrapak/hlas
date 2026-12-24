@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.3 - 2026-12-24
+
+- Buying Hlas Cloud from the app is simpler. After a trial, the key you already have becomes the paid one, so there is nothing to paste. Settings > Hlas Cloud > Check shows the new state.
+- The licence key also comes by e-mail.
+- Coming back after the subscription ended keeps your account and your key.
+
 ## 0.8.2 - 2026-12-23
 
 - ElevenLabs with your own key: Settings > Engine > ElevenLabs. Scribe v3 transcribes dictation, and meetings and audio files in one piece with up to 32 speakers named. On Linux also `hlas --set-key elevenlabs`.

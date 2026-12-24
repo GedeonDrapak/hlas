@@ -8,7 +8,7 @@ Unicode true
 !define COMPANY "Gedeon Drapak"
 !define DESCRIPTION "Ultra-minimal dictation"
 !ifndef VERSION
-  !define VERSION "0.8.2"
+  !define VERSION "0.8.3"
 !endif
 !ifndef BIN_DIR
   !define BIN_DIR "..\target\release"

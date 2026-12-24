@@ -2,8 +2,8 @@
 
 > Hlas is a small native dictation app for Mac, Windows and Linux, made in Prague by Gedeon Drapák and Eden Makers s.r.o. Hold Fn, speak, release, and the text is typed where the cursor is, in any app. Czech, Slovak and English have extra tuning; 60+ other languages work through Whisper large-v3.
 
-Key facts (as of 2026-12-23):
-- Version 0.8.2, released 23 December 2026. Mac: Apple Silicon, macOS 15 or later, signed with Apple Developer ID and notarized. Windows 10 and 11 (x64): beta, installer not code-signed yet.
+Key facts (as of 2026-12-24):
+- Version 0.8.3, released 24 December 2026. Mac: Apple Silicon, macOS 15 or later, signed with Apple Developer ID and notarized. Windows 10 and 11 (x64): beta, installer not code-signed yet.
 - App size about 20 MB installed on Mac. Approx. 80 MB idle RSS in a Mac benchmark, about 1 GB while the local model is loaded; the model unloads after 3 minutes of silence.
 - Local transcription with whisper.cpp (Whisper large-v3 turbo, 574 MB download) works offline; audio does not leave the computer.
 - Hlas Free requires no subscription. Use local Whisper or your own API key for Gemini, ElevenLabs (Scribe v3, also for meetings with speakers), Groq or OpenAI. Mac also supports Soniox and Fish Audio. Providers may charge for API use.

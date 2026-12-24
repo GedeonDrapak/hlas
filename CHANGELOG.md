@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.3 - 2026-12-24
+
+- Buying Hlas Cloud from the app is simpler. After a trial, the key you already have becomes the paid one: pay in the browser, come back and keep dictating. Nothing to paste.
+- The checkout page opens in your language. The licence key also comes by e-mail.
+- Coming back after the subscription ended keeps your account and your key.
+- Settings check the subscription again when you return to Hlas.
+
 ## 0.8.2 - 2026-12-23
 
 - ElevenLabs with your own key. Paste it in Settings > Transcription and Scribe v3 writes both your dictation and your meetings, on Mac, Windows and Linux. No Hlas subscription. ElevenLabs charges about $0.20 per hour of audio, a little more when you use Vocabulary.

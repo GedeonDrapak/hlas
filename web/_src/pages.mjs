@@ -223,7 +223,7 @@ ${qa(items)}`,
       ['App in Czech, English and German (beta)', yes, 'English', 'English'],
     ];
     const table = `<div class="doc-table"><table><thead><tr><th>${cs ? 'Funkce' : 'Feature'}</th><th>Mac</th><th>Windows</th><th>Linux</th></tr></thead><tbody>${rows.map(([f, ...c]) => `<tr><th scope="row">${esc(f)}</th>${c.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-    const news = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: cs ? 'Hlas 0.8 dělá ze schůzek zápisy' : 'Hlas 0.8 turns meetings into notes', datePublished: UPDATED, dateModified: UPDATED, inLanguage: code, image: `${SITE}/assets/og.jpg`, author: { '@type': 'Person', name: 'Gedeon Drapák', url: 'https://gedeondrapak.com' }, publisher: { '@type': 'Organization', name: 'Eden Makers s.r.o.', url: SITE } };
+    const news = { '@context': 'https://schema.org', '@type': 'NewsArticle', headline: cs ? 'Hlas 0.8 dělá ze schůzek zápisy' : 'Hlas 0.8 turns meetings into notes', datePublished: '2026-12-22', dateModified: UPDATED, inLanguage: code, image: `${SITE}/assets/og.jpg`, author: { '@type': 'Person', name: 'Gedeon Drapák', url: 'https://gedeondrapak.com' }, publisher: { '@type': 'Organization', name: 'Eden Makers s.r.o.', url: SITE } };
     shell({
       code, path: cs ? '/press/hlas-0-8/' : '/en/press/hlas-0-8/', alternates: pair('/press/hlas-0-8/', '/en/press/hlas-0-8/'), jsonld: [news],
       title: cs ? 'Hlas 0.8: zápisy ze schůzek a rychlejší diktování | Tisková zpráva' : 'Hlas 0.8: meeting notes and faster dictation | Press release',
