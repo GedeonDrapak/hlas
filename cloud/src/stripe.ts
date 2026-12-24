@@ -102,12 +102,14 @@ const CHECKOUT_TEXT: Record<string, { subscription: string; submit: string }> = 
   en: { subscription: "Hlas Cloud, yearly subscription", submit: "You see your licence key right after the payment and we e-mail it to you as well. The subscription renews every year and you can cancel anytime." },
 };
 
-/** Checkout page for the yearly subscription. `trial` is the trial customer whose key becomes the paid one. */
-export async function subscribeSession(env: StripeEnv, opts: { price: string; lang: string; trial: string; source: string; publicUrl: string }): Promise<string> {
+/** Checkout page for the yearly subscription. `trial` is the trial customer whose key becomes the paid one,
+ *  `customer` someone who subscribed before and keeps their account and key. */
+export async function subscribeSession(env: StripeEnv, opts: { price: string; lang: string; trial: string; customer: string; source: string; publicUrl: string }): Promise<string> {
   const text = CHECKOUT_TEXT[opts.lang] ?? CHECKOUT_TEXT.en;
   const own = { app: "hlas", plan: "cloud-yearly", lang: opts.lang, source: opts.source, ...(opts.trial ? { trial: opts.trial } : {}) };
   const s = await call<{ url: string }>(env, "POST", "/v1/checkout/sessions", {
     mode: "subscription",
+    ...(opts.customer ? { customer: opts.customer, "customer_update[address]": "auto", "customer_update[name]": "auto" } : {}),
     "line_items[0][price]": opts.price,
     "line_items[0][quantity]": "1",
     locale: CHECKOUT_LOCALES.has(opts.lang) ? opts.lang : "auto",

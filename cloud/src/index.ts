@@ -114,7 +114,7 @@ export default {
         case "POST /v1/send-link": return cors(await sendLink(request, env));
         case "GET /robots.txt": return new Response("User-agent: *\nDisallow: /\n");
         case "GET /open": return openPage(mailLang(request.headers.get("Accept-Language")?.slice(0, 2).toLowerCase()));
-        case "GET /buy": return Response.redirect(await buyUrl(request, env, url.searchParams.get("l"), ""), 303);
+        case "GET /buy": return Response.redirect(await buyUrl(request, env, url.searchParams.get("l")), 303);
         case "POST /v1/buy": return await buyFromApp(request, env);
         case "GET /welcome": return await welcome(request, url, env);
         case "GET /portal": return await portalFromSession(url, env);
@@ -274,7 +274,9 @@ async function deviceAllowed(env: Env, keyHash: string, device: string): Promise
 // ---------------------------------------------------------------- checkout
 
 /** A new checkout page, or the hosted payment link when Stripe or the limit says no: a buyer never meets an error. */
-async function buyUrl(request: Request, env: Env, language: string | null | undefined, trial: string): Promise<string> {
+async function buyUrl(request: Request, env: Env, language: string | null | undefined, who?: Licensee | null): Promise<string> {
+  const trial = who && isTrial(who.stripe_customer_id) ? who.stripe_customer_id : "";
+  const customer = who && !trial ? who.stripe_customer_id : "";
   // The site names the language. Otherwise the browser, or the country for the apps.
   const country = String((request as { cf?: { country?: string } }).cf?.country ?? "");
   const guess = request.headers.get("Accept-Language")?.slice(0, 2).toLowerCase() || { CZ: "cs", SK: "sk" }[country] || "en";
@@ -282,7 +284,7 @@ async function buyUrl(request: Request, env: Env, language: string | null | unde
   await count(env, trial ? "buy-trial" : "buy").catch(() => {});
   try {
     const ok = !env.BUY_LIMITER || (await env.BUY_LIMITER.limit({ key: request.headers.get("CF-Connecting-IP") ?? "none" })).success;
-    if (ok) return await subscribeSession(env, { price: env.PRICE_ID, lang, trial, source: request.method === "POST" ? "app" : "web", publicUrl: env.PUBLIC_URL });
+    if (ok) return await subscribeSession(env, { price: env.PRICE_ID, lang, trial, customer, source: request.method === "POST" ? "app" : "web", publicUrl: env.PUBLIC_URL });
   } catch (e) {
     console.error("checkout", e instanceof Error ? e.message : e);
     await alert(env, "checkout", "Stripe refused a new checkout page. Buyers get the payment link instead.").catch(() => {});
@@ -297,7 +299,7 @@ async function buyFromApp(request: Request, env: Env): Promise<Response> {
   if (who && !isTrial(who.stripe_customer_id) && who.entitled) {
     return json({ url: await portalSession(env, who.stripe_customer_id, env.PORTAL_RETURN_URL) });
   }
-  return json({ url: await buyUrl(request, env, body?.l, who && isTrial(who.stripe_customer_id) ? who.stripe_customer_id : "") });
+  return json({ url: await buyUrl(request, env, body?.l, who) });
 }
 
 async function sessionFromQuery(url: URL, env: Env) {

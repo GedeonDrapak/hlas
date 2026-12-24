@@ -578,6 +578,14 @@ test("buying after a trial turns the trial key into the paid key and mails it on
   await hook({ id: "evt_buy_3", type: "customer.subscription.deleted", data: { object: { customer: "cus_2" } } });
   const over = await (await fetch(`${W}/v1/account`, { headers: { Authorization: `Bearer ${trialKey}` } })).json();
   assert.equal(over.active, false);
+  // Coming back later: same customer, so the same key works again.
+  assert.equal((await (await buy(trialKey)).json()).url, "https://checkout.stripe.com/c/pay/cs_test_buy");
+  assert.equal(state.buy.customer, "cus_2");
+  assert.equal(state.buy["customer_update[address]"], "auto");
+  assert.equal(state.buy["metadata[trial]"], undefined);
+  state.customers.cus_2.subs.push(activeSub("cus_2", { app: "hlas", lang: "sk" }));
+  await hook({ id: "evt_buy_4", type: "customer.subscription.created", data: { object: { customer: "cus_2" } } });
+  assert.equal((await (await fetch(`${W}/v1/account`, { headers: { Authorization: `Bearer ${trialKey}` } })).json()).active, true);
 });
 
 test("customers of other products in the same Stripe account leave no record and get no access", async () => {
