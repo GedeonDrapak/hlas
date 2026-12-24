@@ -667,7 +667,7 @@ impl SettingsWindow {
                 E::OnButtonClick if ui.engine.index_of(&handle).is_some() => ui.refresh_engine(),
                 E::OnButtonClick if handle == ui.save.handle => ui.save(),
                 E::OnButtonClick if handle == ui.cloud_check.handle => ui.check_cloud(),
-                E::OnButtonClick if handle == ui.cloud_buy.handle => shell::open(cloud::BUY_URL),
+                E::OnButtonClick if handle == ui.cloud_buy.handle => ui.buy_cloud(),
                 E::OnButtonClick if handle == ui.cloud_trial.handle => ui.start_trial(),
                 E::OnButtonClick if handle == ui.cloud_manage.handle => ui.manage_cloud(),
                 E::OnButtonClick if handle == ui.local_choice.button.handle => {
@@ -940,6 +940,13 @@ impl SettingsWindow {
                 .set_color(if ok { ds::BRAND } else { ds::DANGER });
             self.cloud_status.set_text(&text);
         }
+    }
+
+    fn buy_cloud(&self) {
+        let key = cloud::normalize_key(&self.cloud_key.text());
+        std::thread::spawn(move || {
+            shell::open(&crate::app::engine::cloud::buy_url(key.as_deref()));
+        });
     }
 
     /// Opens the Stripe portal for this licence, or the portal sign-in page.

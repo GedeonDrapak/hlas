@@ -14,7 +14,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const MOCK = 8791, WORKER = 8792;
 const W = `http://127.0.0.1:${WORKER}`;
 const WEBHOOK_SECRET = "whsec_test_only";
-const state = { entitled: true, groqCalls: [], geminiCalls: [], geminiFail: false, scribeCalls: [], scribeStatus: 200, scribeDelay: 0, scribeSeconds: 12, transcript: "Ahoj, tohle je test.", duration: null, chatTokens: 500 };
+const state = { entitled: true, subs: null, customers: {}, sessions: {}, stripeDown: false, groqCalls: [], geminiCalls: [], geminiFail: false, scribeCalls: [], scribeStatus: 200, scribeDelay: 0, scribeSeconds: 12, transcript: "Ahoj, tohle je test.", duration: null, chatTokens: 500 };
 
 let mock, worker;
 
@@ -69,15 +69,27 @@ before(async () => {
     if (url.pathname === "/v1/checkout/sessions/cs_test_other") {
       return send(200, { id: "cs_test_other", status: "complete", customer: "cus_9", customer_details: {}, metadata: {} });
     }
+    const known = state.sessions[url.pathname.split("/").at(-1)];
+    if (known) return send(200, known);
     if (url.pathname.startsWith("/v1/checkout/sessions/")) return send(404, { error: { message: "No such session" } });
     if (url.pathname === "/v1/entitlements/active_entitlements") {
+      if (url.searchParams.get("customer") !== "cus_1") return send(200, { data: [] });
       return send(200, { data: state.entitled ? [{ lookup_key: "hlas_cloud" }] : [] });
     }
     if (url.pathname === "/v1/subscriptions") {
-      return send(200, { data: [{ id: "sub_1", customer: "cus_1", status: "active", items: { data: [{ current_period_end: 1826213219 }] } }] });
+      const customer = url.searchParams.get("customer");
+      if (customer !== "cus_1") return send(200, { data: state.customers[customer]?.subs ?? [] });
+      return send(200, { data: [{ id: "sub_1", customer: "cus_1", status: state.entitled ? "active" : "canceled", metadata: { app: "hlas" }, items: { data: [{ current_period_end: 1826213219 }] } }] });
     }
     if (url.pathname === "/v1/customers/cus_1") return send(200, { id: "cus_1", email: "buyer@example.com" });
+    if (state.customers[url.pathname.split("/").at(-1)]) return send(200, state.customers[url.pathname.split("/").at(-1)]);
     if (url.pathname === "/v1/checkout/sessions" && req.method === "POST") {
+      if (state.stripeDown) return send(500, { error: { message: "mock outage" } });
+      const form = Object.fromEntries(new URLSearchParams(body.toString()));
+      if (form.mode === "subscription") {
+        state.buy = form;
+        return send(200, { id: "cs_test_buy", url: "https://checkout.stripe.com/c/pay/cs_test_buy" });
+      }
       state.pack = Object.fromEntries(new URLSearchParams(body.toString()));
       return send(200, { id: "cs_test_pack", url: "https://checkout.stripe.com/c/pay/cs_test_pack" });
     }
@@ -373,6 +385,12 @@ test("hours page renders", async () => {
   assert.match(await res.text(), /25 hodin schůzek navíc za 10 €/);
 });
 
+test("the page behind the e-mail button never gets the key", async () => {
+  const page = await (await fetch(`${W}/open`, { headers: { "Accept-Language": "cs-CZ" } })).text();
+  assert.match(page, /Otevřít Hlas a aktivovat/);
+  assert.match(page, /location\.hash/);
+});
+
 test("recover page renders", async () => {
   const res = await fetch(`${W}/recover`);
   assert.equal(res.status, 200);
@@ -496,4 +514,74 @@ test("meeting hours run out, a paid pack adds more, dictation keeps working", as
   assert.equal(renewed.status, 200, await renewed.clone().text());
   await renewed.text();
   assert.equal(await left(), 90_018);
+});
+
+const local = (c) => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "hlas-cloud", "--local", "--json", "--command", c], { cwd: root }).toString())[0].results;
+const activeSub = (customer, metadata) => ({ id: `sub_${customer}`, customer, status: "active", metadata, items: { data: [{ current_period_end: 1900000000 }] } });
+
+test("/buy opens a checkout in the visitor's language and falls back to the payment link", async () => {
+  const go = (l) => fetch(`${W}/buy${l ? `?l=${l}` : ""}`, { redirect: "manual" });
+  const cs = await go("cs");
+  assert.equal(cs.status, 303);
+  assert.equal(cs.headers.get("location"), "https://checkout.stripe.com/c/pay/cs_test_buy");
+  assert.equal(state.buy.locale, "cs");
+  assert.equal(state.buy["line_items[0][price]"], "price_1UbkiG5Roz3QK6RqE1nIIEVO");
+  assert.equal(state.buy["automatic_tax[enabled]"], "true");
+  assert.equal(state.buy["subscription_data[description]"], "Hlas Cloud, roční předplatné");
+  assert.equal(state.buy["subscription_data[metadata][app]"], "hlas");
+  assert.equal(state.buy["metadata[trial]"], undefined);
+  assert.equal(state.buy.cancel_url, "https://hlas.dev/#pricing");
+  assert.match(state.buy.success_url, /\/welcome\?session_id=\{CHECKOUT_SESSION_ID\}$/);
+  await go("uk");
+  assert.equal(state.buy.locale, "auto");
+  assert.equal(state.buy.cancel_url, "https://hlas.dev/uk/#pricing");
+  await go("<x>");
+  assert.equal(state.buy.cancel_url, "https://hlas.dev/en/#pricing");
+  state.stripeDown = true;
+  try { assert.equal((await go("cs")).headers.get("location"), "https://buy.stripe.com/5kQ8wIdAe58W1YB1zI3Je00"); } finally { state.stripeDown = false; }
+});
+
+test("buying after a trial turns the trial key into the paid key and mails it once", async () => {
+  const buy = (auth) => fetch(`${W}/v1/buy`, { method: "POST", body: JSON.stringify({ l: "sk" }), headers: auth ? { Authorization: `Bearer ${auth}` } : {} });
+  assert.equal((await (await buy(trialKey)).json()).url, "https://checkout.stripe.com/c/pay/cs_test_buy");
+  const trial = state.buy["metadata[trial]"];
+  assert.match(trial, /^trial_[0-9a-f]{24}$/);
+  assert.equal(state.buy["subscription_data[metadata][trial]"], trial);
+  assert.equal(state.buy["metadata[source]"], "app");
+  // Without a key it is a plain purchase, a paying customer gets the portal.
+  await buy(null);
+  assert.equal(state.buy["metadata[trial]"], undefined);
+  assert.equal((await (await buy(key)).json()).url, "https://billing.stripe.com/p/session/test");
+
+  const meta = { app: "hlas", lang: "sk", source: "app", trial };
+  state.customers.cus_2 = { id: "cus_2", email: "Trial@Example.com", subs: [activeSub("cus_2", meta)] };
+  state.sessions.cs_test_two = { id: "cs_test_two", status: "complete", mode: "subscription", customer: "cus_2", customer_details: { email: "Trial@Example.com" }, metadata: meta };
+  // The entitlement is not there yet: the paid subscription is enough.
+  const done = (id) => ({ id, type: "checkout.session.completed", data: { object: state.sessions.cs_test_two } });
+  assert.equal((await hook(done("evt_buy_1"))).status, 200);
+  const acc = await (await fetch(`${W}/v1/account`, { headers: { Authorization: `Bearer ${trialKey}` } })).json();
+  assert.equal(acc.active, true);
+  assert.equal(acc.trial, undefined);
+  assert.equal(acc.email, "trial@example.com");
+  assert.equal(acc.period_end, 1900000000);
+  const page = await (await fetch(`${W}/welcome?session_id=cs_test_two`)).text();
+  assert.ok(page.includes(trialKey), "same key on the page");
+  assert.match(page, /<html lang="sk">/);
+  assert.match(page, /Skúšobný kľúč v aplikácii sa zmenil na platený/);
+  assert.equal((await hook(done("evt_buy_2"))).status, 200);
+  assert.equal(local("SELECT count(*) n FROM mails_sent WHERE customer='cus_2'")[0].n, 1);
+  assert.equal(local("SELECT sum(count) n FROM events WHERE name='license-mail'")[0].n, local("SELECT count(*) n FROM mails_sent")[0].n);
+  assert.equal(local("SELECT count(*) n FROM licenses WHERE stripe_customer_id='cus_2'")[0].n, 1);
+
+  // Cancelled at the end of the year: the key stops.
+  state.customers.cus_2.subs[0].status = "canceled";
+  await hook({ id: "evt_buy_3", type: "customer.subscription.deleted", data: { object: { customer: "cus_2" } } });
+  const over = await (await fetch(`${W}/v1/account`, { headers: { Authorization: `Bearer ${trialKey}` } })).json();
+  assert.equal(over.active, false);
+});
+
+test("customers of other products in the same Stripe account leave no record and get no access", async () => {
+  state.customers.cus_3 = { id: "cus_3", email: "studio@example.com", subs: [activeSub("cus_3", { app: "eden-gen" })] };
+  assert.equal((await hook({ id: "evt_other", type: "customer.subscription.created", data: { object: { customer: "cus_3" } } })).status, 200);
+  assert.equal(local("SELECT count(*) n FROM customers WHERE stripe_customer_id='cus_3'")[0].n, 0);
 });

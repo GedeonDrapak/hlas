@@ -50,7 +50,8 @@ const linuxDownload = (file) => existsSync(join(OUT, 'download', file))
   : `https://github.com/GedeonDrapak/hlas/releases/latest/download/${file}`;
 const DEB = linuxDownload('Hlas-linux-x64.deb');
 const APPIMAGE = linuxDownload('Hlas-linux-x64.AppImage');
-const CHECKOUT = 'https://buy.stripe.com/5kQ8wIdAe58W1YB1zI3Je00';
+// Our server opens a Stripe checkout page in the visitor's language (cloud/src/index.ts, buyUrl).
+const CHECKOUT = (code) => `https://api.hlas.dev/buy?l=${code}`;
 const EVENTS = 'https://api.hlas.dev/v1/event';
 const SEND_LINK = 'https://api.hlas.dev/v1/send-link';
 // Phone visitors can't install Hlas: offer to e-mail the links to their computer.
@@ -386,7 +387,7 @@ function home(t, code, hreflang, dir, locales) {
   const checks = (arr) => arr.map((s) => `<li>${esc(s)}</li>`).join('');
   const ld = [softwareLd(t, code), faqLd(t.faq.items)];
   const otherLangs = Object.fromEntries(LANGS.filter(([c]) => locales[c]).map(([c, h]) => [c, { path: homePath(c), name: locales[c].langName, suggest: locales[c].suggest }]));
-  const client = { code, dec: t.dec, idle: t.demo.idle, busy: t.demo.busy, scenes: t.demo.scenes, vocab: f.vocab.cycle, morph: p.sym.morph, q: QUOTES[code] || ['\u201c', '\u201d'], checkout: CHECKOUT, events: EVENTS, sendLink: SEND_LINK, sl: SENDLINK[code] || SENDLINK.en, langs: otherLangs };
+  const client = { code, dec: t.dec, idle: t.demo.idle, busy: t.demo.busy, scenes: t.demo.scenes, vocab: f.vocab.cycle, morph: p.sym.morph, q: QUOTES[code] || ['\u201c', '\u201d'], checkout: CHECKOUT(code), events: EVENTS, sendLink: SEND_LINK, sl: SENDLINK[code] || SENDLINK.en, langs: otherLangs };
 
   return `${head({ code, hreflang, dir, title: t.meta.title, description: t.meta.description, path: homePath(code), alternates, ogTitle: t.meta.ogTitle, ogDescription: t.meta.ogDescription, jsonld: ld })}
 <link rel="preload" as="image" href="/assets/hero.webp" fetchpriority="high">
@@ -543,13 +544,15 @@ ${VOCAB_DEMO[code] ? vocabDemo(VOCAB_DEMO[code]) : ''}
         ${pr.cloud.tag ? `<span class="plan-tag">${esc(pr.cloud.tag)}</span>` : ''}
         <p class="plan-name">Hlas Cloud</p>
         <p class="price">35 €<small>${esc(pr.cloud.per)}</small></p>
+        <p class="price-vat">${esc(pr.cloud.vat)}</p>
         <p class="plan-sub">${esc(pr.cloud.sub)}</p>
         ${pr.cloud.presale ? `<p class="presale">${esc(pr.cloud.presale)}</p>` : ''}
         ${pr.cloud.trial ? `<p class="presale">${esc(pr.cloud.trial)}</p>` : ''}
         <ul class="checks">${checks([UI[code].cloudMeet.item, ...pr.cloud.items])}</ul>
-        <a class="btn btn-brand" href="${CHECKOUT}" id="buy" rel="noopener" data-ev="checkout">${esc(pr.cloud.cta)}</a>
+        <div class="plan-cta"><a class="btn btn-brand" href="${CHECKOUT(code)}" id="buy" rel="noopener nofollow" data-ev="checkout">${esc(pr.cloud.cta)}</a>
+          <a class="btn btn-glass" href="#download" data-ev="trial-click">${esc(UI[code].cloudMeet.cta)}</a></div>
         ${pr.cloud.region ? `<p class="vat">${esc(pr.cloud.region)}</p>` : ''}
-        <p class="vat">${esc(pr.cloud.vat)} <a href="${L.privacy}">${esc(t.footer.privacy)}</a></p>
+        <p class="vat"><a href="${L.privacy}">${esc(t.footer.privacy)}</a></p>
         <a class="manage" href="${PORTAL}" data-ev="manage">${esc(pr.cloud.manage)}</a>
       </div>
     </div>

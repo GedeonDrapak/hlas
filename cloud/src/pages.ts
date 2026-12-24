@@ -1,10 +1,12 @@
 // Server-rendered pages: the post-checkout welcome page and small notices.
 // Same look as the landing page: #121212, Satoshi fallback stack, no borders.
 
+import type { Lang } from "./mail";
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
-function shell(title: string, body: string): Response {
-  const html = `<!doctype html><html lang="cs"><head><meta charset="utf-8">
+function shell(title: string, body: string, lang: Lang = "cs"): Response {
+  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>${esc(title)}</title>
 <style>
@@ -15,7 +17,8 @@ background-image:radial-gradient(80% 60% at 50% 110%,rgba(150,110,220,.22),trans
 main{width:100%;max-width:560px}
 .brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.22em;font-size:14px;margin-bottom:34px}
 h1{font-size:clamp(30px,6vw,40px);line-height:1.08;letter-spacing:-.025em;font-weight:700}
-p{color:var(--fg2);margin-top:12px;font-size:16px}
+h1{text-wrap:balance}
+p{color:var(--fg2);margin-top:12px;font-size:16px;text-wrap:balance}
 .card{margin-top:28px;background:var(--s1);border-radius:20px;padding:22px}
 .label{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--fg3)}
 .key{margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -29,7 +32,7 @@ li{margin-top:6px}
 small{display:block;margin-top:22px;color:var(--fg3);font-size:13px}
 a{color:var(--fg)}
 </style></head><body><main>
-<div class="brand"><svg width="20" height="20" viewBox="0 0 34 34" aria-hidden="true"><rect x="4" y="9" width="7" height="16" rx="3.5" fill="#00E67A"/><rect x="15" y="3" width="7" height="28" rx="3.5" fill="#EDEDED"/><circle cx="29" cy="17" r="3.5" fill="#00E67A"/></svg>HLAS</div>
+<div class="brand"><svg width="20" height="20" viewBox="326 328 600 599" aria-hidden="true"><path fill="#00E67A" d="M478 328C435 328 401 362 401 405V850C401 893 435 927 478 927C521 927 556 893 556 850V711C556 673 580 643 616 643H660C692 643 715 667 715 699V738C715 776 745 806 783 806C821 806 851 776 851 738V523C851 485 821 455 783 455C745 455 715 485 715 523V557C715 588 692 611 661 611H612C580 611 556 586 556 554V405C556 362 521 328 478 328Z"/></svg>HLAS</div>
 ${body}
 </main></body></html>`;
   return new Response(html, {
@@ -37,26 +40,62 @@ ${body}
   });
 }
 
-export function welcomePage(key: string, email: string | null, portalPath: string): Response {
+const WELCOME: Record<Lang, Record<"title" | "thanks" | "same" | "open" | "label" | "copy" | "copied" | "one" | "two" | "three" | "foot" | "portal", string>> = {
+  cs: {
+    title: "Hlas Cloud je aktivní.", thanks: "Díky za předplatné. Klíč i fakturu ti posíláme e-mailem",
+    same: "Zkušební klíč v aplikaci se změnil na placený. Nic nevkládej, stačí se vrátit do Hlasu.",
+    open: "Otevřít Hlas a aktivovat", label: "Licenční klíč", copy: "Kopírovat", copied: "Zkopírováno",
+    one: "Otevři Hlas a v Nastavení vyber <b>Hlas Cloud</b>.", two: "Vlož klíč. Platí až na pěti počítačích s Macem, Windows i Linuxem.", three: "Klíč nikomu nedávej.",
+    foot: "Diktování až 3 hodiny denně a 30 hodin schůzek ročně.", portal: "Faktury a zrušení",
+  },
+  sk: {
+    title: "Hlas Cloud je aktívny.", thanks: "Ďakujeme za predplatné. Kľúč aj faktúru ti posielame e-mailom",
+    same: "Skúšobný kľúč v aplikácii sa zmenil na platený. Nič nevkladaj, stačí sa vrátiť do Hlasu.",
+    open: "Otvoriť Hlas a aktivovať", label: "Licenčný kľúč", copy: "Kopírovať", copied: "Skopírované",
+    one: "Otvor Hlas a v Nastaveniach vyber <b>Hlas Cloud</b>.", two: "Vlož kľúč. Platí až na piatich počítačoch s Macom, Windows aj Linuxom.", three: "Kľúč nikomu nedávaj.",
+    foot: "Diktovanie až 3 hodiny denne a 30 hodín stretnutí ročne.", portal: "Faktúry a zrušenie",
+  },
+  en: {
+    title: "Hlas Cloud is active.", thanks: "Thank you for subscribing. The key and the invoice are on their way by e-mail",
+    same: "The trial key in your app is now the paid one. Nothing to paste, just go back to Hlas.",
+    open: "Open Hlas and activate", label: "Licence key", copy: "Copy", copied: "Copied",
+    one: "Open Hlas and choose <b>Hlas Cloud</b> in Settings.", two: "Paste the key. It works on up to five computers with Mac, Windows or Linux.", three: "Do not share the key.",
+    foot: "Dictation up to 3 hours a day and 30 hours of meetings a year.", portal: "Invoices and cancellation",
+  },
+};
+
+export function welcomePage(key: string, email: string | null, portalPath: string, lang: Lang, fromTrial: boolean): Response {
   const deepLink = `hlas://activate?key=${encodeURIComponent(key)}`;
-  return shell("Hlas Cloud je aktivní", `
-<h1>Hlas Cloud je aktivní.</h1>
-<p>Díky za předplatné${email ? `, ${esc(email)}` : ""}. Faktura ti přijde e-mailem. Teď stačí propojit aplikaci.</p>
-<div class="row"><a class="btn primary" href="${esc(deepLink)}">Otevřít Hlas a aktivovat</a></div>
+  const t = WELCOME[lang];
+  return shell(t.title.replace(/\.$/, ""), `
+<h1>${t.title}</h1>
+<p>${t.thanks}${email ? `: ${esc(email)}` : ""}.</p>
+${fromTrial ? `<p>${t.same}</p>` : ""}
+<div class="row"><a class="btn primary" href="${esc(deepLink)}">${t.open}</a></div>
 <div class="card">
-  <div class="label">Licenční klíč / License key</div>
-  <div class="key"><code id="k">${esc(key)}</code><button class="btn ghost" id="c" type="button">Kopírovat</button></div>
-  <ol>
-    <li>Otevři Hlas, v Nastavení vyber engine <b>Hlas Cloud</b>.</li>
-    <li>Vlož klíč. Platí na všech tvých počítačích s Macem, Windows i Linuxem.</li>
-    <li>Klíč si ulož, nikomu ho nedávej.</li>
-  </ol>
+  <div class="label">${t.label}</div>
+  <div class="key"><code id="k">${esc(key)}</code><button class="btn ghost" id="c" type="button">${t.copy}</button></div>
+  <ol><li>${t.one}</li><li>${t.two}</li><li>${t.three}</li></ol>
 </div>
-<small>Předplatné nemá žádné počítadlo minut. Férové užívání je do 3 hodin zvuku denně.<br>Hlas Cloud is active. Open Hlas, choose the Hlas Cloud engine in Settings and paste the key above.
-Faktury a zrušení: <a href="${esc(portalPath)}">zákaznický portál</a>.</small>
+<small>${t.foot} <a href="${esc(portalPath)}">${t.portal}</a></small>
 <script>
-document.getElementById('c').onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById('k').textContent);document.getElementById('c').textContent='Zkopírováno'}catch(e){}};
-</script>`);
+document.getElementById('c').onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById('k').textContent);document.getElementById('c').textContent='${t.copied}'}catch(e){}};
+</script>`, lang);
+}
+
+/** Opens Hlas from the licence e-mail. The key is in the address after #, so it stays in the browser. */
+export function openPage(lang: Lang): Response {
+  const t = WELCOME[lang];
+  return shell("Hlas Cloud", `
+<h1>Hlas Cloud</h1>
+<div class="row"><a class="btn primary" id="o" href="https://hlas.dev">${t.open}</a></div>
+<div class="card"><div class="label">${t.label}</div><div class="key"><code id="k"></code></div>
+  <ol><li>${t.one}</li><li>${t.two}</li><li>${t.three}</li></ol></div>
+<script>
+const key=location.hash.slice(1);
+if(/^hlas_[0-9A-Z]{5}(-[0-9A-Z]{5}){4}$/.test(key)){document.getElementById('k').textContent=key;const u='hlas://activate?key='+key;document.getElementById('o').href=u;location.href=u}
+else document.querySelector('.card').hidden=true;
+</script>`, lang);
 }
 
 export function noticePage(title: string, message: string, status = 200): Response {

@@ -134,3 +134,11 @@ CREATE TABLE IF NOT EXISTS meeting_packs (
   seconds INTEGER NOT NULL,
   created_at INTEGER NOT NULL
 );
+
+-- E-mails sent once per customer (the licence key after the first payment).
+CREATE TABLE IF NOT EXISTS mails_sent (
+  customer TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  sent_at INTEGER NOT NULL,
+  PRIMARY KEY (customer, kind)
+);

@@ -335,6 +335,8 @@ h2 { font-size:clamp(30px,4.200vw,54px); font-weight:500; line-height:1.08; lett
 .plan-sub { color:var(--fg2); font-size:16px; max-width:420px; }
 .plan .checks { margin:10px 0 18px; }
 .plan .btn { margin-top:auto; align-self:flex-start; }
+.price-vat { max-width:460px; color:var(--fg); font-size:15px; line-height:1.45; text-wrap:pretty; }
+.plan-cta { display:flex; flex-wrap:wrap; gap:10px; }
 .presale { font-size:14px; color:rgba(237,237,237,.78); padding:12px 14px; border-radius:12px; background:rgba(0,230,122,.07); max-width:460px; }
 .manage { font-size:14px; color:var(--fg2); text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--line2); align-self:flex-start; }
 .manage:hover { color:var(--fg); }

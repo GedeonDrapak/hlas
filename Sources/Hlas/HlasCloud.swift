@@ -11,8 +11,29 @@ import SwiftUI
 enum HlasCloud {
     /// One place to switch when the API moves to its own domain.
     static let baseURL = URL(string: "https://api.hlas.dev")!
-    /// Stripe Payment Link for the yearly subscription.
-    static let buyURL = URL(string: "https://buy.stripe.com/5kQ8wIdAe58W1YB1zI3Je00")!
+    /// Checkout for the yearly subscription when the server cannot be asked first.
+    static var buyURL: URL {
+        var parts = URLComponents(url: baseURL.appendingPathComponent("buy"), resolvingAgainstBaseURL: false)!
+        parts.queryItems = [URLQueryItem(name: "l", value: Locale.current.language.languageCode?.identifier ?? "en")]
+        return parts.url!
+    }
+
+    /// Checkout page for this install. With a trial key the server makes that
+    /// key the paid one, so there is nothing to paste after the payment.
+    static func checkoutURL(key: String) async -> URL {
+        var request = URLRequest(url: baseURL.appendingPathComponent("v1/buy"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if !key.isEmpty { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["l": Locale.current.language.languageCode?.identifier ?? "en"])
+        request.timeoutInterval = 10
+        struct Reply: Decodable { let url: String }
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let reply = try? JSONDecoder().decode(Reply.self, from: data),
+              let url = URL(string: reply.url), url.scheme == "https", url.host?.hasSuffix(".stripe.com") == true else { return buyURL }
+        return url
+    }
     /// Stripe customer portal sign-in, for people without a working key.
     static let portalLoginURL = URL(string: "https://billing.stripe.com/p/login/5kQ8wIdAe58W1YB1zI3Je00")!
 
@@ -274,10 +295,10 @@ struct HlasCloudControls: View {
                     Button(startingTrial ? "Starting…" : "Try free for 5 days") { startTrial() }
                         .buttonStyle(.borderedProminent).tint(DS.brand.opacity(0.9))
                         .disabled(startingTrial)
-                    Button("Get Hlas Cloud - €35 a year") { NSWorkspace.shared.open(HlasCloud.buyURL) }
+                    Button("Get Hlas Cloud - €35 a year") { buy() }
                         .buttonStyle(.borderless).foregroundStyle(DS.fg2)
                 } else if status == .invalidKey || isInactive || isTrial {
-                    Button("Get Hlas Cloud - €35 a year") { NSWorkspace.shared.open(HlasCloud.buyURL) }
+                    Button("Get Hlas Cloud - €35 a year") { buy() }
                         .buttonStyle(.borderedProminent).tint(DS.brand.opacity(0.9))
                 }
                 if !settings.hlasCloudKey.isEmpty && !isTrial {
@@ -296,6 +317,10 @@ struct HlasCloudControls: View {
             draft = settings.hlasCloudKey
             refresh()
         }
+        // Back from the checkout in the browser: the trial key may be paid now.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            if isTrial || isInactive { refresh() }
+        }
         .onChange(of: status) {
             switch status {
             case .active, .trial: ready.wrappedValue = true
@@ -306,6 +331,11 @@ struct HlasCloudControls: View {
             if draft != settings.hlasCloudKey { draft = settings.hlasCloudKey }
             refresh()
         }
+    }
+
+    private func buy() {
+        let key = settings.hlasCloudKey
+        Task { NSWorkspace.shared.open(await HlasCloud.checkoutURL(key: key)) }
     }
 
     private var isInactive: Bool {

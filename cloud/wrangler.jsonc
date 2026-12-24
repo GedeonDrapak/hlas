@@ -23,6 +23,10 @@
     "PORTAL_RETURN_URL": "https://api.hlas.dev/account",
     // Stripe Entitlements feature that unlocks Hlas Cloud.
     "ENTITLEMENT_KEY": "hlas_cloud",
+    // Yearly price (EUR 35 + VAT). /buy makes a checkout page for it; the hosted
+    // payment link steps in when Stripe refuses, and app versions up to 0.8.2 open it directly.
+    "PRICE_ID": "price_1UbkiG5Roz3QK6RqE1nIIEVO",
+    "PAYMENT_LINK": "https://buy.stripe.com/5kQ8wIdAe58W1YB1zI3Je00",
     // Fair use: seconds of audio per customer per UTC day.
     "DAILY_AUDIO_SECONDS": "10800",
     // Upstream models (Groq, OpenAI-compatible API).
@@ -67,7 +71,9 @@
   "ratelimits": [
     { "name": "TRANSCRIBE_LIMITER", "namespace_id": "1101", "simple": { "limit": 20, "period": 60 } },
     { "name": "SMART_LIMITER", "namespace_id": "1102", "simple": { "limit": 20, "period": 60 } },
-    { "name": "MEETING_LIMITER", "namespace_id": "1103", "simple": { "limit": 10, "period": 60 } }
+    { "name": "MEETING_LIMITER", "namespace_id": "1103", "simple": { "limit": 10, "period": 60 } },
+    // New checkout pages per IP address.
+    { "name": "BUY_LIMITER", "namespace_id": "1104", "simple": { "limit": 10, "period": 60 } }
   ],
   "triggers": { "crons": ["15 0 * * *"] },
   "send_email": [{ "name": "EMAIL" }]
