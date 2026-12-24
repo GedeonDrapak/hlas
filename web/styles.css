@@ -338,6 +338,7 @@ h2 { font-size:clamp(30px,4.200vw,54px); font-weight:500; line-height:1.08; lett
 .price-year small { color:var(--fg); font-size:clamp(18px,1.700vw,22px); font-weight:500; }
 .once { display:flex; align-items:center; gap:10px; width:fit-content; padding:10px 16px 10px 13px; border-radius:12px; background:rgba(0,230,122,.15); color:var(--brand); font-size:17px; font-weight:700; line-height:1.25; }
 .once svg { flex:none; width:18px; height:18px; }
+@media (max-width:480px) { .once { padding:10px 14px 10px 12px; gap:8px; font-size:15px; letter-spacing:-.01em; } }
 .price-vat { max-width:460px; color:var(--fg); font-size:15px; line-height:1.45; text-wrap:pretty; }
 .plan-cta { display:flex; flex-wrap:wrap; gap:10px; }
 .presale { font-size:14px; color:rgba(237,237,237,.78); padding:12px 14px; border-radius:12px; background:rgba(0,230,122,.07); max-width:460px; }
