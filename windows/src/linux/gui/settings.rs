@@ -484,7 +484,7 @@ fn build() -> Rc<SettingsWindow> {
     on(&ui.cloud_trial, |ui| ui.start_trial());
     on(&cloud_manage, |ui| ui.manage_cloud());
     on(&ui.clear_history, |ui| ui.clear_history());
-    on(&cloud_buy, |_| shell::open(cloud::BUY_URL));
+    on(&cloud_buy, |ui| ui.buy_cloud());
     on(&open_history, |_| super::history::present());
     on(&open_log, |_| {
         if let Ok(dir) = Config::dir() {
@@ -737,6 +737,10 @@ impl SettingsWindow {
                 }
             });
         });
+    }
+    fn buy_cloud(&self) {
+        let key = cloud::normalize_key(&self.cloud_key.entry.text());
+        std::thread::spawn(move || shell::open(&cloud_engine::buy_url(key.as_deref())));
     }
     fn manage_cloud(&self) {
         let key = cloud::normalize_key(&self.cloud_key.entry.text());

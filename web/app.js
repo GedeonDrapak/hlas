@@ -223,7 +223,7 @@
 
   /* ---------- checkout ---------- */
   const buy = $('#buy');
-  if (CHECKOUT_URL && buy) { buy.href = CHECKOUT_URL; buy.rel = 'noopener'; }
+  if (CHECKOUT_URL && buy) { buy.href = CHECKOUT_URL; buy.rel = 'noopener nofollow'; }
 
   /* ---------- anonymous funnel counter: button name + page language, no cookie, no id ---------- */
   function initEvents() {

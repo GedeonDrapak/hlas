@@ -52,15 +52,22 @@ export interface Subscription {
   id: string;
   customer: string;
   status: string;
+  metadata?: Record<string, string>;
   current_period_end?: number;
   items?: { data: { current_period_end?: number }[] };
 }
 
-/** Latest period end across the customer's subscriptions, if any. */
-export async function periodEnd(env: StripeEnv, customer: string): Promise<number | null> {
+/** The customer's Hlas subscriptions. The Stripe account also sells other
+ *  products, so subscriptions marked for another app are left out. */
+export async function subscriptions(env: StripeEnv, customer: string): Promise<Subscription[]> {
   const subs = await call<{ data: Subscription[] }>(env, "GET", "/v1/subscriptions",
-    { customer, status: "all", limit: "10" });
-  const ends = subs.data
+    { customer, status: "all", limit: "100" });
+  return subs.data.filter((s) => s.metadata?.app === "hlas");
+}
+
+/** Latest period end across subscriptions, if any. */
+export function periodEnd(subs: Subscription[]): number | null {
+  const ends = subs
     .filter((s) => ["active", "trialing", "past_due"].includes(s.status))
     .map((s) => s.items?.data?.[0]?.current_period_end ?? s.current_period_end ?? 0);
   return ends.length ? Math.max(...ends) : null;
@@ -71,9 +78,51 @@ export async function customerEmail(env: StripeEnv, customer: string): Promise<s
   return c.deleted ? null : c.email;
 }
 
+/** Two-letter language the customer used at the checkout, for purchases that carry none. */
+export async function customerLang(env: StripeEnv, customer: string): Promise<string | undefined> {
+  const c = await call<{ preferred_locales?: string[] }>(env, "GET", `/v1/customers/${encodeURIComponent(customer)}`);
+  return c.preferred_locales?.[0]?.slice(0, 2).toLowerCase();
+}
+
 export async function portalSession(env: StripeEnv, customer: string, returnUrl: string): Promise<string> {
   const s = await call<{ url: string }>(env, "POST", "/v1/billing_portal/sessions",
     { customer, return_url: returnUrl });
+  return s.url;
+}
+
+// Languages of the hosted checkout page; the rest follow the browser.
+const CHECKOUT_LOCALES = new Set(("bg cs da de el en es et fi fr hr hu id it ja ko lt lv ms nb nl pl pt ro ru sk sl sv th tr vi zh").split(" "));
+
+// Languages hlas.dev has besides Czech, which is at the root.
+const SITE = new Set([...CHECKOUT_LOCALES, "ar", "bn", "ca", "fa", "he", "hi", "sr", "uk"]);
+
+const CHECKOUT_TEXT: Record<string, { subscription: string; submit: string }> = {
+  cs: { subscription: "Hlas Cloud, roční předplatné", submit: "Licenční klíč uvidíš hned po platbě a pošleme ti ho i e-mailem. Předplatné se obnovuje každý rok, zrušit ho můžeš kdykoli." },
+  sk: { subscription: "Hlas Cloud, ročné predplatné", submit: "Licenčný kľúč uvidíš hneď po platbe a pošleme ti ho aj e-mailom. Predplatné sa obnovuje každý rok, zrušiť ho môžeš kedykoľvek." },
+  en: { subscription: "Hlas Cloud, yearly subscription", submit: "You see your licence key right after the payment and we e-mail it to you as well. The subscription renews every year and you can cancel anytime." },
+};
+
+/** Checkout page for the yearly subscription. `trial` is the trial customer whose key becomes the paid one,
+ *  `customer` someone who subscribed before and keeps their account and key. */
+export async function subscribeSession(env: StripeEnv, opts: { price: string; lang: string; trial: string; customer: string; source: string; publicUrl: string }): Promise<string> {
+  const text = CHECKOUT_TEXT[opts.lang] ?? CHECKOUT_TEXT.en;
+  const own = { app: "hlas", plan: "cloud-yearly", lang: opts.lang, source: opts.source, ...(opts.trial ? { trial: opts.trial } : {}) };
+  const s = await call<{ url: string }>(env, "POST", "/v1/checkout/sessions", {
+    mode: "subscription",
+    ...(opts.customer ? { customer: opts.customer, "customer_update[address]": "auto", "customer_update[name]": "auto" } : {}),
+    "line_items[0][price]": opts.price,
+    "line_items[0][quantity]": "1",
+    locale: CHECKOUT_LOCALES.has(opts.lang) ? opts.lang : "auto",
+    success_url: `${opts.publicUrl}/welcome?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `https://hlas.dev/${opts.lang === "cs" ? "" : `${SITE.has(opts.lang) ? opts.lang : "en"}/`}#pricing`,
+    "automatic_tax[enabled]": "true",
+    billing_address_collection: "required",
+    "tax_id_collection[enabled]": "true",
+    allow_promotion_codes: "true",
+    "custom_text[submit][message]": text.submit,
+    "subscription_data[description]": text.subscription,
+    ...Object.fromEntries(Object.entries(own).flatMap(([k, v]) => [[`metadata[${k}]`, v], [`subscription_data[metadata][${k}]`, v]])),
+  });
   return s.url;
 }
 

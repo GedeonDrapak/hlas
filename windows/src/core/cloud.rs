@@ -5,8 +5,8 @@
 
 /// Base URL of the Hlas Cloud server.
 pub const BASE_URL: &str = "https://api.hlas.dev";
-/// Stripe checkout for the yearly subscription.
-pub const BUY_URL: &str = "https://buy.stripe.com/5kQ8wIdAe58W1YB1zI3Je00";
+/// Checkout for the yearly subscription when the server cannot be asked first.
+pub const BUY_URL: &str = "https://api.hlas.dev/buy";
 /// Stripe customer portal sign-in, used when the key is missing or unknown.
 pub const PORTAL_LOGIN_URL: &str = "https://billing.stripe.com/p/login/5kQ8wIdAe58W1YB1zI3Je00";
 
@@ -21,6 +21,15 @@ pub fn account_endpoint() -> String {
 }
 pub fn portal_endpoint() -> String {
     format!("{BASE_URL}/v1/portal")
+}
+pub fn buy_endpoint() -> String {
+    format!("{BASE_URL}/v1/buy")
+}
+/// Only Stripe's own pages are opened from a server answer.
+pub fn is_stripe_page(url: &str) -> bool {
+    ["checkout", "buy", "billing"]
+        .iter()
+        .any(|host| url.starts_with(&format!("https://{host}.stripe.com/")))
 }
 pub fn trial_endpoint() -> String {
     format!("{BASE_URL}/v1/trial")
@@ -386,5 +395,19 @@ mod tests {
             ),
             Some(Status::TrialEnded)
         );
+    }
+
+    #[test]
+    fn only_stripe_pages_open_from_an_answer() {
+        assert!(is_stripe_page("https://checkout.stripe.com/c/pay/cs_1"));
+        assert!(is_stripe_page("https://billing.stripe.com/p/session/x"));
+        for url in [
+            "http://checkout.stripe.com/x",
+            "https://checkout.stripe.com.evil.test/x",
+            "https://evil.test/https://buy.stripe.com/",
+            "file:///tmp/x",
+        ] {
+            assert!(!is_stripe_page(url), "{url}");
+        }
     }
 }

@@ -272,6 +272,32 @@ pub fn portal_url(key: &str) -> Option<String> {
     v.get("url").and_then(|u| u.as_str()).map(str::to_string)
 }
 
+/// Checkout page for the subscription. With a trial key the server makes that
+/// key the paid one, so there is nothing to paste after the payment.
+/// Blocking; call it off the UI thread.
+pub fn buy_url(key: Option<&str>) -> String {
+    let ask = || {
+        let client = reqwest::blocking::Client::builder()
+            .connect_timeout(Duration::from_secs(5))
+            .timeout(Duration::from_secs(10))
+            .build()
+            .ok()?;
+        let mut request = client.post(crate::core::cloud::buy_endpoint()).body("{}");
+        if let Some(key) = key {
+            request = request.bearer_auth(key);
+        }
+        let resp = request.send().ok()?;
+        if !resp.status().is_success() {
+            return None;
+        }
+        let v: serde_json::Value = resp.json().ok()?;
+        v.get("url").and_then(|u| u.as_str()).map(str::to_string)
+    };
+    ask()
+        .filter(|url| crate::core::cloud::is_stripe_page(url))
+        .unwrap_or_else(|| crate::core::cloud::BUY_URL.to_string())
+}
+
 /// Random id of this install, kept in %LOCALAPPDATA%\Hlas\install-id. One free
 /// trial per install, and the server's limit of 5 computers per licence.
 pub fn install_id() -> String {

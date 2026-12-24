@@ -3,8 +3,11 @@
 // Stripe owns billing; this Worker only answers "may this license key
 // dictate right now?" and forwards audio to Groq on our key.
 //
+//   GET  /buy?l=cs                    checkout page of the yearly subscription
+//   POST /v1/buy                      the same for the apps; a trial key becomes the paid key
 //   GET  /welcome?session_id=cs_...   post-checkout page with the license key
 //   GET  /portal?session_id=cs_...    redirect to the Stripe customer portal
+//   GET  /open#<key>                  opens Hlas from the licence e-mail
 //   POST /stripe/webhook              keeps `customers.entitled` in sync
 //   POST /v1/audio/transcriptions     OpenAI-compatible, Bearer license key
 //   POST /v1/chat/completions         OpenAI-compatible (Smart text)
@@ -21,8 +24,9 @@ import { newLicenseKey, normalizeLicenseKey, open, seal, sha256Hex, sixDigitCode
 import { SMART_TEXT_PROMPT, filterHallucination, isWav, vocabularyFromPrompt } from "./text";
 import { GeminiError, geminiTranscribe } from "./gemini";
 import { MAX_MEETING_BYTES, meetingOptions, ScribeError, startScribe } from "./meetings";
-import { hoursPage, noticePage, recoverPage, welcomePage } from "./pages";
-import { customerEmail, getCheckoutSession, isEntitled, packSession, periodEnd, portalSession, StripeError } from "./stripe";
+import { hoursPage, noticePage, openPage, recoverPage, welcomePage } from "./pages";
+import { customerEmail, customerLang, getCheckoutSession, isEntitled, packSession, periodEnd, portalSession, StripeError, subscribeSession, subscriptions } from "./stripe";
+import { licenseMail, mailLang } from "./mail";
 
 export interface Env {
   DB: D1Database;
@@ -43,6 +47,10 @@ export interface Env {
   TRANSCRIBE_LIMITER?: RateLimit;
   SMART_LIMITER?: RateLimit;
   MEETING_LIMITER?: RateLimit;
+  BUY_LIMITER?: RateLimit;
+  /** Yearly price in Stripe, and a hosted payment link used when Stripe refuses a new checkout. */
+  PRICE_ID: string;
+  PAYMENT_LINK: string;
   TRIAL_DAILY_LIMIT?: string;
   TRIAL_NETWORK_DAILY_LIMIT?: string;
   MAX_DEVICES: string;
@@ -104,7 +112,11 @@ export default {
         case "POST /v1/trial": return await trial(request, env);
         case "POST /v1/event": return cors(await event(request, env));
         case "POST /v1/send-link": return cors(await sendLink(request, env));
-        case "GET /welcome": return await welcome(url, env);
+        case "GET /robots.txt": return new Response("User-agent: *\nDisallow: /\n");
+        case "GET /open": return openPage(mailLang(request.headers.get("Accept-Language")?.slice(0, 2).toLowerCase()));
+        case "GET /buy": return Response.redirect(await buyUrl(request, env, url.searchParams.get("l")), 303);
+        case "POST /v1/buy": return await buyFromApp(request, env);
+        case "GET /welcome": return await welcome(request, url, env);
         case "GET /portal": return await portalFromSession(url, env);
         case "GET /account": return noticePage("Hotovo", "Můžeš zavřít tuto stránku a vrátit se do Hlasu.");
         case "POST /stripe/webhook": return await webhook(request, env);
@@ -143,18 +155,62 @@ function cors(res: Response): Response {
 // ---------------------------------------------------------------- customers
 
 async function syncCustomer(env: Env, customer: string, email?: string | null): Promise<boolean> {
-  const [entitled, end, mail] = await Promise.all([
+  const [feature, subs, mail] = await Promise.all([
     isEntitled(env, customer),
-    periodEnd(env, customer),
+    subscriptions(env, customer),
     email === undefined ? customerEmail(env, customer) : Promise.resolve(email),
   ]);
+  // The entitlement can follow the payment by a few seconds. A paid
+  // subscription counts at once, so the key works on the welcome page.
+  const paid = subs.find((s) => s.status === "active" || s.status === "trialing");
+  const entitled = feature || !!paid;
+  const end = periodEnd(subs);
+  if (!entitled && !subs.length) {
+    // Someone else's customer in the same Stripe account: keep no record of them.
+    const known = await env.DB.prepare("SELECT 1 FROM customers WHERE stripe_customer_id = ?").bind(customer).first();
+    if (!known) return false;
+  }
   await env.DB.prepare(
     `INSERT INTO customers (stripe_customer_id, email, entitled, period_end, updated_at)
      VALUES (?1, ?2, ?3, ?4, ?5)
      ON CONFLICT(stripe_customer_id) DO UPDATE SET
        email = COALESCE(?2, email), entitled = ?3, period_end = ?4, updated_at = ?5`,
   ).bind(customer, mail?.toLowerCase() ?? null, entitled ? 1 : 0, end, now()).run();
+  if (entitled) {
+    if (paid?.metadata?.trial) await claimTrial(env, customer, paid.metadata.trial);
+    await sendLicense(env, customer, paid?.metadata?.lang);
+  }
   return entitled;
+}
+
+/** The key the buyer already uses in the app becomes the paid key, so there is nothing to paste. */
+async function claimTrial(env: Env, customer: string, trial: string): Promise<void> {
+  if (!/^trial_[0-9a-f]{24}$/.test(trial)) return;
+  const moved = await env.DB.prepare("UPDATE licenses SET stripe_customer_id = ? WHERE stripe_customer_id = ? AND revoked_at IS NULL")
+    .bind(customer, trial).run();
+  if (moved.meta.changes) await count(env, "trial-converted");
+}
+
+/** The licence key by e-mail, once per customer. A failed mail is tried again with the next Stripe event. */
+async function sendLicense(env: Env, customer: string, lang?: string): Promise<void> {
+  if (!env.EMAIL || !env.EMAIL_FROM) return;
+  try {
+    const row = await env.DB.prepare("SELECT email FROM customers WHERE stripe_customer_id = ?").bind(customer).first<{ email: string | null }>();
+    if (!row?.email) return;
+    const fresh = await env.DB.prepare("INSERT OR IGNORE INTO mails_sent (customer, kind, sent_at) VALUES (?, 'license', ?)").bind(customer, now()).run();
+    if (!fresh.meta.changes) return;
+    try {
+      await env.EMAIL.send({ to: row.email, from: { email: env.EMAIL_FROM, name: "Hlas" },
+        ...licenseMail(await licenseFor(env, customer), mailLang(lang ?? await customerLang(env, customer)), env.PUBLIC_URL) });
+      await count(env, "license-mail");
+    } catch (e) {
+      await env.DB.prepare("DELETE FROM mails_sent WHERE customer = ? AND kind = 'license'").bind(customer).run();
+      throw e;
+    }
+  } catch (e) {
+    console.error("license mail", e instanceof Error ? e.message : e);
+    await alert(env, "license-mail", "a licence e-mail could not be sent. The key is on the welcome page and at /recover.");
+  }
 }
 
 /** The customer's license key, created on first use. */
@@ -217,6 +273,35 @@ async function deviceAllowed(env: Env, keyHash: string, device: string): Promise
 
 // ---------------------------------------------------------------- checkout
 
+/** A new checkout page, or the hosted payment link when Stripe or the limit says no: a buyer never meets an error. */
+async function buyUrl(request: Request, env: Env, language: string | null | undefined, who?: Licensee | null): Promise<string> {
+  const trial = who && isTrial(who.stripe_customer_id) ? who.stripe_customer_id : "";
+  const customer = who && !trial ? who.stripe_customer_id : "";
+  // The site names the language. Otherwise the browser, or the country for the apps.
+  const country = String((request as { cf?: { country?: string } }).cf?.country ?? "");
+  const guess = request.headers.get("Accept-Language")?.slice(0, 2).toLowerCase() || { CZ: "cs", SK: "sk" }[country] || "en";
+  const lang = [language ?? "", guess].find((l) => /^[a-z]{2}$/.test(l)) ?? "en";
+  await count(env, trial ? "buy-trial" : "buy").catch(() => {});
+  try {
+    const ok = !env.BUY_LIMITER || (await env.BUY_LIMITER.limit({ key: request.headers.get("CF-Connecting-IP") ?? "none" })).success;
+    if (ok) return await subscribeSession(env, { price: env.PRICE_ID, lang, trial, customer, source: request.method === "POST" ? "app" : "web", publicUrl: env.PUBLIC_URL });
+  } catch (e) {
+    console.error("checkout", e instanceof Error ? e.message : e);
+    await alert(env, "checkout", "Stripe refused a new checkout page. Buyers get the payment link instead.").catch(() => {});
+  }
+  return env.PAYMENT_LINK;
+}
+
+async function buyFromApp(request: Request, env: Env): Promise<Response> {
+  const body = await request.json<{ l?: string }>().catch(() => ({} as { l?: string }));
+  const who = await licensee(request, env);
+  // Someone who already pays needs the portal, not a second subscription.
+  if (who && !isTrial(who.stripe_customer_id) && who.entitled) {
+    return json({ url: await portalSession(env, who.stripe_customer_id, env.PORTAL_RETURN_URL) });
+  }
+  return json({ url: await buyUrl(request, env, body?.l, who) });
+}
+
 async function sessionFromQuery(url: URL, env: Env) {
   const id = url.searchParams.get("session_id") ?? "";
   if (!/^cs_(live|test)_[A-Za-z0-9]+$/.test(id)) return null;
@@ -229,14 +314,15 @@ async function sessionFromQuery(url: URL, env: Env) {
   return session;
 }
 
-async function welcome(url: URL, env: Env): Promise<Response> {
+async function welcome(request: Request, url: URL, env: Env): Promise<Response> {
   const session = await sessionFromQuery(url, env);
-  if (!session) return noticePage("Platbu jsme nenašli", "Odkaz je neplatný nebo platba ještě neproběhla. Zkus stránku za chvíli obnovit.", 404);
+  if (!session) return noticePage("Platbu jsme nenašli / Payment not found", "Odkaz je neplatný nebo platba ještě neproběhla. Zkus stránku za chvíli obnovit. / The link is not valid or the payment is still on its way. Reload the page in a moment.", 404);
   const customer = session.customer!;
   await syncCustomer(env, customer, session.customer_details?.email ?? null);
   const key = await licenseFor(env, customer);
   await count(env, "welcome");
-  return welcomePage(key, session.customer_details?.email ?? null, `/portal?session_id=${encodeURIComponent(session.id)}`);
+  const lang = mailLang(session.metadata?.lang ?? request.headers.get("Accept-Language")?.slice(0, 2).toLowerCase());
+  return welcomePage(key, session.customer_details?.email ?? null, `/portal?session_id=${encodeURIComponent(session.id)}`, lang, !!session.metadata?.trial);
 }
 
 async function portalFromSession(url: URL, env: Env): Promise<Response> {
@@ -266,6 +352,7 @@ async function webhook(request: Request, env: Env): Promise<Response> {
         } else if (obj.metadata?.app === "hlas" && obj.customer) {
           await syncCustomer(env, obj.customer, obj.customer_details?.email ?? null);
           await count(env, "purchase");
+          await alert(env, `purchase:${obj.id}`, `new yearly subscription (${obj.metadata.source ?? "web"}${obj.metadata.trial ? ", after a trial" : ""}).`);
         }
         break;
       case "checkout.session.async_payment_succeeded":
