@@ -543,7 +543,8 @@ ${VOCAB_DEMO[code] ? vocabDemo(VOCAB_DEMO[code]) : ''}
         <span class="beam" aria-hidden="true"></span>
         ${pr.cloud.tag ? `<span class="plan-tag">${esc(pr.cloud.tag)}</span>` : ''}
         <p class="plan-name">Hlas Cloud</p>
-        <p class="price">35 €<small>${esc(pr.cloud.per)}</small></p>
+        <p class="price price-year">35 €<small>${esc(pr.cloud.per)}</small></p>
+        <p class="once"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 2.800V6M16 2.800V6"/></svg>${esc(UI[code].yearly)}</p>
         <p class="price-vat">${esc(pr.cloud.vat)}</p>
         <p class="plan-sub">${esc(pr.cloud.sub)}</p>
         ${pr.cloud.presale ? `<p class="presale">${esc(pr.cloud.presale)}</p>` : ''}

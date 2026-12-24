@@ -97,9 +97,9 @@ const CHECKOUT_LOCALES = new Set(("bg cs da de el en es et fi fr hr hu id it ja 
 const SITE = new Set([...CHECKOUT_LOCALES, "ar", "bn", "ca", "fa", "he", "hi", "sr", "uk"]);
 
 const CHECKOUT_TEXT: Record<string, { subscription: string; submit: string }> = {
-  cs: { subscription: "Hlas Cloud, roční předplatné", submit: "Licenční klíč uvidíš hned po platbě a pošleme ti ho i e-mailem. Předplatné se obnovuje každý rok, zrušit ho můžeš kdykoli." },
-  sk: { subscription: "Hlas Cloud, ročné predplatné", submit: "Licenčný kľúč uvidíš hneď po platbe a pošleme ti ho aj e-mailom. Predplatné sa obnovuje každý rok, zrušiť ho môžeš kedykoľvek." },
-  en: { subscription: "Hlas Cloud, yearly subscription", submit: "You see your licence key right after the payment and we e-mail it to you as well. The subscription renews every year and you can cancel anytime." },
+  cs: { subscription: "Hlas Cloud, roční předplatné", submit: "Platíš jednou za celý rok, ne každý měsíc. Licenční klíč uvidíš hned po platbě a pošleme ti ho i e-mailem. Za rok se předplatné obnoví, zrušit ho můžeš kdykoli." },
+  sk: { subscription: "Hlas Cloud, ročné predplatné", submit: "Platíš raz za celý rok, nie každý mesiac. Licenčný kľúč uvidíš hneď po platbe a pošleme ti ho aj e-mailom. O rok sa predplatné obnoví, zrušiť ho môžeš kedykoľvek." },
+  en: { subscription: "Hlas Cloud, yearly subscription", submit: "You pay once for the whole year, not every month. You see your licence key right after the payment and we e-mail it to you as well. The subscription renews after a year and you can cancel anytime." },
 };
 
 /** Checkout page for the yearly subscription. `trial` is the trial customer whose key becomes the paid one,
