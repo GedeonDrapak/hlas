@@ -60,8 +60,8 @@ targets:
         CFBundleIdentifier: com.gedeon.hlas
         CFBundleName: Hlas
         CFBundleDisplayName: Hlas
-        CFBundleShortVersionString: 0.8.2
-        CFBundleVersion: "17"
+        CFBundleShortVersionString: 0.8.3
+        CFBundleVersion: "18"
         LSMinimumSystemVersion: "15.0"
         LSUIElement: true
         NSMicrophoneUsageDescription: Hlas uses the microphone for dictation and meetings you choose to record.
@@ -138,7 +138,7 @@ targets:
       path: Widgets/Mac-Info.plist
       properties:
         CFBundleDisplayName: Hlas
-        CFBundleShortVersionString: 0.8.2
-        CFBundleVersion: "17"
+        CFBundleShortVersionString: 0.8.3
+        CFBundleVersion: "18"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension

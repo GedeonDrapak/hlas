@@ -171,6 +171,16 @@
         }
       }
     },
+    "After a Hlas Cloud trial, pay in the browser and come back. The key in Hlas becomes the paid one." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po zkušební verzi Hlas Cloudu zaplať v prohlížeči a vrať se. Klíč v Hlasu se změní na placený."
+          }
+        }
+      }
+    },
     "AI agents · MCP" : {
       "localizations" : {
         "cs" : {
@@ -6590,6 +6600,16 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Nur auf diesem Mac gespeichert"
+          }
+        }
+      }
+    },
+    "Subscribe without pasting a key" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Předplatné bez vkládání klíče"
           }
         }
       }

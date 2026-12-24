@@ -1,7 +1,12 @@
 {
-  "version": "0.8.2",
-  "build": "17",
+  "version": "0.8.3",
+  "build": "18",
   "highlights": [
+    {
+      "symbol": "creditcard",
+      "title": "Subscribe without pasting a key",
+      "detail": "After a Hlas Cloud trial, pay in the browser and come back. The key in Hlas becomes the paid one."
+    },
     {
       "symbol": "key",
       "title": "Bring your ElevenLabs key",
@@ -11,11 +16,6 @@
       "symbol": "person.2",
       "title": "Turn meetings into notes",
       "detail": "Choose Start Meeting in the Hlas menu. Hlas records the call, then writes the notes, decisions and tasks, with speakers."
-    },
-    {
-      "symbol": "sparkles",
-      "title": "Ready for your AI agents",
-      "detail": "Local MCP control is on. Connect Claude Code or Codex in Settings > General. Agents ask before they read your text."
     }
   ]
 }

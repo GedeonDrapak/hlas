@@ -37,8 +37,8 @@ const CONSENT_TEXT = {
 // Hlas Cloud for meetings in every language, consent banner and send-link form in the 37 that are not here.
 const UI = JSON.parse(readFileSync(join(SRC, 'ui-strings.json'), 'utf8'));
 for (const [c, u] of Object.entries(UI)) if (u.consent) CONSENT_TEXT[c] = u.consent;
-const UPDATED = '2026-12-23';
-const VERSION = '0.8.2';
+const UPDATED = '2026-12-24';
+const VERSION = '0.8.3';
 const DMG = 'https://hlas.dev/download/Hlas-mac-arm64.dmg';
 const EXE = 'https://hlas.dev/download/Hlas-windows-x64-setup.exe';
 // Linux packages (built by CI). tools/site-downloads.sh copies them into
@@ -669,7 +669,7 @@ Sitemap: ${SITE}/sitemap.xml
 > Hlas is a small native dictation app for Mac, Windows and Linux, made in Prague by Gedeon Drapák and Eden Makers s.r.o. Hold Fn, speak, release, and the text is typed where the cursor is, in any app. Czech, Slovak and English have extra tuning; 60+ other languages work through Whisper large-v3.
 
 Key facts (as of ${UPDATED}):
-- Version ${VERSION}, released 23 December 2026. Mac: Apple Silicon, macOS 15 or later, signed with Apple Developer ID and notarized. Windows 10 and 11 (x64): beta, installer not code-signed yet.
+- Version ${VERSION}, released 24 December 2026. Mac: Apple Silicon, macOS 15 or later, signed with Apple Developer ID and notarized. Windows 10 and 11 (x64): beta, installer not code-signed yet.
 - App size about 20 MB installed on Mac. Approx. 80 MB idle RSS in a Mac benchmark, about 1 GB while the local model is loaded; the model unloads after 3 minutes of silence.
 - Local transcription with whisper.cpp (Whisper large-v3 turbo, 574 MB download) works offline; audio does not leave the computer.
 - Hlas Free requires no subscription. Use local Whisper or your own API key for Gemini, ElevenLabs (Scribe v3, also for meetings with speakers), Groq or OpenAI. Mac also supports Soniox and Fish Audio. Providers may charge for API use.
