@@ -19,6 +19,7 @@
 //   POST /v1/send-link                e-mails download links to a phone visitor's own address
 //   GET  /recover                     lost-key page (e-mail code, needs EMAIL)
 //   cron 00:15 UTC                    daily report and health check
+//   cron hourly                       licence e-mails that failed
 
 import { newLicenseKey, normalizeLicenseKey, open, seal, sha256Hex, sixDigitCode, verifyStripeSignature } from "./crypto";
 import { SMART_TEXT_PROMPT, filterHallucination, isWav, vocabularyFromPrompt } from "./text";
@@ -137,11 +138,15 @@ export default {
     }
   },
 
-  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(dailyReport(env));
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(releaseAbandoned(env));
+    ctx.waitUntil(resendLicenses(env));
+    if (controller.cron === DAILY) ctx.waitUntil(dailyReport(env));
   },
 };
+
+/** The daily cron in wrangler.jsonc. The other one runs every hour. */
+const DAILY = "15 0 * * *";
 
 /** The web pages on hlas.dev call /v1/event and /recover's API cross-origin. */
 function cors(res: Response): Response {
@@ -191,7 +196,7 @@ async function claimTrial(env: Env, customer: string, trial: string): Promise<vo
   if (moved.meta.changes) await count(env, "trial-converted");
 }
 
-/** The licence key by e-mail, once per customer. A failed mail is tried again with the next Stripe event. */
+/** The licence key by e-mail, once per customer. The hourly cron tries a failed mail again. */
 async function sendLicense(env: Env, customer: string, lang?: string): Promise<void> {
   if (!env.EMAIL || !env.EMAIL_FROM) return;
   try {
@@ -209,8 +214,18 @@ async function sendLicense(env: Env, customer: string, lang?: string): Promise<v
     }
   } catch (e) {
     console.error("license mail", e instanceof Error ? e.message : e);
-    await alert(env, "license-mail", "a licence e-mail could not be sent. The key is on the welcome page and at /recover.");
+    await alert(env, "license-mail", `a licence e-mail could not be sent, trying again every hour. The buyer has the key on the welcome page. Reason: ${e instanceof Error ? e.message.slice(0, 200) : "unknown"}`);
   }
+}
+
+/** Paying customers whose licence e-mail has not gone out yet. */
+async function resendLicenses(env: Env): Promise<void> {
+  if (!env.EMAIL || !env.EMAIL_FROM) return;
+  const { results } = await env.DB.prepare(`SELECT stripe_customer_id AS id FROM customers c WHERE entitled = 1 AND email IS NOT NULL
+    AND stripe_customer_id NOT LIKE 'trial_%' AND NOT EXISTS (SELECT 1 FROM mails_sent WHERE customer = c.stripe_customer_id AND kind = 'license')
+    LIMIT 20`).all<{ id: string }>();
+  // Reads the subscription again: the language, and whether it still runs.
+  for (const { id } of results) await syncCustomer(env, id).catch((e) => console.error("resend license", e instanceof Error ? e.message : e));
 }
 
 /** The customer's license key, created on first use. */

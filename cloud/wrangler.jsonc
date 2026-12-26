@@ -47,7 +47,8 @@
     "PACK_CENTS": "1000",
     "SMART_TEXT_MODEL": "openai/gpt-oss-120b",
     // Sender for e-mail sign-in codes and links (hlas.dev is onboarded to
-    // Cloudflare Email Sending). Empty disables e-mail.
+    // Cloudflare Email Sending). Empty disables e-mail. Customers get mail only on
+    // the Workers Paid plan; the free plan sends to verified own addresses alone.
     "EMAIL_FROM": "noreply@hlas.dev",
     // Free trial: days, and audio seconds per UTC day while it runs.
     "TRIAL_DAYS": "5",
@@ -75,7 +76,7 @@
     // New checkout pages per IP address.
     { "name": "BUY_LIMITER", "namespace_id": "1104", "simple": { "limit": 10, "period": 60 } }
   ],
-  "triggers": { "crons": ["15 0 * * *"] },
+  "triggers": { "crons": ["15 0 * * *", "45 * * * *"] },
   "send_email": [{ "name": "EMAIL" }]
   // Secrets (wrangler secret put, see scripts/setup-secrets.sh):
   //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GROQ_API_KEY, LICENSE_ENC_KEY

@@ -119,7 +119,7 @@ before(async () => {
   rmSync(join(root, ".wrangler/state"), { recursive: true, force: true });
   execFileSync("npx", ["wrangler", "d1", "execute", "hlas-cloud", "--local", "--file=schema.sql"], { cwd: root, stdio: "ignore" });
 
-  worker = spawn("npx", ["wrangler", "dev", "--port", String(WORKER), "--ip", "127.0.0.1"], { cwd: root, stdio: "ignore" });
+  worker = spawn("npx", ["wrangler", "dev", "--test-scheduled", "--port", String(WORKER), "--ip", "127.0.0.1"], { cwd: root, stdio: "ignore" });
   for (let i = 0; i < 120; i++) {
     try { if ((await fetch(W)).ok) return; } catch {}
     await new Promise((r) => setTimeout(r, 500));
@@ -586,6 +586,20 @@ test("buying after a trial turns the trial key into the paid key and mails it on
   state.customers.cus_2.subs.push(activeSub("cus_2", { app: "hlas", lang: "sk" }));
   await hook({ id: "evt_buy_4", type: "customer.subscription.created", data: { object: { customer: "cus_2" } } });
   assert.equal((await (await fetch(`${W}/v1/account`, { headers: { Authorization: `Bearer ${trialKey}` } })).json()).active, true);
+});
+
+test("a licence e-mail that failed goes out with the hourly run, once", async () => {
+  const sent = () => local("SELECT count(*) n FROM mails_sent WHERE customer='cus_2'")[0].n;
+  local("DELETE FROM mails_sent WHERE customer='cus_2'");
+  const run = () => fetch(`${W}/__scheduled?cron=${encodeURIComponent("45 * * * *")}`);
+  await run();
+  await new Promise((r) => setTimeout(r, 800));
+  assert.equal(sent(), 1);
+  const mails = () => local("SELECT sum(count) n FROM events WHERE name='license-mail'")[0].n;
+  const before = mails();
+  await run();
+  await new Promise((r) => setTimeout(r, 800));
+  assert.equal(mails(), before);
 });
 
 test("customers of other products in the same Stripe account leave no record and get no access", async () => {
