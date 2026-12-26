@@ -46,9 +46,10 @@
     "PACK_HOURS": "25",
     "PACK_CENTS": "1000",
     "SMART_TEXT_MODEL": "openai/gpt-oss-120b",
-    // Sender for e-mail sign-in codes and links (hlas.dev is onboarded to
-    // Cloudflare Email Sending). Empty disables e-mail. Customers get mail only on
-    // the Workers Paid plan; the free plan sends to verified own addresses alone.
+    // Sender of licence keys, sign-in codes and links. Mail goes through Resend
+    // (secret RESEND_API_KEY, free plan: 100 a day). Without the secret the EMAIL
+    // binding is used, which reaches customers only on the Workers Paid plan.
+    // Empty disables e-mail.
     "EMAIL_FROM": "noreply@hlas.dev",
     // Free trial: days, and audio seconds per UTC day while it runs.
     "TRIAL_DAYS": "5",
@@ -80,5 +81,6 @@
   "send_email": [{ "name": "EMAIL" }]
   // Secrets (wrangler secret put, see scripts/setup-secrets.sh):
   //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, GROQ_API_KEY, LICENSE_ENC_KEY
+  // For mail: RESEND_API_KEY (sending access, limited to hlas.dev).
   // Optional: ALERT_WEBHOOK_URL (Slack incoming webhook) for alerts and the daily report.
 }

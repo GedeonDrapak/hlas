@@ -14,7 +14,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const MOCK = 8791, WORKER = 8792;
 const W = `http://127.0.0.1:${WORKER}`;
 const WEBHOOK_SECRET = "whsec_test_only";
-const state = { entitled: true, subs: null, customers: {}, sessions: {}, stripeDown: false, groqCalls: [], geminiCalls: [], geminiFail: false, scribeCalls: [], scribeStatus: 200, scribeDelay: 0, scribeSeconds: 12, transcript: "Ahoj, tohle je test.", duration: null, chatTokens: 500 };
+const state = { entitled: true, subs: null, customers: {}, sessions: {}, stripeDown: false, mails: [], mailStatus: 200, groqCalls: [], geminiCalls: [], geminiFail: false, scribeCalls: [], scribeStatus: 200, scribeDelay: 0, scribeSeconds: 12, transcript: "Ahoj, tohle je test.", duration: null, chatTokens: 500 };
 
 let mock, worker;
 
@@ -27,6 +27,12 @@ before(async () => {
     const body = await readBody(req);
     const send = (status, obj) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(obj)); };
     const url = new URL(req.url, "http://x");
+    if (url.pathname === "/resend/emails") {
+      assert.equal(req.headers.authorization, "Bearer re_test_only");
+      if (state.mailStatus !== 200) return send(state.mailStatus, { message: "The hlas.dev domain is not verified for x@example.com" });
+      state.mails.push({ ...JSON.parse(body.toString("utf8")), once: req.headers["idempotency-key"] });
+      return send(200, { id: "mail_1" });
+    }
     if (url.pathname.startsWith("/gemini/")) {
       assert.equal(req.headers["x-goog-api-key"], "gemini_test_only");
       const call = { path: url.pathname, method: req.method, body: body.toString("utf8"), size: body.length };
@@ -108,6 +114,8 @@ before(async () => {
     `GEMINI_API_BASE=http://127.0.0.1:${MOCK}/gemini`,
     "ELEVENLABS_API_KEY=eleven_test_only",
     `ELEVENLABS_API_BASE=http://127.0.0.1:${MOCK}/eleven`,
+    "RESEND_API_KEY=re_test_only",
+    `RESEND_API_BASE=http://127.0.0.1:${MOCK}/resend`,
     `GEMINI_INLINE_MAX=40000`,
     `DAILY_AUDIO_SECONDS=30`,
     `MEETING_HOURS=0.01`,
@@ -326,6 +334,10 @@ test("e-mail sign-in answers the same for known and unknown addresses", async ()
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { sent: true });
   }
+  const code = state.mails.at(-1);
+  assert.deepEqual(code.to, ["buyer@example.com"]);
+  assert.match(code.subject, /\d{6}/);
+  assert.ok(!state.mails.some((m) => m.to[0] === "nobody@example.com"));
   const bad = await fetch(`${W}/v1/auth/email/verify`, { method: "POST", body: JSON.stringify({ email: "buyer@example.com", code: "000000" }) });
   assert.equal(bad.status, 400);
 });
@@ -335,6 +347,7 @@ test("send-link: e-mails the download links, 3 per network a day", async () => {
   assert.equal((await post("not-an-address")).status, 400);
   for (let i = 0; i < 3; i++) assert.equal((await post("phone@example.com")).status, 200);
   assert.equal((await post("phone@example.com")).status, 429);
+  assert.match(state.mails.at(-1).html, /Hlas-mac-arm64\.dmg/);
 });
 
 test("device limit: two installs fine, a third new one is refused", async () => {
@@ -570,6 +583,12 @@ test("buying after a trial turns the trial key into the paid key and mails it on
   assert.match(page, /Skúšobný kľúč v aplikácii sa zmenil na platený/);
   assert.equal((await hook(done("evt_buy_2"))).status, 200);
   assert.equal(local("SELECT count(*) n FROM mails_sent WHERE customer='cus_2'")[0].n, 1);
+  const mails = state.mails.filter((m) => m.to[0] === "trial@example.com");
+  assert.equal(mails.length, 1);
+  assert.equal(mails[0].from, "Hlas <noreply@hlas.dev>");
+  assert.equal(mails[0].subject, "Hlas Cloud: tvoj licenčný kľúč");
+  assert.ok(mails[0].text.includes(trialKey) && mails[0].html.includes(`/open#${trialKey}`));
+  assert.equal(mails[0].once, "license-cus_2");
   assert.equal(local("SELECT sum(count) n FROM events WHERE name='license-mail'")[0].n, local("SELECT count(*) n FROM mails_sent")[0].n);
   assert.equal(local("SELECT count(*) n FROM licenses WHERE stripe_customer_id='cus_2'")[0].n, 1);
 
@@ -592,6 +611,11 @@ test("a licence e-mail that failed goes out with the hourly run, once", async ()
   const sent = () => local("SELECT count(*) n FROM mails_sent WHERE customer='cus_2'")[0].n;
   local("DELETE FROM mails_sent WHERE customer='cus_2'");
   const run = () => fetch(`${W}/__scheduled?cron=${encodeURIComponent("45 * * * *")}`);
+  state.mailStatus = 403;
+  await run();
+  await new Promise((r) => setTimeout(r, 800));
+  assert.equal(sent(), 0);
+  state.mailStatus = 200;
   await run();
   await new Promise((r) => setTimeout(r, 800));
   assert.equal(sent(), 1);

@@ -27,7 +27,7 @@ import { GeminiError, geminiTranscribe } from "./gemini";
 import { MAX_MEETING_BYTES, meetingOptions, ScribeError, startScribe } from "./meetings";
 import { hoursPage, noticePage, openPage, recoverPage, welcomePage } from "./pages";
 import { customerEmail, customerLang, getCheckoutSession, isEntitled, packSession, periodEnd, portalSession, StripeError, subscribeSession, subscriptions } from "./stripe";
-import { licenseMail, mailLang } from "./mail";
+import { canMail, licenseMail, mailLang, sendMail } from "./mail";
 
 export interface Env {
   DB: D1Database;
@@ -39,6 +39,9 @@ export interface Env {
   TRANSCRIBE_MODEL: string;
   SMART_TEXT_MODEL: string;
   EMAIL_FROM: string;
+  /** Resend sends the mail when this secret is set. */
+  RESEND_API_KEY?: string;
+  RESEND_API_BASE?: string;
   TRIAL_DAYS: string;
   TRIAL_DAILY_AUDIO_SECONDS: string;
   TRIAL_HOURLY_LIMIT?: string;
@@ -109,7 +112,7 @@ export default {
       switch (route) {
         case "GET /": return json({ service: "hlas-cloud", ok: true });
         case "GET /hours": return hoursPage(Number(env.PACK_HOURS || 25), Number(env.PACK_CENTS || 1000) / 100);
-        case "GET /recover": return recoverPage(!!(env.EMAIL && env.EMAIL_FROM));
+        case "GET /recover": return recoverPage(canMail(env));
         case "POST /v1/trial": return await trial(request, env);
         case "POST /v1/event": return cors(await event(request, env));
         case "POST /v1/send-link": return cors(await sendLink(request, env));
@@ -198,15 +201,14 @@ async function claimTrial(env: Env, customer: string, trial: string): Promise<vo
 
 /** The licence key by e-mail, once per customer. The hourly cron tries a failed mail again. */
 async function sendLicense(env: Env, customer: string, lang?: string): Promise<void> {
-  if (!env.EMAIL || !env.EMAIL_FROM) return;
+  if (!canMail(env)) return;
   try {
     const row = await env.DB.prepare("SELECT email FROM customers WHERE stripe_customer_id = ?").bind(customer).first<{ email: string | null }>();
     if (!row?.email) return;
     const fresh = await env.DB.prepare("INSERT OR IGNORE INTO mails_sent (customer, kind, sent_at) VALUES (?, 'license', ?)").bind(customer, now()).run();
     if (!fresh.meta.changes) return;
     try {
-      await env.EMAIL.send({ to: row.email, from: { email: env.EMAIL_FROM, name: "Hlas" },
-        ...licenseMail(await licenseFor(env, customer), mailLang(lang ?? await customerLang(env, customer)), env.PUBLIC_URL) });
+      await sendMail(env, row.email, licenseMail(await licenseFor(env, customer), mailLang(lang ?? await customerLang(env, customer)), env.PUBLIC_URL), `license-${customer}`);
       await count(env, "license-mail");
     } catch (e) {
       await env.DB.prepare("DELETE FROM mails_sent WHERE customer = ? AND kind = 'license'").bind(customer).run();
@@ -220,7 +222,7 @@ async function sendLicense(env: Env, customer: string, lang?: string): Promise<v
 
 /** Paying customers whose licence e-mail has not gone out yet. */
 async function resendLicenses(env: Env): Promise<void> {
-  if (!env.EMAIL || !env.EMAIL_FROM) return;
+  if (!canMail(env)) return;
   const { results } = await env.DB.prepare(`SELECT stripe_customer_id AS id FROM customers c WHERE entitled = 1 AND email IS NOT NULL
     AND stripe_customer_id NOT LIKE 'trial_%' AND NOT EXISTS (SELECT 1 FROM mails_sent WHERE customer = c.stripe_customer_id AND kind = 'license')
     LIMIT 20`).all<{ id: string }>();
@@ -744,7 +746,7 @@ async function portalForLicense(request: Request, env: Env): Promise<Response> {
 // ---------------------------------------------------------------- e-mail sign-in
 
 async function emailStart(request: Request, env: Env): Promise<Response> {
-  if (!env.EMAIL || !env.EMAIL_FROM) return apiError(503, "email_signin_unavailable", "E-mail sign-in is not available yet");
+  if (!canMail(env)) return apiError(503, "email_signin_unavailable", "E-mail sign-in is not available yet");
   const { email } = await request.json<{ email?: string }>().catch(() => ({ email: undefined }));
   const address = (email ?? "").trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) return apiError(400, "bad_email", "Invalid e-mail");
@@ -760,10 +762,7 @@ async function emailStart(request: Request, env: Env): Promise<Response> {
       `INSERT INTO login_codes (email, code_hash, expires_at, attempts) VALUES (?1, ?2, ?3, 0)
        ON CONFLICT(email) DO UPDATE SET code_hash = ?2, expires_at = ?3, attempts = 0`,
     ).bind(address, await sha256Hex(`${address}:${code}`), now() + 600).run();
-    const linux = "https://hlas.dev/download/Hlas-linux-x64.deb";
-  const delivered = await env.EMAIL.send({
-      to: address,
-      from: { email: env.EMAIL_FROM, name: "Hlas" },
+    const delivered = await sendMail(env, address, {
       subject: `Kód pro přihlášení do Hlasu: ${code}`,
       text: `Tvůj kód pro přihlášení do Hlas Cloud je ${code}. Platí 10 minut.\n\nYour Hlas Cloud sign-in code is ${code}. It expires in 10 minutes.`,
       html: `<p>Tvůj kód pro přihlášení do Hlas Cloud:</p><p style="font-size:28px;font-weight:700;letter-spacing:4px">${code}</p><p>Platí 10 minut. / Expires in 10 minutes.</p>`,
@@ -888,7 +887,7 @@ const LINK_MAIL: Record<string, { subject: string; intro: string; mac: string; w
  * salted IP hash is kept to limit sends (3 per IP and 150 in total a day).
  */
 async function sendLink(request: Request, env: Env): Promise<Response> {
-  if (!env.EMAIL || !env.EMAIL_FROM) return apiError(503, "email_unavailable", "E-mail is not available");
+  if (!canMail(env)) return apiError(503, "email_unavailable", "E-mail is not available");
   const body = await request.json<{ email?: string; l?: string }>().catch(() => ({} as { email?: string; l?: string }));
   const address = (body.email ?? "").trim().toLowerCase();
   if (address.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) return apiError(400, "bad_email", "Invalid e-mail");
@@ -902,9 +901,7 @@ async function sendLink(request: Request, env: Env): Promise<Response> {
   const mac = "https://hlas.dev/download/Hlas-mac-arm64.dmg";
   const win = "https://hlas.dev/download/Hlas-windows-x64-setup.exe";
   const linux = "https://hlas.dev/download/Hlas-linux-x64.deb";
-  const delivered = await env.EMAIL.send({
-    to: address,
-    from: { email: env.EMAIL_FROM, name: "Hlas" },
+  const delivered = await sendMail(env, address, {
     subject: m.subject,
     text: `${m.intro}\n\n${m.mac}: ${mac}\n${m.win}: ${win}\nLinux (.deb): ${linux}\n\n${m.outro}\n\nhttps://hlas.dev`,
     html: `<div style="font-family:-apple-system,Segoe UI,sans-serif;font-size:16px;line-height:1.5;color:#1d1d1b">`
