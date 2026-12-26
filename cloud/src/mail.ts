@@ -1,4 +1,33 @@
-// The licence e-mail after a purchase.
+// Sending mail, and the licence e-mail after a purchase.
+
+export interface MailEnv {
+  EMAIL?: { send(message: { to: string; from: { email: string; name: string }; subject: string; text: string; html: string }): Promise<unknown> };
+  EMAIL_FROM: string;
+  RESEND_API_KEY?: string;
+  RESEND_API_BASE?: string;
+}
+
+export const canMail = (env: MailEnv) => !!env.EMAIL_FROM && !!(env.RESEND_API_KEY || env.EMAIL);
+
+/** Resend when its key is set. The Cloudflare binding reaches customers only on the Workers Paid plan.
+ *  `once` names a mail that must not arrive twice when a send is repeated. */
+export async function sendMail(env: MailEnv, to: string, mail: { subject: string; text: string; html: string }, once?: string): Promise<void> {
+  if (!env.RESEND_API_KEY) {
+    if (!env.EMAIL) throw new Error("no mail service");
+    await env.EMAIL.send({ to, from: { email: env.EMAIL_FROM, name: "Hlas" }, ...mail });
+    return;
+  }
+  const res = await fetch(`${env.RESEND_API_BASE || "https://api.resend.com"}/emails`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json", ...(once ? { "Idempotency-Key": once } : {}) },
+    body: JSON.stringify({ from: `Hlas <${env.EMAIL_FROM}>`, to: [to], ...mail }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (res.ok) return;
+  // The reason names the domain or the limit. An address in it stays out of the logs.
+  const reason = await res.json<{ message?: string }>().catch(() => ({} as { message?: string }));
+  throw new Error(`Resend ${res.status} ${(reason.message ?? "").replace(/\S+@\S+/g, "(address)").slice(0, 160)}`);
+}
 
 export type Lang = "cs" | "sk" | "en";
 export const mailLang = (l?: string | null): Lang => (l === "cs" || l === "sk" ? l : "en");
