@@ -15,6 +15,8 @@ struct HistoryList: View {
     @State private var deleteFailed = false
     @State private var processingID: UUID?
     @State private var processingTask: Task<Void, Never>?
+    @State private var copiedID: UUID?
+    @State private var hoveredID: UUID?
 
 
     private var entries: [History.Entry] {
@@ -71,10 +73,7 @@ struct HistoryList: View {
                             historyRow(entry)
                                 .contextMenu {
                                     Button("Remember a correction…") { learnTerm(in: entry.text) }
-                                    Button("Copy") {
-                                        NSPasteboard.general.clearContents()
-                                        NSPasteboard.general.setString(entry.text, forType: .string)
-                                    }
+                                    Button("Copy") { copy(entry) }
                                     Divider()
                                     deleteAction(entry)
                                 }
@@ -201,19 +200,38 @@ struct HistoryList: View {
                 } label: { Image(systemName: processingID == entry.id ? "hourglass" : "ellipsis.circle") }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                     .frame(width: 28, height: 28).accessibilityLabel("Transcript actions")
-                Button {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(entry.text, forType: .string)
-                } label: {
-                    Image(systemName: "doc.on.doc").frame(width: 28, height: 28).contentShape(Rectangle())
+                Button { copy(entry) } label: {
+                    Image(systemName: copiedID == entry.id ? "checkmark" : "doc.on.doc")
+                        .frame(width: 28, height: 28).contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
-                .foregroundStyle(DS.fg2)
+                .foregroundStyle(copiedID == entry.id ? DS.brand : DS.fg2)
                 .help("Copy transcript")
-                .accessibilityLabel("Copy transcript")
+                .accessibilityLabel(copiedID == entry.id ? "Copied" : "Copy transcript")
             }.font(.system(size: 14)).foregroundStyle(DS.fg2).padding(.top, -6)
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: DS.radiusSm).fill(DS.surface))
+        .background(RoundedRectangle(cornerRadius: DS.radiusSm).fill(hoveredID == entry.id ? DS.surfaceHover : DS.surface))
+        .overlay(alignment: .bottomTrailing) {
+            if copiedID == entry.id {
+                Text("Copied").font(DS.text(10).weight(.semibold)).foregroundStyle(DS.brand).padding(12)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { copy(entry) }
+        .onHover { inside in
+            if inside { hoveredID = entry.id } else if hoveredID == entry.id { hoveredID = nil }
+        }
+        .help("Click to copy")
+    }
+
+    private func copy(_ entry: History.Entry) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(entry.text, forType: .string)
+        copiedID = entry.id
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.5))
+            if copiedID == entry.id { copiedID = nil }
+        }
     }
 }

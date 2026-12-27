@@ -11,6 +11,8 @@ Mac:
 - History can be turned off at the bottom of the History section too.
 - Optional Dock icon (Settings > General), so Cmd-Tab can switch to Hlas.
 - The menu bar icon stays bright green while you dictate, also on a dark wallpaper.
+- Click a dictation in History, or under Recent dictations, to copy it. You no longer need the copy button.
+- When Fn is the dictation key and macOS also opens the emoji picker on Fn, Settings > Dictation says how to turn that off.
 
 ## 0.8.3 - 2026-12-24
 

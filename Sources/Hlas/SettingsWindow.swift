@@ -141,9 +141,11 @@ struct SettingsView: View {
     @State private var replaceTo = ""
     @AppStorage(InterfaceLanguage.key) private var interfaceLanguage = InterfaceLanguage.system
     @AppStorage(DockPresence.key) private var showInDock = false
+    @State private var globeInterferes = GlobeKeyAction.interferes
     @State private var launchAtLogin = false
     @State private var launchAtLoginError: String?
     @State private var confirmClear = false
+    @State private var copiedRecent: UUID?
     @State private var ruleLimit = 7
     @FocusState private var searching: Bool
     var onEngineChange: () -> Void
@@ -273,6 +275,16 @@ struct SettingsView: View {
     @ViewBuilder private var dictation: some View {
         Section("Keyboard") {
             LabeledContent("Hold to dictate") { HotkeyPicker().frame(width: 190) }
+            if globeInterferes && [.fn, .fnControl].contains(settings.hotkey) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("macOS also reacts to Fn, for example with the emoji picker. In Keyboard settings, set “Press 🌐 key to” to “Do Nothing”.")
+                        .foregroundStyle(DS.fg2)
+                    Button("Open Keyboard Settings") { GlobeKeyAction.openKeyboardSettings() }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                    globeInterferes = GlobeKeyAction.interferes
+                }
+            }
             toggle("Hands-free dictation", detail: L("Tap %@ once to start and again to stop.", settings.hotkey.shortName), isOn: $settings.quickTapEnabled)
             LabeledContent("Paste last dictation") {
                 HStack(spacing: 5) {
@@ -470,13 +482,30 @@ struct SettingsView: View {
                 HStack {
                     Text(entry.text).lineLimit(2)
                     Spacer()
-                    Button {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(entry.text, forType: .string)
-                    } label: { Image(systemName: "doc.on.doc") }
-                    .buttonStyle(.borderless).accessibilityLabel("Copy transcript")
+                    if copiedRecent == entry.id {
+                        Text("Copied").font(.caption.weight(.semibold)).foregroundStyle(DS.brand)
+                    }
+                    Button { copyRecent(entry) } label: {
+                        Image(systemName: copiedRecent == entry.id ? "checkmark" : "doc.on.doc")
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(copiedRecent == entry.id ? DS.brand : DS.fg2)
+                    .accessibilityLabel(copiedRecent == entry.id ? "Copied" : "Copy transcript")
                 }
+                .contentShape(Rectangle())
+                .onTapGesture { copyRecent(entry) }
+                .help("Click to copy")
             }
+        }
+    }
+
+    private func copyRecent(_ entry: History.Entry) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(entry.text, forType: .string)
+        copiedRecent = entry.id
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.5))
+            if copiedRecent == entry.id { copiedRecent = nil }
         }
     }
 

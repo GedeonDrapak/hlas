@@ -189,3 +189,18 @@ final class Hotkey {
         return AXIsProcessTrustedWithOptions(options)
     }
 }
+
+/// What macOS does on a press of the Fn / Globe key (Keyboard settings).
+enum GlobeKeyAction {
+    /// 0 is "Do Nothing". Unset means the system default, which opens emoji or switches input.
+    static var interferes: Bool {
+        (CFPreferencesCopyAppValue("AppleFnUsageType" as CFString, "com.apple.HIToolbox" as CFString) as? Int) != 0
+    }
+
+    static func openKeyboardSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+}
+

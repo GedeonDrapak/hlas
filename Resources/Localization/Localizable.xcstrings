@@ -1274,6 +1274,17 @@
         }
       }
     },
+    "Click to copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kliknutím zkopíruješ"
+          }
+        }
+      }
+    },
     "Close Window" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4822,6 +4833,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Öffnen Sie **Einstellungen** aus dem Hlas-Menü. Um Claude Code, Codex oder Antigravity zu verwenden, wählen Sie **Hilfe → KI-Agenten verbinden**."
+          }
+        }
+      }
+    },
+    "Open Keyboard Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít nastavení Klávesnice"
           }
         }
       }
@@ -8818,6 +8840,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "en_US"
+          }
+        }
+      }
+    },
+    "macOS also reacts to Fn, for example with the emoji picker. In Keyboard settings, set “Press 🌐 key to” to “Do Nothing”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS na Fn reaguje také sám, třeba nabídkou emoji. V nastavení Klávesnice nastav „Stisknutím klávesy 🌐“ na „Nedělat nic“."
           }
         }
       }
