@@ -4,7 +4,7 @@
 
 Mac:
 
-- Live meeting transcript. While a meeting records, the words appear in the floating panel a few seconds after they are spoken. It works with Local Whisper or your own API key. When you stop, Hlas still transcribes the whole recording for the final notes, with speakers.
+- Live meeting transcript. While a meeting records, the words appear in the floating panel a few seconds after they are spoken. It works with Local Whisper or your own API key. With an API key, Hlas asks once when you start the first meeting, because the audio then goes to the provider while you record. When you stop, Hlas still transcribes the whole recording for the final notes, with speakers.
 - Meeting summary with your own instructions. Write how the summary should look, rewrite any note with other instructions, and edit the summary, highlights and decisions by hand. It needs your own OpenAI or Groq key.
 - History has its own section in Settings. It lists every dictation, also the ones that were not pasted. A cancelled or failed dictation keeps its audio on the Mac, and you can transcribe it later with one click. History keeps 500 dictations instead of 50.
 - If you switch apps while Hlas transcribes, the text goes into the app in front when it is ready. Before, Hlas opened a window with the text to copy. Settings > Output > When you switch apps can bring the window back or only save the text to History, with no window.

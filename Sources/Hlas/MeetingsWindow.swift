@@ -317,6 +317,13 @@ import SwiftUI
     func start(system: Bool? = nil) async {
         guard !busy else { return }
         guard mayRecord?() == true else { message = "Finish your current dictation first."; return }
+        // Live transcript is on by default. With a cloud engine the audio leaves
+        // the Mac only after the user agrees once; a refusal turns it off.
+        if liveOn && liveSupported && !offline && liveRemote != providerID {
+            NSApp.activate(ignoringOtherApps: true)
+            enableLive()
+            if liveRemote != providerID { liveOn = false }
+        }
         closePlayer()
         let useSystem = system ?? includeSystem
         automaticProvider = offline ? (UserDefaults.standard.bool(forKey: "skipLocalMeetingNotes") ? nil : "local")
