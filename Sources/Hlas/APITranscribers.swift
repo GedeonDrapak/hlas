@@ -141,6 +141,7 @@ struct OpenAICompatibleTranscriber: Transcriber {
         let data = try await CloudHTTP.send(request, provider: providerName)
         struct Reply: Decodable { let text: String; let language: String? }
         let reply = try CloudHTTP.decode(Reply.self, from: data, provider: providerName)
+        UsageLog.shared.record(provider: providerName, model: model, seconds: Double(samples.count) / 16_000)
         return (reply.text, reply.language)
     }
 }
@@ -195,7 +196,9 @@ struct SonioxTranscriber: Transcriber {
 
         struct Transcript: Decodable { let text: String }
         let data = try await CloudHTTP.send(request("transcriptions/\(id)/transcript"), provider: provider)
-        return try CloudHTTP.decode(Transcript.self, from: data, provider: provider).text
+        let text = try CloudHTTP.decode(Transcript.self, from: data, provider: provider).text
+        UsageLog.shared.record(provider: provider, model: "stt-async-v5", seconds: Double(samples.count) / 16_000)
+        return text
     }
 
     private func request(_ path: String, method: String = "GET") -> URLRequest {
@@ -241,7 +244,9 @@ struct FishAudioTranscriber: Transcriber {
         request.timeoutInterval = CloudHTTP.timeout(for: samples)
         let data = try await CloudHTTP.send(request, provider: provider)
         struct Reply: Decodable { let text: String }
-        return try CloudHTTP.decode(Reply.self, from: data, provider: provider).text
+        let text = try CloudHTTP.decode(Reply.self, from: data, provider: provider).text
+        UsageLog.shared.record(provider: provider, model: "transcribe-1-pro", seconds: Double(samples.count) / 16_000)
+        return text
     }
 }
 
@@ -285,7 +290,9 @@ struct GeminiTranscriber: Transcriber {
         interaction.httpBody = try GeminiTranscription.requestBody(
             audio: audio, language: language, vocabulary: GeminiTranscription.vocabulary(from: prompt), speakers: speakers)
         interaction.timeoutInterval = timeout
-        return try await send(interaction)
+        let data = try await send(interaction)
+        UsageLog.shared.record(provider: provider, model: "gemini-transcribe-1", seconds: Double(samples.count) / 16_000)
+        return data
     }
 
     private func upload(_ wav: Data, timeout: TimeInterval) async throws -> GeminiTranscription.File {
@@ -347,7 +354,9 @@ struct ElevenLabsTranscriber: Transcriber {
         form.file("file", WAVEncoder.encode(samples: samples).dropFirst(WAVEncoder.headerBytes), filename: "audio.pcm", type: "application/octet-stream")
         var request = authorized(form.request(endpoint, apiKey: apiKey))
         request.timeoutInterval = CloudHTTP.timeout(for: samples)
-        return try await reply(request).text
+        let text = try await reply(request).text
+        UsageLog.shared.record(provider: provider, model: "scribe_v3", seconds: Double(samples.count) / 16_000)
+        return text
     }
 
     static let fileTypes = ["m4a": "audio/mp4", "mp4": "audio/mp4", "aac": "audio/aac", "mp3": "audio/mpeg",
@@ -365,7 +374,9 @@ struct ElevenLabsTranscriber: Transcriber {
         request.httpBody = nil
         // Nothing arrives until the whole recording is transcribed.
         request.timeoutInterval = 1800
-        return try await reply(request, body: body)
+        let answer = try await reply(request, body: body)
+        UsageLog.shared.record(provider: provider, model: "scribe_v3", seconds: answer.audio_duration_secs ?? 0)
+        return answer
     }
 
     private func form(_ language: String?, _ prompt: String?, speakers: Bool? = nil) -> MultipartForm {

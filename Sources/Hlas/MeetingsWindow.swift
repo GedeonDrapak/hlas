@@ -75,13 +75,14 @@ import SwiftUI
         } else { transcript.cancel() }
         defer { if liveText === transcript { liveText = nil } }
         let text = transcript.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
+        guard !text.isEmpty else { transcript.discardBackup(); return }
         var item = await book.create(text, duration: liveLength, folder: folder)
         if let file {
             item.recordingName = file.lastPathComponent
             if let title = names.read(file) { item.title = title }
         }
         guard book.save(item) else { message = book.warning; return }
+        transcript.discardBackup()
         if let file { names.remove(file) }
         summarizeIfWanted(item.id)
         guard announce else { return }
@@ -135,9 +136,38 @@ import SwiftUI
         guard !ownsMic else { return }
         let root = root
         let count = await RecordingList.recover(in: root)
-        guard count > 0 else { return }
-        refresh()
-        message = L("Recovered a recording that was interrupted.")
+        if count > 0 {
+            refresh()
+            message = L("Recovered a recording that was interrupted.")
+        }
+        await recoverLiveBackups()
+    }
+
+    /// Live transcripts whose notes were never saved, after a crash or power loss.
+    private func recoverLiveBackups() async {
+        let backups = ((try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil,
+                                                                     options: .skipsHiddenFiles)) ?? [])
+            .filter { $0.lastPathComponent.hasSuffix(".live.txt") }
+        guard !backups.isEmpty else { return }
+        await book.load()
+        guard book.warning.isEmpty, !busy else { return }
+        var recovered = 0
+        for backup in backups {
+            let text = ((try? String(contentsOf: backup, encoding: .utf8)) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let recording = backup.deletingPathExtension().deletingPathExtension().appendingPathExtension("m4a")
+            if text.isEmpty || book.meetings.contains(where: { $0.recordingName == recording.lastPathComponent }) {
+                try? FileManager.default.removeItem(at: backup)
+                continue
+            }
+            let audio = try? AVAudioFile(forReading: recording)
+            let seconds = audio.map { Double($0.length) / max(1, $0.processingFormat.sampleRate) } ?? 0
+            var item = await book.create(text, duration: seconds, folder: "")
+            if FileManager.default.fileExists(atPath: recording.path) { item.recordingName = recording.lastPathComponent }
+            guard book.save(item) else { message = book.warning; return }
+            try? FileManager.default.removeItem(at: backup)
+            recovered += 1
+        }
+        if recovered > 0 { message = L("Recovered the live transcript of an interrupted meeting. It is in Notes.") }
     }
 
     private func cleanup() async {
@@ -179,6 +209,17 @@ import SwiftUI
     }
 
     @Published private(set) var collapsed = false
+    /// The live transcript keeps running while hidden; only the panel shrinks.
+    @Published private(set) var liveHidden = UserDefaults.standard.bool(forKey: "meetingLiveHidden")
+    var showsLive: Bool { liveText != nil && !liveHidden }
+
+    func toggleLiveVisible() {
+        let motion: Animation? = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil :
+            .timingCurve(0.22, 1, 0.36, 1, duration: 0.32)
+        withAnimation(motion) { liveHidden.toggle() }
+        UserDefaults.standard.set(liveHidden, forKey: "meetingLiveHidden")
+        dock(corner)
+    }
     @Published private(set) var corner = MeetingCorner(rawValue: UserDefaults.standard.string(forKey: "meetingCorner") ?? "") ?? .topRight
     private var displayObserver: AnyCancellable?
 
@@ -186,7 +227,7 @@ import SwiftUI
         guard let panel = compact, let display = screen ?? panel.screen ?? NSScreen.main else { return }
         corner = target
         UserDefaults.standard.set(target.rawValue, forKey: "meetingCorner")
-        let frame = target.frame(in: display.visibleFrame, collapsed: collapsed, live: liveText != nil)
+        let frame = target.frame(in: display.visibleFrame, collapsed: collapsed, live: showsLive, liveButton: liveText != nil)
         if animate && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             NSAnimationContext.runAnimationGroup { context in
                 context.duration = 0.32
@@ -208,7 +249,8 @@ import SwiftUI
         window?.orderOut(nil)
         if compact == nil {
             collapsed = false
-            let panel = NSPanel(contentRect: corner.frame(in: screen.visibleFrame, collapsed: false, live: liveText != nil),
+            let panel = NSPanel(contentRect: corner.frame(in: screen.visibleFrame, collapsed: false, live: showsLive,
+                                                          liveButton: liveText != nil),
                                 styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             panel.isReleasedWhenClosed = false
             panel.hidesOnDeactivate = false
@@ -360,7 +402,7 @@ import SwiftUI
                 let settings = Settings.shared
                 transcript = LiveMeetingTranscript(transcriber: TranscriberFactory.make(), provider: provider,
                     language: settings.languagePreferences.singleHint, prompt: settings.vocabularyPrompt,
-                    keepAlive: max(120, settings.modelKeepAliveSeconds))
+                    keepAlive: max(120, settings.modelKeepAliveSeconds), backup: RecordingList.liveBackup(for: file))
             }
             // AVAudioRecorder gives no samples to transcribe live.
             let source = microphone ?? (transcript == nil ? nil : AVCaptureDevice.default(for: .audio))
@@ -616,6 +658,7 @@ import SwiftUI
                 item.uncertainSpeakers = result.2?.uncertain
                 if book.save(item) {
                     names.remove(file)
+                    try? FileManager.default.removeItem(at: RecordingList.liveBackup(for: file))
                     saved = true
                     message = "Transcript saved in Notes."
                     page = .notes
@@ -984,6 +1027,10 @@ enum RecordingList {
         }
     }
 
+    static func liveBackup(for recording: URL) -> URL {
+        recording.deletingPathExtension().appendingPathExtension("live.txt")
+    }
+
     static func recover(in root: URL) async -> Int {
         let raws = ((try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? [])
             .filter { $0.pathExtension == "aac" && $0.lastPathComponent.wholeMatch(of: #/[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}\.[0-9]{2}\.[0-9]{2} [0-9A-Fa-f]{6}\.aac/#) != nil }
@@ -1196,8 +1243,8 @@ enum MeetingCorner: String, CaseIterable {
 
     var left: Bool { self == .topLeft || self == .bottomLeft }
 
-    func frame(in screen: CGRect, collapsed: Bool, live: Bool = false) -> CGRect {
-        let w: CGFloat = collapsed ? 114 : live ? 360 : 198
+    func frame(in screen: CGRect, collapsed: Bool, live: Bool = false, liveButton: Bool = false) -> CGRect {
+        let w: CGFloat = collapsed ? 114 : live ? 360 : liveButton ? 254 : 198
         let h: CGFloat = collapsed ? 32 : live ? 40 + 8 + 260 : 40
         return CGRect(x: left ? screen.minX + 16 : screen.maxX - w - 16,
                       y: self == .topLeft || self == .topRight ? screen.maxY - h - 16 : screen.minY + 16,
@@ -1247,8 +1294,9 @@ private struct FloatingMeeting: View {
     var body: some View {
         VStack(spacing: 8) {
             MeetingControls(model: model, mini: true).frame(height: model.collapsed ? 32 : 40)
-            if let live = model.liveText, !model.collapsed {
+            if let live = model.liveText, !model.collapsed, !model.liveHidden {
                 LiveTranscriptView(transcript: live)
+                    .transition(.opacity.combined(with: .move(edge: model.corner == .bottomLeft || model.corner == .bottomRight ? .bottom : .top)))
             }
         }
     }
@@ -1299,6 +1347,18 @@ private struct MeetingControls: View {
             .overlay { if mini { MeetingDragHandle(model: model) } }
             if !tiny {
                 HStack(spacing: 0) {
+                    if mini, model.liveText != nil {
+                        Button { model.toggleLiveVisible() } label: {
+                            Image(systemName: model.liveHidden ? "captions.bubble" : "captions.bubble.fill")
+                                .font(.system(size: 12))
+                                .foregroundStyle(model.liveHidden ? DS.fg2 : DS.brand)
+                                .frame(width: 28, height: 28)
+                                .background(DS.fg.opacity(0.12), in: Circle())
+                                .frame(width: 36, height: 40).contentShape(Rectangle())
+                        }
+                        .help(model.liveHidden ? "Show live transcript" : "Hide live transcript")
+                        .accessibilityLabel(model.liveHidden ? "Show live transcript" : "Hide live transcript")
+                    }
                     Button { model.togglePause() } label: {
                         Image(systemName: model.pausedAt == nil ? "pause.fill" : "play.fill")
                             .font(.system(size: 11)).frame(width: 28, height: 28)

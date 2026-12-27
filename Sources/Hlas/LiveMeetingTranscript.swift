@@ -60,7 +60,7 @@ final class LiveFeed: @unchecked Sendable {
         let text: String
     }
 
-    @Published private(set) var lines: [Line] = []
+    @Published private(set) var lines: [Line] = [] { didSet { saveBackup() } }
     @Published private(set) var working = false
     @Published private(set) var skipped = false
     @Published private(set) var issue: String?
@@ -69,9 +69,13 @@ final class LiveFeed: @unchecked Sendable {
     private var worker: Task<Void, Never>?
 
     var text: String { lines.map(\.text).joined(separator: "\n") }
+    /// The text so far, next to the recording, so a crash cannot take it.
+    let backup: URL?
 
-    init(transcriber: Transcriber, provider: String, language: String?, prompt: String?, keepAlive: Double) {
+    init(transcriber: Transcriber, provider: String, language: String?, prompt: String?, keepAlive: Double,
+         backup: URL? = nil) {
         self.provider = provider
+        self.backup = backup
         let chunks = feed.chunks, feed = feed
         worker = Task { [weak self] in
             for await chunk in chunks {
@@ -104,6 +108,17 @@ final class LiveFeed: @unchecked Sendable {
         let limit = Task { try? await Task.sleep(for: .seconds(seconds)); worker.cancel() }
         await worker.value
         limit.cancel()
+    }
+
+    /// Once the notes are saved, the copy on disk is not needed.
+    func discardBackup() {
+        if let backup { try? FileManager.default.removeItem(at: backup) }
+    }
+
+    private func saveBackup() {
+        guard let backup else { return }
+        FileManager.default.createFile(atPath: backup.path, contents: Data(text.utf8),
+                                       attributes: [.posixPermissions: 0o600])
     }
 
     /// Before the full recording is transcribed: frees the engine and stops

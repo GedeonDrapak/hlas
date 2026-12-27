@@ -53,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         FontRegistrar.register()
+        UsageLog.shared.open(URL.applicationSupportDirectory.appendingPathComponent("Hlas/usage.json"))
         // Visual QA: HLAS_PILL_DEMO=1 only loops the pill (recording, then
         // transcribing). No microphone, hotkey or permission prompts.
         if ProcessInfo.processInfo.environment["HLAS_PILL_DEMO"] != nil {

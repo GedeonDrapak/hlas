@@ -47,6 +47,17 @@
         }
       }
     },
+    "%@ tokens" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tokenů"
+          }
+        }
+      }
+    },
     "%@ · Audio goes to %@. Key saved in Keychain." : {
       "localizations" : {
         "cs" : {
@@ -2484,6 +2495,39 @@
         }
       }
     },
+    "Estimate from vendor list prices on %@, without VAT. The exact amount is on your provider's bill. Offline Whisper is free. Counting since %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odhad podle ceníků poskytovatelů k %@, bez DPH. Přesnou částku najdeš ve vyúčtování u poskytovatele. Offline Whisper je zdarma. Počítá se od %@."
+          }
+        }
+      }
+    },
+    "Estimated cost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odhad nákladů"
+          }
+        }
+      }
+    },
+    "Estimated cost: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odhad nákladů: %@"
+          }
+        }
+      }
+    },
     "Every dictation, also the ones that were not pasted. Stored only on this Mac." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2994,6 +3038,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Hilfe"
+          }
+        }
+      }
+    },
+    "Hide live transcript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schovat živý přepis"
           }
         }
       }
@@ -3657,6 +3712,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Large v3 · 1,08 GB"
+          }
+        }
+      }
+    },
+    "Last 24 hours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 hodin"
           }
         }
       }
@@ -4333,6 +4399,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Kein Karten-, Schlüssel- oder Modell-Download. 35 €/Jahr + MwSt., wenn Sie abonniert sind."
+          }
+        }
+      }
+    },
+    "No cloud use in this period." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V tomto období žádné použití cloudu."
           }
         }
       }
@@ -5138,6 +5215,17 @@
         }
       }
     },
+    "Period" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Období"
+          }
+        }
+      }
+    },
     "Permissions" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5616,6 +5704,17 @@
         }
       }
     },
+    "Recovered the live transcript of an interrupted meeting. It is in Notes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnovil jsem živý přepis přerušené schůzky. Najdeš ho v Zápisech."
+          }
+        }
+      }
+    },
     "Redo" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5855,6 +5954,39 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Zugänglichkeitseintrag zurücksetzen"
+          }
+        }
+      }
+    },
+    "Reset estimate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vynulovat odhad"
+          }
+        }
+      }
+    },
+    "Reset estimate…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vynulovat odhad…"
+          }
+        }
+      }
+    },
+    "Reset the cost estimate?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vynulovat odhad nákladů?"
           }
         }
       }
@@ -6482,6 +6614,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Im Finder anzeigen"
+          }
+        }
+      }
+    },
+    "Show live transcript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit živý přepis"
           }
         }
       }
@@ -8844,6 +8987,17 @@
         }
       }
     },
+    "in subscription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "v předplatném"
+          }
+        }
+      }
+    },
     "macOS also reacts to Fn, for example with the emoji picker. In Keyboard settings, set “Press 🌐 key to” to “Do Nothing”." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8851,6 +9005,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS na Fn reaguje také sám, třeba nabídkou emoji. V nastavení Klávesnice nastav „Stisknutím klávesy 🌐“ na „Nedělat nic“."
+          }
+        }
+      }
+    },
+    "price unknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cena neznámá"
+          }
+        }
+      }
+    },
+    "smart text and summaries" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chytrý text a shrnutí"
+          }
+        }
+      }
+    },
+    "transcription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "přepis"
           }
         }
       }

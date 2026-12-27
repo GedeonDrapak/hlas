@@ -13,6 +13,9 @@ Mac:
 - The menu bar icon stays bright green while you dictate, also on a dark wallpaper.
 - Click a dictation in History, or under Recent dictations, to copy it. You no longer need the copy button.
 - When Fn is the dictation key and macOS also opens the emoji picker on Fn, Settings > Dictation says how to turn that off.
+- A button in the floating meeting panel hides or shows the live transcript. It keeps running while hidden.
+- The live transcript is saved next to the recording while you record. After a crash or power loss, Hlas puts it in Notes at the next start.
+- Estimated cost in Settings > Transcription: what cloud transcription, smart text and summaries cost in the last 24 hours, 7 or 30 days, from vendor list prices. Only amounts are counted, never text.
 
 ## 0.8.3 - 2026-12-24
 

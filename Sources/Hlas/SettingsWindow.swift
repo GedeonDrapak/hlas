@@ -32,7 +32,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .dictation: "hotkey shortcut microphone mic language keyboard hands-free input quick tap fn"
         case .history: "history dictations transcripts recent cancelled unsent paste copy historie diktáty přepisy"
-        case .engine: "engine provider whisper local cloud gemini elevenlabs scribe api key soniox openai groq fish audio model license trial memory live"
+        case .engine: "engine provider whisper local cloud gemini elevenlabs scribe api key soniox openai groq fish audio model license trial memory live cost price usage spend estimate náklady cena útrata"
         case .meetings: "recordings meeting notes overview speakers tasks schůzky zápisy"
         case .output: "output smart text transcript clean-up cleanup filler breaks labs symbols formatting punctuation paste switch apps window copy"
         case .vocabulary: "dictionary text replacements spelling import export words names team"
@@ -328,6 +328,7 @@ struct SettingsView: View {
                 phraseToggle
             }
         }
+        UsageCostSection()
     }
 
     private var phraseToggle: some View {

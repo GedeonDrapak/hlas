@@ -111,10 +111,16 @@ struct SmartTextProcessor: Sendable {
                 let message: Message
                 let finish_reason: String?
             }
+            struct Usage: Decodable { let prompt_tokens: Int?; let completion_tokens: Int? }
             let choices: [Choice]
+            let usage: Usage?
         }
-        guard let reply = try? JSONDecoder().decode(Reply.self, from: data),
-              let choice = reply.choices.first, choice.finish_reason == "stop",
+        let reply = try? JSONDecoder().decode(Reply.self, from: data)
+        if let usage = reply?.usage {
+            UsageLog.shared.record(provider: provider, model: model, inputTokens: usage.prompt_tokens ?? 0,
+                                   outputTokens: usage.completion_tokens ?? 0)
+        }
+        guard let reply, let choice = reply.choices.first, choice.finish_reason == "stop",
               let output = choice.message.content else { throw SmartTextError.incomplete }
         return output
     }
