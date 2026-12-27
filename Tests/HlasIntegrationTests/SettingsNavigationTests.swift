@@ -18,7 +18,10 @@ struct SettingsNavigationTests {
         for name in ["Meetings", "notes", "recordings", "speakers", "schůzky"] {
             #expect(SettingsPane.find(name) == .meetings)
         }
-        #expect(SettingsPane.find("history") == .privacy)
+        #expect(SettingsPane.find("history") == .history)
+        #expect(SettingsPane.find("cancelled") == .history)
+        #expect(SettingsPane.find("retention") == .privacy)
+        #expect(SettingsPane.find("dock") == .general)
         #expect(SettingsPane.find("nonsense") == nil)
     }
 

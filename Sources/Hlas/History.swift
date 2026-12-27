@@ -6,6 +6,8 @@ import Combine
     static let shared = History(url: URL.applicationSupportDirectory.appendingPathComponent("Hlas/history.json"), settings: .shared)
     typealias Entry = TranscriptEntry
     @Published private(set) var entries: [Entry] = []
+    /// Enough to find a dictation from last week. The file stays small: text only.
+    static let limit = 500
     private let storage = DispatchQueue(label: "hlas.history", qos: .utility)
     private var clearGeneration = 0
     private var observer: AnyCancellable?
@@ -36,9 +38,9 @@ import Combine
         }
     }
     func add(_ text: String, raw: String? = nil, mode: OutputMode = .transcript,
-             engine: String? = nil, duration: Double? = nil) {
+             engine: String? = nil, duration: Double? = nil, date: Date = Date()) {
         guard settings?.historyEnabled != false else { return }
-        entries.insert(Entry(text: text, rawText: raw, mode: mode, engine: engine, duration: duration), at: 0)
+        entries.insert(Entry(text: text, rawText: raw, mode: mode, engine: engine, duration: duration, date: date), at: 0)
         pruneAndSave()
     }
     func update(_ id: UUID, text: String) {
@@ -69,7 +71,7 @@ import Combine
         let days = settings?.historyRetentionDays ?? 0
         if days > 0 { entries.removeAll { $0.date < Date().addingTimeInterval(-Double(days) * 86400) } }
         entries.sort { $0.date > $1.date }
-        if entries.count > 50 { entries = Array(entries.prefix(50)) }
+        if entries.count > Self.limit { entries = Array(entries.prefix(Self.limit)) }
         let snapshot = entries; let url = url
         storage.async {
             do {

@@ -34,6 +34,14 @@ enum TextInjector {
         }
     }
 
+    /// The app in front when the text is ready, unless the screen is locked.
+    static var frontAcceptsPaste: Bool {
+        guard let app = NSWorkspace.shared.frontmostApplication,
+              app.bundleIdentifier != "com.apple.loginwindow" else { return false }
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        return session?["CGSSessionScreenIsLocked"] as? Bool != true
+    }
+
     @discardableResult static func insert(
         _ text: String,
         target: Target? = nil,

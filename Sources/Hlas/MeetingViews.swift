@@ -14,8 +14,41 @@ private func tr(_ cs: String, _ en: String) -> String {
 @MainActor final class MeetingBook: ObservableObject {
     @Published private(set) var meetings: [Meeting] = []
     @Published var warning = ""
+    @Published private(set) var summarizing: Set<UUID> = []
+    @Published private(set) var summaryIssues: [UUID: String] = [:]
+    /// The newest summary, so an open note with unsaved edits picks it up.
+    @Published private(set) var arrival: SummaryArrival?
+    struct SummaryArrival: Equatable {
+        let id: UUID, text: String, prompt: String, token = UUID()
+    }
+    private var summaryJobs: [UUID: Task<Void, Never>] = [:]
     private let files: MeetingFiles
     private var revision = 0
+
+    /// Sends the transcript to the provider the user chose. The result is
+    /// saved on this device and stays editable.
+    func summarize(_ id: UUID, instructions: String, with processor: SmartTextProcessor, czech: Bool) {
+        guard summaryJobs[id] == nil, let note = meetings.first(where: { $0.id == id }) else { return }
+        let transcript = note.labeledText(czech: czech)
+        summarizing.insert(id)
+        summaryIssues[id] = nil
+        summaryJobs[id] = Task {
+            defer { summarizing.remove(id); summaryJobs[id] = nil }
+            do {
+                let text = try await processor.summarize(transcript, instructions: instructions)
+                try Task.checkCancellation()
+                guard var latest = meetings.first(where: { $0.id == id }) else { return }
+                latest.summary = text
+                latest.summaryPrompt = instructions
+                if save(latest) { arrival = SummaryArrival(id: id, text: text, prompt: instructions) }
+            } catch {
+                guard !Task.isCancelled, !(error is CancellationError) else { return }
+                summaryIssues[id] = error.localizedDescription
+            }
+        }
+    }
+
+    func cancelSummary(_ id: UUID) { summaryJobs[id]?.cancel() }
 
     init(directory: URL = URL.applicationSupportDirectory.appendingPathComponent("Hlas/Meetings")) {
         #if DEBUG && targetEnvironment(simulator)
@@ -61,6 +94,7 @@ private func tr(_ cs: String, _ en: String) -> String {
     }
 
     @discardableResult func remove(_ value: Meeting) -> Bool {
+        cancelSummary(value.id)
         do {
             try files.delete(value)
             revision += 1
@@ -231,7 +265,7 @@ struct MeetingShelf: View {
                                     Text([item.folder, item.date.formatted(date: .numeric, time: .shortened),
                                           "\(Int(item.duration / 60)) min"].filter { !$0.isEmpty }.joined(separator: " · "))
                                         .font(.caption).foregroundStyle(.secondary)
-                                    if let line = item.highlights.first {
+                                    if let line = item.summaryLine ?? item.highlights.first {
                                         Text(line).font(.subheadline).lineLimit(2).foregroundStyle(.secondary)
                                     }
                                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
@@ -339,7 +373,20 @@ struct MeetingDetail: View {
     @State private var copied = false
     @State private var changed = false
     @State private var pendingSave: Task<Void, Never>?
+    @State private var newHighlight = ""
+    @State private var newDecision = ""
+    @State private var instructions: String?
+    @State private var editingInstructions = false
+    @AppStorage("meetingSummaryPrompt") private var savedInstructions = ""
     private var czech: Bool { tr("cs", "en") == "cs" }
+    private var defaultInstructions: String {
+        savedInstructions.isEmpty ? MeetingSummaryRules.defaultInstructions(czech: czech) : savedInstructions
+    }
+    #if os(macOS)
+    private var summarizer: SmartTextProcessor? { SmartTextProcessor.summaries() }
+    #else
+    private var summarizer: SmartTextProcessor? { nil }
+    #endif
 
     var body: some View {
         ScrollView {
@@ -369,8 +416,11 @@ struct MeetingDetail: View {
                     }
                 }
                 if !book.warning.isEmpty { Text(L(book.warning)).foregroundStyle(.primary) }
-                if !item.highlights.isEmpty { block(tr("Hlavní body", "Highlights"), item.highlights) }
-                if !item.decisions.isEmpty { block(tr("Rozhodnutí", "Decisions"), item.decisions) }
+                summarySection
+                editableList(tr("Hlavní body", "Highlights"), \.highlights, added: $newHighlight,
+                             placeholder: tr("Přidat bod", "Add a point"))
+                editableList(tr("Rozhodnutí", "Decisions"), \.decisions, added: $newDecision,
+                             placeholder: tr("Přidat rozhodnutí", "Add a decision"))
                 Text(tr("Úkoly", "Tasks")).font(.title3.bold())
                 ForEach($item.actions) { $action in
                     HStack(alignment: .top) {
@@ -393,8 +443,8 @@ struct MeetingDetail: View {
                 Text(tr("Moje poznámky", "My notes")).font(.headline)
                 TextField(tr("Doplnit kontext", "Add context"), text: $item.personalNotes, axis: .vertical)
                     .lineLimit(2...12).textFieldStyle(.roundedBorder)
-                Text(tr("Hlavní body a návrhy úkolů jsou vybrané věty z přepisu. Před sdílením je zkontroluj.",
-                        "Highlights and suggested tasks are extracted sentences. Review them before sharing."))
+                Text(tr("Hlavní body a návrhy úkolů jsou vybrané věty z přepisu. Každý řádek můžeš upravit. Před sdílením je zkontroluj.",
+                        "Highlights and suggested tasks are extracted sentences. You can edit every line. Review them before sharing."))
                     .font(.footnote).foregroundStyle(.secondary)
                 HStack {
                     Text(tr("Celý přepis", "Full transcript")).font(.headline)
@@ -456,6 +506,12 @@ struct MeetingDetail: View {
             }
         }
         .onDisappear { pendingSave?.cancel(); if changed { save() } }
+        .onChange(of: book.arrival) {
+            guard let arrival = book.arrival, arrival.id == item.id else { return }
+            item.summary = arrival.text
+            item.summaryPrompt = arrival.prompt
+            instructions = arrival.prompt
+        }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -463,7 +519,13 @@ struct MeetingDetail: View {
 
     private func save() {
         // A delayed save or onDisappear must not recreate a removed meeting.
-        guard book.meetings.contains(where: { $0.id == item.id }) else { return }
+        guard let stored = book.meetings.first(where: { $0.id == item.id }) else { return }
+        // A summary written in the background survives a save of an older copy.
+        // Clearing the text leaves "", never nil.
+        if item.summary == nil, stored.summary != nil {
+            item.summary = stored.summary
+            item.summaryPrompt = stored.summaryPrompt
+        }
         changed = !book.save(item)
     }
     private func appendTask() {
@@ -472,11 +534,105 @@ struct MeetingDetail: View {
         item.actions.append(.init(value))
         newTask = ""
     }
-    private func block(_ title: String, _ lines: [String]) -> some View {
+    @ViewBuilder private var summarySection: some View {
+        let running = book.summarizing.contains(item.id)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(tr("Shrnutí", "Summary")).font(.title3.bold())
+                Spacer()
+                if running {
+                    ProgressView().controlSize(.small)
+                    Button(tr("Zrušit", "Cancel")) { book.cancelSummary(item.id) }.buttonStyle(.borderless)
+                } else if let summarizer {
+                    Button(item.summary == nil ? tr("Napsat shrnutí", "Write summary") : tr("Přepsat", "Rewrite")) {
+                        save()
+                        book.summarize(item.id, instructions: instructions ?? item.summaryPrompt ?? defaultInstructions,
+                                       with: summarizer, czech: czech)
+                    }
+                    .help(String(format: tr("Pošle přepis do %@.", "Sends the transcript to %@."), summarizer.provider))
+                }
+            }
+            if item.summary != nil {
+                TextField(tr("Shrnutí", "Summary"), text: Binding(get: { item.summary ?? "" }, set: { item.summary = $0 }),
+                          axis: .vertical)
+                    .lineLimit(3...60).textFieldStyle(.plain).padding(12)
+                    .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    .disabled(running)
+            } else if running {
+                Text(String(format: tr("Píšu shrnutí přes %@…", "Writing the summary with %@…"), summarizer?.provider ?? "AI")).foregroundStyle(.secondary)
+            } else if let summarizer {
+                Text(String(format: tr("Shrnutí napíše %@ podle tvých instrukcí. Přepis se pošle do %@.", "%@ writes the summary from your instructions. The transcript is sent to %@."), summarizer.provider, summarizer.provider))
+                    .font(.callout).foregroundStyle(.secondary)
+            } else {
+                #if os(macOS)
+                Text(tr("Pro shrnutí podle vlastních instrukcí přidej v Nastavení > Přepis vlastní klíč OpenAI nebo Groq. Hlas Cloud zatím vlastní instrukce nepodporuje.",
+                        "To write summaries from your own instructions, add your own OpenAI or Groq key in Settings > Transcription. Hlas Cloud does not support custom instructions yet."))
+                    .font(.callout).foregroundStyle(.secondary)
+                #endif
+            }
+            if let issue = book.summaryIssues[item.id] { Text(L(issue)).font(.callout) }
+            if summarizer != nil {
+                DisclosureGroup(tr("Instrukce pro shrnutí", "Summary instructions"), isExpanded: $editingInstructions) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        TextField(tr("Jak má shrnutí vypadat?", "How should the summary look?"),
+                                  text: Binding(get: { instructions ?? item.summaryPrompt ?? defaultInstructions },
+                                                set: { instructions = $0 }), axis: .vertical)
+                            .lineLimit(2...12).textFieldStyle(.roundedBorder)
+                        HStack {
+                            Button(tr("Použít pro další schůzky", "Use for future meetings")) {
+                                savedInstructions = instructions ?? item.summaryPrompt ?? defaultInstructions
+                            }
+                            Spacer()
+                            Button(tr("Výchozí", "Reset")) { instructions = MeetingSummaryRules.defaultInstructions(czech: czech) }
+                        }.buttonStyle(.borderless).font(.callout)
+                    }.padding(.top, 6)
+                }
+            }
+        }
+    }
+
+    /// Rows are addressed by position and checked on every access, so a
+    /// row removed while its field is focused never writes past the end.
+    private func editableList(_ title: String, _ path: WritableKeyPath<Meeting, [String]>,
+                              added: Binding<String>, placeholder: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.title3.bold())
-            ForEach(lines.indices, id: \.self) { i in Text("• " + lines[i]).textSelection(.enabled) }
+            ForEach(Array(item[keyPath: path].enumerated()), id: \.offset) { index, _ in
+                HStack(alignment: .top) {
+                    Text("•").padding(.top, 1)
+                    TextField(title, text: Binding(
+                        get: { index < item[keyPath: path].count ? item[keyPath: path][index] : "" },
+                        set: { if index < item[keyPath: path].count { item[keyPath: path][index] = $0 } }),
+                        axis: .vertical).textFieldStyle(.plain)
+                    Button {
+                        if index < item[keyPath: path].count { item[keyPath: path].remove(at: index) }
+                    } label: { Image(systemName: "minus.circle").frame(width: 32, height: 22) }
+                        .buttonStyle(.plain).accessibilityLabel(tr("Odstranit", "Remove"))
+                }
+            }
+            HStack {
+                TextField(placeholder, text: added).onSubmit { append(added, to: path) }
+                Button { append(added, to: path) } label: { Image(systemName: "plus.circle.fill").font(.title2) }
+                    .buttonStyle(.plain).accessibilityLabel(placeholder)
+                    .disabled(added.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
         }
+    }
+
+    private func append(_ text: Binding<String>, to path: WritableKeyPath<Meeting, [String]>) {
+        let value = text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return }
+        item[keyPath: path].append(value)
+        text.wrappedValue = ""
+    }
+}
+
+private extension Meeting {
+    /// The first written line of the summary, without Markdown marks.
+    var summaryLine: String? {
+        summary?.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "#*-•> \t")) }
+            .first { !$0.isEmpty }
     }
 }
 

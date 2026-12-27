@@ -91,8 +91,14 @@ final class MeetingCapture: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptur
         }
     }
     private let stopped: @Sendable (Error) -> Void
+    /// Each mixed block after it is on disk. Runs on the capture queue, so it
+    /// must only copy and return.
+    private let audio: (@Sendable (ArraySlice<Float>) -> Void)?
 
-    init(stopped: @escaping @Sendable (Error) -> Void) { self.stopped = stopped }
+    init(audio: (@Sendable (ArraySlice<Float>) -> Void)? = nil, stopped: @escaping @Sendable (Error) -> Void) {
+        self.audio = audio
+        self.stopped = stopped
+    }
 
     /// One chosen microphone without the Mac audio.
     @MainActor func start(_ url: URL, only microphone: AVCaptureDevice) async throws {
@@ -193,6 +199,7 @@ final class MeetingCapture: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptur
         pcm.frameLength = AVAudioFrameCount(samples.count)
         samples.withUnsafeBufferPointer { dest.update(from: $0.baseAddress!, count: samples.count) }
         try file.write(from: pcm)
+        audio?(samples)
     }
 
     private func failed(_ error: Error) {

@@ -8,6 +8,7 @@ enum OverlayState: Equatable {
     case recording
     case transcribing
     case cancelled
+    case saved
     case error(String)
 }
 
@@ -132,6 +133,7 @@ final class OverlayPanel {
         case .recording: message = "Recording started"
         case .transcribing: message = "Transcribing"
         case .cancelled: message = "Dictation cancelled"
+        case .saved: message = "Saved to History"
         case .error(let error): message = "Dictation failed. \(error)"
         case .hidden: return
         }
@@ -226,6 +228,13 @@ struct OverlayView: View {
                 Image(systemName: "xmark.circle.fill")
                     .foregroundStyle(DS.fg2)
                 Text("CANCELLED")
+                    .font(DS.label())
+                    .tracking(3)
+                    .foregroundStyle(DS.fg2)
+            case .saved:
+                Image(systemName: "clock.arrow.circlepath")
+                    .foregroundStyle(DS.brand)
+                Text("SAVED TO HISTORY")
                     .font(DS.label())
                     .tracking(3)
                     .foregroundStyle(DS.fg2)

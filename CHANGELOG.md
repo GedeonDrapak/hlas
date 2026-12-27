@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+Mac:
+
+- Live meeting transcript. While a meeting records, the words appear in the floating panel a few seconds after they are spoken. It works with Local Whisper or your own API key. When you stop, Hlas still transcribes the whole recording for the final notes, with speakers.
+- Meeting summary with your own instructions. Write how the summary should look, rewrite any note with other instructions, and edit the summary, highlights and decisions by hand. It needs your own OpenAI or Groq key.
+- History has its own section in Settings. It lists every dictation, also the ones that were not pasted. A cancelled or failed dictation keeps its audio on the Mac, and you can transcribe it later with one click. History keeps 500 dictations instead of 50.
+- If you switch apps while Hlas transcribes, the text goes into the app in front when it is ready. Before, Hlas opened a window with the text to copy. Settings > Output > When you switch apps can bring the window back or only save the text to History, with no window.
+- History can be turned off at the bottom of the History section too.
+- Optional Dock icon (Settings > General), so Cmd-Tab can switch to Hlas.
+- The menu bar icon stays bright green while you dictate, also on a dark wallpaper.
+
 ## 0.8.3 - 2026-12-24
 
 - Buying Hlas Cloud from the app is simpler. After a trial, the key you already have becomes the paid one: pay in the browser, come back and keep dictating. Nothing to paste.

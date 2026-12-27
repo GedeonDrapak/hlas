@@ -29,6 +29,11 @@ public struct Meeting: Identifiable, Codable, Equatable, Sendable {
     public var actions: [Action]
     public var personalNotes: String
     public var wordCount: Int
+    /// Written by a language model from the user's instructions and editable
+    /// afterwards. Optional, so notes saved by older versions still load.
+    public var summary: String?
+    /// The instructions the summary was written with.
+    public var summaryPrompt: String?
 
     public struct Action: Codable, Equatable, Identifiable, Sendable {
         public var id = UUID()
@@ -113,8 +118,14 @@ public struct Meeting: Identifiable, Codable, Equatable, Sendable {
         func add(_ name: String, _ lines: [String]) {
             if !lines.isEmpty { sections.append("## " + name + "\n" + lines.joined(separator: "\n")) }
         }
-        add(czech ? "Shrnutí" : "Highlights", highlights.map { "- " + $0 })
-        add(czech ? "Rozhodnutí" : "Decisions", decisions.map { "- " + $0 })
+        if let summary = summary?.trimmingCharacters(in: .whitespacesAndNewlines), !summary.isEmpty {
+            add(czech ? "Shrnutí" : "Summary", [summary])
+        }
+        func filled(_ lines: [String]) -> [String] {
+            lines.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.map { "- " + $0 }
+        }
+        add(czech ? "Hlavní body" : "Highlights", filled(highlights))
+        add(czech ? "Rozhodnutí" : "Decisions", filled(decisions))
         add(czech ? "Úkoly" : "Tasks", actions.map { ($0.complete ? "- [x] " : "- [ ] ") + $0.text })
         if !personalNotes.isEmpty { add(czech ? "Poznámky" : "Notes", [personalNotes]) }
         add(czech ? "Přepis" : "Transcript", [labeledText(czech: czech)])

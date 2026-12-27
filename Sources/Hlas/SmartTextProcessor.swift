@@ -24,6 +24,18 @@ struct SmartTextProcessor: Sendable {
         }
         return settings.groqAPIKey.isEmpty ? nil : groq(settings.groqAPIKey)
     }
+    /// A provider that follows the user's instructions: their own OpenAI or
+    /// Groq key. Hlas Cloud is left out because its server ignores client prompts.
+    @MainActor static func summaries() -> Self? {
+        let settings = Settings.shared
+        guard !settings.offlineOnly else { return nil }
+        if settings.engine == .groq, !settings.groqAPIKey.isEmpty { return groq(settings.groqAPIKey) }
+        if !settings.openaiAPIKey.isEmpty {
+            return Self(endpoint: URL(string: "https://api.openai.com/v1/chat/completions")!,
+                        apiKey: settings.openaiAPIKey, model: "gpt-4.1-mini", provider: "OpenAI")
+        }
+        return settings.groqAPIKey.isEmpty ? nil : groq(settings.groqAPIKey)
+    }
     #else
     static func phone(_ config: PhonePreferences) -> Self? {
         guard config.style != nil, let key = KeychainStore.string(for: config.mode.rawValue), !key.isEmpty else { return nil }
@@ -43,13 +55,6 @@ struct SmartTextProcessor: Sendable {
     }
 
     func process(_ text: String, style: WritingContext = .standard, session: URLSession = .shared) async throws -> String {
-        try Task.checkCancellation()
-        var request = URLRequest(url: endpoint)
-        request.httpMethod = "POST"
-        request.timeoutInterval = 25
-        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        HlasCloud.tag(&request)
         var body: [String: Any] = ["model": model, "temperature": 0,
             "max_completion_tokens": min(16_000, max(1024, text.utf8.count)),
             "messages": [["role": "system", "content": SmartTextRules.prompt], ["role": "user", "content": text]]]
@@ -61,6 +66,33 @@ struct SmartTextProcessor: Sendable {
                                     ["role": "user", "content": text]]
             }
         }
+        let output = try await complete(body, timeout: 25, session: session)
+        return try SmartTextRules.validate(output, original: text)
+    }
+
+    /// Meeting notes from the user's own instructions. Never sent to Hlas
+    /// Cloud: its server applies only its own prompt, on purpose.
+    func summarize(_ transcript: String, instructions: String, session: URLSession = .shared) async throws -> String {
+        guard provider != "Hlas Cloud" else { throw SmartTextError.missingKey }
+        guard transcript.count <= MeetingSummaryRules.longest else { throw MeetingSummaryRules.TooLong() }
+        let body: [String: Any] = ["model": model, "temperature": 0, "max_completion_tokens": 6000,
+            "messages": [["role": "system", "content": MeetingSummaryRules.system(instructions)],
+                         ["role": "user", "content": transcript]]]
+        let output = try await complete(body, timeout: 120, session: session)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !output.isEmpty else { throw SmartTextError.incomplete }
+        return output
+    }
+
+    private func complete(_ body: [String: Any], timeout: TimeInterval, session: URLSession) async throws -> String {
+        try Task.checkCancellation()
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "POST"
+        request.timeoutInterval = timeout
+        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        HlasCloud.tag(&request)
+        var body = body
         if provider == "Groq" { body["reasoning_effort"] = "low" }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         let data: Data; let response: URLResponse
@@ -84,6 +116,6 @@ struct SmartTextProcessor: Sendable {
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data),
               let choice = reply.choices.first, choice.finish_reason == "stop",
               let output = choice.message.content else { throw SmartTextError.incomplete }
-        return try SmartTextRules.validate(output, original: text)
+        return output
     }
 }

@@ -2,37 +2,14 @@ import AppKit
 import SwiftUI
 import HlasCore
 
-@MainActor
-final class HistoryWindow {
-    static let shared = HistoryWindow()
-    private var window: NSWindow?
-
-    func show() {
-        if window == nil {
-            let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 520, height: 520),
-                styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
-                backing: .buffered,
-                defer: false
-            )
-            window.titlebarAppearsTransparent = true
-            window.titleVisibility = .hidden
-            window.backgroundColor = .clear
-            window.minSize = NSSize(width: 420, height: 360)
-            window.isReleasedWhenClosed = false
-            window.contentView = NSHostingView(rootView: HistoryView().interfaceLocale())
-            window.center()
-            self.window = window
-        }
-        NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
-    }
-}
-
-private struct HistoryView: View {
+/// Every dictation on this Mac, in the History pane of Settings.
+struct HistoryList: View {
     @ObservedObject private var history = History.shared
+    @ObservedObject private var unsent = UnsentDictations.shared
+    @AppStorage(UnsentDictations.automaticKey) private var automatic = false
+    @ObservedObject private var settings = Settings.shared
     @State private var search = ""
-    @State private var visibleCount = 7
+    @State private var visibleCount = 20
     @State private var confirmClear = false
     @State private var pendingDelete: History.Entry?
     @State private var deleteFailed = false
@@ -49,28 +26,22 @@ private struct HistoryView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("HISTORY")
-                        .font(DS.text(18, weight: .bold))
-                        .tracking(5)
-                        .foregroundStyle(DS.fg)
-                    Text("Stored only on this Mac")
-                        .font(DS.text(11))
-                        .foregroundStyle(DS.fg3)
-                }
+                Text("Every dictation, also the ones that were not pasted. Stored only on this Mac.")
+                    .font(DS.text(11))
+                    .foregroundStyle(DS.fg3)
                 Spacer()
-                if !history.entries.isEmpty {
+                if !history.entries.isEmpty || !unsent.items.isEmpty {
                     Button("Clear…") { confirmClear = true }
                         .buttonStyle(.borderless)
                         .foregroundStyle(DS.destructive)
                 }
             }
             .padding(.horizontal, 24)
-            .padding(.top, 28)
+            .padding(.top, 14)
             .padding(.bottom, 16)
 
             TextField("Search transcripts", text: $search)
-                .onChange(of: search) { visibleCount = 7 }
+                .onChange(of: search) { visibleCount = 20 }
                 .textFieldStyle(.plain)
                 .font(DS.text(12))
                 .padding(.horizontal, 12)
@@ -78,6 +49,13 @@ private struct HistoryView: View {
                 .background(RoundedRectangle(cornerRadius: DS.radiusSm).fill(DS.surfaceHover))
                 .padding(.horizontal, 24)
                 .padding(.bottom, 14)
+
+            if search.isEmpty && !unsent.items.isEmpty {
+                VStack(spacing: 8) {
+                    ForEach(unsent.items) { unsentRow($0) }
+                }
+                .padding(.horizontal, 24).padding(.bottom, 12)
+            }
 
             if entries.isEmpty {
                 ContentUnavailableView(
@@ -102,7 +80,7 @@ private struct HistoryView: View {
                                 }
                         }
                         if entries.count > visibleCount {
-                            Button("Load more") { visibleCount += 7 }
+                            Button("Load more") { visibleCount += 20 }
                                 .buttonStyle(.borderless).foregroundStyle(DS.brand).padding(10)
                         }
                     }
@@ -110,15 +88,20 @@ private struct HistoryView: View {
                     .padding(.bottom, 24)
                 }
             }
+            VStack(alignment: .leading, spacing: 3) {
+                    Toggle("Save dictations", isOn: $settings.historyEnabled)
+                    Text("When off, the last result stays available until Hlas quits.")
+                        .font(DS.text(11)).foregroundStyle(DS.fg3).fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, 8)
+                    Toggle("Transcribe cancelled dictations automatically", isOn: $automatic)
+                        .disabled(!settings.historyEnabled)
+                    Text("When you press Esc, Hlas still writes the text into History with the current engine. With a cloud engine the audio is sent after you cancel.")
+                        .font(DS.text(11)).foregroundStyle(DS.fg3).fixedSize(horizontal: false, vertical: true)
+                }
+            .padding(.horizontal, 24).padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .top) { Rectangle().fill(DS.border).frame(height: 1) }
         }
-        .frame(minWidth: 420, minHeight: 360)
-        .background(
-            ZStack {
-                VisualEffectBlur(material: .underWindowBackground)
-                DS.bg.opacity(0.5)
-            }
-            .ignoresSafeArea()
-        )
         .preferredColorScheme(.dark)
         .onDisappear { processingTask?.cancel() }
         .alert("Delete this transcript?", isPresented: Binding(
@@ -136,9 +119,9 @@ private struct HistoryView: View {
         .alert("Could not save changes to History.", isPresented: $deleteFailed) { Button("OK") {} }
         .alert("Delete all transcripts in History?", isPresented: $confirmClear) {
             Button("Cancel", role: .cancel) {}
-            Button("Delete All", role: .destructive) { processingTask?.cancel(); history.clear() }
+            Button("Delete All", role: .destructive) { processingTask?.cancel(); history.clear(); unsent.clear() }
         } message: {
-            Text("This permanently deletes every dictation in History, including those outside the current search. Meeting notes and audio recordings are kept.")
+            Text("This permanently deletes every dictation in History, including those outside the current search and the audio of cancelled dictations. Meeting notes and audio recordings are kept.")
         }
     }
 
@@ -164,6 +147,39 @@ private struct HistoryView: View {
                 ResultWindow.shared.show(text: entry.original, original: entry.original, message: error.localizedDescription)
             }
         }
+    }
+
+    private func unsentRow(_ item: UnsentDictations.Item) -> some View {
+        let busy = unsent.transcribing.contains(item.id)
+        return HStack(alignment: .top, spacing: 12) {
+            Image(systemName: item.reason == .cancelled ? "xmark.circle" : "exclamationmark.triangle")
+                .foregroundStyle(DS.fg2).frame(width: 18).padding(.top, 1)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.reason == .cancelled ? L("Cancelled, not transcribed · %@", RecordingPlayer.time(item.duration))
+                                               : L("Transcription failed · %@", RecordingPlayer.time(item.duration)))
+                    .font(DS.text(13, weight: .medium)).foregroundStyle(DS.fg)
+                Text(item.date.formatted(date: .abbreviated, time: .shortened))
+                    .font(DS.text(10)).foregroundStyle(DS.fg3)
+                if let issue = unsent.issues[item.id] {
+                    Text(L(issue)).font(DS.text(11)).foregroundStyle(DS.fg2)
+                }
+            }
+            Spacer(minLength: 8)
+            if busy {
+                ProgressView().controlSize(.small).frame(height: 28)
+            } else {
+                Button("Transcribe") { unsent.transcribe(item.id) }
+                    .buttonStyle(.borderless).foregroundStyle(DS.brand)
+                    .help("Turn this audio into text with the current engine")
+            }
+            Button { unsent.remove(item.id) } label: {
+                Image(systemName: "trash").frame(width: 28, height: 28).contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless).foregroundStyle(DS.fg2).disabled(busy)
+            .help("Delete this audio").accessibilityLabel("Delete this audio")
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: DS.radiusSm).strokeBorder(DS.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
     }
 
     private func historyRow(_ entry: History.Entry) -> some View {

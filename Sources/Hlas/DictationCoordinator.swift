@@ -22,6 +22,11 @@ import HlasCore
     private var expiry: Task<Void, Never>?
     private(set) var recoveryReason = ""
     var canRetry: Bool { recovery != nil && state == .idle }
+    /// Audio of the dictation being transcribed, kept for History if the user cancels.
+    private var inFlight: [Float]?
+    /// The History copy of a failed dictation, removed once a retry succeeds.
+    private var recoveryUnsent: UUID?
+    private var retryUnsent: (session: UUID, item: UUID)?
 
     // One request at a time. If we fall behind, leave the rest for the final pass.
     private func phrase(id: UUID, end: Int, samples: [Float]) {
@@ -53,6 +58,7 @@ import HlasCore
         expiry?.cancel()
         expiry = nil
         recovery = nil
+        recoveryUnsent = nil
         recoveryReason = ""
         recoveredPrefix = ""
     }
@@ -62,6 +68,7 @@ import HlasCore
         let prior = saved.snapshot
         guard local || !Settings.shared.offlineOnly || prior.engine == "local" else { return }
         prefix = recoveredPrefix
+        let unsent = recoveryUnsent
         discardRecovery()
         hideTask?.cancel()
         sessionID = UUID()
@@ -71,6 +78,7 @@ import HlasCore
             processor: local ? nil : prior.processor, replacements: prior.replacements, cleanup: prior.cleanup,
             target: nil, saveHistory: prior.saveHistory && Settings.shared.historyEnabled, isImport: true, style: prior.style)
         snapshot = snap
+        retryUnsent = unsent.map { (snap.id, $0) }
         state = .transcribing
         overlay.show(.transcribing)
         task = Task { await process(samples: saved.samples, snap: snap) }
@@ -207,6 +215,7 @@ import HlasCore
     private func process(samples: [Float], snap: Snapshot) async {
             let duration = Double(samples.count) / 16_000
             let stoppedAt = ContinuousClock.now
+            inFlight = samples
             Log.write("session=\(snap.id) phase=stopped audio_s=\(duration)")
             do {
                 await phraseTask?.value
@@ -244,6 +253,9 @@ import HlasCore
                 recovery = (unsent, snap)
                 recoveryReason = error.localizedDescription
                 recoveredPrefix = prefix
+                if snap.saveHistory && Settings.shared.historyEnabled && !snap.isImport {
+                    recoveryUnsent = UnsentDictations.shared.keep(samples, reason: .failed)
+                }
                 expiry?.cancel()
                 expiry = Task { [weak self] in
                     do { try await Task.sleep(for: .seconds(300)) } catch { return }
@@ -256,12 +268,22 @@ import HlasCore
 
     private func deliver(_ raw: String, duration: Double, snap: Snapshot, stoppedAt: ContinuousClock.Instant) async throws {
         guard !raw.isEmpty else { finish(.hidden); return }
+        if let pending = retryUnsent, pending.session == snap.id {
+            UnsentDictations.shared.remove(pending.item)
+            retryUnsent = nil
+        }
         lastResult = (raw, raw)
         let filtered = Hallucinations.filter(raw)
+        let saved = snap.saveHistory && Settings.shared.historyEnabled
+        let delivery = Settings.shared.switchedAppDelivery
         guard !filtered.isEmpty else {
-            if snap.saveHistory && Settings.shared.historyEnabled { History.shared.add(raw, raw: raw, mode: .transcript, engine: snap.engine, duration: duration) }
-            finish(.hidden)
-            ResultWindow.shared.show(text: raw, original: raw, message: "This may be background audio. Review before copying.")
+            if saved { History.shared.add(raw, raw: raw, mode: .transcript, engine: snap.engine, duration: duration) }
+            if DeliveryFallback.choose(hasTarget: snap.target != nil, setting: delivery, saved: saved, frontAcceptsPaste: false) == .history {
+                finish(.saved, after: 1.6)
+            } else {
+                finish(.hidden)
+                ResultWindow.shared.show(text: raw, original: raw, message: "This may be background audio. Review before copying.")
+            }
             return
         }
         let cleaned = TextCleanup.apply(filtered, options: snap.cleanup)
@@ -290,7 +312,7 @@ import HlasCore
         guard sessionID == snap.id else { return }
         lastResult = (text, raw)
         if !snap.isImport { SpeechStats.shared.add(words: Meeting.words(text), seconds: duration) }
-        if snap.saveHistory && Settings.shared.historyEnabled {
+        if saved {
             History.shared.add(text, raw: raw, mode: recoveryMessage == nil ? snap.mode : .transcript,
                                engine: snap.engine, duration: duration)
         }
@@ -300,10 +322,20 @@ import HlasCore
         } else if let target = snap.target, TextInjector.insert(text, target: target) {
             Log.write("session=\(snap.id) phase=paste_posted elapsed=\(stoppedAt.duration(to: .now))")
         } else {
-            ResultWindow.shared.show(text: text, original: raw,
-                message: snap.isImport ? "Transcription ready. Copy your text below."
-                    : "You switched applications. Your text is ready to copy.")
-            Log.write("session=\(snap.id) phase=delivery_review")
+            switch DeliveryFallback.choose(hasTarget: snap.target != nil, setting: delivery, saved: saved,
+                                           frontAcceptsPaste: TextInjector.frontAcceptsPaste) {
+            case .pasteFront:
+                TextInjector.insert(text)
+                Log.write("session=\(snap.id) phase=paste_posted_front elapsed=\(stoppedAt.duration(to: .now))")
+            case .history:
+                finish(.saved, after: 1.6)
+                Log.write("session=\(snap.id) phase=delivery_history")
+            case .window:
+                ResultWindow.shared.show(text: text, original: raw,
+                    message: snap.isImport ? "Transcription ready. Copy your text below."
+                        : "You switched applications. Your text is ready to copy.")
+                Log.write("session=\(snap.id) phase=delivery_review")
+            }
         }
     }
 
@@ -345,17 +377,32 @@ import HlasCore
         // A shortcut (Fn+arrow) or Esc during the hold threshold is not a dictation.
         if pendingStart != nil { pendingStart?.cancel(); pendingStart = nil; pressedAt = nil }
         guard state != .idle else { return }
+        // Cancelled words stay findable in History; the audio never leaves
+        // the Mac unless the user asks for it to be transcribed.
+        let keep = snapshot.map { $0.saveHistory && Settings.shared.historyEnabled && !$0.isImport } ?? false
+        let recording = state == .recording
+        let captured = inFlight
         task?.cancel(); task = nil
         let cancelledID = sessionID
         sessionID = UUID()
         pressedAt = nil
-        recorder.cancel(id: cancelledID)
+        if keep && recording {
+            let recorder = recorder
+            Task {
+                let samples = await recorder.stop(id: cancelledID, immediately: true)
+                UnsentDictations.shared.keep(samples, reason: .cancelled)
+            }
+        } else {
+            recorder.cancel(id: cancelledID)
+            if keep, let captured { UnsentDictations.shared.keep(captured, reason: .cancelled) }
+        }
         Log.write("dictation cancelled")
         finish(.cancelled, after: 0.8)
     }
 
     private func finish(_ state: OverlayState, after seconds: Double = 0) {
         clearPhrases()
+        inFlight = nil
         self.state = .idle
         if let snapshot, snapshot.engine == "local" { LocalTranscriberHolder.shared.releaseAfter(snapshot.keepAlive) }
         snapshot = nil

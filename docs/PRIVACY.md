@@ -10,4 +10,6 @@ In short:
 
 Mac users can explicitly opt in to a one-time anonymous setup success counter. No dictation content is sent with it. When enabled, phrase transcription sends audio at pauses before release. On failure the latest unfinished audio can be recovered in memory for up to five minutes. Cloud usage reports include aggregate trial and later paid use on the same install.
 
+Meetings and History on the Mac (unreleased): with your own API key, the live meeting transcript sends the meeting audio to that provider in short pieces while you record, after you agree once. Hlas Cloud does not get live audio. A meeting summary sends the transcript and your instructions to your own OpenAI or Groq key, never through Hlas Cloud. The audio of a cancelled or failed dictation stays on the Mac (Application Support/Hlas/Unsent, up to 20 recordings, deleted with History) and is sent only when you choose Transcribe, or after Esc if you turn on automatic transcription. `Resources/Legal/Privacy.txt` and the website policy do not describe this yet.
+
 Controller: Eden Makers s.r.o., company ID 24518344, Plzeňská 3352/156, 150 00 Prague, Czech Republic.

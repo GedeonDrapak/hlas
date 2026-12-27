@@ -55,17 +55,29 @@ struct HlasMark: Shape {
 
 #if os(macOS)
 enum HlasMarkImage {
-    static let menuBar: NSImage = {
+    static let menuBar = mark(NSColor(calibratedWhite: 0.06, alpha: 1), template: true)
+    // Recording icons carry their own colour. The menu bar blends a tinted
+    // template image with the wallpaper, which turns the green dark on a dark desktop.
+    static let recording = mark(NSColor(red: 0, green: 0.9, blue: 0.5, alpha: 1), template: false)
+    static let meeting: NSImage? = {
+        let colour = NSImage.SymbolConfiguration(paletteColors: [NSColor(red: 0, green: 0.9, blue: 0.5, alpha: 1)])
+        let image = NSImage(systemSymbolName: "record.circle.fill", accessibilityDescription: "Recording meeting")?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 14, weight: .regular).applying(colour))
+        image?.isTemplate = false
+        return image
+    }()
+
+    private static func mark(_ colour: NSColor, template: Bool) -> NSImage {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            context.setFillColor(NSColor(calibratedWhite: 0.06, alpha: 1).cgColor)
+            context.setFillColor(colour.cgColor)
             context.addPath(HlasMarkGeometry.path(in: rect.insetBy(dx: 2.5, dy: 1.5)))
             context.fillPath()
             return true
         }
-        image.isTemplate = true
+        image.isTemplate = template
         image.accessibilityDescription = "Hlas"
         return image
-    }()
+    }
 }
 #endif

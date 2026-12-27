@@ -18,7 +18,7 @@ enum Main {
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
-        app.setActivationPolicy(.accessory) // menu bar only, no Dock icon
+        app.setActivationPolicy(DockPresence.wanted ? .regular : .accessory)
         app.run()
     }
 }
@@ -346,10 +346,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setIcon(recording: Bool) {
         let meeting = MacMeetings.shared.started != nil
         let recording = recording || meeting
-        statusItem.button?.image = meeting ? NSImage(systemSymbolName: "record.circle.fill", accessibilityDescription: "Recording meeting") : HlasMarkImage.menuBar
-        statusItem.button?.contentTintColor = recording
-            ? NSColor(red: 0, green: 0.9, blue: 0.5, alpha: 1)
-            : nil
+        statusItem.button?.image = meeting ? HlasMarkImage.meeting : recording ? HlasMarkImage.recording : HlasMarkImage.menuBar
+        statusItem.button?.contentTintColor = nil
         statusItem.button?.toolTip = L(recording ? "Hlas is recording" : "Hlas is ready")
         statusItem.button?.setAccessibilityLabel("Hlas")
         statusItem.button?.setAccessibilityValue(recording ? "Recording" : "Ready")
@@ -649,7 +647,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openHistory() {
-        HistoryWindow.shared.show()
+        SettingsWindow.shared.show(appDelegate: self, pane: .history)
     }
 
     @objc private func showAbout() {
@@ -750,5 +748,25 @@ extension AppDelegate: NSMenuItemValidation {
         if menuItem.action == #selector(pasteLastText) { return coordinator.hasLast && coordinator.state == .idle }
         if menuItem.action == #selector(importAudio) { return coordinator.state == .idle }
         return true
+    }
+}
+
+/// Hlas lives in the menu bar. The Dock icon is opt-in, so Cmd-Tab can reach its windows.
+@MainActor enum DockPresence {
+    static let key = "showInDock"
+    static var wanted: Bool { UserDefaults.standard.bool(forKey: key) }
+
+    static func apply() {
+        let policy: NSApplication.ActivationPolicy = wanted ? .regular : .accessory
+        guard NSApp.activationPolicy() != policy else { return }
+        let open = NSApp.windows.filter { $0.isVisible && $0.canBecomeMain }
+        NSApp.setActivationPolicy(policy)
+        guard !open.isEmpty else { return }
+        // Leaving the Dock hides the app, which would close Settings under the user's pointer.
+        DispatchQueue.main.async {
+            NSApp.unhide(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            open.forEach { $0.makeKeyAndOrderFront(nil) }
+        }
     }
 }

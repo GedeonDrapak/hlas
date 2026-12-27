@@ -5,6 +5,7 @@ import HlasCore
 
 enum SettingsPane: String, CaseIterable, Identifiable {
     case dictation = "Dictation"
+    case history = "History"
     case engine = "Transcription"
     case meetings = "Meetings"
     case output = "Text & formatting"
@@ -17,6 +18,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .dictation: "waveform"
+        case .history: "clock.arrow.circlepath"
         case .engine: "cpu"
         case .meetings: "person.2"
         case .output: "text.alignleft"
@@ -29,12 +31,13 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     var keywords: String {
         switch self {
         case .dictation: "hotkey shortcut microphone mic language keyboard hands-free input quick tap fn"
+        case .history: "history dictations transcripts recent cancelled unsent paste copy historie diktáty přepisy"
         case .engine: "engine provider whisper local cloud gemini elevenlabs scribe api key soniox openai groq fish audio model license trial memory live"
         case .meetings: "recordings meeting notes overview speakers tasks schůzky zápisy"
-        case .output: "output smart text transcript clean-up cleanup filler breaks labs symbols formatting punctuation"
+        case .output: "output smart text transcript clean-up cleanup filler breaks labs symbols formatting punctuation paste switch apps window copy"
         case .vocabulary: "dictionary text replacements spelling import export words names team"
         case .privacy: "offline only recording retention clear history delete privacy"
-        case .general: "updates support diagnostics login start notices help welcome tour language jazyk rozhraní mcp local automation agents claude codex antigravity"
+        case .general: "updates support diagnostics login start notices help welcome tour language jazyk rozhraní dock app switcher cmd tab mcp local automation agents claude codex antigravity"
         }
     }
 
@@ -137,6 +140,7 @@ struct SettingsView: View {
     @State private var replaceFrom = ""
     @State private var replaceTo = ""
     @AppStorage(InterfaceLanguage.key) private var interfaceLanguage = InterfaceLanguage.system
+    @AppStorage(DockPresence.key) private var showInDock = false
     @State private var launchAtLogin = false
     @State private var launchAtLoginError: String?
     @State private var confirmClear = false
@@ -221,36 +225,7 @@ struct SettingsView: View {
             .navigationSplitViewColumnWidth(216)
             .toolbar(removing: .sidebarToggle)
         } detail: {
-            Group {
-                if navigation.current == .meetings {
-                    MeetingsView(model: .shared, book: MacMeetings.shared.book)
-                        .onDisappear { MacMeetings.shared.closePlayer() }
-                } else {
-                    Form {
-                        if !settings.unavailableKeys.isEmpty {
-                            Section {
-                                Text("Keychain unavailable. Your saved keys have not been removed.")
-                                Button("Try Keychain again") { settings.retryKeychain() }
-                            }
-                        } else if !settings.unsavedKeys.isEmpty {
-                            Text("Keychain could not save your change. Check access and enter the key again.")
-                        }
-                        switch navigation.current {
-                        case .meetings: EmptyView()
-                        case .dictation: dictation
-                        case .engine: transcription
-                        case .output: output
-                        case .vocabulary: vocabulary
-                        case .privacy: privacy
-                        case .general: general
-                        }
-                    }
-                    .id(navigation.current)
-                    .formStyle(.grouped)
-                    .scrollContentBackground(.hidden)
-                    .contentMargins(.top, 8, for: .scrollContent)
-                }
-            }
+            detailPane
             // The title bar is transparent, so nothing may scroll under it.
             .clipped()
             .padding(.top, 1)
@@ -290,7 +265,7 @@ struct SettingsView: View {
             else { SettingsWindow.shared.close() }
         }
         .confirmationDialog("Delete all saved dictations on this Mac?", isPresented: $confirmClear) {
-            Button("Delete all", role: .destructive) { history.clear() }
+            Button("Delete all", role: .destructive) { history.clear(); UnsentDictations.shared.clear() }
             Button("Cancel", role: .cancel) {}
         }
     }
@@ -374,10 +349,26 @@ struct SettingsView: View {
                 Text("Keep the words you say, with no AI editing pass.").foregroundStyle(DS.fg2)
             }
         }
+        Section("When you switch apps") {
+            Picker("When the text is ready in another app", selection: $settings.switchedAppDelivery) {
+                ForEach(SwitchedAppDelivery.allCases, id: \.self) { Text(L($0.title)).tag($0) }
+            }.pickerStyle(.radioGroup).labelsHidden()
+            Text(switchedAppNote).font(.caption).foregroundStyle(DS.fg2)
+        }
         Section("Offline clean-up") {
             toggle("Remove filler sounds", detail: "Skip sounds like ehm, eee, hmm and um.", isOn: $settings.removeFillers)
             toggle("Spoken line breaks", detail: "Say “nový řádek” or “nový odstavec” on its own.", isOn: $settings.spokenFormatting)
             toggle("Spoken symbols · Labs", detail: "Say “zavináč” for @ or “podtržítko” for _.", isOn: $settings.labsSpokenSymbols)
+        }
+    }
+
+    private var switchedAppNote: String {
+        switch settings.switchedAppDelivery {
+        case .paste: L("If you switch apps while Hlas transcribes, the text goes where you are when it is ready.")
+        case .window: L("Hlas pastes only into the app where you started. Otherwise a window shows the text to copy.")
+        case .history: settings.historyEnabled
+            ? L("Hlas pastes only into the app where you started. Otherwise the text waits in History.")
+            : L("History is off, so a window still shows the text. Turn on History to skip it.")
         }
     }
 
@@ -420,6 +411,41 @@ struct SettingsView: View {
         Section("Team vocabulary") { TeamWords(settings: settings) }
     }
 
+    @ViewBuilder private var detailPane: some View {
+        Group {
+            if navigation.current == .meetings {
+                MeetingsView(model: .shared, book: MacMeetings.shared.book)
+                    .onDisappear { MacMeetings.shared.closePlayer() }
+            } else if navigation.current == .history {
+                HistoryList()
+            } else {
+                Form {
+                    if !settings.unavailableKeys.isEmpty {
+                        Section {
+                            Text("Keychain unavailable. Your saved keys have not been removed.")
+                            Button("Try Keychain again") { settings.retryKeychain() }
+                        }
+                    } else if !settings.unsavedKeys.isEmpty {
+                        Text("Keychain could not save your change. Check access and enter the key again.")
+                    }
+                    switch navigation.current {
+                    case .meetings, .history: EmptyView()
+                    case .dictation: dictation
+                    case .engine: transcription
+                    case .output: output
+                    case .vocabulary: vocabulary
+                    case .privacy: privacy
+                    case .general: general
+                    }
+                }
+                .id(navigation.current)
+                .formStyle(.grouped)
+                .scrollContentBackground(.hidden)
+                .contentMargins(.top, 8, for: .scrollContent)
+            }
+        }
+    }
+
     @ViewBuilder private var privacy: some View {
         Section("Privacy") {
             toggle("Offline only", detail: "Switch to Whisper and block cloud transcription and Smart text. Your microphone turns off immediately.", isOn: $settings.offlineOnly)
@@ -433,7 +459,7 @@ struct SettingsView: View {
                 Text("Until cleared").tag(0)
             }
             HStack {
-                Button("Open history") { HistoryWindow.shared.show() }
+                Button("Open history") { navigation.go(.history) }
                 Spacer()
                 Button("Clear history…", role: .destructive) { confirmClear = true }.disabled(history.entries.isEmpty)
             }
@@ -462,6 +488,8 @@ struct SettingsView: View {
                     Text(InterfaceLanguage.name(code)).tag(code)
                 }
             }
+            toggle("Show Hlas in the Dock", detail: "Switch to Hlas with Cmd-Tab. The menu bar icon stays.",
+                   isOn: Binding(get: { showInDock }, set: { showInDock = $0; DockPresence.apply() }))
         }
         Section("Startup and updates") {
             toggle("Start Hlas at login", detail: "Keep it ready in the menu bar.",
