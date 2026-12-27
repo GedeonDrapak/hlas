@@ -84,7 +84,10 @@ make install   # xcodegen → xcodebuild (Release) → /Applications/Hlas.app �
 | `Settings.swift` | UserDefaults-backed observable settings |
 | `Updater.swift` | Sparkle auto-update (no-op in the SwiftPM test build) |
 | `Sources/HlasCore/TextCleanup.swift` | Offline clean-up: filler sounds, spoken line breaks, Labs spoken symbols, vocabulary sounds-like rules |
-| `History.swift` | Last 50 original/edited transcripts, serial JSON persistence, optional retention |
+| `History.swift` | Last 500 original/edited transcripts, serial JSON persistence, optional retention |
+| `UnsentDictations.swift` | Audio of cancelled or failed dictations (Application Support/Hlas/Unsent), transcribe later |
+| `LiveMeetingTranscript.swift` | Live meeting transcript: audio pieces from `LiveSegmenter`, panel view, `.live.txt` copy next to the recording |
+| `UsageView.swift` | Estimated cloud cost section; amounts come from `Sources/HlasCore/Usage.swift` |
 | `DictationCoordinator.swift` | Session snapshots, state, cancellation and safe delivery |
 | `SmartTextProcessor.swift` | Automatic cloud editing, no style selector |
 | `AudioFileImporter.swift` | Bounded file decoding and resampling |
