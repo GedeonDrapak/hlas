@@ -876,7 +876,7 @@ private struct SummarySettings: View {
                 .disabled(summarizer == nil)
             Text(summarizer.map { L("Uses your %@ key. The transcript is sent to %@.", $0.provider, $0.provider) } ??
                  L("Add your own OpenAI or Groq key in Settings > Transcription. Hlas Cloud does not support custom instructions yet."))
-                .font(.caption).foregroundStyle(DS.fg2).fixedSize(horizontal: false, vertical: true)
+                .font(.caption).foregroundStyle(DS.fg2)
             Text("Instructions").font(DS.text(13, weight: .medium)).padding(.top, 4)
             TextField("How should the summary look?", text: Binding(
                 get: { saved.isEmpty ? fallback : saved },

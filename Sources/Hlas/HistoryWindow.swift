@@ -91,18 +91,17 @@ struct HistoryList: View {
             VStack(alignment: .leading, spacing: 3) {
                     Toggle("Save dictations", isOn: $settings.historyEnabled)
                     Text("When off, the last result stays available until Hlas quits.")
-                        .font(DS.text(11)).foregroundStyle(DS.fg3).fixedSize(horizontal: false, vertical: true)
+                        .font(DS.text(11)).foregroundStyle(DS.fg3)
                         .padding(.bottom, 8)
                     Toggle("Transcribe cancelled dictations automatically", isOn: $automatic)
                         .disabled(!settings.historyEnabled)
                     Text("When you press Esc, Hlas still writes the text into History with the current engine. With a cloud engine the audio is sent after you cancel.")
-                        .font(DS.text(11)).foregroundStyle(DS.fg3).fixedSize(horizontal: false, vertical: true)
+                        .font(DS.text(11)).foregroundStyle(DS.fg3)
                 }
             .padding(.horizontal, 24).padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .top) { Rectangle().fill(DS.border).frame(height: 1) }
         }
-        .preferredColorScheme(.dark)
         .onDisappear { processingTask?.cancel() }
         .alert("Delete this transcript?", isPresented: Binding(
             get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }

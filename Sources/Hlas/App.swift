@@ -45,6 +45,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidBecomeActive(_ notification: Notification) {
         Settings.shared.retryKeychain()
+        // Cmd-Tab to the Dock app with every window closed opens Settings, as a Dock click does.
+        if NSApp.activationPolicy() == .regular, !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) {
+            SettingsWindow.shared.show(appDelegate: self)
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
