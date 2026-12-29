@@ -4,18 +4,21 @@
 
 Mac:
 
-- Live meeting transcript. While a meeting records, the words appear in the floating panel a few seconds after they are spoken. It works with Local Whisper or your own API key. With an API key, Hlas asks once when you start the first meeting, because the audio then goes to the provider while you record. When you stop, Hlas still transcribes the whole recording for the final notes, with speakers.
-- Meeting summary with your own instructions. Write how the summary should look, rewrite any note with other instructions, and edit the summary, highlights and decisions by hand. It needs your own OpenAI or Groq key.
-- History has its own section in Settings. It lists every dictation, also the ones that were not pasted. A cancelled or failed dictation keeps its audio on the Mac, and you can transcribe it later with one click. History keeps 500 dictations instead of 50.
-- If you switch apps while Hlas transcribes, the text goes into the app in front when it is ready. Before, Hlas opened a window with the text to copy. Settings > Output > When you switch apps can bring the window back or only save the text to History, with no window.
-- History can be turned off at the bottom of the History section too.
+- Live meeting transcript. While a meeting records, the words appear in the floating panel a few seconds after they are spoken. It works with Hlas Cloud, Local Whisper or your own API key. When the audio leaves the Mac, Hlas asks once before the first meeting. A button in the panel hides the text while it keeps running.
+- Meeting summary with your own instructions. Write how it should look, rewrite any note with other instructions, and edit the summary, highlights and decisions by hand. It works with Hlas Cloud or your own OpenAI or Groq key.
+- The live transcript is saved next to the recording. After a crash, a failed or a cancelled transcription, it becomes the notes.
+- History has its own section in Settings and keeps 500 dictations instead of 50. Click one to copy it. A dictation whose transcription failed keeps its audio, so you can try again later. For dictations cancelled with Esc you can choose the same, or have them transcribed.
+- When you switch apps while Hlas transcribes, Settings > Text & formatting can paste the text into the app in front or save it only to History. The window with the text stays the default.
+- Estimated cost in Settings > Transcription: what cloud transcription, smart text and summaries cost in the last 24 hours, 7 or 30 days, from vendor list prices. Only amounts are counted, never text.
 - Optional Dock icon (Settings > General), so Cmd-Tab can switch to Hlas.
 - The menu bar icon stays bright green while you dictate, also on a dark wallpaper.
-- Click a dictation in History, or under Recent dictations, to copy it. You no longer need the copy button.
 - When Fn is the dictation key and macOS also opens the emoji picker on Fn, Settings > Dictation says how to turn that off.
-- A button in the floating meeting panel hides or shows the live transcript. It keeps running while hidden.
-- The live transcript is saved next to the recording while you record. After a crash or power loss, Hlas puts it in Notes at the next start.
-- Estimated cost in Settings > Transcription: what cloud transcription, smart text and summaries cost in the last 24 hours, 7 or 30 days, from vendor list prices. Only amounts are counted, never text.
+
+Thanks to Matěj Krček for all of these.
+
+Hlas Cloud server:
+
+- New routes for the live transcript and for summaries, each with its own daily allowance next to dictation and meeting hours.
 
 ## 0.8.3 - 2026-12-24
 
