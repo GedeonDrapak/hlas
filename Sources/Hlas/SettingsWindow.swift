@@ -67,6 +67,9 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     }
 
     private init() { super.init(window: nil) }
+    func go(_ pane: SettingsPane) { navigation.go(pane) }
+    /// Settings > Transcription with this service's key field open.
+    func addKey(_ kind: EngineKind) { navigation.keyToAdd = kind; navigation.go(.engine) }
     required init?(coder: NSCoder) { nil }
 
     func show(appDelegate: AppDelegate, pane: SettingsPane? = nil) {
@@ -103,6 +106,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 @MainActor final class SettingsNavigation: ObservableObject {
     @Published private(set) var current = SettingsPane.find(ProcessInfo.processInfo.environment["HLAS_SETTINGS_SECTION"] ?? "") ?? .dictation
     @Published var query = ""
+    @Published var keyToAdd: EngineKind?
     private var back: [SettingsPane] = []
     private var next: [SettingsPane] = []
     var canGoBack: Bool { !back.isEmpty }
@@ -148,6 +152,8 @@ struct SettingsView: View {
     @State private var confirmClear = false
     @State private var copiedRecent: UUID?
     @State private var ruleLimit = 7
+    @State private var needed: Feature?
+    @AppStorage("cloudHintHidden") private var cloudHintHidden = false
     @FocusState private var searching: Bool
     var onEngineChange: () -> Void
 
@@ -221,7 +227,17 @@ struct SettingsView: View {
                             Spacer()
                             Image(systemName: "chevron.right").font(.caption).foregroundStyle(DS.fg3)
                         }.padding(12).background(DS.surfaceHover, in: RoundedRectangle(cornerRadius: 12))
-                    }.buttonStyle(.plain).padding(10).help("Change transcription engine")
+                    }.buttonStyle(.plain).padding(.horizontal, 10).help("Change transcription engine")
+                    if settings.hlasCloudKey.isEmpty, !settings.offlineOnly, !cloudHintHidden {
+                        HStack(spacing: 4) {
+                            Button("Hlas Cloud free for 5 days") { navigation.go(.engine) }
+                                .buttonStyle(.plain).foregroundStyle(DS.brand)
+                            Spacer(minLength: 0)
+                            Button { cloudHintHidden = true } label: { Image(systemName: "xmark").font(.system(size: 9)).frame(width: 20, height: 20).contentShape(Rectangle()) }
+                                .buttonStyle(.plain).foregroundStyle(DS.fg3).help("Hide").accessibilityLabel("Hide")
+                        }.font(DS.text(12, weight: .medium)).padding(.leading, 22).padding(.trailing, 14)
+                    }
+                    Color.clear.frame(height: 0)
                 }
             }
             .frame(width: 216)
@@ -267,6 +283,7 @@ struct SettingsView: View {
             else if searching { searching = false }
             else { SettingsWindow.shared.close() }
         }
+        .sheet(item: $needed) { feature in FeatureGate(feature: feature) { settings.outputMode = .smart } }
         .confirmationDialog("Delete all saved dictations on this Mac?", isPresented: $confirmClear) {
             Button("Delete all", role: .destructive) { history.clear(); unsent.clear() }
             Button("Cancel", role: .cancel) {}
@@ -306,28 +323,28 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var transcription: some View {
-        Section("Hlas Free · No subscription") {
-            sourceButton(.local, "Offline Whisper")
-            if settings.engine == .local { localEngineControls }
-            ProviderPicker(settings: settings) { settings.engine = $0 }
-            if settings.offlineOnly {
-                Button("Offline only is on. Open Privacy to change it.") { navigation.go(.privacy) }
-                    .buttonStyle(.link)
-            } else if settings.engine.isOwnKey, let path = settings.engine.apiKeyPath {
-                apiKeyField(L("%@ API key", settings.engine.shortName), text: $settings[dynamicMember: path],
-                            hint: L("%@ · Audio goes to %@. Key saved in Keychain.", settings.engine.modelName, settings.engine.shortName)).id(settings.engine)
-                if let note = ProviderPicker.note(settings.engine) {
-                    Text(note).font(.caption).foregroundStyle(DS.fg2)
-                }
-                if settings.engine == .gemini { phraseToggle }
+        if settings.offlineOnly {
+            Button("Offline only is on. Open Privacy to change it.") { navigation.go(.privacy) }.buttonStyle(.link)
+        }
+        Section("Hlas Cloud") {
+            if settings.hlasCloudKey.isEmpty {
+                HlasCloudOffer(settings: settings)
+            } else {
+                sourceButton(.hlasCloud, "Hlas Cloud · No API key needed").disabled(settings.offlineOnly)
+                HlasCloudControls(settings: settings)
+                if settings.engine == .hlasCloud { phraseToggle }
             }
         }
-        Section("Optional subscription") {
-            sourceButton(.hlasCloud, "Hlas Cloud · No API key needed").disabled(settings.offlineOnly)
-            if settings.engine == .hlasCloud {
-                HlasCloudControls(settings: settings)
-                phraseToggle
-            }
+        Section("Free on this Mac") {
+            sourceButton(.local, "Offline Whisper")
+            if settings.engine == .local { localEngineControls }
+        }
+        Section {
+            OwnKeys(settings: settings, navigation: navigation)
+            if settings.engine == .gemini { phraseToggle }
+        } header: { Text("Your own API keys") } footer: {
+            Text("You can save several keys. The dot picks the service for dictation and meetings; summaries and smart text use any saved OpenAI or Groq key.")
+                .font(.system(size: 11)).foregroundStyle(DS.fg2)
         }
         UsageCostSection()
     }
@@ -349,15 +366,15 @@ struct SettingsView: View {
 
     @ViewBuilder private var output: some View {
         Section("Output") {
-            Picker("Output mode", selection: $settings.outputMode) {
+            Picker("Output mode", selection: Binding(get: { settings.outputMode }, set: { mode in
+                if mode == .smart, !Feature.smartText.isReady(settings) { needed = .smartText } else { settings.outputMode = mode }
+            })) {
                 ForEach(OutputMode.allCases, id: \.self) { Text(L($0.title)).tag($0) }
             }.pickerStyle(.segmented).labelsHidden().disabled(settings.offlineOnly)
             if settings.outputMode == .smart {
                 Text(SmartTextProcessor.configured().map { "Text goes to \($0.provider) for editing. Chat, email and notes use different formatting. Code editors keep the transcript." }
                      ?? "Choose Hlas Cloud or add an OpenAI or Groq key to enable Smart text.")
-                if [.local, .soniox, .fish, .gemini, .elevenlabs].contains(settings.engine) {
-                    apiKeyField("OpenAI API key", text: $settings.openaiAPIKey, hint: "Used only for editing the transcript.")
-                }
+                Button("Manage keys and Hlas Cloud") { navigation.go(.engine) }.buttonStyle(.link)
                 Text(settings.hotkey == .rightOption ? "Hold Left Option to skip editing once." : "Hold Option with \(settings.hotkey.shortName) to skip editing once.").font(.caption)
             } else {
                 Text("Keep the words you say, with no AI editing pass.").foregroundStyle(DS.fg2)
@@ -589,17 +606,6 @@ struct SettingsView: View {
                 Button("Download model") { downloader.start() }
                     .buttonStyle(.borderedProminent).tint(DS.brand.opacity(0.9))
             }
-        }
-    }
-
-    private func apiKeyField(_ label: String, text: Binding<String>, hint: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            SecureField(label, text: text, prompt: Text(L(label)))
-                .labelsHidden()
-                .textFieldStyle(.plain)
-                .padding(8)
-                .background(RoundedRectangle(cornerRadius: DS.radiusSm).fill(DS.surfaceHover))
-            Text(L(hint)).font(.system(size: 12)).foregroundStyle(DS.fg2)
         }
     }
 

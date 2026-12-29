@@ -17,6 +17,7 @@ struct UsageCostSection: View {
     @ObservedObject private var model = UsageModel.shared
     @AppStorage("usagePeriodDays") private var days = 1
     @State private var confirmReset = false
+    @ObservedObject private var settings = Settings.shared
 
     var body: some View {
         let start = Date().addingTimeInterval(-Double(days) * 86_400)
@@ -50,6 +51,15 @@ struct UsageCostSection: View {
                    UsagePricing.checked.formatted(date: .abbreviated, time: .omitted),
                    (model.buckets.map(\.hour).min() ?? Date()).formatted(date: .abbreviated, time: .omitted)))
                 .font(.caption).foregroundStyle(DS.fg2)
+            if Self.offersCloud(model.buckets, hasCloud: !settings.hlasCloudKey.isEmpty) {
+                let month = UsageLedger.summary(model.buckets, since: Date().addingTimeInterval(-30 * 86_400)).total
+                HStack(alignment: .firstTextBaseline) {
+                    Text(L("The last 30 days came to about %@. Hlas Cloud costs €35 for a whole year, without VAT.", Self.money(month)))
+                        .foregroundStyle(DS.fg).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    Button("Get Hlas Cloud") { CloudAccount.shared.buy() }
+                }
+            }
             Button("Reset estimate…") { confirmReset = true }
                 .disabled(model.buckets.isEmpty)
                 .confirmationDialog("Reset the cost estimate?", isPresented: $confirmReset) {
@@ -58,6 +68,11 @@ struct UsageCostSection: View {
                 }
         }
         .onAppear { model.reload() }
+    }
+
+    /// Only when it would save money: a month with own keys above a twelfth of the yearly price.
+    static func offersCloud(_ buckets: [UsageBucket], hasCloud: Bool, now: Date = Date()) -> Bool {
+        !hasCloud && UsageLedger.summary(buckets, since: now.addingTimeInterval(-30 * 86_400)).total >= 5
     }
 
     static func money(_ value: Double) -> String {

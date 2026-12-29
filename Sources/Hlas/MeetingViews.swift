@@ -377,6 +377,11 @@ struct MeetingDetail: View {
     @State private var newDecision = ""
     @State private var instructions: String?
     @State private var editingInstructions = false
+    #if os(macOS)
+    /// Redraws the summary once a key or a trial makes it possible.
+    @ObservedObject private var settings = Settings.shared
+    @State private var needsModel = false
+    #endif
     @AppStorage("meetingSummaryPrompt") private var savedInstructions = ""
     private var czech: Bool { tr("cs", "en") == "cs" }
     private var defaultInstructions: String {
@@ -537,6 +542,11 @@ struct MeetingDetail: View {
         item.actions.append(.init(value))
         newTask = ""
     }
+    private func summarize(with summarizer: SmartTextProcessor) {
+        save()
+        book.summarize(item.id, instructions: instructions ?? item.summaryPrompt ?? defaultInstructions, with: summarizer, czech: czech)
+    }
+
     @ViewBuilder private var summarySection: some View {
         let running = book.summarizing.contains(item.id)
         VStack(alignment: .leading, spacing: 10) {
@@ -547,12 +557,15 @@ struct MeetingDetail: View {
                     ProgressView().controlSize(.small)
                     Button(tr("Zrušit", "Cancel")) { book.cancelSummary(item.id) }.buttonStyle(.borderless)
                 } else if let summarizer {
-                    Button(item.summary == nil ? tr("Napsat shrnutí", "Write summary") : tr("Přepsat", "Rewrite")) {
-                        save()
-                        book.summarize(item.id, instructions: instructions ?? item.summaryPrompt ?? defaultInstructions,
-                                       with: summarizer, czech: czech)
-                    }
-                    .help(String(format: tr("Pošle přepis do %@.", "Sends the transcript to %@."), summarizer.provider))
+                    Button(item.summary == nil ? tr("Napsat shrnutí", "Write summary") : tr("Přepsat", "Rewrite")) { summarize(with: summarizer) }
+                        .help(String(format: tr("Pošle přepis do %@.", "Sends the transcript to %@."), summarizer.provider))
+                } else {
+                    #if os(macOS)
+                    Button(tr("Napsat shrnutí", "Write summary")) { needsModel = true }
+                        .sheet(isPresented: $needsModel) {
+                            FeatureGate(feature: .summary) { if let summarizer { summarize(with: summarizer) } }
+                        }
+                    #endif
                 }
             }
             if item.summary != nil {
@@ -568,8 +581,8 @@ struct MeetingDetail: View {
                     .font(.callout).foregroundStyle(.secondary)
             } else {
                 #if os(macOS)
-                Text(tr("Pro shrnutí podle vlastních instrukcí zapni v Nastavení > Přepis Hlas Cloud nebo přidej vlastní klíč OpenAI či Groq.",
-                        "To write summaries from your own instructions, turn on Hlas Cloud or add your own OpenAI or Groq key in Settings > Transcription."))
+                Text(tr("Souhrn schůzky podle tvých vlastních pokynů. Funguje s Hlas Cloudem nebo s klíčem OpenAI či Groq.",
+                        "A summary that follows your own instructions. Works with Hlas Cloud or an OpenAI or Groq key."))
                     .font(.callout).foregroundStyle(.secondary)
                 #endif
             }

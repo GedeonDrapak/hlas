@@ -33,7 +33,7 @@ import SwiftUI
     @Published var liveOn = UserDefaults.standard.object(forKey: "meetingLiveTranscript") as? Bool ?? true {
         didSet { UserDefaults.standard.set(liveOn, forKey: "meetingLiveTranscript") }
     }
-    var liveSupported: Bool { !offline || LocalWhisper.modelExists }
+    var liveSupported: Bool { Feature.live.isReady(.shared) }
     var liveAllowed: Bool { liveOn && liveSupported && (offline || liveRemote == providerID) }
     /// Kept after the stop until the notes are saved, so the user can still read it.
     @Published private(set) var liveText: LiveMeetingTranscript?
@@ -705,6 +705,7 @@ struct MeetingsView: View {
     @State private var trashFile: URL?
     @State private var selectedFile: URL?
     @State private var selectedProvider = ""
+    @State private var needed: Feature?
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     var body: some View {
@@ -759,6 +760,7 @@ struct MeetingsView: View {
         }
         .background(Color(hex: 0x141517))
         .tint(DS.brand)
+        .sheet(item: $needed) { feature in FeatureGate(feature: feature) { if feature == .live { model.enableLive() } } }
         .alert("Move this recording to Trash?", isPresented: Binding(
             get: { trashFile != nil }, set: { if !$0 { trashFile = nil } }), presenting: trashFile) { file in
             Button("Move to Trash", role: .destructive) { model.trash(file) }
@@ -789,13 +791,12 @@ struct MeetingsView: View {
     }
 
     @ViewBuilder private var liveOption: some View {
-        if model.offline && !LocalWhisper.modelExists {
-            Text("Download Whisper in Settings to see a live transcript while you record.")
-                .font(.callout).foregroundStyle(DS.fg2)
-        } else {
-            Toggle("Live transcript", isOn: Binding(get: { model.liveAllowed },
-                                                    set: { if $0 { model.enableLive() } else { model.liveOn = false } }))
-                .disabled(model.configuring)
+        Toggle("Live transcript", isOn: Binding(get: { model.liveAllowed }, set: { on in
+            if !on { model.liveOn = false }
+            else if model.liveSupported { model.enableLive() }
+            else { needed = .live }
+        })).disabled(model.configuring)
+        if model.liveSupported {
             Text(model.offline ? L("Words appear a few seconds after they are spoken. Audio stays on this Mac.") :
                     model.liveAllowed ? L("Words appear a few seconds after they are spoken. Audio goes to %@ in short pieces while you record.", model.provider) :
                     L("Audio would go to %@ in short pieces while you record.", model.provider))
@@ -834,23 +835,26 @@ struct MeetingsView: View {
                     .foregroundStyle(DS.fg2).fixedSize(horizontal: false, vertical: true)
                 liveOption
                 TextField("Folder for notes", text: $model.folder).textFieldStyle(.roundedBorder)
-                if !model.offline && settings.engine == .hlasCloud {
+                if !model.offline && settings.engine == .hlasCloud && settings.hasKey(.hlasCloud) {
                     Toggle("Separate speakers", isOn: Binding(
                         get: { !skipSpeakerLabels }, set: { skipSpeakerLabels = !$0 }))
                     Text("Hlas Cloud sends the whole recording to ElevenLabs, which tells up to 32 voices apart. Review the labels before sharing.")
                         .font(.caption).foregroundStyle(DS.fg2)
                 }
-                if !model.offline && settings.engine == .elevenlabs {
+                if !model.offline && settings.engine == .elevenlabs && settings.hasKey(.elevenlabs) {
                     Toggle("Separate speakers", isOn: Binding(
                         get: { !skipSpeakerLabels }, set: { skipSpeakerLabels = !$0 }))
                     Text("ElevenLabs gets the whole recording and tells up to 32 voices apart. Review the labels before sharing.")
                         .font(.caption).foregroundStyle(DS.fg2)
                 }
-                if !model.offline && settings.engine == .gemini {
+                if !model.offline && settings.engine == .gemini && settings.hasKey(.gemini) {
                     Toggle("Separate speakers with Gemini", isOn: Binding(
                         get: { !skipSpeakerLabels }, set: { skipSpeakerLabels = !$0 }))
                     Text("Up to 8 voices per segment. Overlapping audio may cost slightly more. Review the labels before sharing.")
                         .font(.caption).foregroundStyle(DS.fg2)
+                }
+                if !Feature.speakers.isReady(settings) {
+                    Toggle("Separate speakers", isOn: Binding(get: { false }, set: { if $0 { needed = .speakers } }))
                 }
                 if model.offline && LocalWhisper.modelExists {
                     #if canImport(HlasSpeakers)
@@ -924,6 +928,7 @@ private struct SummarySettings: View {
     @AppStorage("meetingAutoSummary") private var automatic = false
     @AppStorage("meetingSummaryPrompt") private var saved = ""
     @ObservedObject private var settings = Settings.shared
+    @State private var needed: Feature?
 
     var body: some View {
         let fallback = MeetingSummaryRules.defaultInstructions(czech: InterfaceLanguage.code == "cs")
@@ -931,10 +936,9 @@ private struct SummarySettings: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Summary").font(DS.text(17, weight: .bold))
             Toggle("Write a summary when the notes are ready", isOn: Binding(
-                get: { automatic && summarizer != nil }, set: { automatic = $0 }))
-                .disabled(summarizer == nil)
+                get: { automatic && summarizer != nil }, set: { if $0 && summarizer == nil { needed = .summary } else { automatic = $0 } }))
             Text(summarizer.map { L("%@ writes it. The transcript is sent there.", $0.provider) } ??
-                 L("Turn on Hlas Cloud or add your own OpenAI or Groq key in Settings > Transcription."))
+                 L("Works with Hlas Cloud or your own OpenAI or Groq key."))
                 .font(.caption).foregroundStyle(DS.fg2)
             Text("Instructions").font(DS.text(13, weight: .medium)).padding(.top, 4)
             TextField("How should the summary look?", text: Binding(
@@ -946,6 +950,7 @@ private struct SummarySettings: View {
         }
         .padding(20).frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(white: 0.145), in: RoundedRectangle(cornerRadius: 19))
+        .sheet(item: $needed) { FeatureGate(feature: $0) { automatic = true } }
     }
 }
 

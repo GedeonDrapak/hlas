@@ -22,7 +22,10 @@ struct SmartTextProcessor: Sendable {
             return Self(endpoint: URL(string: "https://api.openai.com/v1/chat/completions")!,
                         apiKey: settings.openaiAPIKey, model: "gpt-4.1-mini", provider: "OpenAI")
         }
-        return settings.groqAPIKey.isEmpty ? nil : groq(settings.groqAPIKey)
+        if !settings.groqAPIKey.isEmpty { return groq(settings.groqAPIKey) }
+        // Speech stays with the chosen engine; Hlas Cloud only edits the text.
+        return settings.hlasCloudKey.isEmpty ? nil : Self(endpoint: HlasCloud.chatEndpoint, apiKey: settings.hlasCloudKey,
+                                                          model: "hlas-cloud", provider: "Hlas Cloud")
     }
     /// A provider that follows the user's instructions: the chosen engine when
     /// it writes text, then any other key that does.

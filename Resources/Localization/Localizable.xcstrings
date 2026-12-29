@@ -155,17 +155,6 @@
         }
       }
     },
-    "5 days without a card, 30 min/day. Then €35/year + VAT: dictation up to 3 h/day and 30 h of meetings a year. Audio goes via Hlas Cloud to Google or Groq, meetings to ElevenLabs. Smart text uses Groq." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "5 dní bez karty, 30 minut denně. Potom 35 € ročně + DPH: diktování až 3 hodiny denně a 30 hodin schůzek ročně. Zvuk jde přes Hlas Cloud do Googlu nebo Groqu, schůzky do ElevenLabs. Chytrý text používá Groq."
-          }
-        }
-      }
-    },
     "7 days" : {
       "localizations" : {
         "cs" : {
@@ -2257,17 +2246,6 @@
         }
       }
     },
-    "Download Whisper in Settings to see a live transcript while you record." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro živý přepis během nahrávání si v Nastavení stáhni Whisper."
-          }
-        }
-      }
-    },
     "Download Whisper in Transcription before watching a folder." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3220,22 +3198,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Hlas Kostenlos"
-          }
-        }
-      }
-    },
-    "Hlas Free · No subscription" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hlas zdarma · Bez předplatného"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hlas Free · Ohne Abo"
           }
         }
       }
@@ -4948,39 +4910,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Offene Aufgaben"
-          }
-        }
-      }
-    },
-    "OpenAI API key" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API klíč OpenAI"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "OpenAI API-Schlüssel"
-          }
-        }
-      }
-    },
-    "Optional subscription" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volitelné předplatné"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Optionale Abonnement"
           }
         }
       }
@@ -8298,23 +8227,6 @@
         }
       }
     },
-    "Used only for editing the transcript." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Používá se jen při úpravě přepisu."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nur zur Bearbeitung des Transkripts verwendet."
-          }
-        }
-      }
-    },
     "Uses %@ and your current text settings. The result will open for review." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9091,17 +9003,6 @@
         }
       }
     },
-    "Turn on Hlas Cloud or add your own OpenAI or Groq key in Settings > Transcription." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zapni Hlas Cloud nebo přidej vlastní klíč OpenAI či Groq v Nastavení > Přepis."
-          }
-        }
-      }
-    },
     "%@ writes it. The transcript is sent there." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9120,6 +9021,545 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Přepis zrušen. Zápis se uložil z živého přepisu."
+          }
+        }
+      }
+    },
+    "Your free trial was already used on this Mac. You can buy Hlas Cloud or add your own key." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkušební verze už na tomto Macu proběhla. Můžeš si pořídit Hlas Cloud nebo přidat vlastní klíč."
+          }
+        }
+      }
+    },
+    "Everything works right away, with no keys and no downloads" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Všechno funguje hned, bez klíčů a stahování"
+          }
+        }
+      }
+    },
+    "Fast and accurate dictation, up to 3 hours a day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rychlé a přesné diktování až 3 hodiny denně"
+          }
+        }
+      }
+    },
+    "Live transcript and summaries of meetings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Živý přepis a shrnutí schůzek"
+          }
+        }
+      }
+    },
+    "30 hours of meetings a year with speakers told apart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 hodin schůzek ročně s rozlišením mluvčích"
+          }
+        }
+      }
+    },
+    "The trial needs no card and has 30 minutes a day. The price is without VAT." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkouška je bez karty, 30 minut denně. Cena je bez DPH."
+          }
+        }
+      }
+    },
+    "Paste licence key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vlož licenční klíč"
+          }
+        }
+      }
+    },
+    "I already have a licence key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Už mám licenční klíč"
+          }
+        }
+      }
+    },
+    "live transcript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "živý přepis"
+          }
+        }
+      }
+    },
+    "speakers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mluvčí"
+          }
+        }
+      }
+    },
+    "summaries" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "shrnutí"
+          }
+        }
+      }
+    },
+    "smart text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chytrý text"
+          }
+        }
+      }
+    },
+    "Who should write the live transcript?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kdo má psát živý přepis?"
+          }
+        }
+      }
+    },
+    "This service does not tell speakers apart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tahle služba mluvčí nerozliší"
+          }
+        }
+      }
+    },
+    "A summary needs a language model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shrnutí potřebuje jazykový model"
+          }
+        }
+      }
+    },
+    "Smart text needs a language model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chytrý text potřebuje jazykový model"
+          }
+        }
+      }
+    },
+    "The chosen way of transcribing is not ready yet. Pick one of these." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvolený přepis ještě není připravený. Vyber si jednu z možností."
+          }
+        }
+      }
+    },
+    "Pick one that does. Dictation and meetings will switch to it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyber takovou, která to umí. Diktování i schůzky se na ni přepnou."
+          }
+        }
+      }
+    },
+    "Transcription alone cannot write one. Your dictation stays as it is." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samotný přepis řeči ho napsat neumí. Diktování zůstane, jak ho máš."
+          }
+        }
+      }
+    },
+    "Transcription alone cannot edit text. Your dictation stays as it is." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samotný přepis řeči text upravit neumí. Diktování zůstane, jak ho máš."
+          }
+        }
+      }
+    },
+    "Offline only is on" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je zapnutý režim Jen offline"
+          }
+        }
+      }
+    },
+    "It blocks everything that would leave this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blokuje vše, co by odešlo z tohoto Macu."
+          }
+        }
+      }
+    },
+    "Open Privacy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít Soukromí"
+          }
+        }
+      }
+    },
+    "Your own API key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vlastní API klíč"
+          }
+        }
+      }
+    },
+    "You pay the service directly. These can do it:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platíš přímo službě. Umí to:"
+          }
+        }
+      }
+    },
+    "Use the saved key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použít uložený klíč"
+          }
+        }
+      }
+    },
+    "Add a key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přidat klíč"
+          }
+        }
+      }
+    },
+    "Add key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přidat klíč"
+          }
+        }
+      }
+    },
+    "Key saved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klíč uložený"
+          }
+        }
+      }
+    },
+    "Free. Audio stays on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zdarma. Zvuk zůstane v tomto Macu."
+          }
+        }
+      }
+    },
+    "Use Whisper" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použít Whisper"
+          }
+        }
+      }
+    },
+    "Download model…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stáhnout model…"
+          }
+        }
+      }
+    },
+    "Not now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teď ne"
+          }
+        }
+      }
+    },
+    "Works right away and needs no keys. Does the live transcript, speakers and summaries." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funguje hned a bez klíčů. Umí živý přepis, mluvčí i shrnutí."
+          }
+        }
+      }
+    },
+    "5 days without a card, 30 min/day. Then €35/year + VAT: dictation up to 3 h/day and 30 h of meetings a year. Audio goes via Hlas Cloud to Google or Groq, meetings to ElevenLabs. Smart text and the live transcript use Groq, summaries Google." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 dní bez karty, 30 minut denně. Potom 35 € ročně + DPH: diktování až 3 hodiny denně a 30 hodin schůzek ročně. Zvuk jde přes Hlas Cloud do Googlu nebo Groqu, schůzky do ElevenLabs. Chytrý text a živý přepis používají Groq, shrnutí Google."
+          }
+        }
+      }
+    },
+    "Active" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivní"
+          }
+        }
+      }
+    },
+    "renews %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "obnoví se %@"
+          }
+        }
+      }
+    },
+    "Free trial until %@ · 30 min a day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkušební verze do %@ · 30 minut denně"
+          }
+        }
+      }
+    },
+    "Free trial · 30 min a day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkušební verze · 30 minut denně"
+          }
+        }
+      }
+    },
+    "Subscription not active. Renew to keep using Hlas Cloud." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Předplatné není aktivní. Pro další používání Hlas Cloudu ho obnov."
+          }
+        }
+      }
+    },
+    "Hlas Cloud free for 5 days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hlas Cloud na 5 dní zdarma"
+          }
+        }
+      }
+    },
+    "Hide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrýt"
+          }
+        }
+      }
+    },
+    "Free on this Mac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zdarma na tomto Macu"
+          }
+        }
+      }
+    },
+    "Your own API keys" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vlastní API klíče"
+          }
+        }
+      }
+    },
+    "You can save several keys. The dot picks the service for dictation and meetings; summaries and smart text use any saved OpenAI or Groq key." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klíčů můžeš uložit víc. Tečka vybírá službu pro diktování a schůzky. Shrnutí a chytrý text použijí uložený klíč OpenAI nebo Groq."
+          }
+        }
+      }
+    },
+    "Manage keys and Hlas Cloud" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spravovat klíče a Hlas Cloud"
+          }
+        }
+      }
+    },
+    "Works with Hlas Cloud or your own OpenAI or Groq key." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funguje s Hlas Cloudem nebo s vlastním klíčem OpenAI či Groq."
+          }
+        }
+      }
+    },
+    "The last 30 days came to about %@. Hlas Cloud costs €35 for a whole year, without VAT." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posledních 30 dní vyšlo asi na %@. Hlas Cloud stojí 35 € na celý rok, bez DPH."
+          }
+        }
+      }
+    },
+    "Get Hlas Cloud" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pořídit Hlas Cloud"
           }
         }
       }
