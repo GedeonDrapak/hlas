@@ -182,17 +182,6 @@
         }
       }
     },
-    "Add your own OpenAI or Groq key in Settings > Transcription. Hlas Cloud does not support custom instructions yet." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Přidej vlastní klíč OpenAI nebo Groq v Nastavení > Přepis. Hlas Cloud zatím vlastní instrukce nepodporuje."
-          }
-        }
-      }
-    },
     "After a Hlas Cloud trial, pay in the browser and come back. The key in Hlas becomes the paid one." : {
       "localizations" : {
         "cs" : {
@@ -3811,17 +3800,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Živý přepis"
-          }
-        }
-      }
-    },
-    "Live transcript works with Local Whisper or your own API key. Hlas Cloud transcribes the meeting when you stop." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Živý přepis funguje s lokálním Whisperem nebo s vlastním API klíčem. Hlas Cloud přepíše schůzku až po zastavení."
           }
         }
       }
@@ -7885,17 +7863,6 @@
         }
       }
     },
-    "Transcribe cancelled dictations automatically" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zrušené diktáty přepsat automaticky"
-          }
-        }
-      }
-    },
     "Transcribe with %@?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8359,17 +8326,6 @@
         }
       }
     },
-    "Uses your %@ key. The transcript is sent to %@." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Použije tvůj klíč %@. Přepis se pošle do %@."
-          }
-        }
-      }
-    },
     "Uses your current engine. Long files are processed in parts. Smart text is skipped over 10 minutes." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8624,17 +8580,6 @@
         }
       }
     },
-    "When you press Esc, Hlas still writes the text into History with the current engine. With a cloud engine the audio is sent after you cancel." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Když zmáčkneš Esc, Hlas text stejně zapíše do Historie aktuálním přepisovačem. U cloudového přepisovače se zvuk odešle i po zrušení."
-          }
-        }
-      }
-    },
     "When you stop a meeting, Hlas will send the full audio to this provider and save the notes on this Mac. Usage limits and charges may apply. You can turn this off in Meetings." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8659,17 +8604,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Když přepneš aplikaci"
-          }
-        }
-      }
-    },
-    "While you record, Hlas sends the meeting audio to this provider in short pieces. Usage limits and charges may apply. The recording and notes stay on this Mac." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Během nahrávání posílá Hlas zvuk schůzky tomuto poskytovateli po krátkých kouscích. Mohou platit limity a poplatky. Nahrávka i zápis zůstávají v tomto Macu."
           }
         }
       }
@@ -9054,6 +8988,138 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "0 € · Für immer"
+          }
+        }
+      }
+    },
+    "When you cancel with Esc" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Když diktát zrušíš klávesou Esc"
+          }
+        }
+      }
+    },
+    "Delete the audio" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk smazat"
+          }
+        }
+      }
+    },
+    "Keep the audio in History" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk nechat v Historii"
+          }
+        }
+      }
+    },
+    "Transcribe into History" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přepsat do Historie"
+          }
+        }
+      }
+    },
+    "A dictation whose transcription failed keeps its audio, so you can try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Když se přepis nepovede, zvuk zůstane a jde přepsat znovu."
+          }
+        }
+      }
+    },
+    "The audio stays on this Mac, up to 20 dictations." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk zůstane v tomto Macu, nejvýš 20 diktátů."
+          }
+        }
+      }
+    },
+    "The current engine writes the text after you cancel. A cloud engine gets the audio." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text po zrušení napíše aktuální přepisovač. Cloudový přepisovač dostane zvuk."
+          }
+        }
+      }
+    },
+    "While you record, Hlas sends the meeting audio to this provider in short pieces. For the final notes it can send the full recording once more. Usage limits and charges may apply. The recording and notes stay on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Během nahrávání Hlas posílá zvuk schůzky této službě po krátkých kouscích. Pro výsledný zápis jí může poslat ještě celou nahrávku. Můžou platit limity a poplatky. Nahrávka i zápisy zůstávají na tomto Macu."
+          }
+        }
+      }
+    },
+    "Without it, the notes are made from the live transcript. The full recording stays on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jinak zápis vznikne z živého přepisu. Celá nahrávka zůstane na tomto Macu."
+          }
+        }
+      }
+    },
+    "Turn on Hlas Cloud or add your own OpenAI or Groq key in Settings > Transcription." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapni Hlas Cloud nebo přidej vlastní klíč OpenAI či Groq v Nastavení > Přepis."
+          }
+        }
+      }
+    },
+    "%@ writes it. The transcript is sent there." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napíše ho %@. Přepis se tam odešle."
+          }
+        }
+      }
+    },
+    "Transcription cancelled. Notes were saved from the live transcript." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přepis zrušen. Zápis se uložil z živého přepisu."
           }
         }
       }

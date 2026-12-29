@@ -46,8 +46,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidBecomeActive(_ notification: Notification) {
         Settings.shared.retryKeychain()
         // Cmd-Tab to the Dock app with every window closed opens Settings, as a Dock click does.
-        if NSApp.activationPolicy() == .regular, !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) {
-            SettingsWindow.shared.show(appDelegate: self)
+        // Deferred: Hlas also activates itself for a question or its own window, which opens right after.
+        DispatchQueue.main.async {
+            if NSApp.activationPolicy() == .regular, NSApp.modalWindow == nil,
+               !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) {
+                SettingsWindow.shared.show(appDelegate: self)
+            }
         }
     }
 
@@ -374,7 +378,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func stopMeeting() { Task { await MacMeetings.shared.stop() } }
     @objc private func retryFailed() { coordinator.retry(local: false) }
     @objc private func retryLocal() { coordinator.retry(local: true) }
-    @objc private func discardFailed() { coordinator.discardRecovery() }
+    @objc private func discardFailed() { coordinator.deleteRecovery() }
     @objc private func watchFolder() {
         if let watchTask {
             watchTask.cancel()

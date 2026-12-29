@@ -4,12 +4,11 @@ import HlasCore
 
 /// Dictations that never became text: cancelled with Esc, or the
 /// transcription failed. The audio stays on this Mac, next to History, so
-/// the user can still get the words. Nothing is sent until they ask, or
-/// until they turn on automatic transcription of cancelled dictations.
+/// the user can still get the words. Cancelled ones are kept only when the
+/// user chose so, and nothing is sent until they ask or chose that too.
 @MainActor final class UnsentDictations: ObservableObject {
     static let shared = UnsentDictations(
         directory: URL.applicationSupportDirectory.appendingPathComponent("Hlas/Unsent"), settings: .shared)
-    static let automaticKey = "transcribeCancelledDictations"
     static let limit = 20
 
     struct Item: Codable, Identifiable, Equatable {
@@ -59,7 +58,7 @@ import HlasCore
         items.insert(item, at: 0)
         prune()
         Log.write("unsent audio kept reason=\(reason.rawValue) audio_s=\(item.duration)")
-        if reason == .cancelled, UserDefaults.standard.bool(forKey: Self.automaticKey) { transcribe(item.id) }
+        if reason == .cancelled, settings?.cancelledDictations == .transcribe { transcribe(item.id) }
         return item.id
     }
 

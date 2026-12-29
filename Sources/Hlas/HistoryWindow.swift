@@ -6,7 +6,6 @@ import HlasCore
 struct HistoryList: View {
     @ObservedObject private var history = History.shared
     @ObservedObject private var unsent = UnsentDictations.shared
-    @AppStorage(UnsentDictations.automaticKey) private var automatic = false
     @ObservedObject private var settings = Settings.shared
     @State private var search = ""
     @State private var visibleCount = 20
@@ -18,12 +17,13 @@ struct HistoryList: View {
     @State private var copiedID: UUID?
     @State private var hoveredID: UUID?
 
-
     private var entries: [History.Entry] {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return history.entries }
         return history.entries.filter { $0.text.localizedCaseInsensitiveContains(query) }
     }
+
+    private var pending: [UnsentDictations.Item] { search.isEmpty ? unsent.items : [] }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -52,14 +52,7 @@ struct HistoryList: View {
                 .padding(.horizontal, 24)
                 .padding(.bottom, 14)
 
-            if search.isEmpty && !unsent.items.isEmpty {
-                VStack(spacing: 8) {
-                    ForEach(unsent.items) { unsentRow($0) }
-                }
-                .padding(.horizontal, 24).padding(.bottom, 12)
-            }
-
-            if entries.isEmpty {
+            if entries.isEmpty && pending.isEmpty {
                 ContentUnavailableView(
                     search.isEmpty ? "No dictations yet" : "No matching dictations",
                     systemImage: search.isEmpty ? "waveform" : "magnifyingglass"
@@ -69,6 +62,7 @@ struct HistoryList: View {
             } else {
                 ScrollView {
                     LazyVStack(spacing: 8) {
+                        ForEach(pending) { unsentRow($0) }
                         ForEach(entries.prefix(visibleCount)) { entry in
                             historyRow(entry)
                                 .contextMenu {
@@ -92,10 +86,11 @@ struct HistoryList: View {
                     Text("When off, the last result stays available until Hlas quits.")
                         .font(DS.text(11)).foregroundStyle(DS.fg3)
                         .padding(.bottom, 8)
-                    Toggle("Transcribe cancelled dictations automatically", isOn: $automatic)
-                        .disabled(!settings.historyEnabled)
-                    Text("When you press Esc, Hlas still writes the text into History with the current engine. With a cloud engine the audio is sent after you cancel.")
-                        .font(DS.text(11)).foregroundStyle(DS.fg3)
+                    Picker("When you cancel with Esc", selection: $settings.cancelledDictations) {
+                        ForEach(CancelledDictations.allCases, id: \.self) { Text(L($0.title)).tag($0) }
+                    }
+                    .fixedSize().disabled(!settings.historyEnabled)
+                    Text(cancelNote).font(DS.text(11)).foregroundStyle(DS.fg3)
                 }
             .padding(.horizontal, 24).padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -120,6 +115,14 @@ struct HistoryList: View {
             Button("Delete All", role: .destructive) { processingTask?.cancel(); history.clear(); unsent.clear() }
         } message: {
             Text("This permanently deletes every dictation in History, including those outside the current search and the audio of cancelled dictations. Meeting notes and audio recordings are kept.")
+        }
+    }
+
+    private var cancelNote: String {
+        switch settings.cancelledDictations {
+        case .discard: L("A dictation whose transcription failed keeps its audio, so you can try again.")
+        case .keep: L("The audio stays on this Mac, up to 20 dictations.")
+        case .transcribe: L("The current engine writes the text after you cancel. A cloud engine gets the audio.")
         }
     }
 

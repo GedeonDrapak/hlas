@@ -34,10 +34,11 @@ enum TextInjector {
         }
     }
 
-    /// The app in front when the text is ready, unless the screen is locked.
+    /// The app in front when the text is ready, unless the screen is locked or
+    /// a password field has the keyboard.
     static var frontAcceptsPaste: Bool {
         guard let app = NSWorkspace.shared.frontmostApplication,
-              app.bundleIdentifier != "com.apple.loginwindow" else { return false }
+              app.bundleIdentifier != "com.apple.loginwindow", !IsSecureEventInputEnabled() else { return false }
         let session = CGSessionCopyCurrentDictionary() as? [String: Any]
         return session?["CGSSessionScreenIsLocked"] as? Bool != true
     }

@@ -123,6 +123,10 @@ final class Settings: ObservableObject {
     @Published var switchedAppDelivery: SwitchedAppDelivery {
         didSet { d.set(switchedAppDelivery.rawValue, forKey: "switchedAppDelivery") }
     }
+    /// What Esc does with the words already spoken.
+    @Published var cancelledDictations: CancelledDictations {
+        didSet { d.set(cancelledDictations.rawValue, forKey: "cancelledDictations") }
+    }
     @Published var historyRetentionDays: Int {
         didSet { d.set(historyRetentionDays, forKey: "historyRetentionDays") }
     }
@@ -149,7 +153,8 @@ final class Settings: ObservableObject {
         quickTapEnabled = d.object(forKey: "quickTapEnabled") as? Bool ?? true
         outputMode = OutputMode(rawValue: d.string(forKey: "outputMode") ?? "") ?? .transcript
         historyEnabled = d.object(forKey: "historyEnabled") as? Bool ?? true
-        switchedAppDelivery = SwitchedAppDelivery(rawValue: d.string(forKey: "switchedAppDelivery") ?? "") ?? .paste
+        switchedAppDelivery = SwitchedAppDelivery(rawValue: d.string(forKey: "switchedAppDelivery") ?? "") ?? .standard
+        cancelledDictations = CancelledDictations(rawValue: d.string(forKey: "cancelledDictations") ?? "") ?? .standard
         historyRetentionDays = d.object(forKey: "historyRetentionDays") as? Int ?? 0
         replacements = d.data(forKey: "replacements").flatMap { try? JSONDecoder().decode([TextReplacement].self, from: $0) } ?? []
         vocabularySoundsLike = d.dictionary(forKey: "vocabularySoundsLike") as? [String: [String]] ?? [:]
@@ -268,8 +273,26 @@ enum KeyRestore {
     }
 }
 
+enum CancelledDictations: String, CaseIterable {
+    case discard, keep, transcribe
+
+    /// Esc means "throw it away" until the user says otherwise.
+    static let standard = Self.discard
+
+    var title: String {
+        switch self {
+        case .discard: "Delete the audio"
+        case .keep: "Keep the audio in History"
+        case .transcribe: "Transcribe into History"
+        }
+    }
+}
+
 enum SwitchedAppDelivery: String, CaseIterable {
-    case paste, window, history
+    case window, paste, history
+
+    /// A window never puts words where the user did not start speaking.
+    static let standard = Self.window
 
     var title: String {
         switch self {

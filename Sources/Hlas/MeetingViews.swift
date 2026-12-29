@@ -384,8 +384,11 @@ struct MeetingDetail: View {
     }
     #if os(macOS)
     private var summarizer: SmartTextProcessor? { SmartTextProcessor.summaries() }
+    private var showsSummary: Bool { true }
     #else
     private var summarizer: SmartTextProcessor? { nil }
+    /// The iPhone app writes no summaries yet. One that came with the note is shown.
+    private var showsSummary: Bool { item.summary != nil }
     #endif
 
     var body: some View {
@@ -416,7 +419,7 @@ struct MeetingDetail: View {
                     }
                 }
                 if !book.warning.isEmpty { Text(L(book.warning)).foregroundStyle(.primary) }
-                summarySection
+                if showsSummary { summarySection }
                 editableList(tr("Hlavní body", "Highlights"), \.highlights, added: $newHighlight,
                              placeholder: tr("Přidat bod", "Add a point"))
                 editableList(tr("Rozhodnutí", "Decisions"), \.decisions, added: $newDecision,
@@ -565,8 +568,8 @@ struct MeetingDetail: View {
                     .font(.callout).foregroundStyle(.secondary)
             } else {
                 #if os(macOS)
-                Text(tr("Pro shrnutí podle vlastních instrukcí přidej v Nastavení > Přepis vlastní klíč OpenAI nebo Groq. Hlas Cloud zatím vlastní instrukce nepodporuje.",
-                        "To write summaries from your own instructions, add your own OpenAI or Groq key in Settings > Transcription. Hlas Cloud does not support custom instructions yet."))
+                Text(tr("Pro shrnutí podle vlastních instrukcí zapni v Nastavení > Přepis Hlas Cloud nebo přidej vlastní klíč OpenAI či Groq.",
+                        "To write summaries from your own instructions, turn on Hlas Cloud or add your own OpenAI or Groq key in Settings > Transcription."))
                     .font(.callout).foregroundStyle(.secondary)
                 #endif
             }

@@ -355,7 +355,7 @@ struct ElevenLabsTranscriber: Transcriber {
         var request = authorized(form.request(endpoint, apiKey: apiKey))
         request.timeoutInterval = CloudHTTP.timeout(for: samples)
         let text = try await reply(request).text
-        UsageLog.shared.record(provider: provider, model: "scribe_v3", seconds: Double(samples.count) / 16_000)
+        UsageLog.shared.record(provider: provider, model: billed(prompt), seconds: Double(samples.count) / 16_000)
         return text
     }
 
@@ -375,8 +375,13 @@ struct ElevenLabsTranscriber: Transcriber {
         // Nothing arrives until the whole recording is transcribed.
         request.timeoutInterval = 1800
         let answer = try await reply(request, body: body)
-        UsageLog.shared.record(provider: provider, model: "scribe_v3", seconds: answer.audio_duration_secs ?? 0)
+        UsageLog.shared.record(provider: provider, model: billed(prompt), seconds: answer.audio_duration_secs ?? 0)
         return answer
+    }
+
+    /// Key terms from the vocabulary cost extra.
+    private func billed(_ prompt: String?) -> String {
+        ScribeTranscription.keyterms(prompt?.components(separatedBy: ", ") ?? []).isEmpty ? "scribe_v3" : "scribe_v3+keyterms"
     }
 
     private func form(_ language: String?, _ prompt: String?, speakers: Bool? = nil) -> MultipartForm {
@@ -416,6 +421,14 @@ struct ElevenLabsTranscriber: Transcriber {
 #if os(macOS)
 @MainActor
 enum TranscriberFactory {
+    /// For the live meeting transcript. Only Hlas Cloud has a route of its own.
+    static func live() -> Transcriber {
+        let s = Settings.shared
+        guard !s.offlineOnly, s.engine == .hlasCloud else { return make() }
+        return OpenAICompatibleTranscriber(endpoint: HlasCloud.liveEndpoint, apiKey: s.hlasCloudKey,
+                                           model: "hlas-cloud", providerName: "Hlas Cloud")
+    }
+
     static func make() -> Transcriber {
         let s = Settings.shared
         if s.offlineOnly { return PreferredWhisper(codes: s.languagePreferences.codes) }

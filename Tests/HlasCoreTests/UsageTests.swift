@@ -41,6 +41,15 @@ struct UsageTests {
         #expect(line.tokens == 2_000_000)
     }
 
+    @Test func vocabularyMakesScribeDearer() {
+        for (model, price) in [("scribe_v3", 0.20), ("scribe_v3+keyterms", 0.25)] {
+            var buckets: [UsageBucket] = []
+            UsageLedger.add(&buckets, at: noon, provider: "ElevenLabs", model: model,
+                            seconds: 3600, inputTokens: 0, outputTokens: 0, calendar: calendar)
+            #expect(abs(UsageLedger.summary(buckets, since: .distantPast).total - price) < 0.0001)
+        }
+    }
+
     @Test func subscriptionAndUnknownModels() {
         var buckets: [UsageBucket] = []
         UsageLedger.add(&buckets, at: noon, provider: "Hlas Cloud", model: "hlas-cloud",

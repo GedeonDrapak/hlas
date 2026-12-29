@@ -26,7 +26,7 @@ public struct UsageBucket: Codable, Equatable, Sendable {
 /// Vendor list prices in US dollars without VAT. Update `checked` with them.
 public enum UsagePricing {
     public static let checked = DateComponents(calendar: Calendar(identifier: .gregorian),
-                                               timeZone: TimeZone(identifier: "UTC"), year: 2026, month: 12, day: 27).date!
+                                               timeZone: TimeZone(identifier: "UTC"), year: 2026, month: 12, day: 29).date!
     static let audioPerHour: [String: Double] = [
         "whisper-large-v3-turbo": 0.04,
         "gpt-transcribe": 0.27,
@@ -35,12 +35,14 @@ public enum UsagePricing {
         // Measured on Czech; Google's own estimate is $0.19.
         "gemini-transcribe-1": 0.245,
         "scribe_v3": 0.20,
+        // With the user's vocabulary (keyterms).
+        "scribe_v3+keyterms": 0.25,
     ]
     /// Groq bills every request as at least 10 seconds.
     static let minimumSeconds: [String: Double] = ["whisper-large-v3-turbo": 10]
     static let perMillionTokens: [String: (input: Double, output: Double)] = [
         "gpt-4.1-mini": (0.40, 1.60),
-        "openai/gpt-oss-120b": (0.15, 0.60),
+        "openai/gpt-oss-120b": (0.33, 0.71),
     ]
     /// Paid by the Hlas Cloud subscription, not per use.
     public static let subscription: Set<String> = ["hlas-cloud"]

@@ -24,17 +24,20 @@ struct SmartTextProcessor: Sendable {
         }
         return settings.groqAPIKey.isEmpty ? nil : groq(settings.groqAPIKey)
     }
-    /// A provider that follows the user's instructions: their own OpenAI or
-    /// Groq key. Hlas Cloud is left out because its server ignores client prompts.
+    /// A provider that follows the user's instructions: the chosen engine when
+    /// it writes text, then any other key that does.
     @MainActor static func summaries() -> Self? {
         let settings = Settings.shared
         guard !settings.offlineOnly else { return nil }
+        let cloud = settings.hlasCloudKey.isEmpty ? nil : Self(endpoint: HlasCloud.summaryEndpoint, apiKey: settings.hlasCloudKey,
+                                                               model: "hlas-cloud", provider: "Hlas Cloud")
+        if settings.engine == .hlasCloud, let cloud { return cloud }
         if settings.engine == .groq, !settings.groqAPIKey.isEmpty { return groq(settings.groqAPIKey) }
         if !settings.openaiAPIKey.isEmpty {
             return Self(endpoint: URL(string: "https://api.openai.com/v1/chat/completions")!,
                         apiKey: settings.openaiAPIKey, model: "gpt-4.1-mini", provider: "OpenAI")
         }
-        return settings.groqAPIKey.isEmpty ? nil : groq(settings.groqAPIKey)
+        return settings.groqAPIKey.isEmpty ? cloud : groq(settings.groqAPIKey)
     }
     #else
     static func phone(_ config: PhonePreferences) -> Self? {
@@ -70,12 +73,13 @@ struct SmartTextProcessor: Sendable {
         return try SmartTextRules.validate(output, original: text)
     }
 
-    /// Meeting notes from the user's own instructions. Never sent to Hlas
-    /// Cloud: its server applies only its own prompt, on purpose.
+    /// Meeting notes from the user's own instructions. Hlas Cloud adds the
+    /// fixed frame itself and picks the model.
     func summarize(_ transcript: String, instructions: String, session: URLSession = .shared) async throws -> String {
-        guard provider != "Hlas Cloud" else { throw SmartTextError.missingKey }
         guard transcript.count <= MeetingSummaryRules.longest else { throw MeetingSummaryRules.TooLong() }
-        let body: [String: Any] = ["model": model, "temperature": 0, "max_completion_tokens": 6000,
+        let body: [String: Any] = provider == "Hlas Cloud"
+            ? ["transcript": transcript, "instructions": MeetingSummaryRules.own(instructions)]
+            : ["model": model, "temperature": 0, "max_completion_tokens": 6000,
             "messages": [["role": "system", "content": MeetingSummaryRules.system(instructions)],
                          ["role": "user", "content": transcript]]]
         let output = try await complete(body, timeout: 120, session: session)

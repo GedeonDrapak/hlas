@@ -63,6 +63,12 @@ import HlasCore
         recoveredPrefix = ""
     }
 
+    /// The user wants the failed recording gone, its copy in History too.
+    func deleteRecovery() {
+        if let recoveryUnsent { UnsentDictations.shared.remove(recoveryUnsent) }
+        discardRecovery()
+    }
+
     func retry(local: Bool) {
         guard state == .idle, let saved = recovery else { return }
         let prior = saved.snapshot
@@ -377,9 +383,9 @@ import HlasCore
         // A shortcut (Fn+arrow) or Esc during the hold threshold is not a dictation.
         if pendingStart != nil { pendingStart?.cancel(); pendingStart = nil; pressedAt = nil }
         guard state != .idle else { return }
-        // Cancelled words stay findable in History; the audio never leaves
-        // the Mac unless the user asks for it to be transcribed.
-        let keep = snapshot.map { $0.saveHistory && Settings.shared.historyEnabled && !$0.isImport } ?? false
+        // Esc throws the audio away unless the user chose to keep it in History.
+        let keep = Settings.shared.cancelledDictations != .discard
+            && snapshot.map { $0.saveHistory && Settings.shared.historyEnabled && !$0.isImport } ?? false
         let recording = state == .recording
         let captured = inFlight
         task?.cancel(); task = nil

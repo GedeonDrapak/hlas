@@ -56,6 +56,32 @@ struct LiveMeetingTests {
         #expect(live.skipped)
     }
 
+    /// The whole path with real speech: `swift test` with HLAS_MODEL_PATH set.
+    @MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["HLAS_MODEL_PATH"] != nil))
+    func realSpeechReachesTheLinesAndTheBackup() async throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let audio = try AudioFileImporter.read(root.appendingPathComponent("windows/tests/fixtures/czech-48k.wav"), token: CancellationToken())
+        let backup = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".live.txt")
+        defer { try? FileManager.default.removeItem(at: backup) }
+        let whisper = LocalWhisper()
+        let live = LiveMeetingTranscript(transcriber: whisper, provider: "Test", language: "cs", prompt: nil, keepAlive: 60, backup: backup)
+        let whole = try await whisper.transcribe(samples: try #require(AudioPreparation.padded(audio)), language: "cs", prompt: nil, keepAlive: 60)
+        give(live.feed, audio + pause + audio + pause)
+        await live.finish()
+        for line in live.lines { print("LIVE", line.start, line.text) }
+        print("WHOLE", whole)
+        let words = { (text: String) in Set(text.lowercased().split { !$0.isLetter }.map(String.init).filter { $0.count > 3 }) }
+        let expected = words(whole)
+        #expect(!expected.isEmpty)
+        #expect(Double(words(live.text).intersection(expected).count) >= Double(expected.count) * 0.8)
+        #expect(live.lines.count >= 2)
+        #expect(live.lines.map(\.start) == live.lines.map(\.start).sorted())
+        #expect(try String(contentsOf: backup, encoding: .utf8) == live.text)
+        live.discardBackup()
+        #expect(!FileManager.default.fileExists(atPath: backup.path))
+        whisper.unloadAndWait()
+    }
+
     @Test func floatingPanelGrowsOnlyForTheLiveTranscript() {
         let screen = CGRect(x: 0, y: 0, width: 1440, height: 900)
         let plain = MeetingCorner.topRight.frame(in: screen, collapsed: false)
@@ -100,7 +126,14 @@ struct UnsentDictationTests {
 }
 
 struct DeliveryFallbackTests {
-    @Test func switchingAppsPastesIntoTheAppInFrontByDefault() {
+    /// Both defaults are the careful choice: no text in a place the user did
+    /// not dictate into, and no audio kept after Esc.
+    @Test func defaultsNeitherPasteElsewhereNorKeepCancelledAudio() {
+        #expect(SwitchedAppDelivery.standard == .window)
+        #expect(CancelledDictations.standard == .discard)
+    }
+
+    @Test func pastingIntoTheAppInFrontIsAChoice() {
         #expect(DeliveryFallback.choose(hasTarget: true, setting: .paste, saved: true, frontAcceptsPaste: true) == .pasteFront)
         #expect(DeliveryFallback.choose(hasTarget: true, setting: .paste, saved: false, frontAcceptsPaste: true) == .pasteFront)
     }

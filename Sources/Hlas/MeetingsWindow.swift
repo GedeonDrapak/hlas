@@ -33,9 +33,7 @@ import SwiftUI
     @Published var liveOn = UserDefaults.standard.object(forKey: "meetingLiveTranscript") as? Bool ?? true {
         didSet { UserDefaults.standard.set(liveOn, forKey: "meetingLiveTranscript") }
     }
-    /// Hlas Cloud would count every live piece as dictation and then bill the
-    /// meeting again, so it transcribes once, after the stop.
-    var liveSupported: Bool { offline ? LocalWhisper.modelExists : Settings.shared.engine != .hlasCloud }
+    var liveSupported: Bool { !offline || LocalWhisper.modelExists }
     var liveAllowed: Bool { liveOn && liveSupported && (offline || liveRemote == providerID) }
     /// Kept after the stop until the notes are saved, so the user can still read it.
     @Published private(set) var liveText: LiveMeetingTranscript?
@@ -51,7 +49,7 @@ import SwiftUI
         let id = providerID
         let alert = NSAlert()
         alert.messageText = L("Show a live transcript with %@?", provider)
-        alert.informativeText = L("While you record, Hlas sends the meeting audio to this provider in short pieces. Usage limits and charges may apply. The recording and notes stay on this Mac.")
+        alert.informativeText = L("While you record, Hlas sends the meeting audio to this provider in short pieces. For the final notes it can send the full recording once more. Usage limits and charges may apply. The recording and notes stay on this Mac.")
         alert.addButton(withTitle: L("Cancel"))
         alert.addButton(withTitle: L("Show Live Transcript"))
         if alert.runModal() == .alertSecondButtonReturn, id == providerID { liveRemote = id; liveOn = true }
@@ -400,7 +398,7 @@ import SwiftUI
             let microphone = AudioRecorder.chosenMicrophone()
             if liveAllowed {
                 let settings = Settings.shared
-                transcript = LiveMeetingTranscript(transcriber: TranscriberFactory.make(), provider: provider,
+                transcript = LiveMeetingTranscript(transcriber: TranscriberFactory.live(), provider: provider,
                     language: settings.languagePreferences.singleHint, prompt: settings.vocabularyPrompt,
                     keepAlive: max(120, settings.modelKeepAliveSeconds), backup: RecordingList.liveBackup(for: file))
             }
@@ -593,8 +591,16 @@ import SwiftUI
         catch { message = error.localizedDescription }
     }
 
+    /// When the full pass gives no notes, the words the user already saw become them.
+    private func keepLive(for file: URL) async -> Bool {
+        guard liveFile == file.lastPathComponent, let live = liveText, !live.text.isEmpty else { return false }
+        await saveLive(live, file: file, drain: false, announce: false)
+        return liveText == nil && !FileManager.default.fileExists(atPath: RecordingList.liveBackup(for: file).path)
+    }
+
     func cancelTranscription() {
         guard job != nil else { return }
+        let stopped = processingID.flatMap { id in audio.first { $0.lastPathComponent == id } }
         request = UUID()
         failedID = processingID
         processingID = nil
@@ -602,6 +608,8 @@ import SwiftUI
         job = nil
         progress = nil
         message = "Transcription cancelled. Your audio is still on this Mac."
+        guard let stopped else { return }
+        Task { if await keepLive(for: stopped) { message = "Transcription cancelled. Notes were saved from the live transcript." } }
     }
 
     func transcribe(_ file: URL, localOnly: Bool) {
@@ -646,7 +654,11 @@ import SwiftUI
                     }
                 try Task.checkCancellation()
                 let clean = Hallucinations.filter(result.0)
-                guard !clean.isEmpty else { message = "No speech found. Your recording is saved."; return }
+                guard !clean.isEmpty else {
+                    if request == id, await keepLive(for: file) { saved = true; message = "Notes saved from the live transcript. For speaker labels, choose Transcribe again on the recording." }
+                    else { message = "No speech found. Your recording is saved." }
+                    return
+                }
                 var item = await book.create(clean, duration: result.1, folder: folder)
                 item.recordingName = file.lastPathComponent
                 if let title = book.meetings.first(where: { $0.recordingName == file.lastPathComponent })?.title ?? names.read(file) {
@@ -671,8 +683,7 @@ import SwiftUI
                 guard request == id else { return }
                 message = error.localizedDescription
                 // The preview of this recording becomes the notes rather than being lost.
-                if !(error is CancellationError), liveFile == file.lastPathComponent, let live = liveText, !live.text.isEmpty {
-                    await saveLive(live, file: file, drain: false, announce: false)
+                if !(error is CancellationError), await keepLive(for: file) {
                     message = error.localizedDescription + " " + L("Notes were saved from the live transcript.")
                     saved = true
                 }
@@ -781,9 +792,6 @@ struct MeetingsView: View {
         if model.offline && !LocalWhisper.modelExists {
             Text("Download Whisper in Settings to see a live transcript while you record.")
                 .font(.callout).foregroundStyle(DS.fg2)
-        } else if !model.liveSupported {
-            Text("Live transcript works with Local Whisper or your own API key. Hlas Cloud transcribes the meeting when you stop.")
-                .font(.callout).foregroundStyle(DS.fg2)
         } else {
             Toggle("Live transcript", isOn: Binding(get: { model.liveAllowed },
                                                     set: { if $0 { model.enableLive() } else { model.liveOn = false } }))
@@ -871,6 +879,7 @@ struct MeetingsView: View {
                         set: { if $0 { model.requestAutomaticRemote() } else { model.automaticRemote = "manual" } }
                     )).disabled(model.configuring)
                     Text(model.automaticRemote == model.providerID ? L("Full audio will go to %@.", model.provider) :
+                        model.liveAllowed ? L("Without it, the notes are made from the live transcript. The full recording stays on this Mac.") :
                         L("Audio stays on this Mac unless you approve transcription with %@.", model.provider))
                         .font(.callout).foregroundStyle(DS.fg2)
                 }
@@ -924,8 +933,8 @@ private struct SummarySettings: View {
             Toggle("Write a summary when the notes are ready", isOn: Binding(
                 get: { automatic && summarizer != nil }, set: { automatic = $0 }))
                 .disabled(summarizer == nil)
-            Text(summarizer.map { L("Uses your %@ key. The transcript is sent to %@.", $0.provider, $0.provider) } ??
-                 L("Add your own OpenAI or Groq key in Settings > Transcription. Hlas Cloud does not support custom instructions yet."))
+            Text(summarizer.map { L("%@ writes it. The transcript is sent there.", $0.provider) } ??
+                 L("Turn on Hlas Cloud or add your own OpenAI or Groq key in Settings > Transcription."))
                 .font(.caption).foregroundStyle(DS.fg2)
             Text("Instructions").font(DS.text(13, weight: .medium)).padding(.top, 4)
             TextField("How should the summary look?", text: Binding(

@@ -4,10 +4,17 @@ import HlasCore
 @testable import Hlas
 
 private final class StubProtocol: URLProtocol {
+    nonisolated(unsafe) static var summaryRequest: [String: Any]?
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         let path = request.url!.path
+        if path == "/summary", let stream = request.httpBodyStream {
+            stream.open()
+            var data = Data(), buffer = [UInt8](repeating: 0, count: 4096)
+            while case let n = stream.read(&buffer, maxLength: buffer.count), n > 0 { data.append(buffer, count: n) }
+            Self.summaryRequest = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        }
         let body = path == "/truncated"
             ? "{\"choices\":[{\"message\":{\"content\":\"partial\"},\"finish_reason\":\"length\"}]}"
             : "{\"choices\":[{\"message\":{\"content\":\"- Zavolat Petrovi.\\n- Poslat nabídku.\\n- Ověřit rozpočet.\"},\"finish_reason\":\"stop\"}]}"
@@ -30,6 +37,20 @@ private final class StubProtocol: URLProtocol {
         return try await processor.process("Zavolat Petrovi poslat nabídku ověřit rozpočet", session: session)
     }
     @Test func completeResult() async throws { #expect(try await run("complete").contains("Petrovi")) }
+    /// Hlas Cloud gets the transcript and the user's words, no prompt or model of ours.
+    @Test func cloudSummarySendsOnlyTranscriptAndInstructions() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubProtocol.self]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel() }
+        let cloud = SmartTextProcessor(endpoint: URL(string: "https://example.invalid/summary")!,
+            apiKey: "synthetic-test-key", model: "hlas-cloud", provider: "Hlas Cloud")
+        #expect(try await cloud.summarize("Petr pošle rozpočet.", instructions: " Jen úkoly. ", session: session).contains("Petrovi"))
+        #expect(StubProtocol.summaryRequest as? [String: String] == ["transcript": "Petr pošle rozpočet.", "instructions": "Jen úkoly."])
+        _ = try await cloud.summarize("Ahoj.", instructions: "  ", session: session)
+        #expect(StubProtocol.summaryRequest?["instructions"] as? String == MeetingSummaryRules.defaultInstructions(czech: false))
+    }
+
     @Test func refusesTruncatedResult() async {
         do { _ = try await run("truncated"); Issue.record("Truncated result accepted") }
         catch { #expect(error is SmartTextError) }

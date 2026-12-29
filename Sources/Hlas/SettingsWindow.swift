@@ -133,6 +133,7 @@ struct SettingsView: View {
     @ObservedObject var navigation: SettingsNavigation
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var history = History.shared
+    @ObservedObject private var unsent = UnsentDictations.shared
     @ObservedObject private var updater = Updater.shared
     @AppStorage("offlineModel") private var offlineModel = OfflineModel.turbo.rawValue
     @StateObject private var downloader = ModelDownloader()
@@ -267,7 +268,7 @@ struct SettingsView: View {
             else { SettingsWindow.shared.close() }
         }
         .confirmationDialog("Delete all saved dictations on this Mac?", isPresented: $confirmClear) {
-            Button("Delete all", role: .destructive) { history.clear(); UnsentDictations.shared.clear() }
+            Button("Delete all", role: .destructive) { history.clear(); unsent.clear() }
             Button("Cancel", role: .cancel) {}
         }
     }
@@ -474,7 +475,7 @@ struct SettingsView: View {
             HStack {
                 Button("Open history") { navigation.go(.history) }
                 Spacer()
-                Button("Clear history…", role: .destructive) { confirmClear = true }.disabled(history.entries.isEmpty)
+                Button("Clear history…", role: .destructive) { confirmClear = true }.disabled(history.entries.isEmpty && unsent.items.isEmpty)
             }
         }
         Section("Recent dictations") {

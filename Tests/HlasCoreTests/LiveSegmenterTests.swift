@@ -40,6 +40,36 @@ struct LiveSegmenterTests {
         #expect(segmenter.flush() == nil)
     }
 
+    /// Any mix of talk, silence and block sizes: it ends, cuts in order and
+    /// never repeats or overlaps audio.
+    @Test func anyStreamIsCutOnceAndInOrder() {
+        var random = SystemRandomNumberGenerator()
+        for _ in 0..<12 {
+            var audio = [Float]()
+            while audio.count < 16_000 * 150 {
+                let length = Int.random(in: 1...160_000, using: &random)
+                audio += [Float](repeating: Bool.random(using: &random) ? 0.1 : 0, count: length)
+            }
+            var segmenter = LiveSegmenter(), chunks = [LiveSegmenter.Chunk](), at = 0
+            while at < audio.count {
+                let next = min(audio.count, at + Int.random(in: 1...40_000, using: &random))
+                chunks += segmenter.add(audio[at..<next])
+                at = next
+            }
+            if let last = segmenter.flush() { chunks.append(last) }
+            var end = 0
+            for chunk in chunks {
+                let start = Int((chunk.start * 16_000).rounded())
+                #expect(start >= end)
+                #expect(chunk.samples.count <= LiveSegmenter.longest + 40_000)
+                #expect(Array(audio[start..<(start + chunk.samples.count)]) == chunk.samples)
+                end = start + chunk.samples.count
+            }
+            let spoken = audio.lazy.filter { $0 > 0 }.count
+            #expect(chunks.reduce(0) { $0 + $1.samples.lazy.filter { $0 > 0 }.count } == spoken)
+        }
+    }
+
     @Test func flushReturnsTheLastWordsWithTheirTime() {
         var segmenter = LiveSegmenter()
         let silence = [Float](repeating: 0, count: 16_000 * 30)

@@ -75,6 +75,10 @@ enum HlasCloud {
               let key = normalize(reply.key) else { return .refused("Hlas Cloud could not start a trial. Try again later.") }
         return reply.active ? .started(key: key) : .ended(key: key)
     }
+    /// One phrase of a running meeting. The server answers with a faster model
+    /// than for dictation and counts it apart from dictation and meeting hours.
+    static var liveEndpoint: URL { baseURL.appendingPathComponent("v1/meetings/live") }
+    static var summaryEndpoint: URL { baseURL.appendingPathComponent("v1/meetings/summary") }
     static var chatEndpoint: URL { baseURL.appendingPathComponent("v1/chat/completions") }
 
     /// Accepts the key as shown on the welcome page, lower case or with stray spaces.
