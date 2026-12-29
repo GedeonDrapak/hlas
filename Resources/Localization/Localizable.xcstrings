@@ -3197,6 +3197,26 @@
         }
       }
     },
+    "Hlas for Linux" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hlas pro Linux"
+          }
+        }
+      }
+    },
+    "Hlas for Windows" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hlas pro Windows"
+          }
+        }
+      }
+    },
     "Hlas Free" : {
       "localizations" : {
         "cs" : {
@@ -3798,6 +3818,16 @@
         }
       }
     },
+    "live transcript, summaries and History" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "živý přepis, shrnutí a Historie"
+          }
+        }
+      }
+    },
     "Lives quietly in the menu bar." : {
       "localizations" : {
         "cs" : {
@@ -3920,6 +3950,16 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Hergestellt von Gedeon Drapák"
+          }
+        }
+      }
+    },
+    "Major contributors" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Významně přispěli"
           }
         }
       }

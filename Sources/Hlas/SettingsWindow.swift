@@ -591,10 +591,19 @@ struct SettingsView: View {
         }
         Section("About Hlas") {
             Text(.init(InterfaceLanguage.code == "cs" ? "V Praze vytvořili [Gedeon Drapák](\(Credits.creatorURL.absoluteString)) a [Edenmakers](\(Credits.studioURL.absoluteString))." : "Made by [Gedeon Drapák](\(Credits.creatorURL.absoluteString)) and [Edenmakers](\(Credits.studioURL.absoluteString)) in Prague."))
-            HStack {
+            VStack(alignment: .leading, spacing: 7) {
+                Text("Major contributors").font(.caption).foregroundStyle(DS.fg2)
+                ForEach(Credits.contributors, id: \.name) { person in
+                    HStack(spacing: 6) {
+                        Link(person.name, destination: person.url).foregroundStyle(DS.brand)
+                        Text(L(person.work)).foregroundStyle(DS.fg2)
+                    }.accessibilityElement(children: .combine)
+                }
+            }
+            HStack(spacing: 14) {
                 Button("Privacy") { LegalDocuments.open("Privacy") }
                 Button("Third-party notices") { LegalDocuments.open("ThirdPartyNotices") }
-            }.buttonStyle(.link)
+            }.buttonStyle(.plain).foregroundStyle(DS.brand)
         }
     }
 
