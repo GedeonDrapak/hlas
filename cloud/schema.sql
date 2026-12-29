@@ -145,7 +145,8 @@ CREATE TABLE IF NOT EXISTS live_hours (
   used REAL NOT NULL DEFAULT 0,
   -- The newest session, so that its unused minutes can be given back.
   open_id TEXT,
-  open_at INTEGER
+  open_at INTEGER,
+  returned REAL NOT NULL DEFAULT 0
 );
 -- One row per paid pack, so a repeated webhook never credits twice.
 CREATE TABLE IF NOT EXISTS meeting_packs (

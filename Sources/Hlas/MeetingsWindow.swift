@@ -1389,7 +1389,7 @@ private struct LiveQuestion: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(L("Show a live transcript with %@?", model.provider)).font(DS.text(15, weight: .bold)).foregroundStyle(DS.fg)
-            Text(L("The recording is already running. For the live transcript Hlas sends the meeting audio to %@, with the last few sentences. Usage limits and charges may apply.", model.liveReceiver))
+            Text(L("The recording is already running. For the live transcript Hlas sends the meeting audio to %@, including what was said since the recording started. Usage limits and charges may apply.", model.liveReceiver))
                 .font(DS.text(12)).foregroundStyle(DS.fg2)
             Spacer(minLength: 0)
             HStack(spacing: 8) {

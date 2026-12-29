@@ -82,7 +82,8 @@ import HlasCore
             engine: local ? "local" : prior.engine, language: prior.language, prompt: prior.prompt,
             keepAlive: prior.keepAlive, mode: local ? .transcript : prior.mode,
             processor: local ? nil : prior.processor, replacements: prior.replacements, cleanup: prior.cleanup,
-            target: nil, saveHistory: prior.saveHistory && Settings.shared.historyEnabled, isImport: true, style: prior.style)
+            target: nil, saveHistory: prior.saveHistory && Settings.shared.historyEnabled, isImport: true, style: prior.style,
+            translate: local ? nil : prior.translate)
         snapshot = snap
         retryUnsent = unsent.map { (snap.id, $0) }
         state = .transcribing
@@ -151,7 +152,7 @@ import HlasCore
         guard pressedAt != nil else { return }
         wantsTranslation = true
         let target = Settings.shared.translationTarget
-        guard !target.isEmpty, state == .starting || state == .recording, snapshot?.translate == nil else { return }
+        guard !target.isEmpty, !Settings.shared.offlineOnly, state == .starting || state == .recording, snapshot?.translate == nil else { return }
         snapshot?.translate = target
         overlay.model.translation = target
     }
@@ -185,7 +186,7 @@ import HlasCore
             : NSEvent.modifierFlags.contains(.option)
         let mode: OutputMode = optionHeld || settings.offlineOnly ? .transcript : WritingContext.mode(
             for: NSWorkspace.shared.frontmostApplication?.bundleIdentifier, preferred: settings.outputMode)
-        let translate = wantsTranslation && !reviewOnly && !settings.translationTarget.isEmpty ? settings.translationTarget : nil
+        let translate = wantsTranslation && !reviewOnly && !settings.offlineOnly && !settings.translationTarget.isEmpty ? settings.translationTarget : nil
         wantsTranslation = false
         let segmented = settings.liveSegments && !settings.offlineOnly && [.gemini, .hlasCloud].contains(settings.engine)
         let snap = Snapshot(id: sessionID, transcriber: TranscriberFactory.make(), preferred: settings.languagePreferences.codes, engine: settings.engine.rawValue,

@@ -9,6 +9,19 @@ public struct LiveSegmenter: Sendable {
         /// Seconds from the start of the recording, pauses excluded.
         public let start: Double
         public let samples: [Float]
+
+        /// Where the last sound is, without the pause after it.
+        public var voiceEnd: Double {
+            start + Double((samples.lastIndex { abs($0) > 0.01 } ?? -1) + 1) / 16_000
+        }
+
+        /// The part without text when everything up to `heard` has one. Nil
+        /// when that is all: the end of speech is known to about a second.
+        public func after(_ heard: Double) -> Chunk? {
+            if voiceEnd <= heard + 1 { return nil }
+            let skip = min(samples.count, max(0, Int((heard - start) * 16_000)))
+            return skip == 0 ? self : Chunk(start: start + Double(skip) / 16_000, samples: Array(samples[skip...]))
+        }
     }
 
     static let rate = 16_000

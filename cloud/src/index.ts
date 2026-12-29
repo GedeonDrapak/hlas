@@ -738,7 +738,7 @@ async function liveToken(request: Request, env: Env, ctx: ExecutionContext): Pro
   const vocabulary = strings(body?.vocabulary, 200, (s) => s.trim().length > 0 && s.length <= 60);
 
   const customer = who.stripe_customer_id, trial = isTrial(customer);
-  const included = Number(trial ? env.TRIAL_LIVE_HOURS || 2 : env.LIVE_HOURS || 30) * 3600;
+  const included = liveIncluded(env, customer);
   if (!await bookLive(env, customer, who.period_end ?? 0, LIVE_SESSION_SECONDS, included)) {
     ctx.waitUntil(count(env, "live-hours-used"));
     return apiError(409, "live_hours_used", "Live transcript hours are used up, use the phrase route");
@@ -761,7 +761,9 @@ async function liveToken(request: Request, env: Env, ctx: ExecutionContext): Pro
 
 /**
  * The app closed its session. What counts is the time since the token was
- * made, by this clock, never a number from the app. Once per session.
+ * made, by this clock, never a number from the app. Once per session. The
+ * token itself lives on, so what comes back in a year is limited to the hours
+ * included: closing early and streaming on at most doubles them.
  */
 async function liveDone(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const who = await licensee(request, env);
@@ -769,11 +771,11 @@ async function liveDone(request: Request, env: Env, ctx: ExecutionContext): Prom
   const body = await request.json<{ session?: unknown }>().catch(() => null);
   if (typeof body?.session !== "string") return apiError(400, "bad_request", "session is required");
   const customer = who.stripe_customer_id;
-  const row = await env.DB.prepare("SELECT open_at FROM live_hours WHERE customer=? AND open_id=?")
-    .bind(customer, body.session).first<{ open_at: number }>();
+  const row = await env.DB.prepare("SELECT open_at, returned FROM live_hours WHERE customer=? AND open_id=?")
+    .bind(customer, body.session).first<{ open_at: number; returned: number }>();
   if (row) {
-    const unused = Math.max(0, LIVE_SESSION_SECONDS - Math.max(LIVE_MIN_SECONDS, now() - row.open_at));
-    const done = await env.DB.prepare("UPDATE live_hours SET used=max(0,used-?), open_id=NULL WHERE customer=? AND open_id=?")
+    const unused = Math.max(0, Math.min(LIVE_SESSION_SECONDS - Math.max(LIVE_MIN_SECONDS, now() - row.open_at), liveIncluded(env, customer) - row.returned));
+    const done = await env.DB.prepare("UPDATE live_hours SET used=max(0,used-?1), returned=returned+?1, open_id=NULL WHERE customer=?2 AND open_id=?3")
       .bind(unused, customer, body.session).run();
     if (done.meta.changes && unused) {
       ctx.waitUntil(env.DB.prepare("UPDATE provider_usage SET seconds=max(0,seconds-?) WHERE day=? AND provider='gemini-stream' AND tier=?")
@@ -784,11 +786,15 @@ async function liveDone(request: Request, env: Env, ctx: ExecutionContext): Prom
   return json({ ok: true });
 }
 
+function liveIncluded(env: Env, customer: string): number {
+  return Number(isTrial(customer) ? env.TRIAL_LIVE_HOURS || 2 : env.LIVE_HOURS || 30) * 3600;
+}
+
 /** Atomic. A new billing year starts a new count. */
 async function bookLive(env: Env, customer: string, period: number, seconds: number, included: number): Promise<boolean> {
   const [, , booked] = await env.DB.batch([
     env.DB.prepare("INSERT OR IGNORE INTO live_hours(customer,period_end) VALUES(?,?)").bind(customer, period),
-    env.DB.prepare("UPDATE live_hours SET used=0, period_end=?1 WHERE customer=?2 AND period_end<?1").bind(period, customer),
+    env.DB.prepare("UPDATE live_hours SET used=0, returned=0, period_end=?1 WHERE customer=?2 AND period_end<?1").bind(period, customer),
     env.DB.prepare("UPDATE live_hours SET used=used+?1 WHERE customer=?2 AND used+?1 <= ?3").bind(seconds, customer, included),
   ]);
   return !!booked.meta.changes;
@@ -971,10 +977,11 @@ async function chat(request: Request, env: Env, ctx: ExecutionContext): Promise<
   if (target && env.GEMINI_API_KEY) {
     try {
       const out = await geminiWrite({ apiKey: env.GEMINI_API_KEY, model: env.TRANSLATION_MODEL || "gemini-helium", base: env.GEMINI_API_BASE,
-        system, text, maxTokens, thinking: "minimal", timeout: 8000 + 2 * text.length });
+        system, text, maxTokens, thinking: "minimal", timeout: Math.min(14_000, 8000 + 2 * text.length) }); // the app waits 25 s in all
       book(out.tokens);
       return json({ choices: [{ message: { role: "assistant", content: out.text }, finish_reason: "stop" }], usage: { total_tokens: out.tokens } });
     } catch (e) {
+      if (e instanceof GeminiError && e.tokens) book(e.tokens);
       console.error("gemini translation", e instanceof GeminiError ? `${e.status} ${e.message}` : "network");
     }
   }

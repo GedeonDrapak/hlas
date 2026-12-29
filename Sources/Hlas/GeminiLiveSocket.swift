@@ -1,5 +1,6 @@
 import Foundation
 import HlasCore
+import Synchronization
 
 /// One connection that turns audio into text while people speak.
 protocol LiveSocket: Sendable {
@@ -86,7 +87,12 @@ final class GeminiLiveSocket: LiveSocket {
             let (data, response) = try await URLSession.shared.data(for: request)
             return (data, (response as? HTTPURLResponse)?.statusCode ?? -1)
         }
+        // A session whose end the server does not know yet, for example because the network was gone.
+        let unreported = Unreported()
         return LiveSource {
+            if let id = unreported.id.withLock({ $0 }), (try? await post("v1/meetings/live/done", ["session": id]))?.1 == 200 {
+                unreported.id.withLock { if $0 == id { $0 = nil } }
+            }
             struct Reply: Decodable { let token: String; let session: String; let seconds: Double }
             let (data, status) = try await post("v1/meetings/live/token", ["languages": languages, "vocabulary": vocabulary])
             // Hours used up, no licence, or a server that does not know the route.
@@ -97,7 +103,11 @@ final class GeminiLiveSocket: LiveSocket {
             }
             let closed: @Sendable (Double) -> Void = { seconds in
                 UsageLog.shared.record(provider: "Hlas Cloud", model: "hlas-cloud", seconds: seconds)
-                Task { _ = try? await post("v1/meetings/live/done", ["session": reply.session]) }
+                unreported.id.withLock { $0 = reply.session }
+                Task {
+                    guard (try? await post("v1/meetings/live/done", ["session": reply.session]))?.1 == 200 else { return }
+                    unreported.id.withLock { if $0 == reply.session { $0 = nil } }
+                }
             }
             let socket = GeminiLiveSocket(method: "BidiGenerateContentConstrained", header: "Authorization", secret: "Token " + reply.token)
             do { try await ready(socket, setup: JSONSerialization.data(withJSONObject: ["setup": setup])) }
@@ -106,6 +116,8 @@ final class GeminiLiveSocket: LiveSocket {
         }
     }
 }
+
+private final class Unreported: Sendable { let id = Mutex<String?>(nil) }
 
 extension TranscriberFactory {
     /// Words while people speak, when the chosen engine can do it.

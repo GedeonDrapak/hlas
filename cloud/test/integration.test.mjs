@@ -537,6 +537,10 @@ test("a live session gets a locked token, unused minutes come back once", async 
   local("UPDATE live_hours SET open_id='old', open_at=1, used=600 WHERE customer='cus_1'");
   await liveApi("done", key, { session: "old" });
   assert.equal(liveHours().used, 600); // a full session gives nothing back
+  local("UPDATE live_hours SET open_id='last', open_at=unixepoch(), returned=30*3600-100 WHERE customer='cus_1'");
+  await liveApi("done", key, { session: "last" });
+  assert.equal(liveHours().used, 500); // no more comes back in a year than is included
+  local("UPDATE live_hours SET used=600 WHERE customer='cus_1'");
 });
 
 test("no live token without a licence, with Gemini down or past the hours", async () => {

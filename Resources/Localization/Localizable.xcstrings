@@ -7453,13 +7453,13 @@
         }
       }
     },
-    "The recording is already running. For the live transcript Hlas sends the meeting audio to %@, with the last few sentences. Usage limits and charges may apply." : {
+    "The recording is already running. For the live transcript Hlas sends the meeting audio to %@, including what was said since the recording started. Usage limits and charges may apply." : {
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nahrávání už běží. Pro živý přepis posílá Hlas zvuk schůzky ven, i s posledními pár větami. Zpracovává ho %@. Můžou platit limity a poplatky."
+            "value" : "Nahrávání už běží. Pro živý přepis posílá Hlas zvuk schůzky ven, včetně toho, co zaznělo od začátku nahrávání. Zpracovává ho %@. Můžou platit limity a poplatky."
           }
         }
       }

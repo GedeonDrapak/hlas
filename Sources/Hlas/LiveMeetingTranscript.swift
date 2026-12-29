@@ -56,7 +56,7 @@ final class LiveFeed: @unchecked Sendable {
         for from in stride(from: samples.startIndex, to: samples.endIndex, by: 4000) {
             let part = Array(samples[from..<min(samples.endIndex, from + 4000)])
             let rest = segmenter.rest
-            pieces.yield(.audio(start: rest.start + Double(rest.samples.count) / 16_000, samples: part))
+            if case .dropped = pieces.yield(.audio(start: rest.start + Double(rest.samples.count) / 16_000, samples: part)) { dropped = true }
             segmenter.add(part).forEach { pieces.yield(.phrase($0)) }
         }
     }
@@ -127,7 +127,10 @@ final class LiveFeed: @unchecked Sendable {
     let provider: String
     private var worker: Task<Void, Never>?
     private let source: LiveSource?
+    private let patience: Duration, retryAfter: Duration
     private var session: LiveSession?
+    /// Everything up to here has its text from a live connection.
+    private var heard = -1.0
     /// Audio from the time before `begin`, kept in memory.
     private var early: AsyncStream<LiveFeed.Piece>?
     private let transcriber: Transcriber, language: String?, prompt: String?, keepAlive: Double
@@ -139,7 +142,9 @@ final class LiveFeed: @unchecked Sendable {
     /// With a `source` words appear while people speak. The `transcriber` takes
     /// over phrase by phrase whenever that connection is not there.
     init(source: LiveSource? = nil, transcriber: Transcriber, provider: String, language: String?, prompt: String?, keepAlive: Double,
-         backup: URL? = nil, begin: Bool = true) {
+         backup: URL? = nil, begin: Bool = true, patience: Duration = .seconds(6), retryAfter: Duration = .seconds(60)) {
+        self.patience = patience
+        self.retryAfter = retryAfter
         self.provider = provider
         self.backup = backup
         self.source = source
@@ -160,7 +165,7 @@ final class LiveFeed: @unchecked Sendable {
     private func run() async {
         defer { working = false }
         var chunks = feed.chunks.makeAsyncIterator()
-        var source = source, retry = ContinuousClock.now
+        var source = source, retry = ContinuousClock.now, blocked = 0
         while !Task.isCancelled {
             if let opened = source, retry <= .now, let pieces = early ?? feed.startPieces() {
                 early = nil
@@ -169,7 +174,14 @@ final class LiveFeed: @unchecked Sendable {
                 switch end {
                 case .finished: return
                 case .refused: source = nil
-                case .failed: retry = .now + .seconds(60)
+                case .unreachable:
+                    // Some networks block the connection. Every try costs live hours, so two are enough.
+                    blocked += 1
+                    if blocked == 2 { source = nil }
+                    retry = .now + retryAfter
+                case .failed:
+                    blocked = 0
+                    retry = .now + retryAfter
                 }
                 continue
             }
@@ -180,8 +192,10 @@ final class LiveFeed: @unchecked Sendable {
     }
 
     /// One phrase over the plain request. False when no other one can succeed.
-    private func transcribe(_ chunk: LiveSegmenter.Chunk) async -> Bool {
+    private func transcribe(_ whole: LiveSegmenter.Chunk) async -> Bool {
         guard !Task.isCancelled else { return false }
+        // What is on screen already is not transcribed a second time.
+        guard let chunk = whole.after(heard) else { return true }
         guard let audio = AudioPreparation.padded(chunk.samples) else { return true }
         working = true
         defer { working = false }
@@ -207,7 +221,7 @@ final class LiveFeed: @unchecked Sendable {
         lines.insert(Line(start: start, text: text), at: (lines.lastIndex { $0.start <= start } ?? -1) + 1)
     }
 
-    private enum End { case finished, refused, failed }
+    private enum End { case finished, refused, unreachable, failed }
 
     /// Streams until the meeting ends or the connection fails. Returns the
     /// phrases that got no text, so nothing said during a failure is lost.
@@ -227,7 +241,10 @@ final class LiveFeed: @unchecked Sendable {
                     if let open = session, open.isOld(margin: 15) { await retire(open); cut = start }
                     if session == nil {
                         let missed = recent.suffix(cut.map { max(0, Int(((start - $0) * 16_000).rounded())) } ?? 0)
-                        let opened = LiveSession(try await source.open(), start: start - Double(missed.count) / 16_000) { [weak self] in self?.heard($0) }
+                        let connection: LiveSource.Session
+                        do { connection = try await source.open() }
+                        catch { end = error is LiveSource.Refused ? .refused : .unreachable; throw error }
+                        let opened = LiveSession(connection, start: start - Double(missed.count) / 16_000, patience: patience) { [weak self] in self?.heard($0) }
                         guard !Task.isCancelled else { opened.close(); return ([], .finished) }
                         session = opened
                         if !missed.isEmpty { try await opened.send(Array(missed)) }
@@ -236,6 +253,8 @@ final class LiveFeed: @unchecked Sendable {
                     try await session?.send(samples)
                 case .phrase(let chunk):
                     guard let open = session else { left.append(chunk); break }
+                    heard = max(heard, open.heard)
+                    for late in open.overdue() { _ = await transcribe(late) }
                     try await open.end(chunk)
                     cut = chunk.start + Double(chunk.samples.count) / 16_000
                     // A pause is the best moment for the next session. Without
@@ -248,8 +267,9 @@ final class LiveFeed: @unchecked Sendable {
                 }
             } catch {
                 guard !Task.isCancelled else { return ([], .finished) }
-                end = error is LiveSource.Refused ? .refused : .failed
+                if end == .finished { end = .failed }
                 left += session?.unheard ?? []
+                heard = max(heard, session?.heard ?? -1)
                 session?.close()
                 session = nil
                 interim = ""
@@ -265,6 +285,7 @@ final class LiveFeed: @unchecked Sendable {
     /// text by then go the slower way at once.
     private func retire(_ open: LiveSession) async {
         let left = await open.drain()
+        heard = max(heard, open.heard)
         open.close()
         if session === open { session = nil }
         interim = ""

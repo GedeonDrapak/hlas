@@ -23,11 +23,12 @@ import HlasCore
     private var asked = ContinuousClock.now
     private var waiting: [(chunk: LiveSegmenter.Chunk, since: ContinuousClock.Instant)] = []
     /// Everything said until here has its text.
-    private var heard = 0.0
+    private(set) var heard = -1.0
 
-    init(_ session: LiveSource.Session, start: Double, news: @escaping (News) -> Void) {
+    init(_ session: LiveSource.Session, start: Double, patience: Duration = .seconds(6), news: @escaping (News) -> Void) {
         self.session = session
         self.start = start
+        self.patience = patience
         self.news = news
         speechStart = start
         let socket = session.socket
@@ -45,11 +46,19 @@ import HlasCore
     /// Close to the end of what the service allows.
     func isOld(margin: Double) -> Bool { opened.duration(to: .now) > .seconds(max(0, session.seconds - margin)) }
 
-    /// Phrases without any text. Noise that the service does not take for
-    /// speech gets no answer at all, so it is not counted after a while.
-    var unheard: [LiveSegmenter.Chunk] {
-        waiting.filter { speaking || $0.since.duration(to: .now) < .seconds(6) }.map(\.chunk)
+    /// Phrases without any text.
+    var unheard: [LiveSegmenter.Chunk] { waiting.map(\.chunk) }
+
+    /// Phrases that wait too long although the service hears nobody speak. It
+    /// took them for noise or the connection stalled, and the two look the same
+    /// from here. They are the caller's now.
+    func overdue() -> [LiveSegmenter.Chunk] {
+        guard !speaking else { return [] }
+        let late = waiting.filter { $0.since.duration(to: .now) >= patience }.map(\.chunk)
+        waiting.removeAll { late.contains($0.chunk) }
+        return late
     }
+    private let patience: Duration
 
     func send(_ samples: [Float]) async throws {
         if let failure { throw failure }
@@ -62,8 +71,7 @@ import HlasCore
     }
 
     func end(_ chunk: LiveSegmenter.Chunk) async throws {
-        waiting.removeAll { !speaking && $0.since.duration(to: .now) >= .seconds(6) }
-        if speaking || Self.voiceEnd(chunk) > heard { waiting.append((chunk, .now)) }
+        if speaking || chunk.after(heard) != nil { waiting.append((chunk, .now)) }
         if let failure { throw failure }
         try await ask()
     }
@@ -114,15 +122,9 @@ import HlasCore
             news(.speaking(true))
         case .speechEnded(let offset):
             speaking = false
-            // The server can end a stretch a moment before the last sound.
-            heard = start + offset + 1
-            waiting.removeAll { Self.voiceEnd($0.chunk) <= heard }
+            heard = start + offset
+            waiting.removeAll { $0.chunk.after(heard) == nil }
             news(.speaking(false))
         }
-    }
-
-    /// Where the last sound of a phrase is, without the pause after it.
-    private static func voiceEnd(_ chunk: LiveSegmenter.Chunk) -> Double {
-        chunk.start + Double((chunk.samples.lastIndex { abs($0) > 0.01 } ?? 0) + 1) / 16_000
     }
 }

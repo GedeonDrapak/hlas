@@ -62,15 +62,17 @@ struct GeminiLiveTests {
     private final class Record: Sendable { let opened = Mutex<[FakeSocket]>([]), closed = Mutex<[Double]>([]) }
     private let record = Record()
 
-    @MainActor private func live(seconds: Double = 600, begin: Bool = true, refuse: Bool = false,
+    @MainActor private func live(seconds: Double = 600, begin: Bool = true, refuse: Bool = false, blocked: Bool = false,
+                                 patience: Duration = .seconds(6),
                                  socket: @escaping @Sendable (Int) -> FakeSocket = { _ in FakeSocket() }) -> LiveMeetingTranscript {
         let record = record
         let source = LiveSource {
             if refuse { throw LiveSource.Refused() }
+            if blocked { record.opened.withLock { $0.append(FakeSocket()) }; throw FakeSocket.Lost() }
             let next = record.opened.withLock { all in all.append(socket(all.count)); return all.last! }
             return .init(socket: next, seconds: seconds) { used in record.closed.withLock { $0.append(used) } }
         }
-        return LiveMeetingTranscript(source: source, transcriber: Phrases(), provider: "Test", language: nil, prompt: nil, keepAlive: 0, begin: begin)
+        return LiveMeetingTranscript(source: source, transcriber: Phrases(), provider: "Test", language: nil, prompt: nil, keepAlive: 0, begin: begin, patience: patience, retryAfter: .milliseconds(blocked ? 1 : 60_000))
     }
 
     private func give(_ feed: LiveFeed, _ audio: [Float]) {
@@ -129,6 +131,37 @@ struct GeminiLiveTests {
         give(live.feed, speech + pause)
         await live.finish()
         #expect(live.lines.map(\.text) == ["phrase"])
+    }
+
+    /// A stalled connection takes audio and answers nothing.
+    @MainActor @Test func aStalledConnectionLosesNoPhrase() async throws {
+        let live = live(patience: .milliseconds(50)) { _ in FakeSocket(mute: true) }
+        for _ in 0..<4 { give(live.feed, speech + pause); try await Task.sleep(for: .milliseconds(80)) }
+        await live.finish()
+        #expect(live.lines.map(\.text) == ["phrase", "phrase", "phrase", "phrase"])
+        #expect(live.lines.map(\.start) == live.lines.map(\.start).sorted())
+    }
+
+    @MainActor @Test func aBlockedNetworkIsNotTriedForever() async throws {
+        let live = live(blocked: true)
+        for _ in 0..<5 { give(live.feed, speech + pause); try await Task.sleep(for: .milliseconds(40)) }
+        await live.finish()
+        #expect(live.lines.count == 5)
+        #expect(record.opened.withLock { $0.count } == 2)
+    }
+
+    /// Only the part without text is sent the slower way.
+    @Test func aPhraseIsTrimmedToWhatHasNoText() throws {
+        var cutter = LiveSegmenter()
+        let quiet = [Float](repeating: 0, count: 48_000)
+        #expect(cutter.add(Array(speech.prefix(32_000))).isEmpty)
+        _ = cutter.add(Array(quiet.prefix(4_000)))
+        let last = cutter.flush()
+        let chunk = try #require(last)
+        #expect(chunk.after(-1) == chunk)
+        #expect(chunk.after(1.5) == nil)
+        #expect(chunk.after(0.5)?.start == 0.5)
+        #expect(chunk.after(0.5)?.samples.count == 28_000)
     }
 
     @MainActor @Test func aLongMeetingMovesToTheNextSession() async throws {
