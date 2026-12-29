@@ -3394,6 +3394,16 @@
         }
       }
     },
+    "Hold Shift with the dictation key. Pick another language in Settings > Text & formatting." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podrž Shift spolu s klávesou pro diktování. Jiný jazyk vybereš v Nastavení > Text a formátování."
+          }
+        }
+      }
+    },
     "Hold to dictate" : {
       "localizations" : {
         "cs" : {
@@ -5467,6 +5477,16 @@
         }
       }
     },
+    "Read the meeting while it runs" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čti schůzku, zatímco běží"
+          }
+        }
+      }
+    },
     "Ready for your AI agents" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6761,6 +6781,16 @@
         }
       }
     },
+    "Speak your language, paste English" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mluv česky, vlož anglicky"
+          }
+        }
+      }
+    },
     "Speaker models ready. Meeting audio stays on this Mac." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7065,6 +7095,16 @@
         }
       }
     },
+    "Summaries your way" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shrnutí podle tebe"
+          }
+        }
+      }
+    },
     "Summary" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7349,6 +7389,16 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Das vollständige Audio wird gesendet. Es können Gebühren des Anbieters oder Nutzungslimits anfallen. Notizen werden auf diesem Mac gespeichert."
+          }
+        }
+      }
+    },
+    "The live transcript writes the words as people speak. Start a meeting from the Hlas menu." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Živý přepis píše slova, jak lidé mluví. Schůzku spustíš z nabídky Hlasu."
           }
         }
       }
@@ -8808,6 +8858,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Napsat shrnutí, jakmile je zápis hotový"
+          }
+        }
+      }
+    },
+    "Write how the meeting summary should look. Hlas follows your instructions every time." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napiš, jak má shrnutí schůzky vypadat. Hlas se tím bude pokaždé řídit."
           }
         }
       }

@@ -7,7 +7,7 @@
     "title": "Hlas: diktovanie po slovensky pre Mac, Windows a Linux, aj offline",
     "description": "S vlastným API kľúčom je Hlas zadarmo. Použitie API ti môže účtovať poskytovateľ. Whisper, Gemini, ElevenLabs, Groq, OpenAI, Soniox, Fish Audio.",
     "ogTitle": "Hlas: diktovanie pre Mac, Windows a Linux, ktoré vie po slovensky",
-    "ogDescription": "Podrž Fn, hovor, pusť. 20 MB aplikácia, 80 MB RAM v pokoji, vyladená na slovenčinu.",
+    "ogDescription": "Podrž Fn, hovor, pusť. 20 MB aplikácia, 80 MB RAM v pokoji, vyladená na slovenčinu aj češtinu.",
     "kw": "diktovanie po slovensky na Macu"
   },
   "nav": {
@@ -21,7 +21,7 @@
   "hero": {
     "badge": "Hlas Free · Zadarmo bez predplatného",
     "h1": "Diktovanie pre Mac, Windows a Linux,|ktoré vie *po slovensky*.",
-    "sub": "Podrž <kbd>Fn</kbd>, hovor a pusti. Text sa objaví tam, kde máš kurzor, v ktorejkoľvek aplikácii.",
+    "sub": "Podrž <kbd>Fn</kbd>, hovor a pusti. Text sa objaví tam, kde máš kurzor, v ktorejkoľvek aplikácii. Vie aj po česky.",
     "dlMac": "Stiahnuť zadarmo pre Mac",
     "dlWin": "Windows (beta)",
     "note": "Apple Silicon, macOS 15+ · 20 MB · Windows 10 a 11 a Linux v bete, inštalátory zatiaľ bez podpisu",
@@ -71,7 +71,7 @@
     "app": "celá aplikácia",
     "ram": "RAM v pokoji",
     "speed": "na prepis 11 s reči",
-    "langs": "jazykov, slovenčina medzi nimi"
+    "langs": "jazykov, slovenčina aj čeština"
   },
   "features": {
     "eyebrow": "Čo je vnútri",
@@ -137,8 +137,8 @@
       ]
     },
     "langs": {
-      "h3": "Vyladené na slovenčinu",
-      "p": "Mäkčene, dĺžne a veľké písmená tam, kde majú byť. Čeština a angličtina v cene.",
+      "h3": "Vyladené na slovenčinu aj češtinu",
+      "p": "Mäkčene, dĺžne a veľké písmená tam, kde majú byť. Spozná ich sám, aj keď ich v jednom diktáte zmiešaš. Angličtina v cene.",
       "strong": "K tomu 60+ ďalších jazykov."
     }
   },
@@ -318,6 +318,10 @@
       {
         "q": "Ako dobre rozumie slovenčine?",
         "a": "Dobre. Slovenčina má rovnako ako čeština a angličtina vlastný úvodný prompt pre Whisper large-v3, ktorý drží diakritiku a interpunkciu. Mená a odborné výrazy si pridaj do slovníka a Hlas ich napíše po tvojom."
+      },
+      {
+        "q": "Vie Hlas aj po česky?",
+        "a": "Áno. Čeština má vlastný úvodný prompt rovnako ako slovenčina. V Nastaveniach si vyber oba jazyky a Hlas medzi nimi prepína sám."
       },
       {
         "q": "Koľko RAM berie pri diktovaní?",

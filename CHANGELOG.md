@@ -4,7 +4,7 @@
 
 Mac:
 
-- Live meeting transcript. While a meeting records, the words appear in the floating panel a few seconds after they are spoken. It works with Hlas Cloud, Local Whisper or your own API key. When the audio leaves the Mac, Hlas asks once before the first meeting. A button in the panel hides the text while it keeps running.
+- Live meeting transcript. While a meeting records, the words appear in the floating panel. With Hlas Cloud or your own Gemini key they come while people speak (Gemini Live). With Local Whisper or another key each phrase appears a few seconds after it is spoken. When the audio leaves the Mac, Hlas asks once before the first meeting. A button in the panel hides the text while it keeps running.
 - Meeting summary with your own instructions. Write how it should look, rewrite any note with other instructions, and edit the summary, highlights and decisions by hand. It works with Hlas Cloud or your own OpenAI or Groq key.
 - The live transcript is saved next to the recording. After a crash, a failed or a cancelled transcription, it becomes the notes.
 - History has its own section in Settings and keeps 500 dictations instead of 50. Click one to copy it. A dictation whose transcription failed keeps its audio, so you can try again later. For dictations cancelled with Esc you can choose the same, or have them transcribed.
@@ -16,13 +16,15 @@ Mac:
 
 Thanks to Matěj Krček for all of these.
 
+- Dictate in one language, paste in another. Hold Shift together with the dictation key and Hlas pastes the text in English. Choose from 20 languages in Settings > Text & formatting. History keeps the original. It works with Hlas Cloud or your own OpenAI or Groq key.
 - Settings > Transcription lists every service with what it can do and whether its key is saved. Several keys can be saved at once.
 - When a feature needs something the current setup does not have, Hlas says what and offers each way: Hlas Cloud, a key of a service that can do it, or Whisper on this Mac.
 - The Hlas Cloud trial and purchase are at the top of Settings > Transcription, without choosing it first.
 
 Hlas Cloud server:
 
-- New routes for the live transcript and for summaries, each with its own daily allowance next to dictation and meeting hours.
+- The live transcript uses Gemini Live: 30 hours a year, 2 hours in a trial. After that it goes on phrase by phrase, a few seconds later.
+- New routes for the live transcript, translation and summaries. The live transcript and summaries have their own allowances next to dictation and meeting hours.
 
 ## 0.8.3 - 2026-12-24
 
