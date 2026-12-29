@@ -14,7 +14,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const MOCK = 8791, WORKER = 8792;
 const W = `http://127.0.0.1:${WORKER}`;
 const WEBHOOK_SECRET = "whsec_test_only";
-const state = { entitled: true, subs: null, customers: {}, sessions: {}, stripeDown: false, mails: [], mailStatus: 200, groqCalls: [], geminiCalls: [], geminiFail: false, scribeCalls: [], scribeStatus: 200, scribeDelay: 0, scribeSeconds: 12, transcript: "Ahoj, tohle je test.", duration: null, chatTokens: 500 };
+const state = { entitled: true, subs: null, customers: {}, sessions: {}, stripeDown: false, mails: [], mailStatus: 200, groqCalls: [], geminiCalls: [], geminiFail: false, groqFail: false, summaryStatus: "completed", summaryTokens: 900, scribeCalls: [], scribeStatus: 200, scribeDelay: 0, scribeSeconds: 12, transcript: "Ahoj, tohle je test.", duration: null, chatTokens: 500 };
 
 let mock, worker;
 
@@ -44,6 +44,12 @@ before(async () => {
         return send(200, { file: { name: "files/mock1", uri: `http://127.0.0.1:${MOCK}/gemini/v1beta/files/mock1`, state: state.pollError ? "PROCESSING" : "ACTIVE" } });
       }
       if (req.method === "DELETE") return send(200, {});
+      const asked = JSON.parse(call.body);
+      if (asked.system_instruction) {
+        return send(200, { status: state.summaryStatus, usage: { total_tokens: state.summaryTokens }, steps: [
+          { type: "thought", content: [{ type: "text", text: "secret thinking" }] },
+          { type: "model_output", content: [{ type: "text", text: "Shrnutí od Gemini." }] }] });
+      }
       return send(200, { status: "completed", steps: [{ type: "model_output", content: [{ type: "text", text: state.transcript }] }] });
     }
     if (url.pathname.startsWith("/eleven/")) {
@@ -59,6 +65,7 @@ before(async () => {
     }
     if (url.pathname.startsWith("/groq/")) {
       state.groqCalls.push({ path: url.pathname, auth: req.headers.authorization, body: body.toString("latin1") });
+      if (state.groqFail) return send(500, { error: { message: "mock outage" } });
       if (url.pathname.endsWith("/audio/transcriptions")) {
         // verbose_json carries the duration Groq bills.
         const m = body.toString("latin1").match(/name="file".*?\r\n\r\n/s);
@@ -123,6 +130,8 @@ before(async () => {
     `MAX_DEVICES=2`,
     `TRIAL_HOURLY_LIMIT=2`,
     `SMART_DAILY_TOKENS=3000`,
+    `LIVE_DAILY_SECONDS=50`,
+    `SUMMARY_DAILY_TOKENS=6000`,
   ].join("\n"));
   rmSync(join(root, ".wrangler/state"), { recursive: true, force: true });
   execFileSync("npx", ["wrangler", "d1", "execute", "hlas-cloud", "--local", "--file=schema.sql"], { cwd: root, stdio: "ignore" });
@@ -458,6 +467,84 @@ test("a meeting goes to Scribe whole, comes back with speakers and is deleted th
   assert.equal(sql("SELECT used FROM meeting_hours WHERE customer='cus_1'")[0].used, 5 + 12);
   assert.equal(sql("SELECT count(*) n FROM meeting_jobs")[0].n, 0);
   assert.equal(Math.round(daily() - before), 0);
+});
+
+const livePhrase = (auth, seconds, file) => {
+  const form = new FormData();
+  form.set("file", file ?? wav(seconds), "audio.wav");
+  form.set("language", "cs");
+  form.set("prompt", "Edenmakers, Mindfall");
+  return fetch(`${W}/v1/meetings/live`, { method: "POST", body: form, headers: auth ? { Authorization: `Bearer ${auth}` } : {} });
+};
+const extras = () => local("SELECT live_seconds s, summary_tokens t, summaries n FROM meeting_extras WHERE customer='cus_1'")[0];
+
+test("a live phrase uses Groq, has its own allowance and falls back to Gemini", async () => {
+  const dictated = daily(), asked = () => state.geminiCalls.filter((c) => c.path.endsWith("/interactions")).length, gemini = asked();
+  const res = await livePhrase(key, 3);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { text: state.transcript });
+  assert.equal(asked(), gemini);
+  assert.match(state.groqCalls.at(-1).body, /whisper-large-v3-turbo/);
+  assert.match(state.groqCalls.at(-1).body, /Edenmakers, Mindfall/);
+  assert.equal(extras().s, 10); // Groq bills at least 10 s
+  assert.equal(daily(), dictated);
+
+  state.groqFail = true;
+  try {
+    assert.equal((await (await livePhrase(key, 12)).json()).text, state.transcript);
+    assert.equal(asked(), gemini + 1);
+    assert.equal(extras().s, 22);
+    state.geminiFail = true;
+    assert.equal((await livePhrase(key, 12)).status, 503);
+    assert.equal(extras().s, 22); // a failed phrase is given back
+  } finally { state.groqFail = false; state.geminiFail = false; }
+
+  assert.equal((await livePhrase(null, 3)).status, 401);
+  assert.equal((await livePhrase(key, 70)).status, 413);
+  assert.equal((await livePhrase(key, 0, new Blob(["not audio, not audio"]))).status, 415);
+  assert.equal((await livePhrase(key, 25)).status, 200);
+  assert.equal((await livePhrase(key, 3)).status, 429); // 47 + 10 > 50
+  assert.equal(extras().s, 47);
+  assert.equal(local("SELECT sum(seconds) s FROM provider_usage WHERE provider LIKE '%-live'")[0].s, 47);
+});
+
+const summarise = (auth, body) => fetch(`${W}/v1/meetings/summary`, { method: "POST", body: JSON.stringify(body),
+  headers: { Authorization: `Bearer ${auth}`, "Content-Type": "application/json" } });
+
+test("a summary follows the customer's instructions inside our frame", async () => {
+  const smart = local("SELECT sum(tokens) t FROM smart_usage")[0].t;
+  const res = await summarise(key, { transcript: "Petr připraví scénář do středy.", instructions: "Jen úkoly." });
+  assert.equal(res.status, 200);
+  const out = await res.json();
+  assert.equal(out.choices[0].message.content, "Shrnutí od Gemini."); // no thinking in the notes
+  assert.equal(out.choices[0].finish_reason, "stop");
+  const sent = JSON.parse(state.geminiCalls.at(-1).body);
+  assert.equal(sent.model, "gemini-helium");
+  assert.equal(sent.store, false);
+  assert.match(sent.system_instruction, /^You write meeting notes from a transcript[^]*Instructions from the user:\nJen úkoly\.$/);
+  assert.equal(sent.input, "Petr připraví scénář do středy.");
+  await new Promise((r) => setTimeout(r, 300));
+  assert.deepEqual([extras().t, extras().n], [900, 1]);
+  assert.equal(local("SELECT sum(tokens) t FROM smart_usage")[0].t, smart);
+});
+
+test("a summary falls back to Groq, a failed one costs nothing, limits hold", async () => {
+  state.summaryStatus = "incomplete"; // cut in the middle
+  try {
+    const out = await (await summarise(key, { transcript: "Ahoj.", instructions: "Krátce." })).json();
+    assert.equal(out.choices[0].message.content, "ok");
+    assert.match(state.groqCalls.at(-1).body, /gpt-oss-120b/);
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(extras().t, 900 + state.chatTokens);
+    state.groqFail = true;
+    assert.equal((await summarise(key, { transcript: "Ahoj.", instructions: "Krátce." })).status, 503);
+    assert.equal(extras().t, 900 + state.chatTokens);
+  } finally { state.summaryStatus = "completed"; state.groqFail = false; }
+  assert.equal((await summarise("hlas_NOPE", { transcript: "a", instructions: "b" })).status, 401);
+  assert.equal((await summarise(key, { transcript: " ", instructions: "b" })).status, 400);
+  assert.equal((await summarise(key, { transcript: "a" })).status, 400);
+  assert.equal((await summarise(key, { transcript: "a".repeat(300_001), instructions: "b" })).status, 413);
+  assert.equal((await summarise(key, { transcript: "a".repeat(20_000), instructions: "b" })).status, 429);
 });
 
 test("a slow meeting keeps the connection alive", async () => {

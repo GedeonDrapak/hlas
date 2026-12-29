@@ -11,6 +11,9 @@
 //   POST /stripe/webhook              keeps `customers.entitled` in sync
 //   POST /v1/audio/transcriptions     OpenAI-compatible, Bearer license key
 //   POST /v1/chat/completions         OpenAI-compatible (Smart text)
+//   POST /v1/meetings                 a whole recording, with speakers
+//   POST /v1/meetings/live            one phrase of a running meeting
+//   POST /v1/meetings/summary         a summary from the customer's own instructions
 //   GET  /v1/account                  license status for the app
 //   POST /v1/portal                   customer portal URL for the app
 //   POST /v1/auth/email/start|verify  e-mail sign-in (needs EMAIL binding)
@@ -22,8 +25,8 @@
 //   cron hourly                       licence e-mails that failed
 
 import { newLicenseKey, normalizeLicenseKey, open, seal, sha256Hex, sixDigitCode, verifyStripeSignature } from "./crypto";
-import { SMART_TEXT_PROMPT, filterHallucination, isWav, vocabularyFromPrompt } from "./text";
-import { GeminiError, geminiTranscribe } from "./gemini";
+import { MEETING_SUMMARY_PROMPT, SMART_TEXT_PROMPT, filterHallucination, isWav, vocabularyFromPrompt } from "./text";
+import { GeminiError, geminiTranscribe, geminiWrite } from "./gemini";
 import { MAX_MEETING_BYTES, meetingOptions, ScribeError, startScribe } from "./meetings";
 import { hoursPage, noticePage, openPage, recoverPage, welcomePage } from "./pages";
 import { customerEmail, customerLang, getCheckoutSession, isEntitled, packSession, periodEnd, portalSession, StripeError, subscribeSession, subscriptions } from "./stripe";
@@ -51,6 +54,13 @@ export interface Env {
   TRANSCRIBE_LIMITER?: RateLimit;
   SMART_LIMITER?: RateLimit;
   MEETING_LIMITER?: RateLimit;
+  LIVE_LIMITER?: RateLimit;
+  /** Live transcript and summaries of meetings, per customer per UTC day. */
+  LIVE_DAILY_SECONDS?: string;
+  TRIAL_LIVE_DAILY_SECONDS?: string;
+  SUMMARY_MODEL?: string;
+  SUMMARY_DAILY_TOKENS?: string;
+  TRIAL_SUMMARY_DAILY_TOKENS?: string;
   BUY_LIMITER?: RateLimit;
   /** Yearly price in Stripe, and a hosted payment link used when Stripe refuses a new checkout. */
   PRICE_ID: string;
@@ -126,6 +136,8 @@ export default {
         case "POST /stripe/webhook": return await webhook(request, env);
         case "POST /v1/audio/transcriptions": return await transcribe(request, env, ctx);
         case "POST /v1/meetings": return await meeting(request, env, ctx);
+        case "POST /v1/meetings/live": return await live(request, env, ctx);
+        case "POST /v1/meetings/summary": return await summary(request, env, ctx);
         case "POST /v1/chat/completions": return await chat(request, env, ctx);
         case "GET /v1/account": return await account(request, env);
         case "POST /v1/meetings/pack": return await meetingPack(request, env);
@@ -428,6 +440,40 @@ async function burstLimited(limiter: RateLimit | undefined, who: Licensee): Prom
   return success ? null : apiError(429, "rate_limited", "Too many requests, slow down for a moment");
 }
 
+function viaGemini(env: Env, ctx: ExecutionContext, file: File, language: string, prompt: string): Promise<string> {
+  return file.arrayBuffer().then((audio) => geminiTranscribe({
+    apiKey: env.GEMINI_API_KEY!, model: env.GEMINI_MODEL || "gemini-transcribe-1", base: env.GEMINI_API_BASE,
+    language: language || undefined, vocabulary: vocabularyFromPrompt(prompt),
+    inlineMax: Number(env.GEMINI_INLINE_MAX) || undefined,
+    onDeleteFailure: () => alert(env, "gemini-cleanup", "Temporary file deletion failed. Check Gemini Files."),
+  }, new Uint8Array(audio), (p) => ctx.waitUntil(p)));
+}
+
+/** The answer, or the HTTP status Groq refused with. */
+async function viaGroq(env: Env, file: File, language: string, prompt: string): Promise<{ text?: string; duration?: number } | number> {
+  const upstream = new FormData();
+  upstream.set("file", file, "audio.wav");
+  upstream.set("model", env.TRANSCRIBE_MODEL);
+  // verbose_json carries the duration Groq bills, which fair use counts.
+  upstream.set("response_format", "verbose_json");
+  upstream.set("temperature", "0");
+  if (language) upstream.set("language", language);
+  if (prompt) upstream.set("prompt", prompt);
+  const res = await fetch(`${env.GROQ_API_BASE || "https://api.groq.com/openai"}/v1/audio/transcriptions`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.GROQ_API_KEY}` },
+    body: upstream,
+  });
+  if (res.ok) return res.json<{ text?: string; duration?: number }>();
+  console.error("groq transcription", res.status);
+  return res.status;
+}
+
+const formText = (form: FormData, name: string, max: number) => {
+  const value = form.get(name);
+  return typeof value === "string" ? value.slice(0, max) : "";
+};
+
 async function transcribe(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const who = await requireActive(request, env);
   if (who instanceof Response) return who;
@@ -456,20 +502,14 @@ async function transcribe(request: Request, env: Env, ctx: ExecutionContext): Pr
   if (!daily.meta.changes) return apiError(429, "fair_use_limit", "Daily Hlas Cloud limit reached, resets at midnight UTC");
   let completed = false;
   try {
-    const language = typeof form.get("language") === "string" ? (form.get("language") as string).slice(0, 16) : "";
-    const prompt = typeof form.get("prompt") === "string" ? (form.get("prompt") as string).slice(0, 2000) : "";
+    const language = formText(form, "language", 16), prompt = formText(form, "prompt", 2000);
 
     let raw: string | null = null;
     let seconds = estimate;
     let provider = "groq";
     if (env.TRANSCRIBE_PROVIDER === "gemini" && env.GEMINI_API_KEY) {
       try {
-        raw = await geminiTranscribe({
-          apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || "gemini-transcribe-1", base: env.GEMINI_API_BASE,
-          language: language || undefined, vocabulary: vocabularyFromPrompt(prompt),
-          inlineMax: Number(env.GEMINI_INLINE_MAX) || undefined,
-          onDeleteFailure: () => alert(env, "gemini-cleanup", "Temporary file deletion failed. Check Gemini Files."),
-        }, new Uint8Array(await file.arrayBuffer()), (p) => ctx.waitUntil(p));
+        raw = await viaGemini(env, ctx, file, language, prompt);
         provider = "gemini";
       } catch (e) {
         // Dictation must keep working: Groq takes over and the switch is counted.
@@ -478,26 +518,10 @@ async function transcribe(request: Request, env: Env, ctx: ExecutionContext): Pr
       }
     }
     if (raw === null) {
-      const upstream = new FormData();
-      upstream.set("file", file, "audio.wav");
-      upstream.set("model", env.TRANSCRIBE_MODEL);
-      // verbose_json carries the duration Groq bills, which fair use counts.
-      upstream.set("response_format", "verbose_json");
-      upstream.set("temperature", "0");
-      if (language) upstream.set("language", language);
-      if (prompt) upstream.set("prompt", prompt);
-      const res = await fetch(`${env.GROQ_API_BASE || "https://api.groq.com/openai"}/v1/audio/transcriptions`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${env.GROQ_API_KEY}` },
-        body: upstream,
-      });
-      if (!res.ok) {
-        console.error("groq transcription", res.status);
-        return apiError(res.status === 429 ? 503 : 502, "upstream_error", "Transcription service unavailable");
-      }
-      const result = await res.json<{ text: string; duration?: number }>();
-      if (Number(result.duration) > 0) seconds = Number(result.duration);
-      raw = result.text ?? "";
+      const res = await viaGroq(env, file, language, prompt);
+      if (typeof res === "number") return apiError(res === 429 ? 503 : 502, "upstream_error", "Transcription service unavailable");
+      if (Number(res.duration) > 0) seconds = Number(res.duration);
+      raw = res.text ?? "";
     }
     const text = filterHallucination(raw.trim());
     // The customer has a transcript now. Bookkeeping must not turn it into an error.
@@ -518,6 +542,10 @@ async function record(env: Env, customer: string, day: string, provider: string,
   await env.DB.prepare(`INSERT INTO usage (stripe_customer_id, day, audio_seconds, requests) VALUES(?,?,0,1)
     ON CONFLICT(stripe_customer_id,day) DO UPDATE SET requests=requests+1`).bind(customer, day).run()
     .catch((e) => console.error("usage count", e instanceof Error ? e.message : e));
+  await recordProvider(env, day, provider, trial, seconds);
+}
+
+async function recordProvider(env: Env, day: string, provider: string, trial: boolean, seconds: number): Promise<void> {
   await env.DB.prepare(`INSERT INTO provider_usage VALUES(?,?,?,?,1)
     ON CONFLICT(day,provider,tier) DO UPDATE SET seconds=seconds+excluded.seconds, requests=requests+1`)
     .bind(day, provider, trial ? "trial" : "paid", seconds).run()
@@ -660,6 +688,130 @@ async function meetingPack(request: Request, env: Env): Promise<Response> {
     console.error("meeting pack", e instanceof StripeError ? e.status : "network");
     return apiError(503, "pack_unavailable", "Meeting hours cannot be bought right now");
   }
+}
+
+/** The apps cut a running meeting into phrases of at most 25 s. */
+const MAX_LIVE_BYTES = 60 * 32_000;
+/** Groq bills every request as at least this long. */
+const GROQ_MIN_SECONDS = 10;
+
+/** Books an amount for today, or answers false when it would pass the cap. A negative amount gives it back. */
+async function bookExtra(env: Env, customer: string, column: "live_seconds" | "summary_tokens", amount: number, cap = Infinity): Promise<boolean> {
+  const done = await env.DB.prepare(`INSERT INTO meeting_extras (customer, day, ${column}) SELECT ?1, ?2, max(0, ?3) WHERE ?3 <= ?4
+    ON CONFLICT(customer, day) DO UPDATE SET ${column} = max(0, ${column} + ?3) WHERE ${column} + ?3 <= ?4`)
+    .bind(customer, today(), amount, Math.min(cap, 1e12)).run();
+  return !!done.meta.changes;
+}
+
+/**
+ * One phrase of a meeting that is still being recorded. The text is a preview:
+ * after the stop the whole recording goes to /v1/meetings. So this uses the
+ * fast, cheap model first and Gemini when it fails, and has its own daily
+ * allowance next to dictation and meeting hours.
+ */
+async function live(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const who = await requireActive(request, env);
+  if (who instanceof Response) return who;
+  const burst = await burstLimited(env.LIVE_LIMITER, who);
+  if (burst) return burst;
+  const form = await request.formData();
+  const file = form.get("file");
+  if (!(file instanceof File)) return apiError(400, "missing_file", "Multipart field 'file' is required");
+  if (file.size > MAX_LIVE_BYTES) return apiError(413, "too_large", "A live phrase is at most a minute");
+  if (!(await isWav(file))) return apiError(415, "unsupported_audio", "Send 16 kHz mono WAV");
+
+  const customer = who.stripe_customer_id, trial = isTrial(customer);
+  const seconds = Math.max(GROQ_MIN_SECONDS, audioSeconds(file));
+  const cap = Number(trial ? env.TRIAL_LIVE_DAILY_SECONDS || 3600 : env.LIVE_DAILY_SECONDS || 14_400);
+  if (!await bookExtra(env, customer, "live_seconds", seconds, cap)) {
+    return apiError(429, "fair_use_limit", "Daily live transcript limit reached, resets at midnight UTC");
+  }
+  const language = formText(form, "language", 16), prompt = formText(form, "prompt", 2000);
+  let provider = "groq-live";
+  let raw: string | null = null;
+  const groq = await viaGroq(env, file, language, prompt).catch(() => 0);
+  if (typeof groq !== "number") raw = groq.text ?? "";
+  else if (env.GEMINI_API_KEY) {
+    provider = "gemini-live";
+    raw = await viaGemini(env, ctx, file, language, prompt).catch((e) => {
+      console.error("gemini live", e instanceof GeminiError ? e.status : "network");
+      return null;
+    });
+  }
+  if (raw === null) {
+    await bookExtra(env, customer, "live_seconds", -seconds);
+    ctx.waitUntil(count(env, "live-error"));
+    return apiError(503, "upstream_error", "Transcription service unavailable");
+  }
+  ctx.waitUntil(recordProvider(env, today(), provider, trial, seconds));
+  ctx.waitUntil(count(env, provider));
+  return json({ text: filterHallucination(raw.trim()) });
+}
+
+/** About 100,000 tokens of Czech, as in the apps (MeetingSummaryRules.longest). */
+const MAX_SUMMARY_CHARS = 300_000;
+const SUMMARY_MAX_TOKENS = 8000;
+
+/**
+ * A meeting summary from the customer's own instructions. The fixed frame
+ * keeps the model on the transcript, and tokens are capped per day, so the
+ * endpoint is of little use as a general model.
+ */
+async function summary(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const who = await requireActive(request, env);
+  if (who instanceof Response) return who;
+  const burst = await burstLimited(env.SMART_LIMITER, who);
+  if (burst) return burst;
+  if (Number(request.headers.get("Content-Length")) > 4 * MAX_SUMMARY_CHARS + 50_000) return apiError(413, "too_large", "Transcript is too long");
+  const body = await request.json<{ transcript?: unknown; instructions?: unknown }>().catch(() => null);
+  const transcript = body?.transcript, instructions = body?.instructions;
+  if (typeof transcript !== "string" || !transcript.trim() || typeof instructions !== "string" || !instructions.trim()) {
+    return apiError(400, "bad_request", "A transcript and instructions are required");
+  }
+  if (transcript.length > MAX_SUMMARY_CHARS) return apiError(413, "too_large", "Transcript is too long");
+
+  const system = `${MEETING_SUMMARY_PROMPT}\n\nInstructions from the user:\n${instructions.trim().slice(0, 4000)}`;
+  const customer = who.stripe_customer_id;
+  const cap = Number(isTrial(customer) ? env.TRIAL_SUMMARY_DAILY_TOKENS || 120_000 : env.SUMMARY_DAILY_TOKENS || 500_000);
+  // Three characters a token is more than Czech needs. Settled below.
+  const reserved = Math.ceil((system.length + transcript.length) / 3) + 1000;
+  if (!await bookExtra(env, customer, "summary_tokens", reserved, cap)) {
+    return apiError(429, "fair_use_limit", "Daily summary limit reached, resets at midnight UTC");
+  }
+  const answer = await writeSummary(env, system, transcript);
+  if (!answer) {
+    await bookExtra(env, customer, "summary_tokens", -reserved);
+    ctx.waitUntil(count(env, "summary-error"));
+    return apiError(503, "upstream_error", "Summary service unavailable");
+  }
+  ctx.waitUntil((async () => {
+    await bookExtra(env, customer, "summary_tokens", (answer.tokens || reserved) - reserved);
+    await env.DB.prepare("UPDATE meeting_extras SET summaries=summaries+1 WHERE customer=? AND day=?").bind(customer, today()).run();
+    await count(env, `summary-${answer.provider}`);
+  })().catch((e) => console.error("summary usage", e instanceof Error ? e.message : e)));
+  return json({ choices: [{ message: { role: "assistant", content: answer.text }, finish_reason: "stop" }], usage: { total_tokens: answer.tokens } });
+}
+
+async function writeSummary(env: Env, system: string, text: string): Promise<{ text: string; tokens: number; provider: string } | null> {
+  if (env.GEMINI_API_KEY) {
+    try {
+      const out = await geminiWrite({ apiKey: env.GEMINI_API_KEY, model: env.SUMMARY_MODEL || "gemini-helium", base: env.GEMINI_API_BASE, system, text, maxTokens: SUMMARY_MAX_TOKENS });
+      return { ...out, provider: "gemini" };
+    } catch (e) {
+      console.error("gemini summary", e instanceof GeminiError ? `${e.status} ${e.message}` : "network");
+    }
+  }
+  const res = await fetch(`${env.GROQ_API_BASE || "https://api.groq.com/openai"}/v1/chat/completions`, {
+    method: "POST", signal: AbortSignal.timeout(40_000),
+    headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: env.SMART_TEXT_MODEL, temperature: 0, reasoning_effort: "low", max_completion_tokens: SUMMARY_MAX_TOKENS,
+      messages: [{ role: "system", content: system }, { role: "user", content: text }] }),
+  }).catch(() => null);
+  if (!res?.ok) { console.error("groq summary", res?.status ?? "network"); return null; }
+  const reply = await res.json<{ choices?: { message?: { content?: string }; finish_reason?: string }[]; usage?: { total_tokens?: number } }>().catch(() => null);
+  const choice = reply?.choices?.[0];
+  if (choice?.finish_reason !== "stop" || !choice.message?.content?.trim()) return null;
+  return { text: choice.message.content.trim(), tokens: Number(reply?.usage?.total_tokens) || 0, provider: "groq" };
 }
 
 /** About ten minutes of dictation; Smart text never needs more. */
@@ -955,7 +1107,7 @@ async function alert(env: Env, kind: string, text: string): Promise<void> {
 
 // Estimated USD from provider-specific usage, not the configured primary.
 async function cost(env: Env, day: string) {
-  const row = await env.DB.prepare(`SELECT SUM(seconds * CASE provider WHEN 'gemini' THEN 0.245 WHEN 'scribe' THEN 0.25 ELSE 0.04 END)/3600 AS usd
+  const row = await env.DB.prepare(`SELECT SUM(seconds * CASE provider WHEN 'gemini' THEN 0.245 WHEN 'gemini-live' THEN 0.245 WHEN 'scribe' THEN 0.25 ELSE 0.04 END)/3600 AS usd
     FROM provider_usage WHERE day=?`).bind(day).first<{ usd:number | null }>().catch(() => null);
   return (row?.usd ?? 0).toFixed(2);
 }
@@ -975,6 +1127,8 @@ async function dailyReport(env: Env): Promise<void> {
   ).bind(day).first<{ users: number; s: number | null; r: number | null }>();
   const smart = await env.DB.prepare("SELECT SUM(tokens) AS t, SUM(requests) AS r FROM smart_usage WHERE day = ?")
     .bind(day).first<{ t: number | null; r: number | null }>();
+  const extras = await env.DB.prepare("SELECT SUM(live_seconds) AS s, SUM(summaries) AS n, SUM(summary_tokens) AS t FROM meeting_extras WHERE day = ?")
+    .bind(day).first<{ s: number | null; n: number | null; t: number | null }>();
   const subs = await env.DB.prepare(
     "SELECT SUM(entitled) AS paid FROM customers WHERE stripe_customer_id NOT LIKE 'trial_%'",
   ).first<{ paid: number | null }>();
@@ -984,7 +1138,8 @@ async function dailyReport(env: Env): Promise<void> {
   const seconds = usage?.s ?? 0;
   const text = `${day}: ${subs?.paid ?? 0} paying, ${usage?.users ?? 0} dictating, ${usage?.r ?? 0} requests, `
     + `${(seconds / 3600).toFixed(1)} h audio (~$${await cost(env, day)}), `
-    + `Smart text ${smart?.r ?? 0} requests / ${Math.round((smart?.t ?? 0) / 1000)}k tokens. Funnel: ${funnel}.`;
+    + `Smart text ${smart?.r ?? 0} requests / ${Math.round((smart?.t ?? 0) / 1000)}k tokens, `
+    + `live meetings ${((extras?.s ?? 0) / 3600).toFixed(1)} h, ${extras?.n ?? 0} summaries / ${Math.round((extras?.t ?? 0) / 1000)}k tokens. Funnel: ${funnel}.`;
   console.log("daily report", text);
   if (env.ALERT_WEBHOOK_URL) {
     await fetch(env.ALERT_WEBHOOK_URL, {

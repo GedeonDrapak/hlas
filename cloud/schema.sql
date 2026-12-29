@@ -127,6 +127,15 @@ CREATE TABLE IF NOT EXISTS meeting_jobs (
   seconds REAL NOT NULL,
   created_at INTEGER NOT NULL
 );
+-- 0.9. Live transcript seconds and summary tokens per customer per UTC day.
+CREATE TABLE IF NOT EXISTS meeting_extras (
+  customer TEXT NOT NULL,
+  day TEXT NOT NULL,
+  live_seconds REAL NOT NULL DEFAULT 0,
+  summary_tokens INTEGER NOT NULL DEFAULT 0,
+  summaries INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (customer, day)
+);
 -- One row per paid pack, so a repeated webhook never credits twice.
 CREATE TABLE IF NOT EXISTS meeting_packs (
   session_id TEXT PRIMARY KEY,
