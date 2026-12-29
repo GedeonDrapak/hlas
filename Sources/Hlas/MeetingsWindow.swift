@@ -284,7 +284,7 @@ import SwiftUI
             panel.backgroundColor = .clear
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
             panel.appearance = NSAppearance(named: .darkAqua)
-            let host = MeetingHost(rootView: FloatingMeeting(model: self))
+            let host = MeetingHost(rootView: FloatingMeetingRoot(model: self))
             host.sizingOptions = []
             panel.contentView = host
             compact = panel
@@ -1389,7 +1389,13 @@ private struct LiveQuestion: View {
     }
 }
 
-private final class MeetingHost: NSHostingView<FloatingMeeting> {
+/// Texts in the language chosen for Hlas, which can differ from the system.
+private struct FloatingMeetingRoot: View {
+    let model: MacMeetings
+    var body: some View { FloatingMeeting(model: model).interfaceLocale() }
+}
+
+private final class MeetingHost: NSHostingView<FloatingMeetingRoot> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
