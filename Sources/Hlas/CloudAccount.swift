@@ -8,6 +8,10 @@ import SwiftUI
     @Published private(set) var starting = false
     @Published var message: String?
     private var checkedKey = ""
+    private var check = 0
+
+    /// A licence last seen as ended may have been renewed on the web meanwhile.
+    func recheckIfEnded() { if isInactive || status == .invalidKey { refresh() } }
 
     var isTrial: Bool { if case .trial = status { true } else { status == .trialEnded } }
     var isInactive: Bool { if case .inactive = status { true } else { status == .trialEnded } }
@@ -21,9 +25,11 @@ import SwiftUI
         }
         if status == .unknown || checkedKey != key { status = .checking }
         checkedKey = key
+        check += 1
+        let current = check
         Task {
             let result = await HlasCloud.account(key: key)
-            if key == Settings.shared.hlasCloudKey { status = result }
+            if current == check, key == Settings.shared.hlasCloudKey { status = result }
         }
     }
 

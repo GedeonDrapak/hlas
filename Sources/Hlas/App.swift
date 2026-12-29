@@ -45,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidBecomeActive(_ notification: Notification) {
         Settings.shared.retryKeychain()
+        CloudAccount.shared.recheckIfEnded()
         // Cmd-Tab to the Dock app with every window closed opens Settings, as a Dock click does.
         // Deferred: Hlas also activates itself for a question or its own window, which opens right after.
         DispatchQueue.main.async {
@@ -366,7 +367,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func selectOutputMode(_ sender: NSMenuItem) {
         guard !Settings.shared.offlineOnly else { return }
-        if let raw = sender.representedObject as? String, let mode = OutputMode(rawValue: raw) { Settings.shared.outputMode = mode }
+        if let raw = sender.representedObject as? String, let mode = OutputMode(rawValue: raw) {
+            if mode == .smart, !Feature.smartText.isReady(.shared) {
+                SettingsWindow.shared.askForSmartText()
+                SettingsWindow.shared.show(appDelegate: self)
+            } else { Settings.shared.outputMode = mode }
+        }
     }
     @objc private func startMeeting(_ sender: NSMenuItem) {
         guard let system = sender.representedObject as? Bool, coordinator.state == .idle else { return }

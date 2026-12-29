@@ -385,7 +385,7 @@ import SwiftUI
         // Live transcript is on by default. With a cloud engine the audio leaves
         // the Mac only after the user agrees once. The recording never waits for
         // that answer: the question comes once it runs.
-        let asksForLive = liveOn && liveSupported && !offline && liveRemote != providerID
+        CloudAccount.shared.recheckIfEnded()
         closePlayer()
         let useSystem = system ?? includeSystem
         automaticProvider = offline ? (UserDefaults.standard.bool(forKey: "skipLocalMeetingNotes") ? nil : "local")
@@ -418,6 +418,7 @@ import SwiftUI
             current = file
             self.live = live
             let microphone = AudioRecorder.chosenMicrophone()
+            let asksForLive = liveOn && liveSupported && !offline && liveRemote != providerID
             if liveAllowed || asksForLive {
                 let settings = Settings.shared
                 transcript = LiveMeetingTranscript(transcriber: TranscriberFactory.live(), provider: provider,
@@ -448,7 +449,10 @@ import SwiftUI
                 self.device = device
             }
             recordingSource = useSystem
-            if asksForLive { liveQuestion = transcript } else { liveText = transcript }
+            // The settings may have changed while macOS asked for permission.
+            if transcript?.provider == provider, transcript?.issue == nil {
+                if asksForLive { liveQuestion = transcript } else { liveText = transcript }
+            } else { transcript?.cancel() }
             started = Date()
             idleAssertion = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
                                                                   reason: "Recording a meeting in Hlas")
@@ -489,7 +493,10 @@ import SwiftUI
             .merge(with: Settings.shared.$engine.dropFirst().filter { $0 != engine }.map { _ in () })
             .sink { [weak self, weak transcript] in
                 transcript?.stop(because: "Live transcript stopped because you changed the transcription settings.")
-                if self?.liveQuestion != nil { self?.liveQuestion = nil }
+                if let self, self.liveQuestion != nil {
+                    self.liveQuestion = nil
+                    self.dock(self.corner)
+                }
             }
     }
 
@@ -692,8 +699,10 @@ import SwiftUI
                 }
                 let earlier = book.meetings.first { $0.recordingName == file.lastPathComponent }
                 // Full notes take over from the preview, with what the user added to it.
-                let preview = earlier?.fromLive == true ? earlier : nil
-                var item = await book.create(clean, duration: result.1, folder: folder, date: preview?.date ?? Date())
+                var item = await book.create(clean, duration: result.1, folder: folder,
+                                             date: earlier?.fromLive == true ? earlier?.date ?? Date() : Date())
+                // Read again: the note may have changed while the text was analysed.
+                let preview = book.meetings.first { $0.id == earlier?.id && $0.fromLive == true }
                 item.recordingName = file.lastPathComponent
                 if let title = earlier?.title ?? names.read(file) { item.title = title }
                 if let preview {

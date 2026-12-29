@@ -808,7 +808,7 @@ async function writeSummary(env: Env, system: string, text: string, estimate: nu
       if (e instanceof GeminiError) {
         spent = e.tokens;
         // Longer than the limit there means longer here too.
-        if (e.status === 413) return { text: null, tokens: spent, provider: "gemini", cut: true };
+        if (e.cut) return { text: null, tokens: spent, provider: "gemini", cut: true };
       } else if (e instanceof Error && e.name === "TimeoutError") spent = estimate;
       console.error("gemini summary", e instanceof GeminiError ? `${e.status} ${e.message}` : "network");
     }
@@ -818,7 +818,10 @@ async function writeSummary(env: Env, system: string, text: string, estimate: nu
     headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model: env.SMART_TEXT_MODEL, temperature: 0, reasoning_effort: "low", max_completion_tokens: SUMMARY_MAX_TOKENS,
       messages: [{ role: "system", content: system }, { role: "user", content: text }] }),
-  }).catch(() => null);
+  }).catch((e) => {
+    if (e instanceof Error && e.name === "TimeoutError") spent += estimate;
+    return null;
+  });
   if (!res?.ok) { console.error("groq summary", res?.status ?? "network"); return { text: null, tokens: spent, provider: "groq" }; }
   const reply = await res.json<{ choices?: { message?: { content?: string }; finish_reason?: string }[]; usage?: { total_tokens?: number } }>().catch(() => null);
   const choice = reply?.choices?.[0];

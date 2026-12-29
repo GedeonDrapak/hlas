@@ -132,7 +132,7 @@ struct FeatureGate: View {
             HStack(spacing: 8) {
                 if !settings.hasKey(.hlasCloud) {
                     Button(account.starting ? "Starting…" : "Try free for 5 days") {
-                        Task { if await account.startTrial(use: feature.followsEngine) { finish() } }
+                        Task { if await account.startTrial(use: feature.followsEngine) { allowText(); finish() } }
                     }.buttonStyle(.borderedProminent).tint(DS.brand.opacity(0.9)).disabled(account.starting)
                     Button("Buy for €35 a year") { account.buy() }
                 } else if account.isInactive || account.status == .invalidKey {

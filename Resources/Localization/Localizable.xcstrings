@@ -6635,17 +6635,6 @@
         }
       }
     },
-    "Smart text needs an OpenAI or Groq key in Settings. Your transcript is safe." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chytrý text potřebuje klíč OpenAI nebo Groq v Nastavení. Přepis máš v bezpečí."
-          }
-        }
-      }
-    },
     "Smart text returned an invalid result. Your transcript is safe." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9626,6 +9615,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shrnutí se nepodařilo dokončit. Řekni si v instrukcích o kratší."
+          }
+        }
+      }
+    },
+    "Smart text needs Hlas Cloud or an OpenAI or Groq key in Settings. Your transcript is safe." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chytrý text potřebuje Hlas Cloud nebo klíč OpenAI či Groq v Nastavení. Přepis máš v bezpečí."
+          }
+        }
+      }
+    },
+    "Choose who edits the text…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybrat, kdo text upraví…"
           }
         }
       }

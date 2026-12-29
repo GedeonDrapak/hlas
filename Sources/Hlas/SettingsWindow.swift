@@ -71,6 +71,8 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     /// Settings > Transcription with this service's key field open.
     /// With `use` dictation and meetings switch to it once the key is there.
     func addKey(_ kind: EngineKind, use: Bool) { navigation.useAddedKey = use; navigation.keyToAdd = kind; navigation.go(.engine) }
+    /// Asks for a language model from outside Settings.
+    func askForSmartText() { navigation.asksForSmartText = true; navigation.go(.output) }
     /// The model download, without switching to Whisper before it is there.
     func showWhisper() { navigation.showsWhisper = true; navigation.go(.engine) }
     required init?(coder: NSCoder) { nil }
@@ -112,6 +114,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     @Published var query = ""
     @Published var keyToAdd: EngineKind?
     @Published var showsWhisper = false
+    @Published var asksForSmartText = false
     var useAddedKey = false
     private var back: [SettingsPane] = []
     private var next: [SettingsPane] = []
@@ -289,6 +292,9 @@ struct SettingsView: View {
             else if searching { searching = false }
             else { SettingsWindow.shared.close() }
         }
+        .onChange(of: navigation.asksForSmartText, initial: true) {
+            if navigation.asksForSmartText { navigation.asksForSmartText = false; needed = .smartText }
+        }
         .sheet(item: $needed) { feature in FeatureGate(feature: feature) { settings.outputMode = .smart } }
         .confirmationDialog("Delete all saved dictations on this Mac?", isPresented: $confirmClear) {
             Button("Delete all", role: .destructive) { history.clear(); unsent.clear() }
@@ -380,6 +386,9 @@ struct SettingsView: View {
             if settings.outputMode == .smart {
                 Text(SmartTextProcessor.configured().map { "Text goes to \($0.provider) for editing. Chat, email and notes use different formatting. Code editors keep the transcript." }
                      ?? "Choose Hlas Cloud or add an OpenAI or Groq key to enable Smart text.")
+                if !Feature.smartText.isReady(settings) {
+                    Button("Choose who edits the text…") { needed = .smartText }
+                }
                 Button("Manage keys and Hlas Cloud") { navigation.go(.engine) }.buttonStyle(.borderless).foregroundStyle(DS.brand)
                 Text(settings.hotkey == .rightOption ? "Hold Left Option to skip editing once." : "Hold Option with \(settings.hotkey.shortName) to skip editing once.").font(.caption)
             } else {

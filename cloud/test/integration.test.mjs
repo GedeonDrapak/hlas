@@ -39,6 +39,7 @@ before(async () => {
       state.geminiCalls.push(call);
       if (req.method === "GET" && state.pollError) return send(503, {});
       if (req.method === "DELETE" && state.failDeleteOnce) { state.failDeleteOnce = false; return send(500, {}); }
+      if (state.geminiRefuse) return send(state.geminiRefuse, {});
       if (state.geminiFail) return send(500, { error: { message: "mock outage" } });
       if (url.pathname.endsWith("/upload/v1beta/files")) {
         return send(200, { file: { name: "files/mock1", uri: `http://127.0.0.1:${MOCK}/gemini/v1beta/files/mock1`, state: state.pollError ? "PROCESSING" : "ACTIVE" } });
@@ -547,7 +548,12 @@ test("a summary falls back to Groq, a failed one costs nothing, limits hold", as
     assert.equal(cut.choices[0].finish_reason, "length");
     assert.equal(state.groqCalls.length, asked);
     assert.equal(extras().t, 900 + state.chatTokens + 900);
-  } finally { state.summaryStatus = "completed"; state.geminiFail = false; state.groqFail = false; }
+    // Refused by Google before any work: Groq takes over, nothing extra is booked.
+    state.summaryStatus = "completed"; state.geminiRefuse = 413;
+    assert.equal((await (await summarise(key, { transcript: "Ahoj.", instructions: "Krátce." })).json()).choices[0].message.content, "ok");
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(extras().t, 1800 + 2 * state.chatTokens);
+  } finally { state.summaryStatus = "completed"; state.geminiFail = false; state.groqFail = false; state.geminiRefuse = 0; }
   assert.equal((await summarise("hlas_NOPE", { transcript: "a", instructions: "b" })).status, 401);
   assert.equal((await summarise(key, { transcript: " ", instructions: "b" })).status, 400);
   assert.equal((await summarise(key, { transcript: "a" })).status, 400);
