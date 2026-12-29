@@ -363,10 +363,15 @@ struct LiveTranscriptView: View {
                             .transition(reduced ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
                         }
                         if !transcript.interim.isEmpty {
-                            Text(verbatim: transcript.interim).font(DS.text(13)).foregroundStyle(DS.fg2)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .accessibilityHidden(true)
+                            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                // Holds the place of the time, so the words stay put when they become a line.
+                                Text(RecordingPlayer.time(transcript.lines.last?.start ?? 0))
+                                    .font(.system(size: 10, weight: .medium, design: .monospaced)).opacity(0)
+                                Text(verbatim: transcript.interim).font(DS.text(13)).foregroundStyle(DS.fg2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityHidden(true)
                         }
                         Color.clear.frame(height: 1).id("end")
                     }
