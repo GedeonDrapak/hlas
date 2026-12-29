@@ -125,6 +125,16 @@ struct UnsentDictationTests {
     }
 }
 
+struct HistoryRowTests {
+    @Test func keptAudioSitsBetweenTextsByTime() {
+        let now = Date()
+        let texts = [0.0, 100].map { History.Entry(text: "t\(Int($0))", rawText: nil, mode: .transcript, engine: nil, duration: nil, date: now.addingTimeInterval(-$0)) }
+        let audio = UnsentDictations.Item(id: UUID(), date: now.addingTimeInterval(-50), duration: 3, reason: .failed)
+        #expect(HistoryList.Row.merge(texts, [audio]).map(\.id) == [texts[0].id, audio.id, texts[1].id])
+        #expect(HistoryList.Row.merge(texts, []).count == 2)
+    }
+}
+
 struct DeliveryFallbackTests {
     /// Both defaults are the careful choice: no text in a place the user did
     /// not dictate into, and no audio kept after Esc.

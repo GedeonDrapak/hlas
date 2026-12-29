@@ -28,7 +28,8 @@ public enum MeetingSummaryRules {
         names, numbers, dates or tasks. Write in the language of the transcript unless the \
         instructions below ask for another one. The notes are shown in an editable text field, so \
         write plain text: a section name alone on its line and "- " before each list item, with no \
-        "#" or "*" marks. Return only the notes.
+        "#" or "*" marks. The field already has the title "Summary": begin with the first sentence, \
+        not with a heading. Return only the notes.
         """
 
     public static func own(_ instructions: String) -> String {

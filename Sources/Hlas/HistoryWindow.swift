@@ -23,7 +23,18 @@ struct HistoryList: View {
         return history.entries.filter { $0.text.localizedCaseInsensitiveContains(query) }
     }
 
-    private var pending: [UnsentDictations.Item] { search.isEmpty ? unsent.items : [] }
+    /// Texts and kept audio together, newest first. Audio has no words to search in.
+    enum Row: Identifiable {
+        case text(History.Entry), audio(UnsentDictations.Item)
+        var id: UUID { switch self { case .text(let entry): entry.id; case .audio(let item): item.id } }
+        var date: Date { switch self { case .text(let entry): entry.date; case .audio(let item): item.date } }
+
+        static func merge(_ entries: [History.Entry], _ items: [UnsentDictations.Item]) -> [Row] {
+            guard !items.isEmpty else { return entries.map(Row.text) }
+            return (items.map(Row.audio) + entries.map(Row.text)).sorted { $0.date > $1.date }
+        }
+    }
+    private var rows: [Row] { Row.merge(entries, search.isEmpty ? unsent.items : []) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -52,7 +63,8 @@ struct HistoryList: View {
                 .padding(.horizontal, 24)
                 .padding(.bottom, 14)
 
-            if entries.isEmpty && pending.isEmpty {
+            let rows = rows
+            if rows.isEmpty {
                 ContentUnavailableView(
                     search.isEmpty ? "No dictations yet" : "No matching dictations",
                     systemImage: search.isEmpty ? "waveform" : "magnifyingglass"
@@ -62,17 +74,20 @@ struct HistoryList: View {
             } else {
                 ScrollView {
                     LazyVStack(spacing: 8) {
-                        ForEach(pending) { unsentRow($0) }
-                        ForEach(entries.prefix(visibleCount)) { entry in
-                            historyRow(entry)
-                                .contextMenu {
-                                    Button("Remember a correction…") { learnTerm(in: entry.text) }
-                                    Button("Copy") { copy(entry) }
-                                    Divider()
-                                    deleteAction(entry)
-                                }
+                        ForEach(rows.prefix(visibleCount)) { row in
+                            switch row {
+                            case .audio(let item): unsentRow(item)
+                            case .text(let entry):
+                                historyRow(entry)
+                                    .contextMenu {
+                                        Button("Remember a correction…") { learnTerm(in: entry.text) }
+                                        Button("Copy") { copy(entry) }
+                                        Divider()
+                                        deleteAction(entry)
+                                    }
+                            }
                         }
-                        if entries.count > visibleCount {
+                        if rows.count > visibleCount {
                             Button("Load more") { visibleCount += 20 }
                                 .buttonStyle(.borderless).foregroundStyle(DS.brand).padding(10)
                         }

@@ -28,6 +28,8 @@ final class MeetingFlowTests: XCTestCase {
         shot("26-library")
         example.tap()
         XCTAssertTrue(app.staticTexts["Hlavní body"].waitForExistence(timeout: 4))
+        // The iPhone app writes no summaries, so it must not show an empty section.
+        XCTAssertFalse(app.staticTexts["Shrnutí"].exists)
         shot("27-notes")
         app.swipeUp()
         app.buttons["Splnit"].firstMatch.tap()
