@@ -118,7 +118,7 @@ final class LiveFeed: @unchecked Sendable {
     }
 
     @Published private(set) var lines: [Line] = [] { didSet { saveBackup() } }
-    /// What Gemini Live hears right now. It becomes a line when the phrase ends.
+    /// What the streaming provider hears right now. It becomes a line when the phrase ends.
     @Published private(set) var interim = ""
     @Published private(set) var working = false
     @Published private(set) var skipped = false
@@ -131,6 +131,8 @@ final class LiveFeed: @unchecked Sendable {
     private var session: LiveSession?
     /// Everything up to here has its text from a live connection.
     private var heard = -1.0
+    /// Stretches without text from a connection that is gone.
+    private var missing: [LiveSegmenter.Chunk] = []
     /// Audio from the time before `begin`, kept in memory.
     private var early: AsyncStream<LiveFeed.Piece>?
     private let transcriber: Transcriber, language: String?, prompt: String?, keepAlive: Double
@@ -170,6 +172,8 @@ final class LiveFeed: @unchecked Sendable {
             if let opened = source, retry <= .now, let pieces = early ?? feed.startPieces() {
                 early = nil
                 let (left, end) = await listen(opened, to: pieces)
+                for chunk in missing where !Task.isCancelled { guard await transcribe(chunk, missing: true) else { return } }
+                missing = []
                 for chunk in left where !Task.isCancelled { guard await transcribe(chunk) else { return } }
                 switch end {
                 case .finished: return
@@ -192,23 +196,33 @@ final class LiveFeed: @unchecked Sendable {
     }
 
     /// One phrase over the plain request. False when no other one can succeed.
-    private func transcribe(_ whole: LiveSegmenter.Chunk) async -> Bool {
+    private func transcribe(_ whole: LiveSegmenter.Chunk, missing: Bool = false) async -> Bool {
         guard !Task.isCancelled else { return false }
         // What is on screen already is not transcribed a second time.
-        guard let chunk = whole.after(heard) else { return true }
+        guard let chunk = missing ? whole : whole.after(heard) else { return true }
         guard let audio = AudioPreparation.padded(chunk.samples) else { return true }
         working = true
         defer { working = false }
-        do {
-            let result = try await transcriber.transcribeRecovering(samples: audio, language: language,
-                                                                  prompt: prompt, keepAlive: keepAlive)
-            try Task.checkCancellation()
-            add(result.text, at: chunk.start)
-            issue = nil
-        } catch {
-            if Task.isCancelled || error is CancellationError { return false }
-            issue = error.localizedDescription
-            if Self.isFinal(error) { feed.finish(); return false }
+        // Keep the current phrase through brief outages. The capture queue is
+        // bounded and the complete recording remains on disk during longer ones.
+        for delay in [1, 2, 4, 0] {
+            do {
+                let result = try await transcriber.transcribeRecovering(samples: audio, language: language,
+                                                                      prompt: prompt, keepAlive: keepAlive)
+                try Task.checkCancellation()
+                add(result.text, at: chunk.start)
+                issue = nil
+                break
+            } catch {
+                if Task.isCancelled || error is CancellationError { return false }
+                issue = error.localizedDescription
+                if Self.isFinal(error) { feed.finish(); return false }
+                guard case TranscriptionNetworkError.offline = error, delay > 0 else {
+                    skipped = true
+                    break
+                }
+                do { try await Task.sleep(for: .seconds(delay)) } catch { return false }
+            }
         }
         if feed.takeDropped() { skipped = true }
         return true
@@ -250,7 +264,10 @@ final class LiveFeed: @unchecked Sendable {
                         if !missed.isEmpty { try await opened.send(Array(missed)) }
                     }
                     recent = Array((recent + samples).suffix(40_000))
-                    try await session?.send(samples)
+                    if let open = session {
+                        try await open.send(samples)
+                        await fill(open)
+                    }
                 case .phrase(let chunk):
                     guard let open = session else { left.append(chunk); break }
                     heard = max(heard, open.heard)
@@ -267,9 +284,10 @@ final class LiveFeed: @unchecked Sendable {
                 }
             } catch {
                 guard !Task.isCancelled else { return ([], .finished) }
-                if end == .finished { end = .failed }
+                if end == .finished { end = error is LiveSource.Refused ? .refused : .failed }
                 left += session?.unheard ?? []
                 heard = max(heard, session?.heard ?? -1)
+                missing += session?.takeMissing() ?? []
                 session?.close()
                 session = nil
                 interim = ""
@@ -286,10 +304,16 @@ final class LiveFeed: @unchecked Sendable {
     private func retire(_ open: LiveSession) async {
         let left = await open.drain()
         heard = max(heard, open.heard)
+        await fill(open)
         open.close()
         if session === open { session = nil }
         interim = ""
         for chunk in left where !Task.isCancelled { _ = await transcribe(chunk) }
+    }
+
+    /// Stretches of speech the live connection gave no text for.
+    private func fill(_ open: LiveSession) async {
+        for chunk in open.takeMissing() where !Task.isCancelled { _ = await transcribe(chunk, missing: true) }
     }
 
     private func heard(_ news: LiveSession.News) {

@@ -7,18 +7,25 @@ import Testing
 /// Answers like Google: text while it hears sound, done text on the end mark.
 private final class FakeSocket: LiveSocket {
     struct Lost: Error {}
-    struct State { var sent = 0, voiced = 0, ends = 0, spokenFrom: Int?; var closed = false }
+    struct State { var sent = 0, voiced = 0, ends = 0, answers = 0, spokenFrom: Int?; var closed = false }
     let state = Mutex(State())
     private let events: AsyncStream<[GeminiLive.Event]>, news: AsyncStream<[GeminiLive.Event]>.Continuation
-    let failsAfter: Int, mute: Bool
+    let failsAfter: Int, mute: Bool, endFirst: Bool
+    /// The stretch of speech, counted from one, that gets no text.
+    let wordless: Int?
 
-    init(failsAfter: Int = .max, mute: Bool = false) {
+    init(failsAfter: Int = .max, mute: Bool = false, endFirst: Bool = false, wordless: Int? = nil) {
         (events, news) = AsyncStream.makeStream()
         self.failsAfter = failsAfter
         self.mute = mute
+        self.endFirst = endFirst
+        self.wordless = wordless
     }
 
-    func send(_ message: Data) async throws {
+    func sendAudio(_ samples: ArraySlice<Float>) async throws { try await send(GeminiLive.audio(samples)) }
+    func commit() async throws { try await send(GeminiLive.end) }
+
+    private func send(_ message: Data) async throws {
         let root = try JSONSerialization.jsonObject(with: message) as! [String: Any]
         let input = root["realtimeInput"] as! [String: Any]
         let answer: [GeminiLive.Event] = try state.withLock { s in
@@ -38,9 +45,19 @@ private final class FakeSocket: LiveSocket {
             guard let from = s.spokenFrom else { return [] }
             s.spokenFrom = nil
             let to = Double(s.sent) / 16_000
+            s.answers += 1
+            if s.answers == wordless { return [.speechEnded(to)] }
             return [.final(String(format: "live %.0f", Double(from) / 16_000)), .speechEnded(to)]
         }
-        if !answer.isEmpty, !mute { news.yield(answer) }
+        if endFirst, case .speechEnded(let end) = answer.last {
+            news.yield([.speechStarted(0), .speechEnded(end)])
+            if !mute {
+                Task { [news] in
+                    try? await Task.sleep(for: .milliseconds(120))
+                    news.yield([answer[0]])
+                }
+            }
+        } else if !answer.isEmpty, !mute, !endFirst { news.yield(answer) }
     }
 
     func receive() async throws -> [GeminiLive.Event] {
@@ -82,6 +99,142 @@ struct GeminiLiveTests {
     @MainActor private func until(_ done: () -> Bool) async throws {
         for _ in 0..<150 where !done() { try await Task.sleep(for: .milliseconds(20)) }
         #expect(done())
+    }
+
+    @MainActor @Test func delayedFinalAfterActivityEnd() async throws {
+        let live = live { _ in FakeSocket(endFirst: true) }
+        give(live.feed, speech + pause)
+        await live.finish()
+        #expect(live.lines.map(\.text) == ["live 0"])
+    }
+
+    @MainActor @Test func missingFinalAfterActivityEnd() async throws {
+        let live = live { _ in FakeSocket(mute: true, endFirst: true) }
+        give(live.feed, speech + pause)
+        await live.finish()
+        #expect(live.lines.map(\.text) == ["phrase"])
+    }
+
+    private final class Intermittent: Transcriber, Sendable {
+        let attempts = Mutex(0)
+        func transcribe(samples: [Float], language: String?, prompt: String?, keepAlive: Double) async throws -> String {
+            let count = attempts.withLock { $0 += 1; return $0 }
+            if count == 1 { throw TranscriptionNetworkError.offline }
+            return "recovered"
+        }
+    }
+
+    @MainActor @Test func aNewUtteranceCannotAcknowledgeMissingText() async {
+        let live = live { _ in FakeSocket(mute: true, endFirst: true) }
+        give(live.feed, speech + pause + speech + pause)
+        await live.finish()
+        #expect(live.lines.map(\.text) == ["phrase", "phrase"])
+    }
+
+    // A cough or a slammed door: speech for the service, no words in it.
+    @MainActor @Test func aSoundWithoutWordsKeepsTheConnection() async {
+        let live = live { _ in FakeSocket(wordless: 2) }
+        for _ in 0..<4 { give(live.feed, speech + pause); try? await Task.sleep(for: .milliseconds(60)) }
+        await live.finish()
+        // Only the stretch without text went the slower way, in its place.
+        #expect(live.lines.map(\.text) == ["live 0", "phrase", "live 12", "live 18"])
+        #expect(record.opened.withLock { $0.count } == 1)
+    }
+
+    @MainActor @Test func aSoundWithoutWordsAtTheEndGoesTheSlowerWay() async {
+        let live = live { _ in FakeSocket(wordless: 2) }
+        for _ in 0..<2 { give(live.feed, speech + pause); try? await Task.sleep(for: .milliseconds(60)) }
+        await live.finish(within: 10)
+        #expect(live.lines.map(\.text) == ["live 0", "phrase"])
+    }
+
+    @MainActor @Test func aSoundWithoutWordsBeforeAFailureIsNotLost() async {
+        let live = live { _ in FakeSocket(failsAfter: 208_000, wordless: 2) }
+        for _ in 0..<4 { give(live.feed, speech + pause); try? await Task.sleep(for: .milliseconds(60)) }
+        await live.finish(within: 10)
+        #expect(live.lines.map(\.text) == ["live 0", "phrase", "phrase", "phrase"])
+    }
+
+    // The service hears two stretches in one phrase and has words for the second.
+    @MainActor @Test func aGapInsideAPhraseKeepsItsAudio() async throws {
+        let (stream, news) = AsyncStream<[GeminiLive.Event]>.makeStream()
+        final class Quiet: LiveSocket {
+            let stream: AsyncStream<[GeminiLive.Event]>
+            init(_ stream: AsyncStream<[GeminiLive.Event]>) { self.stream = stream }
+            func sendAudio(_ samples: ArraySlice<Float>) async throws {}
+            func commit() async throws {}
+            func receive() async throws -> [GeminiLive.Event] { for await next in stream { return next }; throw FakeSocket.Lost() }
+            func close() {}
+        }
+        let session = LiveSession(.init(socket: Quiet(stream), seconds: 600, closed: { _ in }), start: 0) { _ in }
+        news.yield([.speechStarted(1), .speechEnded(3), .speechStarted(5), .final("Ahoj"), .speechEnded(8)])
+        try await until { session.heard >= 1 }
+        // Not past the gap while its audio is still to come.
+        #expect(session.heard == 1 && session.takeMissing().isEmpty)
+        var segmenter = LiveSegmenter()
+        #expect(segmenter.add([Float](repeating: 0.1, count: 128_000)).isEmpty)
+        try await session.end(#require(segmenter.flush()))
+        let missing = session.takeMissing()
+        #expect(missing.count == 1 && abs(missing[0].start - 0.7) < 0.01 && abs(missing[0].voiceEnd - 3.3) < 0.01)
+        #expect(session.takeMissing().isEmpty && session.unheard.isEmpty && session.heard == 8)
+    }
+
+    @MainActor @Test func audioQueuesWhileBothRoutesAreOffline() async throws {
+        let fallback = Intermittent()
+        let source = LiveSource {
+            .init(socket: FakeSocket(failsAfter: 16_000), seconds: 600, closed: { _ in })
+        }
+        let live = LiveMeetingTranscript(source: source, transcriber: fallback, provider: "Test", language: nil,
+                                         prompt: nil, keepAlive: 0)
+        give(live.feed, speech + pause)
+        try await until { live.issue != nil }
+        for _ in 0..<5 { give(live.feed, speech + pause) }
+        await live.finish()
+        #expect(live.lines.count == 6 && live.issue == nil && !live.skipped)
+        #expect(fallback.attempts.withLock { $0 } == 7)
+    }
+
+    // Accelerated 16 kHz PCM. Fail the socket mid-phrase and the first HTTP
+    // request, then reconnect. No microphone, live accounts or network.
+    @MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["HLAS_STRESS"] == "1"))
+    func twoHourMeeting() async throws {
+        let record = record, fallback = Intermittent()
+        let source = LiveSource {
+            let next = record.opened.withLock { all in
+                let s = FakeSocket(failsAfter: all.count == 3 ? 50 * 96_000 + 32_000 : .max)
+                all.append(s)
+                return s
+            }
+            return .init(socket: next, seconds: 600) { used in record.closed.withLock { $0.append(used) } }
+        }
+        let backup = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: backup) }
+        let live = LiveMeetingTranscript(source: source, transcriber: fallback, provider: "Test", language: nil,
+                                         prompt: nil, keepAlive: 0, backup: backup, retryAfter: .milliseconds(5))
+        let phrase = speech + pause
+        for i in 1...1200 {
+            give(live.feed, phrase)
+            for _ in 0..<5000 {
+                if live.lines.count >= i { break }
+                try await Task.sleep(for: .milliseconds(1))
+            }
+            try #require(live.lines.count == i)
+            if i % 100 == 0 { live.feed.flush() }
+            if i == 1 || i % 100 == 0 {
+                var usage = rusage()
+                getrusage(RUSAGE_SELF, &usage)
+                print("STRESS minutes=\(Double(i)/10) peakRSS=\(usage.ru_maxrss) sessions=\(record.opened.withLock { $0.count })")
+            }
+        }
+        await live.finish()
+        #expect(live.lines.count == 1200 && live.issue == nil && !live.skipped)
+        #expect(live.lines[350].text == "recovered" && live.lines.last!.text.hasPrefix("live"))
+        #expect(live.lines.last!.start > 7190)
+        #expect(zip(live.lines, live.lines.dropFirst()).allSatisfy { $0.start < $1.start })
+        #expect(record.closed.withLock { $0.count } == record.opened.withLock { $0.count })
+        let saved = try String(contentsOf: backup, encoding: .utf8)
+        #expect(saved == live.text)
+        print("STRESS lines=\(live.lines.count) fallbackAttempts=\(fallback.attempts.withLock { $0 }) backupBytes=\(saved.utf8.count)")
     }
 
     @MainActor @Test func wordsAppearBeforeThePhraseEnds() async throws {

@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 - 2026-12-29
 
 Mac:
 
-- Live meeting transcript. While a meeting records, the words appear in the floating panel. With Hlas Cloud or your own Gemini key they come while people speak (Gemini Live). With Local Whisper or another key each phrase appears a few seconds after it is spoken. When the audio leaves the Mac, Hlas asks once before the first meeting. A button in the panel hides the text while it keeps running.
+- Live meeting transcript. While a meeting records, the words appear in the floating panel. With Hlas Cloud or your own Gemini or ElevenLabs key they appear as people speak. ElevenLabs (Scribe v3 Live) follows a change of language in the middle of a sentence. With Local Whisper or another key each phrase appears a few seconds after it is spoken. When the audio leaves the Mac, Hlas asks once before the first meeting. A button in the panel hides the text while it keeps running.
 - Meeting summary with your own instructions. Write how it should look, rewrite any note with other instructions, and edit the summary, highlights and decisions by hand. It works with Hlas Cloud or your own OpenAI or Groq key.
 - The live transcript is saved next to the recording. After a crash, a failed or a cancelled transcription, it becomes the notes.
 - History has its own section in Settings and keeps 500 dictations instead of 50. Click one to copy it. A dictation whose transcription failed keeps its audio, so you can try again later. For dictations cancelled with Esc you can choose the same, or have them transcribed.

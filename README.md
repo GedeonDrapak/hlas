@@ -45,7 +45,7 @@ tccutil reset Accessibility com.gedeon.hlas
 
 - **Local (default, free):** whisper.cpp `large-v3-turbo` on your computer (Metal on Mac). One-time 574 MB download, works offline, audio never leaves your computer. The model loads when you dictate and unloads after 3 minutes idle.
 - **Hlas Cloud (35 € a year):** no keys, no model download. Dictation up to 3 hours a day, 30 hours of meetings and audio files a year. 5 days free, no card. [Details on hlas.dev](https://hlas.dev/en/#pricing).
-- **Your own key:** Gemini Transcribe 1 (`gemini-transcribe-1`, ~$0.19 per hour of audio, new in 0.7.0), ElevenLabs Scribe v3 (~$0.20 per hour, one key for dictation and meetings with up to 32 speakers, new in 0.8.2), Groq (~$0.04 per hour), OpenAI, and on Mac also Soniox and Fish Audio. Keys stay in the macOS Keychain, Windows Credential Manager or the Linux Secret Service.
+- **Your own key:** Gemini Transcribe 1 (`gemini-transcribe-1`, ~$0.19 per hour of audio, new in 0.7.0), ElevenLabs Scribe v3 (~$0.20 per hour for dictation and finished meetings) and Scribe v3 Live (~$0.22 per hour for streaming meetings, including language switches within a sentence), Groq (~$0.04 per hour), OpenAI, and on Mac also Soniox and Fish Audio. Keys stay in the macOS Keychain, Windows Credential Manager or the Linux Secret Service.
 
 ## Stop renting your own voice
 

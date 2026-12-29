@@ -19,11 +19,22 @@ import HlasCore
     private var interim = ""
     private var speaking = false
     private var speechStart: Double
+    // Gemini can send the activity boundary and the text in either order.
+    // A boundary alone must never retire audio from the fallback queue.
+    private var pendingEnd: Double?
+    private var hasText = false
     private var sent = 0
     private var asked = ContinuousClock.now
     private var waiting: [(chunk: LiveSegmenter.Chunk, since: ContinuousClock.Instant)] = []
-    /// Everything said until here has its text.
-    private(set) var heard = -1.0
+    /// Everything said until here has its text, or is in `gaps`.
+    private var answered = -1.0
+    /// Speech the service heard and gave no text for: a cough, or words it
+    /// lost. The two look the same, so the caller transcribes them as phrases
+    /// and the connection stays open.
+    private var gaps: [(from: Double, to: Double)] = []
+    private var ready: [LiveSegmenter.Chunk] = []
+    /// Everything said until here needs no more work.
+    var heard: Double { min(answered, gaps.first?.from ?? .infinity) }
 
     init(_ session: LiveSource.Session, start: Double, patience: Duration = .seconds(6), news: @escaping (News) -> Void) {
         self.session = session
@@ -49,6 +60,12 @@ import HlasCore
     /// Phrases without any text.
     var unheard: [LiveSegmenter.Chunk] { waiting.map(\.chunk) }
 
+    /// The audio of the stretches without text, once each.
+    func takeMissing() -> [LiveSegmenter.Chunk] {
+        defer { ready = [] }
+        return ready
+    }
+
     /// Phrases that wait too long although the service hears nobody speak. It
     /// took them for noise or the connection stalled, and the two look the same
     /// from here. They are the caller's now.
@@ -64,21 +81,22 @@ import HlasCore
         if let failure { throw failure }
         sent += samples.count
         for from in stride(from: 0, to: samples.count, by: 4000) {
-            try await session.socket.send(GeminiLive.audio(samples[from..<min(samples.count, from + 4000)]))
+            try await session.socket.sendAudio(samples[from..<min(samples.count, from + 4000)])
         }
         // In unbroken speech the service sometimes passes over the end mark.
         if speaking, !waiting.isEmpty, asked.duration(to: .now) > .milliseconds(1500) { try await ask() }
     }
 
     func end(_ chunk: LiveSegmenter.Chunk) async throws {
-        if speaking || chunk.after(heard) != nil { waiting.append((chunk, .now)) }
+        fill(from: chunk)
+        if speaking || chunk.after(answered) != nil { waiting.append((chunk, .now)) }
         if let failure { throw failure }
         try await ask()
     }
 
     private func ask() async throws {
         asked = .now
-        try await session.socket.send(GeminiLive.end)
+        try await session.socket.commit()
     }
 
     /// The phrases that still have no text after `seconds`.
@@ -97,7 +115,35 @@ import HlasCore
         return left
     }
 
-    private var unfinished: Bool { speaking || !interim.isEmpty }
+    private var unfinished: Bool { speaking || pendingEnd != nil || !interim.isEmpty }
+
+    private func confirmSpeech() {
+        guard hasText, let end = pendingEnd else { return }
+        answered = max(answered, end)
+        waiting.removeAll { $0.chunk.after(answered) == nil }
+        pendingEnd = nil
+        hasText = false
+    }
+
+    /// The last stretch ended without text and the next one begins.
+    private func skipSpeech(to end: Double) {
+        gaps.append((max(speechStart, answered), end))
+        waiting.forEach { fill(from: $0.chunk) }
+        answered = max(answered, end)
+        waiting.removeAll { $0.chunk.after(answered) == nil }
+        pendingEnd = nil
+        interim = ""
+    }
+
+    /// Cuts the gaps out of a phrase. A gap past its end waits for the next one.
+    private func fill(from chunk: LiveSegmenter.Chunk) {
+        let end = chunk.start + Double(chunk.samples.count) / 16_000
+        gaps = gaps.compactMap { gap in
+            // The service places the start of speech a moment late.
+            if let part = chunk.part(from: gap.from - 0.3, to: gap.to + 0.3) { ready.append(part) }
+            return gap.to > end ? (max(gap.from, end), gap.to) : nil
+        }
+    }
 
     func close() {
         guard !isClosed else { return }
@@ -114,16 +160,22 @@ import HlasCore
         case .closing: closing = true
         case .interim(let text): interim = text; news(.interim(text))
         case .final(let text):
-            news(.line(speechStart, GeminiLive.settled(final: text, interim: interim)))
+            let settled = GeminiLive.settled(final: text, interim: interim)
+            guard !settled.isEmpty else { return }
+            news(.line(speechStart, settled))
+            hasText = true
+            confirmSpeech()
             interim = ""
         case .speechStarted(let offset):
+            if let end = pendingEnd { skipSpeech(to: end) }
+            hasText = false
             speaking = true
             speechStart = start + offset
             news(.speaking(true))
         case .speechEnded(let offset):
             speaking = false
-            heard = start + offset
-            waiting.removeAll { $0.chunk.after(heard) == nil }
+            pendingEnd = start + offset
+            confirmSpeech()
             news(.speaking(false))
         }
     }

@@ -25,11 +25,16 @@ public enum GeminiLive {
     }
 
     /// Mono 16 kHz samples as 16-bit PCM.
-    public static func audio(_ samples: ArraySlice<Float>) -> Data {
+    public static func pcm16(_ samples: ArraySlice<Float>) -> Data {
         var pcm = Data(capacity: samples.count * 2)
         for sample in samples {
             withUnsafeBytes(of: Int16(max(-1, min(1, sample)) * 32767).littleEndian) { pcm.append(contentsOf: $0) }
         }
+        return pcm
+    }
+
+    public static func audio(_ samples: ArraySlice<Float>) -> Data {
+        let pcm = pcm16(samples)
         return data(["realtimeInput": ["audio": ["data": pcm.base64EncodedString(), "mimeType": "audio/pcm;rate=16000"]]])
     }
 

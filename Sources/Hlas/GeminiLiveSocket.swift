@@ -4,7 +4,8 @@ import Synchronization
 
 /// One connection that turns audio into text while people speak.
 protocol LiveSocket: Sendable {
-    func send(_ message: Data) async throws
+    func sendAudio(_ samples: ArraySlice<Float>) async throws
+    func commit() async throws
     func receive() async throws -> [GeminiLive.Event]
     /// Also ends a waiting `receive`. Safe to call twice.
     func close()
@@ -37,7 +38,10 @@ final class GeminiLiveSocket: LiveSocket {
         task.resume()
     }
 
-    func send(_ message: Data) async throws {
+    func sendAudio(_ samples: ArraySlice<Float>) async throws { try await send(GeminiLive.audio(samples)) }
+    func commit() async throws { try await send(GeminiLive.end) }
+
+    private func send(_ message: Data) async throws {
         try await task.send(.string(String(decoding: message, as: UTF8.self)))
     }
 
@@ -128,6 +132,8 @@ extension TranscriberFactory {
         switch s.engine {
         case .hlasCloud where s.hasKey(.hlasCloud):
             return GeminiLiveSocket.cloud(key: s.hlasCloudKey, languages: languages, vocabulary: Array(vocabulary.prefix(200)))
+        case .elevenlabs where s.hasKey(.elevenlabs):
+            return ScribeLiveSocket.own(key: s.elevenlabsAPIKey, languages: languages)
         case .gemini where s.hasKey(.gemini):
             return GeminiLiveSocket.own(key: s.geminiAPIKey, languages: languages, vocabulary: Array(vocabulary.prefix(1000)))
         default: return nil

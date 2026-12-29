@@ -33,11 +33,12 @@ import SwiftUI
     @Published var liveOn = UserDefaults.standard.object(forKey: "meetingLiveTranscript") as? Bool ?? true {
         didSet { UserDefaults.standard.set(liveOn, forKey: "meetingLiveTranscript") }
     }
-    /// Gemini Live, instead of a request after every phrase.
+    /// Streaming, instead of a request after every phrase.
     var liveAsYouSpeak: Bool { TranscriberFactory.liveSource() != nil }
     /// Who gets the audio of the live transcript.
     var liveReceiver: String {
         guard liveAsYouSpeak else { return provider }
+        if Settings.shared.engine == .elevenlabs { return "ElevenLabs (Scribe v3 Live)" }
         return Settings.shared.engine == .hlasCloud ? L("Google or Groq through Hlas Cloud") : "Google (Gemini)"
     }
     var liveSupported: Bool { Feature.live.isReady(.shared) }

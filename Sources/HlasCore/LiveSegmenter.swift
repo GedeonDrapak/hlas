@@ -22,6 +22,14 @@ public struct LiveSegmenter: Sendable {
             let skip = min(samples.count, max(0, Int((heard - start) * 16_000)))
             return skip == 0 ? self : Chunk(start: start + Double(skip) / 16_000, samples: Array(samples[skip...]))
         }
+
+        /// The part between two times. Nil when nothing in it makes a sound.
+        public func part(from: Double, to: Double) -> Chunk? {
+            let first = min(samples.count, max(0, Int((from - start) * 16_000)))
+            let last = min(samples.count, max(first, Int((to - start) * 16_000)))
+            guard samples[first..<last].contains(where: { abs($0) > 0.01 }) else { return nil }
+            return Chunk(start: start + Double(first) / 16_000, samples: Array(samples[first..<last]))
+        }
     }
 
     static let rate = 16_000

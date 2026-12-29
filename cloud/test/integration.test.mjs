@@ -564,7 +564,15 @@ test("no live token without a licence, with Gemini down or past the hours", asyn
 });
 
 test("dictation can be translated, only into a real language", async () => {
-  local("UPDATE smart_usage SET tokens=0");
+  // Translation and summaries share a per-customer burst limit in production.
+  // Exercise invalid translation requests without consuming the summary fixture's allowance.
+  const metadata = { app: "hlas" }, customer = "cus_translate", email = "translate@example.com";
+  state.customers[customer] = { id: customer, email, subs: [activeSub(customer, metadata)] };
+  state.sessions.cs_test_translate = { id: "cs_test_translate", status: "complete", mode: "subscription",
+    customer, customer_details: { email }, metadata };
+  const page = await (await fetch(`${W}/welcome?session_id=cs_test_translate`)).text();
+  const key = page.match(/hlas_[0-9A-Z]{5}(-[0-9A-Z]{5}){4}/)?.[0];
+  assert.ok(key);
   const ask = (translate) => fetch(`${W}/v1/chat/completions`, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ translate, messages: [{ role: "user", content: "Pošlu to zítra." }] }) });
   const answer = await ask("en");
