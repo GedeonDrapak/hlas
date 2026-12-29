@@ -1,3 +1,4 @@
+import HlasCore
 import SwiftUI
 
 enum InterfaceLanguage {
@@ -36,6 +37,15 @@ func L(_ key: String, _ arguments: CVarArg...) -> String {
     let code = InterfaceLanguage.code
     let value = InterfaceLanguage.bundles[code]?.localizedString(forKey: key, value: key, table: nil) ?? key
     return arguments.isEmpty ? value : String(format: value, locale: Locale(identifier: code), arguments: arguments)
+}
+
+extension TranslationRules {
+    /// The language in the language of the interface, as a list item.
+    static func shown(_ code: String) -> String {
+        let locale = Locale(identifier: InterfaceLanguage.code)
+        let name = name(code, in: locale)
+        return name.prefix(1).uppercased(with: locale) + name.dropFirst()
+    }
 }
 
 private struct InterfaceLocale: ViewModifier {

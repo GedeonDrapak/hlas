@@ -4,6 +4,9 @@
 import shared from "../../windows/shared/hlas-shared.json";
 
 export const SMART_TEXT_PROMPT: string = shared.smart_text_prompt;
+/** With {language} for the English name of the target language. */
+export const TRANSLATION_PROMPT: string = shared.translation_prompt;
+export const MEETING_SUMMARY_PROMPT: string = shared.meeting_summary_prompt;
 
 const PATTERNS: string[] = shared.hallucination_patterns;
 const RATIO: number = shared.hallucination_ratio;

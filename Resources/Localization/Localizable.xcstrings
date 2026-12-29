@@ -47,6 +47,17 @@
         }
       }
     },
+    "%@ tokens" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tokenů"
+          }
+        }
+      }
+    },
     "%@ · Audio goes to %@. Key saved in Keychain." : {
       "localizations" : {
         "cs" : {
@@ -140,17 +151,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "30 Tage"
-          }
-        }
-      }
-    },
-    "5 days without a card, 30 min/day. Then €35/year + VAT: dictation up to 3 h/day and 30 h of meetings a year. Audio goes via Hlas Cloud to Google or Groq, meetings to ElevenLabs. Smart text uses Groq." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "5 dní bez karty, 30 minut denně. Potom 35 € ročně + DPH: diktování až 3 hodiny denně a 30 hodin schůzek ročně. Zvuk jde přes Hlas Cloud do Googlu nebo Groqu, schůzky do ElevenLabs. Chytrý text používá Groq."
           }
         }
       }
@@ -934,6 +934,17 @@
         }
       }
     },
+    "Cancelled, not transcribed · %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zrušeno, nepřepsáno · %@"
+          }
+        }
+      }
+    },
     "Change transcription engine" : {
       "localizations" : {
         "cs" : {
@@ -1126,6 +1137,17 @@
         }
       }
     },
+    "Choose who translates…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybrat, kdo překládá…"
+          }
+        }
+      }
+    },
     "Clear" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1237,6 +1259,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Klicken Sie auf einen Begriff, um hinzuzufügen, wie er falsch gehört wird."
+          }
+        }
+      }
+    },
+    "Click to copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kliknutím zkopíruješ"
           }
         }
       }
@@ -2049,6 +2082,17 @@
         }
       }
     },
+    "Delete this audio" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smazat tento zvuk"
+          }
+        }
+      }
+    },
     "Delete this meeting?" : {
       "localizations" : {
         "cs" : {
@@ -2418,6 +2462,50 @@
         }
       }
     },
+    "Estimate from vendor list prices on %@, without VAT. The exact amount is on your provider's bill. Offline Whisper is free. Counting since %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odhad podle ceníků poskytovatelů k %@, bez DPH. Přesnou částku najdeš ve vyúčtování u poskytovatele. Offline Whisper je zdarma. Počítá se od %@."
+          }
+        }
+      }
+    },
+    "Estimated cost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odhad nákladů"
+          }
+        }
+      }
+    },
+    "Estimated cost: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odhad nákladů: %@"
+          }
+        }
+      }
+    },
+    "Every dictation, also the ones that were not pasted. Stored only on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Všechny diktáty, i ty, které se nevložily. Uložené jen v tomto Macu."
+          }
+        }
+      }
+    },
     "Exact replacements" : {
       "localizations" : {
         "cs" : {
@@ -2549,6 +2637,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nejdřív dokonči současný diktát."
+          }
+        }
+      }
+    },
+    "Finishing the live transcript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokončuji živý přepis"
           }
         }
       }
@@ -2796,6 +2895,17 @@
         }
       }
     },
+    "Google or Groq through Hlas Cloud" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google nebo Groq přes Hlas Cloud"
+          }
+        }
+      }
+    },
     "Got it" : {
       "localizations" : {
         "cs" : {
@@ -2910,6 +3020,17 @@
         }
       }
     },
+    "Hide live transcript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schovat živý přepis"
+          }
+        }
+      }
+    },
     "Highlights" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2940,6 +3061,28 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Highlights und vorgeschlagene Aufgaben sind extrahierte Sätze. Überprüfen Sie sie, bevor Sie sie teilen."
+          }
+        }
+      }
+    },
+    "History" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historie"
+          }
+        }
+      }
+    },
+    "History is off, so a window still shows the text. Turn on History to skip it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historie je vypnutá, takže se text pořád ukáže v okně. Zapni Historii a okno se přestane ukazovat."
           }
         }
       }
@@ -3054,6 +3197,26 @@
         }
       }
     },
+    "Hlas for Linux" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hlas pro Linux"
+          }
+        }
+      }
+    },
+    "Hlas for Windows" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hlas pro Windows"
+          }
+        }
+      }
+    },
     "Hlas Free" : {
       "localizations" : {
         "cs" : {
@@ -3066,22 +3229,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Hlas Kostenlos"
-          }
-        }
-      }
-    },
-    "Hlas Free · No subscription" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hlas zdarma · Bez předplatného"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hlas Free · Ohne Abo"
           }
         }
       }
@@ -3148,6 +3295,28 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Hlas nimmt auf"
+          }
+        }
+      }
+    },
+    "Hlas pastes only into the app where you started. Otherwise a window shows the text to copy." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hlas vkládá jen do aplikace, ve které diktát začal. Jinak se text ukáže v okně ke zkopírování."
+          }
+        }
+      }
+    },
+    "Hlas pastes only into the app where you started. Otherwise the text waits in History." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hlas vkládá jen do aplikace, ve které diktát začal. Jinak text počká v Historii."
           }
         }
       }
@@ -3234,6 +3403,27 @@
         }
       }
     },
+    "Hold Shift with %@ and speak any language. Hlas pastes the text in %@. History keeps the original." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podrž Shift a k tomu %@ a mluv jakýmkoli jazykem. Hlas vloží překlad (%@). Originál najdeš v Historii."
+          }
+        }
+      }
+    },
+    "Hold Shift with the dictation key. Pick another language in Settings > Text & formatting." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podrž Shift spolu s klávesou pro diktování. Jiný jazyk vybereš v Nastavení > Text a formátování."
+          }
+        }
+      }
+    },
     "Hold to dictate" : {
       "localizations" : {
         "cs" : {
@@ -3246,6 +3436,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zum Diktieren halten"
+          }
+        }
+      }
+    },
+    "How should the summary look?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jak má shrnutí vypadat?"
           }
         }
       }
@@ -3263,6 +3464,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Wenn ein Transkript fehlschlägt, haben Sie fünf Minuten Zeit, es vom Hlas-Menü aus erneut zu versuchen oder zu lokalem Whisper zu wechseln."
+          }
+        }
+      }
+    },
+    "If you switch apps while Hlas transcribes, the text goes where you are when it is ready." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Když během přepisu přepneš aplikaci, text se vloží tam, kde zrovna jsi."
           }
         }
       }
@@ -3312,6 +3524,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Installieren Sie Hlas in den Anwendungen, bevor Sie sich verbinden."
+          }
+        }
+      }
+    },
+    "Instructions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instrukce"
           }
         }
       }
@@ -3458,6 +3681,17 @@
         }
       }
     },
+    "LIVE TRANSCRIPT" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ŽIVÝ PŘEPIS"
+          }
+        }
+      }
+    },
     "Language detection failed." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3481,6 +3715,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Large v3 · 1,08 GB"
+          }
+        }
+      }
+    },
+    "Last 24 hours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24 hodin"
           }
         }
       }
@@ -3558,6 +3803,27 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Lizenzschlüssel"
+          }
+        }
+      }
+    },
+    "Live transcript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Živý přepis"
+          }
+        }
+      }
+    },
+    "live transcript, summaries and History" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "živý přepis, shrnutí a Historie"
           }
         }
       }
@@ -3684,6 +3950,16 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Hergestellt von Gedeon Drapák"
+          }
+        }
+      }
+    },
+    "Major contributors" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Významně přispěli"
           }
         }
       }
@@ -4139,6 +4415,17 @@
         }
       }
     },
+    "No cloud use in this period." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V tomto období žádné použití cloudu."
+          }
+        }
+      }
+    },
     "No dictations yet" : {
       "localizations" : {
         "cs" : {
@@ -4287,6 +4574,17 @@
         }
       }
     },
+    "No speech found in this recording." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V této nahrávce není žádná řeč."
+          }
+        }
+      }
+    },
     "No speech found. Your recording is saved." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4331,6 +4629,17 @@
         }
       }
     },
+    "No words were transcribed live." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naživo se nepřepsalo žádné slovo."
+          }
+        }
+      }
+    },
     "Not selected" : {
       "localizations" : {
         "cs" : {
@@ -4359,6 +4668,39 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Notizen"
+          }
+        }
+      }
+    },
+    "Notes saved from the live transcript. For speaker labels, choose Transcribe again on the recording." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zápis je uložený z živého přepisu. Pro rozlišení mluvčích dej u nahrávky Přepsat znovu."
+          }
+        }
+      }
+    },
+    "Notes were saved from the live transcript." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zápis se uložil z živého přepisu."
+          }
+        }
+      }
+    },
+    "Off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vypnuto"
           }
         }
       }
@@ -4556,6 +4898,17 @@
         }
       }
     },
+    "Only save to History" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jen uložit do Historie"
+          }
+        }
+      }
+    },
     "Only this pair is saved. Vocabulary can be shared with your selected engine." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4580,6 +4933,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Öffnen Sie **Einstellungen** aus dem Hlas-Menü. Um Claude Code, Codex oder Antigravity zu verwenden, wählen Sie **Hilfe → KI-Agenten verbinden**."
+          }
+        }
+      }
+    },
+    "Open Keyboard Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít nastavení Klávesnice"
           }
         }
       }
@@ -4629,39 +4993,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Offene Aufgaben"
-          }
-        }
-      }
-    },
-    "OpenAI API key" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API klíč OpenAI"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "OpenAI API-Schlüssel"
-          }
-        }
-      }
-    },
-    "Optional subscription" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volitelné předplatné"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Optionale Abonnement"
           }
         }
       }
@@ -4814,6 +5145,17 @@
         }
       }
     },
+    "Paste into the app in front" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vložit do aplikace v popředí"
+          }
+        }
+      }
+    },
     "Paste last dictation" : {
       "localizations" : {
         "cs" : {
@@ -4859,6 +5201,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Pausiert"
+          }
+        }
+      }
+    },
+    "Period" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Období"
           }
         }
       }
@@ -5164,6 +5517,16 @@
         }
       }
     },
+    "Read the meeting while it runs" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čti schůzku, zatímco běží"
+          }
+        }
+      }
+    },
     "Ready for your AI agents" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5337,6 +5700,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obnovil jsem nahrávku, která se přerušila."
+          }
+        }
+      }
+    },
+    "Recovered the live transcript of an interrupted meeting. It is in Notes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnovil jsem živý přepis přerušené schůzky. Najdeš ho v Zápisech."
           }
         }
       }
@@ -5584,6 +5958,39 @@
         }
       }
     },
+    "Reset estimate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vynulovat odhad"
+          }
+        }
+      }
+    },
+    "Reset estimate…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vynulovat odhad…"
+          }
+        }
+      }
+    },
+    "Reset the cost estimate?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vynulovat odhad nákladů?"
+          }
+        }
+      }
+    },
     "Resume" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5680,6 +6087,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Läuft auf diesem Mac"
+          }
+        }
+      }
+    },
+    "SAVED TO HISTORY" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ULOŽENO DO HISTORIE"
           }
         }
       }
@@ -5781,6 +6199,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Auf diesem Mac gespeichert."
+          }
+        }
+      }
+    },
+    "Saved to History" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uloženo do Historie"
           }
         }
       }
@@ -6089,6 +6518,17 @@
         }
       }
     },
+    "Shift translates into" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shift překládá do jazyka"
+          }
+        }
+      }
+    },
     "Show" : {
       "localizations" : {
         "cs" : {
@@ -6122,6 +6562,17 @@
         }
       }
     },
+    "Show Hlas in the Dock" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit Hlas v Docku"
+          }
+        }
+      }
+    },
     "Show Last Dictation…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6135,6 +6586,28 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Letzte Diktation anzeigen..."
+          }
+        }
+      }
+    },
+    "Show Live Transcript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazovat živý přepis"
+          }
+        }
+      }
+    },
+    "Show a live transcript with %@?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazovat živý přepis přes %@?"
           }
         }
       }
@@ -6156,6 +6629,17 @@
         }
       }
     },
+    "Show live transcript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit živý přepis"
+          }
+        }
+      }
+    },
     "Show more" : {
       "localizations" : {
         "cs" : {
@@ -6168,6 +6652,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Mehr anzeigen"
+          }
+        }
+      }
+    },
+    "Show the text in a window" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit text v okně"
           }
         }
       }
@@ -6244,17 +6739,6 @@
         }
       }
     },
-    "Smart text needs an OpenAI or Groq key in Settings. Your transcript is safe." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chytrý text potřebuje klíč OpenAI nebo Groq v Nastavení. Přepis máš v bezpečí."
-          }
-        }
-      }
-    },
     "Smart text returned an invalid result. Your transcript is safe." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6293,6 +6777,17 @@
         }
       }
     },
+    "Some speech was skipped to keep up. The full recording is saved." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Část řeči se kvůli rychlosti přeskočila. Celá nahrávka je uložená."
+          }
+        }
+      }
+    },
     "Some voices could not be matched across segments. Review the speaker labels." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6322,6 +6817,16 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Klingt wie: %@"
+          }
+        }
+      }
+    },
+    "Speak your language, paste English" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mluv česky, vlož anglicky"
           }
         }
       }
@@ -6630,6 +7135,27 @@
         }
       }
     },
+    "Summaries your way" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shrnutí podle tebe"
+          }
+        }
+      }
+    },
+    "Summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shrnutí"
+          }
+        }
+      }
+    },
     "Support" : {
       "localizations" : {
         "cs" : {
@@ -6659,6 +7185,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Wechseln Sie jederzeit in den Einstellungen → Transkription."
+          }
+        }
+      }
+    },
+    "Switch to Hlas with Cmd-Tab. The menu bar icon stays." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do Hlasu se přepneš přes Cmd-Tab. Ikona v liště zůstane."
           }
         }
       }
@@ -6830,6 +7367,17 @@
         }
       }
     },
+    "Text goes to %@ for translation." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Překládá %@, text se posílá tam."
+          }
+        }
+      }
+    },
     "The audio device stopped delivering usable samples." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6885,6 +7433,16 @@
         }
       }
     },
+    "The live transcript writes the words as people speak. Start a meeting from the Hlas menu." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Živý přepis píše slova, jak lidé mluví. Schůzku spustíš z nabídky Hlasu."
+          }
+        }
+      }
+    },
     "The model server did not return a valid download. Try again later." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6931,6 +7489,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nahrávání neočekávaně skončilo. Zkontroluj uložený soubor."
+          }
+        }
+      }
+    },
+    "The recording is already running. For the live transcript Hlas sends the meeting audio to %@, including what was said since the recording started. Usage limits and charges may apply." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahrávání už běží. Pro živý přepis posílá Hlas zvuk schůzky ven, včetně toho, co zaznělo od začátku nahrávání. Zpracovává ho %@. Můžou platit limity a poplatky."
           }
         }
       }
@@ -7040,6 +7609,17 @@
         }
       }
     },
+    "This permanently deletes every dictation in History, including those outside the current search and the audio of cancelled dictations. Meeting notes and audio recordings are kept." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trvale smaže všechny diktáty v Historii, i ty mimo aktuální hledání, a zvuk zrušených diktátů. Zápisy ze schůzek a nahrávky zůstanou."
+          }
+        }
+      }
+    },
     "This permanently deletes every dictation in History, including those outside the current search. Meeting notes and audio recordings are kept." : {
       "localizations" : {
         "cs" : {
@@ -7080,6 +7660,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dies entfernt nur diesen Eintrag und seinen ursprünglichen Text aus der Geschichte."
+          }
+        }
+      }
+    },
+    "This transcript is too long to summarize in one piece." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přepis je moc dlouhý na shrnutí najednou."
           }
         }
       }
@@ -7446,6 +8037,17 @@
         }
       }
     },
+    "Transcription alone cannot translate. Your dictation stays as it is." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samotný přepis překládat neumí. Tvoje diktování zůstává, jak je."
+          }
+        }
+      }
+    },
     "Transcription cancelled. Your audio is still on this Mac." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7459,6 +8061,83 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Transkription storniert. Ihr Audio ist auf diesem Mac noch verfügbar."
+          }
+        }
+      }
+    },
+    "Transcription failed · %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přepis selhal · %@"
+          }
+        }
+      }
+    },
+    "Translating into %@…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Překládám, cíl: %@…"
+          }
+        }
+      }
+    },
+    "Translation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Překlad"
+          }
+        }
+      }
+    },
+    "translation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "překlad"
+          }
+        }
+      }
+    },
+    "Translation is off while Offline only is on." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Překlad nefunguje, když je zapnuté Pouze offline."
+          }
+        }
+      }
+    },
+    "Translation needs a language model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na překlad je potřeba jazykový model"
+          }
+        }
+      }
+    },
+    "Translation needs Hlas Cloud or an OpenAI or Groq key in Settings, and Offline only turned off. Your transcript is safe." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Překlad potřebuje Hlas Cloud nebo klíč OpenAI či Groq v Nastavení a vypnuté Pouze offline. Přepis máš v bezpečí."
           }
         }
       }
@@ -7558,6 +8237,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Sofort ausschalten"
+          }
+        }
+      }
+    },
+    "Turn this audio into text with the current engine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Převést tento zvuk na text aktuálním přepisovačem"
           }
         }
       }
@@ -7755,23 +8445,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Verwenden Sie Ihren eigenen API-Schlüssel"
-          }
-        }
-      }
-    },
-    "Used only for editing the transcript." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Používá se jen při úpravě přepisu."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nur zur Bearbeitung des Transkripts verwendet."
           }
         }
       }
@@ -8030,6 +8703,17 @@
         }
       }
     },
+    "When the text is ready in another app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Když je text hotový v jiné aplikaci"
+          }
+        }
+      }
+    },
     "When you stop a meeting, Hlas will send the full audio to this provider and save the notes on this Mac. Usage limits and charges may apply. You can turn this off in Meetings." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8043,6 +8727,28 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Wenn Sie ein Meeting beenden, sendet Hlas die vollständige Audioaufnahme an diesen Anbieter und speichert die Notizen auf diesem Mac. Es können Nutzungslimits und Gebühren anfallen. Sie können dies in Meetings deaktivieren."
+          }
+        }
+      }
+    },
+    "When you switch apps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Když přepneš aplikaci"
+          }
+        }
+      }
+    },
+    "While you record, Hlas sends the meeting audio to %@. For the final notes it can send the full recording once more. Usage limits and charges may apply. The recording and notes stay on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Během nahrávání posílá Hlas zvuk schůzky ven, zpracovává ho %@. Kvůli výsledným poznámkám může poslat celou nahrávku ještě jednou. Můžou platit limity a poplatky. Nahrávka i poznámky zůstávají na tomto Macu."
           }
         }
       }
@@ -8107,6 +8813,50 @@
         }
       }
     },
+    "Words appear a few seconds after they are spoken. Audio stays on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slova se objeví pár sekund po vyslovení. Zvuk zůstává v tomto Macu."
+          }
+        }
+      }
+    },
+    "Words appear a few seconds after they are spoken. While you record, the audio goes to %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slova se objeví pár vteřin po vyslovení. Zvuk během nahrávání zpracovává %@."
+          }
+        }
+      }
+    },
+    "Words appear as people speak. While you record, the audio goes to %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slova naskakují, jak lidé mluví. Zvuk během nahrávání zpracovává %@."
+          }
+        }
+      }
+    },
+    "Words appear here as people speak." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slova se tu objevují, jak lidé mluví."
+          }
+        }
+      }
+    },
     "Words dictated" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8141,6 +8891,27 @@
         }
       }
     },
+    "Write a summary when the notes are ready" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napsat shrnutí, jakmile je zápis hotový"
+          }
+        }
+      }
+    },
+    "Write how the meeting summary should look. Hlas follows your instructions every time." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napiš, jak má shrnutí schůzky vypadat. Hlas se tím bude pokaždé řídit."
+          }
+        }
+      }
+    },
     "Write instead" : {
       "localizations" : {
         "cs" : {
@@ -8153,6 +8924,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Schreiben Sie stattdessen"
+          }
+        }
+      }
+    },
+    "You can rewrite any note with other instructions and edit the summary." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Každý zápis můžeš přepsat s jinými instrukcemi a shrnutí upravit."
           }
         }
       }
@@ -8305,6 +9087,61 @@
         }
       }
     },
+    "in subscription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "v předplatném"
+          }
+        }
+      }
+    },
+    "macOS also reacts to Fn, for example with the emoji picker. In Keyboard settings, set “Press 🌐 key to” to “Do Nothing”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS na Fn reaguje také sám, třeba nabídkou emoji. V nastavení Klávesnice nastav „Stisknutím klávesy 🌐“ na „Nedělat nic“."
+          }
+        }
+      }
+    },
+    "price unknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cena neznámá"
+          }
+        }
+      }
+    },
+    "smart text and summaries" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chytrý text a shrnutí"
+          }
+        }
+      }
+    },
+    "transcription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "přepis"
+          }
+        }
+      }
+    },
     "€0 · Forever" : {
       "localizations" : {
         "cs" : {
@@ -8317,6 +9154,732 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "0 € · Für immer"
+          }
+        }
+      }
+    },
+    "When you cancel with Esc" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Když diktát zrušíš klávesou Esc"
+          }
+        }
+      }
+    },
+    "Delete the audio" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk smazat"
+          }
+        }
+      }
+    },
+    "Keep the audio in History" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk nechat v Historii"
+          }
+        }
+      }
+    },
+    "Transcribe into History" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přepsat do Historie"
+          }
+        }
+      }
+    },
+    "A dictation whose transcription failed keeps its audio, so you can try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Když se přepis nepovede, zvuk zůstane a jde přepsat znovu."
+          }
+        }
+      }
+    },
+    "The audio stays on this Mac, up to 20 dictations." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvuk zůstane v tomto Macu, nejvýš 20 diktátů."
+          }
+        }
+      }
+    },
+    "The current engine writes the text after you cancel. A cloud engine gets the audio." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text po zrušení napíše aktuální přepisovač. Cloudový přepisovač dostane zvuk."
+          }
+        }
+      }
+    },
+    "Without it, the notes are made from the live transcript. The full recording stays on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jinak zápis vznikne z živého přepisu. Celá nahrávka zůstane na tomto Macu."
+          }
+        }
+      }
+    },
+    "%@ writes it. The transcript is sent there." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napíše ho %@. Přepis se tam odešle."
+          }
+        }
+      }
+    },
+    "Transcription cancelled. Notes were saved from the live transcript." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přepis zrušen. Zápis se uložil z živého přepisu."
+          }
+        }
+      }
+    },
+    "Your free trial was already used on this Mac. You can buy Hlas Cloud or add your own key." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkušební verze už na tomto Macu proběhla. Můžeš si pořídit Hlas Cloud nebo přidat vlastní klíč."
+          }
+        }
+      }
+    },
+    "Everything works right away, with no keys and no downloads" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Všechno funguje hned, bez klíčů a stahování"
+          }
+        }
+      }
+    },
+    "Fast and accurate dictation, up to 3 hours a day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rychlé a přesné diktování až 3 hodiny denně"
+          }
+        }
+      }
+    },
+    "Live transcript and summaries of meetings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Živý přepis a shrnutí schůzek"
+          }
+        }
+      }
+    },
+    "30 hours of meetings a year with speakers told apart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 hodin schůzek ročně s rozlišením mluvčích"
+          }
+        }
+      }
+    },
+    "The trial needs no card and has 30 minutes a day. The price is without VAT." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkouška je bez karty, 30 minut denně. Cena je bez DPH."
+          }
+        }
+      }
+    },
+    "Paste licence key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vlož licenční klíč"
+          }
+        }
+      }
+    },
+    "I already have a licence key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Už mám licenční klíč"
+          }
+        }
+      }
+    },
+    "live transcript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "živý přepis"
+          }
+        }
+      }
+    },
+    "speakers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mluvčí"
+          }
+        }
+      }
+    },
+    "summaries" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "shrnutí"
+          }
+        }
+      }
+    },
+    "smart text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chytrý text"
+          }
+        }
+      }
+    },
+    "Who should write the live transcript?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kdo má psát živý přepis?"
+          }
+        }
+      }
+    },
+    "This service does not tell speakers apart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tahle služba mluvčí nerozliší"
+          }
+        }
+      }
+    },
+    "A summary needs a language model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shrnutí potřebuje jazykový model"
+          }
+        }
+      }
+    },
+    "Smart text needs a language model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chytrý text potřebuje jazykový model"
+          }
+        }
+      }
+    },
+    "Pick one that does. Dictation and meetings will switch to it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyber takovou, která to umí. Diktování i schůzky se na ni přepnou."
+          }
+        }
+      }
+    },
+    "Transcription alone cannot write one. Your dictation stays as it is." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samotný přepis řeči ho napsat neumí. Diktování zůstane, jak ho máš."
+          }
+        }
+      }
+    },
+    "Transcription alone cannot edit text. Your dictation stays as it is." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samotný přepis řeči text upravit neumí. Diktování zůstane, jak ho máš."
+          }
+        }
+      }
+    },
+    "Offline only is on" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je zapnutý režim Jen offline"
+          }
+        }
+      }
+    },
+    "It blocks everything that would leave this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blokuje vše, co by odešlo z tohoto Macu."
+          }
+        }
+      }
+    },
+    "Open Privacy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít Soukromí"
+          }
+        }
+      }
+    },
+    "Your own API key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vlastní API klíč"
+          }
+        }
+      }
+    },
+    "You pay the service directly. These can do it:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platíš přímo službě. Umí to:"
+          }
+        }
+      }
+    },
+    "Use the saved key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použít uložený klíč"
+          }
+        }
+      }
+    },
+    "Add a key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přidat klíč"
+          }
+        }
+      }
+    },
+    "Add key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přidat klíč"
+          }
+        }
+      }
+    },
+    "Key saved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klíč uložený"
+          }
+        }
+      }
+    },
+    "Free. Audio stays on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zdarma. Zvuk zůstane v tomto Macu."
+          }
+        }
+      }
+    },
+    "Use Whisper" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použít Whisper"
+          }
+        }
+      }
+    },
+    "Download model…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stáhnout model…"
+          }
+        }
+      }
+    },
+    "Not now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teď ne"
+          }
+        }
+      }
+    },
+    "Works right away and needs no keys. Does the live transcript, speakers and summaries." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funguje hned a bez klíčů. Umí živý přepis, mluvčí i shrnutí."
+          }
+        }
+      }
+    },
+    "5 days without a card, 30 min/day. Then €35/year + VAT: dictation up to 3 h/day and 30 h of meetings a year. Audio goes via Hlas Cloud to Google or Groq, meetings to ElevenLabs. Smart text and the live transcript use Groq, summaries Google." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 dní bez karty, 30 minut denně. Potom 35 € ročně + DPH: diktování až 3 hodiny denně a 30 hodin schůzek ročně. Zvuk jde přes Hlas Cloud do Googlu nebo Groqu, schůzky do ElevenLabs. Chytrý text a živý přepis používají Groq, shrnutí Google."
+          }
+        }
+      }
+    },
+    "Active" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivní"
+          }
+        }
+      }
+    },
+    "renews %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "obnoví se %@"
+          }
+        }
+      }
+    },
+    "Free trial until %@ · 30 min a day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkušební verze do %@ · 30 minut denně"
+          }
+        }
+      }
+    },
+    "Free trial · 30 min a day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkušební verze · 30 minut denně"
+          }
+        }
+      }
+    },
+    "Subscription not active. Renew to keep using Hlas Cloud." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Předplatné není aktivní. Pro další používání Hlas Cloudu ho obnov."
+          }
+        }
+      }
+    },
+    "Hlas Cloud free for 5 days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hlas Cloud na 5 dní zdarma"
+          }
+        }
+      }
+    },
+    "Hide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrýt"
+          }
+        }
+      }
+    },
+    "Free on this Mac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zdarma na tomto Macu"
+          }
+        }
+      }
+    },
+    "Your own API keys" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vlastní API klíče"
+          }
+        }
+      }
+    },
+    "You can save several keys. The dot picks the service for dictation and meetings; summaries and smart text use any saved OpenAI or Groq key." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klíčů můžeš uložit víc. Tečka vybírá službu pro diktování a schůzky. Shrnutí a chytrý text použijí uložený klíč OpenAI nebo Groq."
+          }
+        }
+      }
+    },
+    "Manage keys and Hlas Cloud" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spravovat klíče a Hlas Cloud"
+          }
+        }
+      }
+    },
+    "Works with Hlas Cloud or your own OpenAI or Groq key." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funguje s Hlas Cloudem nebo s vlastním klíčem OpenAI či Groq."
+          }
+        }
+      }
+    },
+    "The last 30 days came to about %@. Hlas Cloud costs €35 for a whole year, without VAT." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posledních 30 dní vyšlo asi na %@. Hlas Cloud stojí 35 € na celý rok, bez DPH."
+          }
+        }
+      }
+    },
+    "Get Hlas Cloud" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pořídit Hlas Cloud"
+          }
+        }
+      }
+    },
+    "Buy for €35 a year" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koupit za 35 € ročně"
+          }
+        }
+      }
+    },
+    "Save now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uložit hned"
+          }
+        }
+      }
+    },
+    "Live transcript stopped because you changed the transcription settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Živý přepis se zastavil, protože se změnilo nastavení přepisu."
+          }
+        }
+      }
+    },
+    "The chosen way of transcribing is not ready yet. Dictation and meetings will switch to what you pick." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvolený přepis ještě není připravený. Diktování i schůzky se přepnou na to, co vybereš."
+          }
+        }
+      }
+    },
+    "No, thanks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne, díky"
+          }
+        }
+      }
+    },
+    "The summary could not be finished. Ask for a shorter one in the instructions." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shrnutí se nepodařilo dokončit. Řekni si v instrukcích o kratší."
+          }
+        }
+      }
+    },
+    "Smart text needs Hlas Cloud or an OpenAI or Groq key in Settings. Your transcript is safe." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chytrý text potřebuje Hlas Cloud nebo klíč OpenAI či Groq v Nastavení. Přepis máš v bezpečí."
+          }
+        }
+      }
+    },
+    "Choose who edits the text…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybrat, kdo text upraví…"
           }
         }
       }

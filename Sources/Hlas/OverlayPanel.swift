@@ -1,4 +1,5 @@
 import AppKit
+import HlasCore
 import SwiftUI
 
 enum OverlayState: Equatable {
@@ -8,6 +9,7 @@ enum OverlayState: Equatable {
     case recording
     case transcribing
     case cancelled
+    case saved
     case error(String)
 }
 
@@ -25,6 +27,8 @@ final class OverlayModel: ObservableObject {
         set { if Int(newValue) != seconds { seconds = Int(newValue) } }
     }
     @Published var mode = "Transcript"
+    /// Language code while a dictation is going to be translated.
+    @Published var translation: String?
     @Published var sourceIcon: String?
     @Published var sourceName: String?
 
@@ -128,10 +132,11 @@ final class OverlayPanel {
         let message: String
         switch state {
         case .starting: message = "Starting microphone"
-        case .formatting: message = "Making smart text"
+        case .formatting: message = model.translation == nil ? "Making smart text" : "Translating"
         case .recording: message = "Recording started"
         case .transcribing: message = "Transcribing"
         case .cancelled: message = "Dictation cancelled"
+        case .saved: message = "Saved to History"
         case .error(let error): message = "Dictation failed. \(error)"
         case .hidden: return
         }
@@ -189,7 +194,11 @@ struct OverlayView: View {
             switch model.state {
             case .formatting:
                 ProgressView().controlSize(.small)
-                Text("Smart text…").font(DS.text(12)).foregroundStyle(DS.fg2)
+                if let code = model.translation {
+                    Text(L("Translating into %@…", TranslationRules.shown(code))).font(DS.text(12)).foregroundStyle(DS.fg2)
+                } else {
+                    Text("Smart text…").font(DS.text(12)).foregroundStyle(DS.fg2)
+                }
                 Text("Esc to cancel").font(DS.text(10)).foregroundStyle(DS.fg3)
             case .starting, .recording:
                 // Keep one layout while the capture session warms up.
@@ -206,7 +215,11 @@ struct OverlayView: View {
                 }
                 Text(String(format: "%d:%02d", Int(model.elapsed) / 60, Int(model.elapsed) % 60))
                     .font(.system(size: 11, design: .monospaced)).foregroundStyle(DS.fg2)
-                if model.preview.isEmpty, let icon = model.sourceIcon {
+                if let code = model.translation {
+                    Label(TranslationRules.shown(code), systemImage: "character.bubble")
+                        .labelStyle(.titleAndIcon).font(.system(size: 11)).foregroundStyle(DS.brand).lineLimit(1)
+                        .transition(.opacity)
+                } else if model.preview.isEmpty, let icon = model.sourceIcon {
                     HStack(spacing: 4) {
                         Image(systemName: icon).font(.system(size: 10))
                         if let name = model.sourceName {
@@ -226,6 +239,13 @@ struct OverlayView: View {
                 Image(systemName: "xmark.circle.fill")
                     .foregroundStyle(DS.fg2)
                 Text("CANCELLED")
+                    .font(DS.label())
+                    .tracking(3)
+                    .foregroundStyle(DS.fg2)
+            case .saved:
+                Image(systemName: "clock.arrow.circlepath")
+                    .foregroundStyle(DS.brand)
+                Text("SAVED TO HISTORY")
                     .font(DS.label())
                     .tracking(3)
                     .foregroundStyle(DS.fg2)
@@ -251,5 +271,6 @@ struct OverlayView: View {
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: model.state)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: model.translation)
     }
 }

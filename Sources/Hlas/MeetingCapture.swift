@@ -48,10 +48,12 @@ struct MeetingMixer {
             pending[index] = max(-1, min(1, pending[index] + samples[i] * 0.72))
         }
         peakFrame = max(peakFrame, end)
-        if pending.count >= Self.rate * 2 {
-            try write(pending.prefix(Self.rate))
-            pending.removeFirst(Self.rate)
-            base += Self.rate
+        // Quarter seconds, so the live transcript hears them soon.
+        let ready = (pending.count - Self.rate) / 4000 * 4000
+        if ready >= 4000 {
+            for from in stride(from: 0, to: ready, by: 4000) { try write(pending[from..<(from + 4000)]) }
+            pending.removeFirst(ready)
+            base += ready
         }
     }
 
@@ -91,8 +93,14 @@ final class MeetingCapture: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptur
         }
     }
     private let stopped: @Sendable (Error) -> Void
+    /// Each mixed block after it is on disk. Runs on the capture queue, so it
+    /// must only copy and return.
+    private let audio: (@Sendable (ArraySlice<Float>) -> Void)?
 
-    init(stopped: @escaping @Sendable (Error) -> Void) { self.stopped = stopped }
+    init(audio: (@Sendable (ArraySlice<Float>) -> Void)? = nil, stopped: @escaping @Sendable (Error) -> Void) {
+        self.audio = audio
+        self.stopped = stopped
+    }
 
     /// One chosen microphone without the Mac audio.
     @MainActor func start(_ url: URL, only microphone: AVCaptureDevice) async throws {
@@ -193,6 +201,7 @@ final class MeetingCapture: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptur
         pcm.frameLength = AVAudioFrameCount(samples.count)
         samples.withUnsafeBufferPointer { dest.update(from: $0.baseAddress!, count: samples.count) }
         try file.write(from: pcm)
+        audio?(samples)
     }
 
     private func failed(_ error: Error) {

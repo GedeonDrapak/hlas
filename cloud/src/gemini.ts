@@ -19,9 +19,15 @@ export interface GeminiOptions {
 
 export class GeminiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** Tokens Google billed although there is no usable answer. */
+  readonly tokens: number;
+  /** The answer hit the output limit. */
+  readonly cut: boolean;
+  constructor(status: number, message: string, tokens = 0, cut = false) {
     super(message);
     this.status = status;
+    this.tokens = tokens;
+    this.cut = cut;
   }
 }
 
@@ -101,4 +107,54 @@ export async function geminiTranscribe(o: GeminiOptions, wav: Uint8Array, cleanu
       })());
     }
   }
+}
+
+/** One text answer. Throws unless the model finished it. */
+export async function geminiWrite(o: { apiKey: string; model: string; base?: string; system: string; text: string; maxTokens: number;
+  thinking?: "minimal" | "low"; timeout?: number }):
+  Promise<{ text: string; tokens: number }> {
+  const res = await fetch(`${o.base || BASE}/v1beta/interactions`, {
+    signal: AbortSignal.timeout(o.timeout ?? 75_000),
+    method: "POST",
+    headers: { "x-goog-api-key": o.apiKey, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: o.model, input: o.text, system_instruction: o.system, store: false,
+      generation_config: { thinking_level: o.thinking ?? "low", max_output_tokens: o.maxTokens },
+    }),
+  });
+  if (!res.ok) throw new GeminiError(res.status, `interactions ${res.status}`);
+  const out = await res.json<{ status?: string; usage?: { total_tokens?: number }; steps?: { type?: string; content?: { type?: string; text?: string }[] }[] }>();
+  const tokens = Number(out.usage?.total_tokens) || 0;
+  if (out.status && out.status !== "completed") throw new GeminiError(502, `interaction ${out.status}`, tokens, out.status === "incomplete");
+  const text = (out.steps ?? [])
+    .filter((s) => !s.type || s.type === "model_output")
+    .flatMap((s) => s.content ?? [])
+    .filter((c) => c.type === "text" && typeof c.text === "string")
+    .map((c) => c.text!)
+    .join("").trim();
+  if (!text) throw new GeminiError(502, "empty answer", tokens);
+  return { text, tokens };
+}
+
+/** What a live transcription session may do. The token is locked to it, so it opens nothing else. */
+export function liveSetup(model: string, languages: string[], vocabulary: string[]) {
+  return {
+    model: `models/${model}`,
+    generationConfig: { responseModalities: ["TEXT"] },
+    inputAudioTranscription: { languageCodes: languages, ...(vocabulary.length ? { customVocabulary: vocabulary } : {}) },
+  };
+}
+
+/** A token for one live session that ends after `seconds`. The app connects to Google with it directly. */
+export async function geminiLiveToken(o: { apiKey: string; base?: string; seconds: number; setup: ReturnType<typeof liveSetup> }): Promise<string> {
+  const at = (s: number) => new Date(Date.now() + s * 1000).toISOString();
+  const res = await fetch(`${o.base || BASE}/v1beta/auth_tokens`, {
+    method: "POST", signal: AbortSignal.timeout(8000),
+    headers: { "x-goog-api-key": o.apiKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ uses: 1, expireTime: at(o.seconds), newSessionExpireTime: at(60), bidiGenerateContentSetup: o.setup }),
+  });
+  if (!res.ok) throw new GeminiError(res.status, `auth_tokens ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const { name } = await res.json<{ name?: string }>();
+  if (!name) throw new GeminiError(502, "no token");
+  return name;
 }

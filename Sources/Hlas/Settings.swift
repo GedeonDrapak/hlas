@@ -65,6 +65,10 @@ final class Settings: ObservableObject {
     @Published var liveSegments = UserDefaults.standard.bool(forKey: "liveSegments") {
         didSet { d.set(liveSegments, forKey: "liveSegments") }
     }
+    /// Language for dictation with Shift held. Empty turns it off.
+    @Published var translationTarget = UserDefaults.standard.string(forKey: "translationTarget") ?? TranslationRules.standard {
+        didSet { d.set(translationTarget, forKey: "translationTarget") }
+    }
     @Published var offlineOnly = UserDefaults.standard.bool(forKey: "offlineOnly") {
         didSet {
             d.set(offlineOnly, forKey: "offlineOnly")
@@ -119,6 +123,14 @@ final class Settings: ObservableObject {
     @Published var historyEnabled: Bool {
         didSet { d.set(historyEnabled, forKey: "historyEnabled") }
     }
+    /// What happens when another app is in front once the text is ready.
+    @Published var switchedAppDelivery: SwitchedAppDelivery {
+        didSet { d.set(switchedAppDelivery.rawValue, forKey: "switchedAppDelivery") }
+    }
+    /// What Esc does with the words already spoken.
+    @Published var cancelledDictations: CancelledDictations {
+        didSet { d.set(cancelledDictations.rawValue, forKey: "cancelledDictations") }
+    }
     @Published var historyRetentionDays: Int {
         didSet { d.set(historyRetentionDays, forKey: "historyRetentionDays") }
     }
@@ -145,6 +157,8 @@ final class Settings: ObservableObject {
         quickTapEnabled = d.object(forKey: "quickTapEnabled") as? Bool ?? true
         outputMode = OutputMode(rawValue: d.string(forKey: "outputMode") ?? "") ?? .transcript
         historyEnabled = d.object(forKey: "historyEnabled") as? Bool ?? true
+        switchedAppDelivery = SwitchedAppDelivery(rawValue: d.string(forKey: "switchedAppDelivery") ?? "") ?? .standard
+        cancelledDictations = CancelledDictations(rawValue: d.string(forKey: "cancelledDictations") ?? "") ?? .standard
         historyRetentionDays = d.object(forKey: "historyRetentionDays") as? Int ?? 0
         replacements = d.data(forKey: "replacements").flatMap { try? JSONDecoder().decode([TextReplacement].self, from: $0) } ?? []
         vocabularySoundsLike = d.dictionary(forKey: "vocabularySoundsLike") as? [String: [String]] ?? [:]
@@ -260,5 +274,49 @@ enum KeyRestore {
             defaults.removeObject(forKey: name)
         }
         return .found(old)
+    }
+}
+
+enum CancelledDictations: String, CaseIterable {
+    case discard, keep, transcribe
+
+    /// Esc means "throw it away" until the user says otherwise.
+    static let standard = Self.discard
+
+    var title: String {
+        switch self {
+        case .discard: "Delete the audio"
+        case .keep: "Keep the audio in History"
+        case .transcribe: "Transcribe into History"
+        }
+    }
+}
+
+enum SwitchedAppDelivery: String, CaseIterable {
+    case window, paste, history
+
+    /// A window never puts words where the user did not start speaking.
+    static let standard = Self.window
+
+    var title: String {
+        switch self {
+        case .paste: "Paste into the app in front"
+        case .window: "Show the text in a window"
+        case .history: "Only save to History"
+        }
+    }
+}
+
+/// Where the text goes when the app where dictation started is no longer in front.
+enum DeliveryFallback: Equatable {
+    case pasteFront, history, window
+
+    static func choose(hasTarget: Bool, setting: SwitchedAppDelivery, saved: Bool, frontAcceptsPaste: Bool) -> Self {
+        // Imports and review sessions never paste, so they always open the window.
+        guard hasTarget else { return .window }
+        if setting == .paste && frontAcceptsPaste { return .pasteFront }
+        // Without History the window is the only copy of the text.
+        if setting != .window && saved { return .history }
+        return .window
     }
 }

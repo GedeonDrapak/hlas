@@ -62,6 +62,8 @@ final class Hotkey {
     /// Another key went down while a modifier trigger was held (Right Cmd+C):
     /// a shortcut, not dictation.
     var onChord: (() -> Void)?
+    /// Shift went down while the trigger was held: translate this dictation.
+    var onShift: (() -> Void)?
     /// Ctrl+Option+V: paste the last dictation again.
     var onPasteLast: (() -> Void)?
 
@@ -105,7 +107,7 @@ final class Hotkey {
         return true
     }
 
-    private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
+    func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         // macOS disables taps that stall; re-enable.
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
@@ -126,6 +128,10 @@ final class Hotkey {
                 }
                 return nil
             }
+        }
+
+        if type == .flagsChanged, isDown, keycode == 56 || keycode == 60, event.flags.contains(.maskShift) {
+            DispatchQueue.main.async { self.onShift?() }
         }
 
         switch trigger {
@@ -189,3 +195,18 @@ final class Hotkey {
         return AXIsProcessTrustedWithOptions(options)
     }
 }
+
+/// What macOS does on a press of the Fn / Globe key (Keyboard settings).
+enum GlobeKeyAction {
+    /// 0 is "Do Nothing". Unset means the system default, which opens emoji or switches input.
+    static var interferes: Bool {
+        (CFPreferencesCopyAppValue("AppleFnUsageType" as CFString, "com.apple.HIToolbox" as CFString) as? Int) != 0
+    }
+
+    static func openKeyboardSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+}
+

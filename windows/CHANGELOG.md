@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0 - 2026-12-29
+
+- Same version number as Hlas for Mac. Nothing changes on Windows and Linux in this release.
+
 ## 0.8.3 - 2026-12-24
 
 - Buying Hlas Cloud from the app is simpler. After a trial, the key you already have becomes the paid one, so there is nothing to paste. Settings > Hlas Cloud > Check shows the new state.

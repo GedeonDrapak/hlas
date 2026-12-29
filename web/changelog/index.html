@@ -45,6 +45,32 @@
   <h1>Changelog</h1>
   <p class="doc-lead">See the latest changes below. Every release is also on GitHub with its download.</p>
   
+<h2>0.9.0 - 2026-12-29</h2>
+
+
+
+<ul><li>Live meeting transcript. While a meeting records, the words appear in the floating panel. With Hlas Cloud or your own Gemini or ElevenLabs key they appear as people speak. ElevenLabs (Scribe v3 Live) follows a change of language in the middle of a sentence. With Local Whisper or another key each phrase appears a few seconds after it is spoken. When the audio leaves the Mac, Hlas asks once before the first meeting. A button in the panel hides the text while it keeps running.</li>
+<li>Meeting summary with your own instructions. Write how it should look, rewrite any note with other instructions, and edit the summary, highlights and decisions by hand. It works with Hlas Cloud or your own OpenAI or Groq key.</li>
+<li>The live transcript is saved next to the recording. After a crash, a failed or a cancelled transcription, it becomes the notes.</li>
+<li>History has its own section in Settings and keeps 500 dictations instead of 50. Click one to copy it. A dictation whose transcription failed keeps its audio, so you can try again later. For dictations cancelled with Esc you can choose the same, or have them transcribed.</li>
+<li>When you switch apps while Hlas transcribes, Settings &gt; Text &amp; formatting can paste the text into the app in front or save it only to History. The window with the text stays the default.</li>
+<li>Estimated cost in Settings &gt; Transcription: what cloud transcription, smart text and summaries cost in the last 24 hours, 7 or 30 days, from vendor list prices. Only amounts are counted, never text.</li>
+<li>Optional Dock icon (Settings &gt; General), so Cmd-Tab can switch to Hlas.</li>
+<li>The menu bar icon stays bright green while you dictate, also on a dark wallpaper.</li>
+<li>When Fn is the dictation key and macOS also opens the emoji picker on Fn, Settings &gt; Dictation says how to turn that off.</li>
+</ul>
+
+
+<ul><li>Dictate in one language, paste in another. Hold Shift together with the dictation key and Hlas pastes the text in English. Choose from 20 languages in Settings &gt; Text &amp; formatting. History keeps the original. It works with Hlas Cloud or your own OpenAI or Groq key.</li>
+<li>Settings &gt; Transcription lists every service with what it can do and whether its key is saved. Several keys can be saved at once.</li>
+<li>When a feature needs something the current setup does not have, Hlas says what and offers each way: Hlas Cloud, a key of a service that can do it, or Whisper on this Mac.</li>
+<li>The Hlas Cloud trial and purchase are at the top of Settings &gt; Transcription, without choosing it first.</li>
+</ul>
+
+
+<ul><li>The live transcript uses Gemini Live: 30 hours a year, 2 hours in a trial. After that it goes on phrase by phrase, a few seconds later.</li>
+<li>New routes for the live transcript, translation and summaries. The live transcript and summaries have their own allowances next to dictation and meeting hours.</li>
+</ul>
 <h2>0.8.3 - 2026-12-24</h2>
 
 <ul><li>Buying Hlas Cloud from the app is simpler. After a trial, the key you already have becomes the paid one: pay in the browser, come back and keep dictating. Nothing to paste.</li>
@@ -210,7 +236,7 @@
   <span class="brand"><svg width="18" height="18" viewBox="326 328 600 599" aria-hidden="true"><path fill="#00E67A" d="M478 328C435 328 401 362 401 405V850C401 893 435 927 478 927C521 927 556 893 556 850V711C556 673 580 643 616 643H660C692 643 715 667 715 699V738C715 776 745 806 783 806C821 806 851 776 851 738V523C851 485 821 455 783 455C745 455 715 485 715 523V557C715 588 692 611 661 611H612C580 611 556 586 556 554V405C556 362 521 328 478 328Z"/></svg><span>HLAS</span></span>
   <span class="made">Made in Prague by <a href="https://gedeondrapak.com">Gedeon Drapák</a> and <a href="https://edenmakers.ai">Edenmakers</a> · <a href="https://edengen.ai">Eden Gen</a> · <a href="https://vsechnoai.cz">Všechno AI</a></span>
   <nav class="foot-links"><a href="/en/compare/">Comparison</a><a href="/en/faq/">FAQ</a><a href="/en/privacy/">Privacy</a><a href="/en/about/">About</a><a href="/en/press/">Press</a><a href="/changelog/">Changelog</a><a href="/en/small-languages-dictation/">All languages</a><a href="https://github.com/GedeonDrapak/hlas">GitHub</a><a href="#" onclick="hlasConsent();return false">Cookies</a></nav>
-  <p class="legal">Hlas 0.8.3 · macOS · Windows · Linux Eden Makers s.r.o. · IČO 24518344 · DIČ CZ24518344 · Plzeňská 3352/156, 150 00 Praha</p>
+  <p class="legal">Hlas 0.9.0 · macOS · Windows · Linux Eden Makers s.r.o. · IČO 24518344 · DIČ CZ24518344 · Plzeňská 3352/156, 150 00 Praha</p>
 </footer>
 </body>
 </html>

@@ -106,17 +106,18 @@ public enum SmartTextRules {
         guard !cleaned.isEmpty, cleaned.count <= max(1000, original.count * 4) else {
             throw SmartTextError.invalidOutput
         }
-        return cleaned.replacingOccurrences(of: "—", with: "-")
+        return cleaned.replacing(#/[ \u{a0}]*\u{2014}[ \u{a0}]*/#, with: " - ")
     }
 }
 
 public enum SmartTextError: LocalizedError {
-    case missingKey, invalidOutput, incomplete
+    case missingKey, invalidOutput, incomplete, noTranslator
     public var errorDescription: String? {
         switch self {
-        case .missingKey: return "Smart text needs an OpenAI or Groq key in Settings. Your transcript is safe."
+        case .missingKey: return "Smart text needs Hlas Cloud or an OpenAI or Groq key in Settings. Your transcript is safe."
         case .invalidOutput: return "Smart text returned an invalid result. Your transcript is safe."
         case .incomplete: return "Smart text could not finish. Your transcript is safe."
+        case .noTranslator: return "Translation needs Hlas Cloud or an OpenAI or Groq key in Settings, and Offline only turned off. Your transcript is safe."
         }
     }
 }

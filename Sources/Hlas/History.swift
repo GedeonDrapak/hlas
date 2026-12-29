@@ -6,6 +6,8 @@ import Combine
     static let shared = History(url: URL.applicationSupportDirectory.appendingPathComponent("Hlas/history.json"), settings: .shared)
     typealias Entry = TranscriptEntry
     @Published private(set) var entries: [Entry] = []
+    /// Enough to find a dictation from last week. The file stays small: text only.
+    static let limit = 500
     private let storage = DispatchQueue(label: "hlas.history", qos: .utility)
     private var clearGeneration = 0
     private var observer: AnyCancellable?
@@ -35,11 +37,14 @@ import Combine
             Task { @MainActor in self?.pruneAndSave() }
         }
     }
-    func add(_ text: String, raw: String? = nil, mode: OutputMode = .transcript,
-             engine: String? = nil, duration: Double? = nil) {
-        guard settings?.historyEnabled != false else { return }
-        entries.insert(Entry(text: text, rawText: raw, mode: mode, engine: engine, duration: duration), at: 0)
+    /// False when nothing was kept: History is off, or the entry is older than what it holds.
+    @discardableResult func add(_ text: String, raw: String? = nil, mode: OutputMode = .transcript,
+             engine: String? = nil, duration: Double? = nil, date: Date = Date()) -> Bool {
+        guard settings?.historyEnabled != false else { return false }
+        let entry = Entry(text: text, rawText: raw, mode: mode, engine: engine, duration: duration, date: date)
+        entries.insert(entry, at: 0)
         pruneAndSave()
+        return entries.contains { $0.id == entry.id }
     }
     func update(_ id: UUID, text: String) {
         guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
@@ -69,7 +74,7 @@ import Combine
         let days = settings?.historyRetentionDays ?? 0
         if days > 0 { entries.removeAll { $0.date < Date().addingTimeInterval(-Double(days) * 86400) } }
         entries.sort { $0.date > $1.date }
-        if entries.count > 50 { entries = Array(entries.prefix(50)) }
+        if entries.count > Self.limit { entries = Array(entries.prefix(Self.limit)) }
         let snapshot = entries; let url = url
         storage.async {
             do {

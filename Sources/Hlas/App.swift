@@ -18,7 +18,7 @@ enum Main {
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
-        app.setActivationPolicy(.accessory) // menu bar only, no Dock icon
+        app.setActivationPolicy(DockPresence.wanted ? .regular : .accessory)
         app.run()
     }
 }
@@ -45,10 +45,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidBecomeActive(_ notification: Notification) {
         Settings.shared.retryKeychain()
+        CloudAccount.shared.recheckIfEnded()
+        // Cmd-Tab to the Dock app with every window closed opens Settings, as a Dock click does.
+        // Deferred: Hlas also activates itself for a question or its own window, which opens right after.
+        DispatchQueue.main.async {
+            if NSApp.activationPolicy() == .regular, NSApp.modalWindow == nil,
+               !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) {
+                SettingsWindow.shared.show(appDelegate: self)
+            }
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         FontRegistrar.register()
+        UsageLog.shared.open(URL.applicationSupportDirectory.appendingPathComponent("Hlas/usage.json"))
         // Visual QA: HLAS_PILL_DEMO=1 only loops the pill (recording, then
         // transcribing). No microphone, hotkey or permission prompts.
         if ProcessInfo.processInfo.environment["HLAS_PILL_DEMO"] != nil {
@@ -58,6 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupMainMenu()
         setupStatusItem()
         _ = History.shared
+        _ = UnsentDictations.shared
         if ProcessInfo.processInfo.environment["HLAS_OPEN"] == nil { _ = Updater.shared }
         let env = ProcessInfo.processInfo.environment
         if env["HLAS_OPEN"] == "onboarding" || (env["HLAS_OPEN"] == nil && (OnboardingWindow.shouldShow || env["HLAS_STEP"] != nil)) {
@@ -81,6 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.coordinator.cancel()
             self?.coordinator.discardRecovery()
             self?.recorder.shutdown()
+            MacMeetings.shared.book.cancelSummaries()
         }
         // Visual QA: HLAS_OPEN=settings opens Settings at launch, HLAS_OPEN=onboarding
         // the welcome tour (with HLAS_STEP), both without the hotkey.
@@ -95,6 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hotkey.onRelease = { [weak self] in self?.coordinator.release() }
         hotkey.onEscape = { [weak self] in self?.coordinator.cancel() }
         hotkey.onChord = { [weak self] in self?.coordinator.cancel() }
+        hotkey.onShift = { [weak self] in self?.coordinator.translate() }
         hotkey.onPasteLast = { [weak self] in self?.coordinator.pasteLast() }
         hotkey.trigger = Settings.shared.hotkey.trigger
         hotkeyCancellable = Settings.shared.$hotkey
@@ -346,10 +359,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setIcon(recording: Bool) {
         let meeting = MacMeetings.shared.started != nil
         let recording = recording || meeting
-        statusItem.button?.image = meeting ? NSImage(systemSymbolName: "record.circle.fill", accessibilityDescription: "Recording meeting") : HlasMarkImage.menuBar
-        statusItem.button?.contentTintColor = recording
-            ? NSColor(red: 0, green: 0.9, blue: 0.5, alpha: 1)
-            : nil
+        statusItem.button?.image = meeting ? HlasMarkImage.meeting : recording ? HlasMarkImage.recording : HlasMarkImage.menuBar
+        statusItem.button?.contentTintColor = nil
         statusItem.button?.toolTip = L(recording ? "Hlas is recording" : "Hlas is ready")
         statusItem.button?.setAccessibilityLabel("Hlas")
         statusItem.button?.setAccessibilityValue(recording ? "Recording" : "Ready")
@@ -357,7 +368,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func selectOutputMode(_ sender: NSMenuItem) {
         guard !Settings.shared.offlineOnly else { return }
-        if let raw = sender.representedObject as? String, let mode = OutputMode(rawValue: raw) { Settings.shared.outputMode = mode }
+        if let raw = sender.representedObject as? String, let mode = OutputMode(rawValue: raw) {
+            if mode == .smart, !Feature.smartText.isReady(.shared) {
+                SettingsWindow.shared.askForSmartText()
+                SettingsWindow.shared.show(appDelegate: self)
+            } else { Settings.shared.outputMode = mode }
+        }
     }
     @objc private func startMeeting(_ sender: NSMenuItem) {
         guard let system = sender.representedObject as? Bool, coordinator.state == .idle else { return }
@@ -371,7 +387,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func stopMeeting() { Task { await MacMeetings.shared.stop() } }
     @objc private func retryFailed() { coordinator.retry(local: false) }
     @objc private func retryLocal() { coordinator.retry(local: true) }
-    @objc private func discardFailed() { coordinator.discardRecovery() }
+    @objc private func discardFailed() { coordinator.deleteRecovery() }
     @objc private func watchFolder() {
         if let watchTask {
             watchTask.cancel()
@@ -649,7 +665,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openHistory() {
-        HistoryWindow.shared.show()
+        SettingsWindow.shared.show(appDelegate: self, pane: .history)
     }
 
     @objc private func showAbout() {
@@ -750,5 +766,25 @@ extension AppDelegate: NSMenuItemValidation {
         if menuItem.action == #selector(pasteLastText) { return coordinator.hasLast && coordinator.state == .idle }
         if menuItem.action == #selector(importAudio) { return coordinator.state == .idle }
         return true
+    }
+}
+
+/// Hlas lives in the menu bar. The Dock icon is opt-in, so Cmd-Tab can reach its windows.
+@MainActor enum DockPresence {
+    static let key = "showInDock"
+    static var wanted: Bool { UserDefaults.standard.bool(forKey: key) }
+
+    static func apply() {
+        let policy: NSApplication.ActivationPolicy = wanted ? .regular : .accessory
+        guard NSApp.activationPolicy() != policy else { return }
+        let open = NSApp.windows.filter { $0.isVisible && $0.canBecomeMain }
+        NSApp.setActivationPolicy(policy)
+        guard !open.isEmpty else { return }
+        // Leaving the Dock hides the app, which would close Settings under the user's pointer.
+        DispatchQueue.main.async {
+            NSApp.unhide(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            open.forEach { $0.makeKeyAndOrderFront(nil) }
+        }
     }
 }

@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.9.0 - 2026-12-29
+
+Mac:
+
+- Live meeting transcript. While a meeting records, the words appear in the floating panel. With Hlas Cloud or your own Gemini or ElevenLabs key they appear as people speak. ElevenLabs (Scribe v3 Live) follows a change of language in the middle of a sentence. With Local Whisper or another key each phrase appears a few seconds after it is spoken. When the audio leaves the Mac, Hlas asks once before the first meeting. A button in the panel hides the text while it keeps running.
+- Meeting summary with your own instructions. Write how it should look, rewrite any note with other instructions, and edit the summary, highlights and decisions by hand. It works with Hlas Cloud or your own OpenAI or Groq key.
+- The live transcript is saved next to the recording. After a crash, a failed or a cancelled transcription, it becomes the notes.
+- History has its own section in Settings and keeps 500 dictations instead of 50. Click one to copy it. A dictation whose transcription failed keeps its audio, so you can try again later. For dictations cancelled with Esc you can choose the same, or have them transcribed.
+- When you switch apps while Hlas transcribes, Settings > Text & formatting can paste the text into the app in front or save it only to History. The window with the text stays the default.
+- Estimated cost in Settings > Transcription: what cloud transcription, smart text and summaries cost in the last 24 hours, 7 or 30 days, from vendor list prices. Only amounts are counted, never text.
+- Optional Dock icon (Settings > General), so Cmd-Tab can switch to Hlas.
+- The menu bar icon stays bright green while you dictate, also on a dark wallpaper.
+- When Fn is the dictation key and macOS also opens the emoji picker on Fn, Settings > Dictation says how to turn that off.
+
+Thanks to Matěj Krček for all of these.
+
+- Dictate in one language, paste in another. Hold Shift together with the dictation key and Hlas pastes the text in English. Choose from 20 languages in Settings > Text & formatting. History keeps the original. It works with Hlas Cloud or your own OpenAI or Groq key.
+- Settings > Transcription lists every service with what it can do and whether its key is saved. Several keys can be saved at once.
+- When a feature needs something the current setup does not have, Hlas says what and offers each way: Hlas Cloud, a key of a service that can do it, or Whisper on this Mac.
+- The Hlas Cloud trial and purchase are at the top of Settings > Transcription, without choosing it first.
+
+Hlas Cloud server:
+
+- The live transcript uses Gemini Live: 30 hours a year, 2 hours in a trial. After that it goes on phrase by phrase, a few seconds later.
+- New routes for the live transcript, translation and summaries. The live transcript and summaries have their own allowances next to dictation and meeting hours.
+
 ## 0.8.3 - 2026-12-24
 
 - Buying Hlas Cloud from the app is simpler. After a trial, the key you already have becomes the paid one: pay in the browser, come back and keep dictating. Nothing to paste.

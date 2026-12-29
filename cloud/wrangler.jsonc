@@ -46,6 +46,21 @@
     "PACK_HOURS": "25",
     "PACK_CENTS": "1000",
     "SMART_TEXT_MODEL": "openai/gpt-oss-120b",
+    // Live transcript of a running meeting: Gemini Live, words while people
+    // speak. $0.38 an hour by Google's estimate, about $0.49 in Czech, so a paid
+    // year includes 30 h and a trial 2 h. Empty LIVE_MODEL turns it off.
+    "LIVE_MODEL": "gemini-transcribe-live-1",
+    "LIVE_HOURS": "30",
+    "TRIAL_LIVE_HOURS": "2",
+    // After that, and when it cannot connect: phrases to TRANSCRIBE_MODEL on
+    // Groq, about $0.04 an hour, seconds per day.
+    "LIVE_DAILY_SECONDS": "14400",
+    "TRIAL_LIVE_DAILY_SECONDS": "3600",
+    // Meeting summaries from the customer's instructions: Gemini, with
+    // SMART_TEXT_MODEL as the fallback. About $0.05 for an hour of talk.
+    "SUMMARY_MODEL": "gemini-helium",
+    "SUMMARY_DAILY_TOKENS": "500000",
+    "TRIAL_SUMMARY_DAILY_TOKENS": "120000",
     // Sender of licence keys, sign-in codes and links. Mail goes through Resend
     // (secret RESEND_API_KEY, free plan: 100 a day). Without the secret the EMAIL
     // binding is used, which reaches customers only on the Workers Paid plan.
@@ -74,6 +89,7 @@
     { "name": "TRANSCRIBE_LIMITER", "namespace_id": "1101", "simple": { "limit": 20, "period": 60 } },
     { "name": "SMART_LIMITER", "namespace_id": "1102", "simple": { "limit": 20, "period": 60 } },
     { "name": "MEETING_LIMITER", "namespace_id": "1103", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIVE_LIMITER", "namespace_id": "1105", "simple": { "limit": 30, "period": 60 } },
     // New checkout pages per IP address.
     { "name": "BUY_LIMITER", "namespace_id": "1104", "simple": { "limit": 10, "period": 60 } }
   ],

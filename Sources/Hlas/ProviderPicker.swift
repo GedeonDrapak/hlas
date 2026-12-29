@@ -6,7 +6,7 @@ extension EngineKind {
     var modelName: String {
         switch self {
         case .gemini: return "Gemini Transcribe 1"
-        case .elevenlabs: return "Scribe v3"
+        case .elevenlabs: return "Scribe v3 + Scribe v3 Live"
         case .groq: return "Whisper Large v3 Turbo"
         case .openai: return "gpt-transcribe"
         case .soniox: return "stt-async-v5"

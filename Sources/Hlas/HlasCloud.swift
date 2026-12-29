@@ -75,6 +75,10 @@ enum HlasCloud {
               let key = normalize(reply.key) else { return .refused("Hlas Cloud could not start a trial. Try again later.") }
         return reply.active ? .started(key: key) : .ended(key: key)
     }
+    /// One phrase of a running meeting. The server answers with a faster model
+    /// than for dictation and counts it apart from dictation and meeting hours.
+    static var liveEndpoint: URL { baseURL.appendingPathComponent("v1/meetings/live") }
+    static var summaryEndpoint: URL { baseURL.appendingPathComponent("v1/meetings/summary") }
     static var chatEndpoint: URL { baseURL.appendingPathComponent("v1/chat/completions") }
 
     /// Accepts the key as shown on the welcome page, lower case or with stray spaces.
@@ -273,9 +277,8 @@ struct HlasCloudControls: View {
     var compact = false
     var ready: Binding<Bool> = .constant(false)
     @State private var draft = ""
-    @State private var status: HlasCloud.Status = .unknown
-    @State private var trialMessage: String?
-    @State private var startingTrial = false
+    @ObservedObject private var account = CloudAccount.shared
+    private var status: HlasCloud.Status { account.status }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -287,21 +290,21 @@ struct HlasCloudControls: View {
                 .onSubmit(save)
                 .onChange(of: draft) { if draft.isEmpty || HlasCloud.normalize(draft) != nil { save() } }
             if !compact || !settings.hlasCloudKey.isEmpty { statusLine }
-            if let trialMessage {
-                Text(L(trialMessage)).font(DS.text(11)).foregroundStyle(DS.destructive)
+            if let message = account.message {
+                Text(L(message)).font(DS.text(11)).foregroundStyle(DS.destructive)
             }
             HStack(spacing: 12) {
                 if settings.hlasCloudKey.isEmpty {
-                    Button(startingTrial ? "Starting…" : "Try free for 5 days") { startTrial() }
+                    Button(account.starting ? "Starting…" : "Try free for 5 days") { Task { await account.startTrial(use: true) } }
                         .buttonStyle(.borderedProminent).tint(DS.brand.opacity(0.9))
-                        .disabled(startingTrial)
-                    Button("Get Hlas Cloud - €35 a year") { buy() }
+                        .disabled(account.starting)
+                    Button("Get Hlas Cloud - €35 a year") { account.buy() }
                         .buttonStyle(.borderless).foregroundStyle(DS.fg2)
-                } else if status == .invalidKey || isInactive || isTrial {
-                    Button("Get Hlas Cloud - €35 a year") { buy() }
+                } else if status == .invalidKey || account.isInactive || account.isTrial {
+                    Button("Get Hlas Cloud - €35 a year") { account.buy() }
                         .buttonStyle(.borderedProminent).tint(DS.brand.opacity(0.9))
                 }
-                if !settings.hlasCloudKey.isEmpty && !isTrial {
+                if !settings.hlasCloudKey.isEmpty && !account.isTrial {
                     Button("Manage subscription") {
                         let key = settings.hlasCloudKey
                         Task { NSWorkspace.shared.open(await HlasCloud.portalURL(key: key)) }
@@ -309,62 +312,23 @@ struct HlasCloudControls: View {
                     .buttonStyle(.borderless).foregroundStyle(DS.fg2)
                 }
             }
-            Text("5 days without a card, 30 min/day. Then €35/year + VAT: dictation up to 3 h/day and 30 h of meetings a year. Audio goes via Hlas Cloud to Google or Groq, meetings to ElevenLabs. Smart text uses Groq.")
+            Text("5 days without a card, 30 min/day. Then €35/year + VAT: dictation up to 3 h/day and 30 h of meetings a year. Audio goes via Hlas Cloud to Google or Groq, meetings to ElevenLabs. Smart text and the live transcript use Groq, summaries Google.")
                 .font(.system(size: 10)).foregroundStyle(DS.fg3)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .onAppear {
             draft = settings.hlasCloudKey
-            refresh()
+            account.message = nil
+            account.refresh()
         }
         // Back from the checkout in the browser: the trial key may be paid now.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            if isTrial || isInactive { refresh() }
+            if account.isTrial || account.isInactive { account.refresh() }
         }
-        .onChange(of: status) {
-            switch status {
-            case .active, .trial: ready.wrappedValue = true
-            default: ready.wrappedValue = false
-            }
-        }
+        .onChange(of: status, initial: true) { ready.wrappedValue = account.works }
         .onChange(of: settings.hlasCloudKey) {
             if draft != settings.hlasCloudKey { draft = settings.hlasCloudKey }
-            refresh()
-        }
-    }
-
-    private func buy() {
-        let key = settings.hlasCloudKey
-        Task { NSWorkspace.shared.open(await HlasCloud.checkoutURL(key: key)) }
-    }
-
-    private var isInactive: Bool {
-        if case .inactive = status { return true }
-        return status == .trialEnded
-    }
-
-    private var isTrial: Bool {
-        if case .trial = status { return true }
-        return status == .trialEnded
-    }
-
-    private func startTrial() {
-        startingTrial = true
-        trialMessage = nil
-        Task {
-            let result = await HlasCloud.startTrial()
-            startingTrial = false
-            switch result {
-            case .ended:
-                trialMessage = "Trial ended. Choose Local for free or subscribe."
-            case .started(let key):
-                guard !settings.offlineOnly, settings.engine == .hlasCloud, settings.hlasCloudKey.isEmpty else { return }
-                settings.hlasCloudKey = key
-                settings.engine = .hlasCloud
-                Log.write("Hlas Cloud trial key stored")
-            case .refused(let message):
-                trialMessage = message
-            }
+            account.refresh()
         }
     }
 
@@ -379,7 +343,7 @@ struct HlasCloudControls: View {
             Text("Checking license…").font(DS.text(11)).foregroundStyle(DS.fg3)
         case .active(let email, let renews, let remaining):
             Label {
-                Text(["Active", remaining.map { L("%@ h of meetings left", String(format: "%.0f", ($0 / 3600).rounded(.down))) }, email, renews.map { "renews \($0.formatted(date: .abbreviated, time: .omitted))" }]
+                Text([L("Active"), remaining.map { L("%@ h of meetings left", String(format: "%.0f", ($0 / 3600).rounded(.down))) }, email, renews.map { L("renews %@", $0.formatted(date: .abbreviated, time: .omitted)) }]
                     .compactMap { $0 }.joined(separator: " · "))
             } icon: {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(DS.brand)
@@ -388,17 +352,17 @@ struct HlasCloudControls: View {
             if remaining != nil {
                 Button("Add 25 hours of meetings - €10") {
                     let key = settings.hlasCloudKey
-                    trialMessage = nil
+                    account.message = nil
                     Task {
                         if let url = await HlasCloud.packURL(key: key) { NSWorkspace.shared.open(url) }
-                        else { trialMessage = L("Meeting hours cannot be bought right now. Try again later.") }
+                        else { account.message = L("Meeting hours cannot be bought right now. Try again later.") }
                     }
                 }
                 .buttonStyle(.borderless).font(DS.text(11)).foregroundStyle(DS.fg2)
             }
         case .trial(let ends):
             Label {
-                Text("Free trial" + (ends.map { " until \($0.formatted(date: .abbreviated, time: .omitted))" } ?? "") + " · 30 min a day")
+                Text(ends.map { L("Free trial until %@ · 30 min a day", $0.formatted(date: .abbreviated, time: .omitted)) } ?? L("Free trial · 30 min a day"))
             } icon: {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(DS.brand)
             }
@@ -407,7 +371,7 @@ struct HlasCloudControls: View {
             Text("Your free trial has ended. Get Hlas Cloud to keep dictating, or switch back to Local.")
                 .font(DS.text(11)).foregroundStyle(DS.destructive)
         case .inactive(let email):
-            Text("Subscription not active\(email.map { " for \($0)" } ?? ""). Renew to keep dictating with Hlas Cloud.")
+            Text(L("Subscription not active. Renew to keep using Hlas Cloud.") + (email.map { " " + $0 } ?? ""))
                 .font(DS.text(11)).foregroundStyle(DS.destructive)
         case .invalidKey:
             Text("This license key is not recognised.").font(DS.text(11)).foregroundStyle(DS.destructive)
@@ -421,19 +385,6 @@ struct HlasCloudControls: View {
         guard trimmed.isEmpty || HlasCloud.normalize(trimmed) != nil else { return }
         let normalized = HlasCloud.normalize(trimmed) ?? ""
         if normalized != settings.hlasCloudKey { settings.hlasCloudKey = normalized }
-    }
-
-    private func refresh() {
-        let key = settings.hlasCloudKey
-        guard HlasCloud.normalize(key) != nil else {
-            status = key.isEmpty ? .unknown : .invalidKey
-            return
-        }
-        status = .checking
-        Task {
-            let result = await HlasCloud.account(key: key)
-            if key == settings.hlasCloudKey { status = result }
-        }
     }
 }
 #endif

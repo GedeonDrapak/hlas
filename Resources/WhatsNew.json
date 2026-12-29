@@ -1,21 +1,21 @@
 {
-  "version": "0.8.3",
-  "build": "18",
+  "version": "0.9.0",
+  "build": "22",
   "highlights": [
     {
-      "symbol": "creditcard",
-      "title": "Subscribe without pasting a key",
-      "detail": "After a Hlas Cloud trial, pay in the browser and come back. The key in Hlas becomes the paid one."
+      "symbol": "text.bubble",
+      "title": "Read the meeting while it runs",
+      "detail": "The live transcript writes the words as people speak. Start a meeting from the Hlas menu."
     },
     {
-      "symbol": "key",
-      "title": "Bring your ElevenLabs key",
-      "detail": "One key for dictation and meetings with Scribe v3, up to 32 speakers. Add it in Settings > Transcription."
+      "symbol": "character.bubble",
+      "title": "Speak your language, paste English",
+      "detail": "Hold Shift with the dictation key. Pick another language in Settings > Text & formatting."
     },
     {
-      "symbol": "person.2",
-      "title": "Turn meetings into notes",
-      "detail": "Choose Start Meeting in the Hlas menu. Hlas records the call, then writes the notes, decisions and tasks, with speakers."
+      "symbol": "list.bullet.clipboard",
+      "title": "Summaries your way",
+      "detail": "Write how the meeting summary should look. Hlas follows your instructions every time."
     }
   ]
 }

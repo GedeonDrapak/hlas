@@ -52,6 +52,7 @@ enum AudioFileImporter {
             do {
                 let reply = try await HlasCloud.meeting(file, key: cloud.apiKey, seconds: seconds, language: language,
                                                         terms: prompt?.components(separatedBy: ", ") ?? [])
+                UsageLog.shared.record(provider: cloud.providerName, model: cloud.model, seconds: reply.duration ?? seconds)
                 progress(1)
                 var speech: SpeakerTranscript?
                 if speakers, let turns = reply.turns, !turns.isEmpty {
