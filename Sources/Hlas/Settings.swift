@@ -65,6 +65,10 @@ final class Settings: ObservableObject {
     @Published var liveSegments = UserDefaults.standard.bool(forKey: "liveSegments") {
         didSet { d.set(liveSegments, forKey: "liveSegments") }
     }
+    /// Language for dictation with Shift held. Empty turns it off.
+    @Published var translationTarget = UserDefaults.standard.string(forKey: "translationTarget") ?? TranslationRules.standard {
+        didSet { d.set(translationTarget, forKey: "translationTarget") }
+    }
     @Published var offlineOnly = UserDefaults.standard.bool(forKey: "offlineOnly") {
         didSet {
             d.set(offlineOnly, forKey: "offlineOnly")

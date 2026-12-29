@@ -42,6 +42,8 @@ export interface Env {
   ENTITLEMENT_KEY: string;
   DAILY_AUDIO_SECONDS: string;
   TRANSCRIBE_MODEL: string;
+  /** For dictation with Shift held. SMART_TEXT_MODEL is the fallback. */
+  TRANSLATION_MODEL?: string;
   SMART_TEXT_MODEL: string;
   EMAIL_FROM: string;
   /** Resend sends the mail when this secret is set. */
@@ -957,13 +959,31 @@ async function chat(request: Request, env: Env, ctx: ExecutionContext): Promise<
   const target = body?.translate === undefined ? null : languageName(body.translate);
   if (target === "") return apiError(400, "bad_request", "translate must be a language code");
   const base = target ? TRANSLATION_PROMPT.replaceAll("{language}", target) : SMART_TEXT_PROMPT;
+  const system = layout ? base + "\n" + layout : base;
+  // Same bound the apps use: the edit is never much longer than the text.
+  const maxTokens = Math.min(16_000, Math.max(1024, new TextEncoder().encode(text).length));
+  const book = (tokens: number) => ctx.waitUntil(env.DB.prepare(
+    `INSERT INTO smart_usage (stripe_customer_id, day, tokens, requests) VALUES (?1, ?2, ?3, 1)
+     ON CONFLICT(stripe_customer_id, day) DO UPDATE SET tokens = tokens + ?3, requests = requests + 1`,
+  ).bind(who.stripe_customer_id, today(), tokens).run());
+  // Gemini gets idioms right where the faster model does not (compared on
+  // Czech in December 2026). It takes a second longer, so Groq steps in soon.
+  if (target && env.GEMINI_API_KEY) {
+    try {
+      const out = await geminiWrite({ apiKey: env.GEMINI_API_KEY, model: env.TRANSLATION_MODEL || "gemini-helium", base: env.GEMINI_API_BASE,
+        system, text, maxTokens, thinking: "minimal", timeout: 8000 + 2 * text.length });
+      book(out.tokens);
+      return json({ choices: [{ message: { role: "assistant", content: out.text }, finish_reason: "stop" }], usage: { total_tokens: out.tokens } });
+    } catch (e) {
+      console.error("gemini translation", e instanceof GeminiError ? `${e.status} ${e.message}` : "network");
+    }
+  }
   const upstream = {
     model: env.SMART_TEXT_MODEL,
-    messages: [{ role: "system", content: layout ? base + "\n" + layout : base }, { role: "user", content: text }],
+    messages: [{ role: "system", content: system }, { role: "user", content: text }],
     temperature: 0,
     reasoning_effort: "low",
-    // Same bound the apps use: the edit is never much longer than the text.
-    max_completion_tokens: Math.min(16_000, Math.max(1024, new TextEncoder().encode(text).length)),
+    max_completion_tokens: maxTokens,
   };
   const res = await fetch(`${env.GROQ_API_BASE || "https://api.groq.com/openai"}/v1/chat/completions`, {
     method: "POST",
@@ -976,11 +996,8 @@ async function chat(request: Request, env: Env, ctx: ExecutionContext): Promise<
   }
   const reply = await res.json<{ usage?: { total_tokens?: number } }>();
   // Without usage, count the prompt and the text as tokens (about 3 characters each).
-  const tokens = Number(reply.usage?.total_tokens) || Math.ceil((SMART_TEXT_PROMPT.length + 2 * text.length) / 3);
-  ctx.waitUntil(env.DB.prepare(
-    `INSERT INTO smart_usage (stripe_customer_id, day, tokens, requests) VALUES (?1, ?2, ?3, 1)
-     ON CONFLICT(stripe_customer_id, day) DO UPDATE SET tokens = tokens + ?3, requests = requests + 1`,
-  ).bind(who.stripe_customer_id, today(), tokens).run());
+  const tokens = Number(reply.usage?.total_tokens) || Math.ceil((system.length + 2 * text.length) / 3);
+  book(tokens);
   return json(reply);
 }
 

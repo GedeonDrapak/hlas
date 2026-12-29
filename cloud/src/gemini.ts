@@ -110,15 +110,16 @@ export async function geminiTranscribe(o: GeminiOptions, wav: Uint8Array, cleanu
 }
 
 /** One text answer. Throws unless the model finished it. */
-export async function geminiWrite(o: { apiKey: string; model: string; base?: string; system: string; text: string; maxTokens: number }):
+export async function geminiWrite(o: { apiKey: string; model: string; base?: string; system: string; text: string; maxTokens: number;
+  thinking?: "minimal" | "low"; timeout?: number }):
   Promise<{ text: string; tokens: number }> {
   const res = await fetch(`${o.base || BASE}/v1beta/interactions`, {
-    signal: AbortSignal.timeout(75_000),
+    signal: AbortSignal.timeout(o.timeout ?? 75_000),
     method: "POST",
     headers: { "x-goog-api-key": o.apiKey, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: o.model, input: o.text, system_instruction: o.system, store: false,
-      generation_config: { thinking_level: "low", max_output_tokens: o.maxTokens },
+      generation_config: { thinking_level: o.thinking ?? "low", max_output_tokens: o.maxTokens },
     }),
   });
   if (!res.ok) throw new GeminiError(res.status, `interactions ${res.status}`);

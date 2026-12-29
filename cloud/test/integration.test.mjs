@@ -563,7 +563,12 @@ test("dictation can be translated, only into a real language", async () => {
   local("UPDATE smart_usage SET tokens=0");
   const ask = (translate) => fetch(`${W}/v1/chat/completions`, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ translate, messages: [{ role: "user", content: "Pošlu to zítra." }] }) });
-  assert.equal((await ask("en")).status, 200);
+  const answer = await ask("en");
+  assert.equal(answer.status, 200);
+  assert.equal((await answer.json()).choices[0].finish_reason, "stop");
+  assert.match(JSON.parse(state.geminiCalls.at(-1).body).system_instruction, /into English and/);
+  state.geminiFail = true;
+  try { assert.equal((await (await ask("en")).json()).choices[0].message.content, "ok"); } finally { state.geminiFail = false; }
   const sent = JSON.parse(state.groqCalls.at(-1).body);
   assert.match(sent.messages[0].content, /dictation translator\. Translate the user's dictated text into English and/);
   assert.ok(!sent.messages[0].content.includes("{language}"));

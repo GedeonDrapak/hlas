@@ -34,7 +34,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .history: "history dictations transcripts recent cancelled unsent paste copy historie diktáty přepisy"
         case .engine: "engine provider whisper local cloud gemini elevenlabs scribe api key soniox openai groq fish audio model license trial memory live cost price usage spend estimate náklady cena útrata"
         case .meetings: "recordings meeting notes overview speakers tasks schůzky zápisy"
-        case .output: "output smart text transcript clean-up cleanup filler breaks labs symbols formatting punctuation paste switch apps window copy"
+        case .output: "output smart text translate translation language shift transcript clean-up cleanup filler breaks labs symbols formatting punctuation paste switch apps window copy"
         case .vocabulary: "dictionary text replacements spelling import export words names team"
         case .privacy: "offline only recording retention clear history delete privacy"
         case .general: "updates support diagnostics login start notices help welcome tour language jazyk rozhraní dock app switcher cmd tab mcp local automation agents claude codex antigravity"
@@ -393,6 +393,23 @@ struct SettingsView: View {
                 Text(settings.hotkey == .rightOption ? "Hold Left Option to skip editing once." : "Hold Option with \(settings.hotkey.shortName) to skip editing once.").font(.caption)
             } else {
                 Text("Keep the words you say, with no AI editing pass.").foregroundStyle(DS.fg2)
+            }
+        }
+        Section("Translation") {
+            Picker("Shift translates into", selection: $settings.translationTarget) {
+                Text("Off").tag("")
+                ForEach(TranslationRules.targets, id: \.self) { Text(verbatim: TranslationRules.shown($0)).tag($0) }
+            }.disabled(settings.offlineOnly)
+            if !settings.translationTarget.isEmpty {
+                Text(L("Hold Shift with %@ and speak any language. Hlas pastes the text in %@. History keeps the original.",
+                       settings.hotkey.shortName, TranslationRules.shown(settings.translationTarget))).font(.caption).foregroundStyle(DS.fg2)
+                if settings.offlineOnly {
+                    Text("Translation is off while Offline only is on.").font(.caption).foregroundStyle(DS.fg2)
+                } else if let translator = SmartTextProcessor.configured() {
+                    Text(L("Text goes to %@ for translation.", translator.provider)).font(.caption).foregroundStyle(DS.fg2)
+                } else {
+                    Button("Choose who translates…") { needed = .translation }
+                }
             }
         }
         Section("When you switch apps") {

@@ -108,6 +108,8 @@ import HlasCore
         let saveHistory: Bool
         let isImport: Bool
         var style: WritingContext = .standard
+        /// Language code when Shift was held.
+        var translate: String?
     }
 
     init(recorder: AudioRecorder, overlay: OverlayPanel, onRecording: @escaping (Bool) -> Void) {
@@ -134,6 +136,7 @@ import HlasCore
     func press() {
         if state == .recording || state == .starting { pressedAt = nil; stop(); return }
         pressedAt = Date()
+        wantsTranslation = NSEvent.modifierFlags.contains(.shift)
         guard !Settings.shared.quickTapEnabled else { start(); return }
         pendingStart?.cancel()
         pendingStart = Task { [weak self] in
@@ -142,6 +145,17 @@ import HlasCore
             self.start()
         }
     }
+    /// Shift together with the dictation key, before or after it.
+    private var wantsTranslation = false
+    func translate() {
+        guard pressedAt != nil else { return }
+        wantsTranslation = true
+        let target = Settings.shared.translationTarget
+        guard !target.isEmpty, state == .starting || state == .recording, snapshot?.translate == nil else { return }
+        snapshot?.translate = target
+        overlay.model.translation = target
+    }
+
     func release() {
         guard let pressedAt else { return }
         // A short tap latches hands-free recording, unless quick-tap is off.
@@ -171,19 +185,22 @@ import HlasCore
             : NSEvent.modifierFlags.contains(.option)
         let mode: OutputMode = optionHeld || settings.offlineOnly ? .transcript : WritingContext.mode(
             for: NSWorkspace.shared.frontmostApplication?.bundleIdentifier, preferred: settings.outputMode)
+        let translate = wantsTranslation && !reviewOnly && !settings.translationTarget.isEmpty ? settings.translationTarget : nil
+        wantsTranslation = false
         let segmented = settings.liveSegments && !settings.offlineOnly && [.gemini, .hlasCloud].contains(settings.engine)
         let snap = Snapshot(id: sessionID, transcriber: TranscriberFactory.make(), preferred: settings.languagePreferences.codes, engine: settings.engine.rawValue,
             language: settings.languagePreferences.singleHint, prompt: settings.vocabularyPrompt,
             keepAlive: settings.modelKeepAliveSeconds, mode: mode, processor: SmartTextProcessor.configured(),
             replacements: settings.allReplacements, cleanup: settings.cleanupOptions, target: reviewOnly ? nil : TextInjector.Target.capture(),
             saveHistory: settings.historyEnabled, isImport: false,
-            style: WritingContext.style(for: NSWorkspace.shared.frontmostApplication?.bundleIdentifier))
+            style: WritingContext.style(for: NSWorkspace.shared.frontmostApplication?.bundleIdentifier), translate: translate)
         snapshot = snap
         localPrefetched = false
         stopWhenReady = false
         state = .starting
         overlay.model.elapsed = 0
         overlay.model.mode = mode.title
+        overlay.model.translation = translate
         overlay.model.sourceIcon = nil; overlay.model.sourceName = nil
         overlay.show(.starting)
         onRecording(true)
@@ -299,16 +316,18 @@ import HlasCore
         guard !cleaned.isEmpty else { finish(.hidden); return }
         var text = TextReplacement.apply(snap.replacements, to: cleaned)
         var recoveryMessage: String?
+        let translating = snap.translate != nil
         if snap.mode == .smart && snap.isImport && duration > 600 {
             recoveryMessage = "Long recording ready. Smart text skipped to preserve the full transcript."
-        } else if snap.mode == .smart {
+        } else if snap.mode == .smart || translating {
+            overlay.model.translation = snap.translate
             state = .formatting
             overlay.show(.formatting)
             do {
-                guard let processor = snap.processor else { throw SmartTextError.missingKey }
+                guard let processor = snap.processor else { throw translating ? SmartTextError.noTranslator : .missingKey }
                 let began = ContinuousClock.now
-                text = TextReplacement.apply(snap.replacements, to: try await processor.process(text, style: snap.style))
-                if WritingContext.needsReview(text, original: cleaned) {
+                text = TextReplacement.apply(snap.replacements, to: try await processor.process(text, style: snap.style, translate: snap.translate))
+                if translating ? TranslationRules.needsReview(text, original: cleaned) : WritingContext.needsReview(text, original: cleaned) {
                     recoveryMessage = "Check numbers, links and meaning before copying. Compare with Original."
                 }
                 Log.write("session=\(snap.id) phase=smart_done provider=\(processor.provider) elapsed=\(began.duration(to: .now))")
@@ -317,12 +336,16 @@ import HlasCore
                 recoveryMessage = error.localizedDescription
             }
         }
+        if translating {
+            // Cmd-V with Shift still held would be a different shortcut.
+            for _ in 0..<40 where NSEvent.modifierFlags.contains(.shift) { try? await Task.sleep(for: .milliseconds(25)) }
+        }
         try Task.checkCancellation()
         guard sessionID == snap.id else { return }
         lastResult = (text, raw)
         if !snap.isImport { SpeechStats.shared.add(words: Meeting.words(text), seconds: duration) }
         if saved {
-            History.shared.add(text, raw: raw, mode: recoveryMessage == nil ? snap.mode : .transcript,
+            History.shared.add(text, raw: raw, mode: recoveryMessage != nil ? .transcript : translating ? .smart : snap.mode,
                                engine: snap.engine, duration: duration)
         }
         finish(.hidden)
@@ -412,6 +435,7 @@ import HlasCore
     private func finish(_ state: OverlayState, after seconds: Double = 0) {
         clearPhrases()
         inFlight = nil
+        overlay.model.translation = nil
         self.state = .idle
         if let snapshot, snapshot.engine == "local" { LocalTranscriberHolder.shared.releaseAfter(snapshot.keepAlive) }
         snapshot = nil

@@ -107,6 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hotkey.onRelease = { [weak self] in self?.coordinator.release() }
         hotkey.onEscape = { [weak self] in self?.coordinator.cancel() }
         hotkey.onChord = { [weak self] in self?.coordinator.cancel() }
+        hotkey.onShift = { [weak self] in self?.coordinator.translate() }
         hotkey.onPasteLast = { [weak self] in self?.coordinator.pasteLast() }
         hotkey.trigger = Settings.shared.hotkey.trigger
         hotkeyCancellable = Settings.shared.$hotkey

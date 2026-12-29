@@ -4,7 +4,7 @@ import SwiftUI
 /// sheet says why and offers each way to get it: Hlas Cloud, a key of the
 /// services that can, or Whisper on this Mac.
 enum Feature: String, Identifiable, CaseIterable {
-    case live, speakers, summary, smartText
+    case live, speakers, summary, smartText, translation
     var id: String { rawValue }
 
     /// Services that can do it with the user's own key.
@@ -12,7 +12,7 @@ enum Feature: String, Identifiable, CaseIterable {
         switch self {
         case .live: EngineKind.ownKeyProviders
         case .speakers: [.elevenlabs, .gemini]
-        case .summary, .smartText: [.openai, .groq]
+        case .summary, .smartText, .translation: [.openai, .groq]
         }
     }
     var worksOffline: Bool { self == .live || self == .speakers }
@@ -25,6 +25,7 @@ enum Feature: String, Identifiable, CaseIterable {
         case .speakers: "speakers"
         case .summary: "summaries"
         case .smartText: "smart text"
+        case .translation: "translation"
         }
     }
     var title: String {
@@ -33,6 +34,7 @@ enum Feature: String, Identifiable, CaseIterable {
         case .speakers: "This service does not tell speakers apart"
         case .summary: "A summary needs a language model"
         case .smartText: "Smart text needs a language model"
+        case .translation: "Translation needs a language model"
         }
     }
     var reason: String {
@@ -41,6 +43,7 @@ enum Feature: String, Identifiable, CaseIterable {
         case .speakers: "Pick one that does. Dictation and meetings will switch to it."
         case .summary: "Transcription alone cannot write one. Your dictation stays as it is."
         case .smartText: "Transcription alone cannot edit text. Your dictation stays as it is."
+        case .translation: "Transcription alone cannot translate. Your dictation stays as it is."
         }
     }
 
@@ -53,7 +56,7 @@ enum Feature: String, Identifiable, CaseIterable {
             if settings.offlineOnly || settings.engine == .local { return true }
             return settings.canTranscribe(settings.engine) && (settings.engine == .hlasCloud || providers.contains(settings.engine))
         case .summary: return SmartTextProcessor.summaries() != nil
-        case .smartText: return SmartTextProcessor.configured() != nil
+        case .smartText, .translation: return SmartTextProcessor.configured() != nil
         }
     }
 }
@@ -170,7 +173,7 @@ struct FeatureGate: View {
         if feature.followsEngine { settings.engine = kind } else if kind == .hlasCloud { allowText() }
         finish()
     }
-    private func allowText() { if feature == .smartText { settings.cloudEditsText = true } }
+    private func allowText() { if feature == .smartText || feature == .translation { settings.cloudEditsText = true } }
     private func addKey(_ kind: EngineKind) {
         dismiss()
         SettingsWindow.shared.addKey(kind, use: feature.followsEngine)

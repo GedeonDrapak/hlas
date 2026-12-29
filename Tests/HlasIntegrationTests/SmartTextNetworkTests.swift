@@ -5,15 +5,17 @@ import HlasCore
 
 private final class StubProtocol: URLProtocol {
     nonisolated(unsafe) static var summaryRequest: [String: Any]?
+    nonisolated(unsafe) static var translateRequest: [String: Any]?
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         let path = request.url!.path
-        if path == "/summary", let stream = request.httpBodyStream {
+        if path == "/summary" || path == "/translate", let stream = request.httpBodyStream {
             stream.open()
             var data = Data(), buffer = [UInt8](repeating: 0, count: 4096)
             while case let n = stream.read(&buffer, maxLength: buffer.count), n > 0 { data.append(buffer, count: n) }
-            Self.summaryRequest = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+            let sent = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+            if path == "/summary" { Self.summaryRequest = sent } else { Self.translateRequest = sent }
         }
         let body = path == "/truncated"
             ? "{\"choices\":[{\"message\":{\"content\":\"partial\"},\"finish_reason\":\"length\"}]}"
@@ -49,6 +51,23 @@ private final class StubProtocol: URLProtocol {
         #expect(StubProtocol.summaryRequest as? [String: String] == ["transcript": "Petr pošle rozpočet.", "instructions": "Jen úkoly."])
         _ = try await cloud.summarize("Ahoj.", instructions: "  ", session: session)
         #expect(StubProtocol.summaryRequest?["instructions"] as? String == MeetingSummaryRules.defaultInstructions(czech: false))
+    }
+
+    /// Hlas Cloud gets a language code, other services our translation prompt.
+    @Test func translationNamesTheLanguage() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubProtocol.self]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel() }
+        let url = URL(string: "https://example.invalid/translate")!
+        _ = try await SmartTextProcessor(endpoint: url, apiKey: "synthetic-test-key", model: "hlas-cloud", provider: "Hlas Cloud")
+            .process("Pošlu to zítra.", translate: "en", session: session)
+        #expect(StubProtocol.translateRequest?["translate"] as? String == "en")
+        _ = try await SmartTextProcessor(endpoint: url, apiKey: "synthetic-test-key", model: "test", provider: "OpenAI")
+            .process("Pošlu to zítra.", style: .chat, translate: "de", session: session)
+        let system = ((StubProtocol.translateRequest?["messages"] as? [[String: String]])?.first?["content"]) ?? ""
+        #expect(StubProtocol.translateRequest?["translate"] == nil)
+        #expect(system.contains("dictated text into German and") && system.contains(WritingContext.chat.instruction))
     }
 
     @Test func aCutSummarySaysToAskForLess() async {

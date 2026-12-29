@@ -61,15 +61,19 @@ struct SmartTextProcessor: Sendable {
              apiKey: key, model: "openai/gpt-oss-120b", provider: "Groq")
     }
 
-    func process(_ text: String, style: WritingContext = .standard, session: URLSession = .shared) async throws -> String {
+    /// `translate` is a language code: the text comes back in that language.
+    func process(_ text: String, style: WritingContext = .standard, translate: String? = nil,
+                 session: URLSession = .shared) async throws -> String {
+        let system = translate.map(TranslationRules.system) ?? SmartTextRules.prompt
         var body: [String: Any] = ["model": model, "temperature": 0,
             "max_completion_tokens": min(16_000, max(1024, text.utf8.count)),
-            "messages": [["role": "system", "content": SmartTextRules.prompt], ["role": "user", "content": text]]]
+            "messages": [["role": "system", "content": system], ["role": "user", "content": text]]]
+        if let translate, provider == "Hlas Cloud" { body["translate"] = translate }
         if style != .standard {
             if provider == "Hlas Cloud" {
                 body["style"] = style.rawValue
             } else {
-                body["messages"] = [["role": "system", "content": SmartTextRules.prompt + "\n" + style.instruction],
+                body["messages"] = [["role": "system", "content": system + "\n" + style.instruction],
                                     ["role": "user", "content": text]]
             }
         }

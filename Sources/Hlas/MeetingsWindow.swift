@@ -33,6 +33,13 @@ import SwiftUI
     @Published var liveOn = UserDefaults.standard.object(forKey: "meetingLiveTranscript") as? Bool ?? true {
         didSet { UserDefaults.standard.set(liveOn, forKey: "meetingLiveTranscript") }
     }
+    /// Gemini Live, instead of a request after every phrase.
+    var liveAsYouSpeak: Bool { TranscriberFactory.liveSource() != nil }
+    /// Who gets the audio of the live transcript.
+    var liveReceiver: String {
+        guard liveAsYouSpeak else { return provider }
+        return Settings.shared.engine == .hlasCloud ? L("Google or Groq through Hlas Cloud") : "Google (Gemini)"
+    }
     var liveSupported: Bool { Feature.live.isReady(.shared) }
     var liveAllowed: Bool { liveOn && liveSupported && (offline || liveRemote == providerID) }
     /// Kept after the stop until the notes are saved, so the user can still read it.
@@ -70,7 +77,7 @@ import SwiftUI
         let id = providerID
         let alert = NSAlert()
         alert.messageText = L("Show a live transcript with %@?", provider)
-        alert.informativeText = L("While you record, Hlas sends the meeting audio to this provider in short pieces. For the final notes it can send the full recording once more. Usage limits and charges may apply. The recording and notes stay on this Mac.")
+        alert.informativeText = L("While you record, Hlas sends the meeting audio to %@. For the final notes it can send the full recording once more. Usage limits and charges may apply. The recording and notes stay on this Mac.", liveReceiver)
         alert.addButton(withTitle: L("Cancel"))
         alert.addButton(withTitle: L("Show Live Transcript"))
         if alert.runModal() == .alertSecondButtonReturn, id == providerID { liveRemote = id; liveOn = true }
@@ -851,8 +858,8 @@ struct MeetingsView: View {
         })).disabled(model.configuring)
         if model.liveSupported {
             Text(model.offline ? L("Words appear a few seconds after they are spoken. Audio stays on this Mac.") :
-                    model.liveAllowed ? L("Words appear a few seconds after they are spoken. Audio goes to %@ in short pieces while you record.", model.provider) :
-                    L("Audio would go to %@ in short pieces while you record.", model.provider))
+                    model.liveAsYouSpeak ? L("Words appear as people speak. While you record, the audio goes to %@.", model.liveReceiver) :
+                    L("Words appear a few seconds after they are spoken. While you record, the audio goes to %@.", model.liveReceiver))
                 .font(.caption).foregroundStyle(DS.fg2)
         }
     }
@@ -1382,7 +1389,7 @@ private struct LiveQuestion: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(L("Show a live transcript with %@?", model.provider)).font(DS.text(15, weight: .bold)).foregroundStyle(DS.fg)
-            Text("The recording is already running. For the live transcript Hlas sends the meeting audio to this provider in short pieces, with the last few sentences. Usage limits and charges may apply.")
+            Text(L("The recording is already running. For the live transcript Hlas sends the meeting audio to %@, with the last few sentences. Usage limits and charges may apply.", model.liveReceiver))
                 .font(DS.text(12)).foregroundStyle(DS.fg2)
             Spacer(minLength: 0)
             HStack(spacing: 8) {

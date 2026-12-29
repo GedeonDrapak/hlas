@@ -62,6 +62,8 @@ final class Hotkey {
     /// Another key went down while a modifier trigger was held (Right Cmd+C):
     /// a shortcut, not dictation.
     var onChord: (() -> Void)?
+    /// Shift went down while the trigger was held: translate this dictation.
+    var onShift: (() -> Void)?
     /// Ctrl+Option+V: paste the last dictation again.
     var onPasteLast: (() -> Void)?
 
@@ -126,6 +128,10 @@ final class Hotkey {
                 }
                 return nil
             }
+        }
+
+        if type == .flagsChanged, isDown, keycode == 56 || keycode == 60, event.flags.contains(.maskShift) {
+            DispatchQueue.main.async { self.onShift?() }
         }
 
         switch trigger {

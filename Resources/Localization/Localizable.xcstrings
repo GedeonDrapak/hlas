@@ -625,17 +625,6 @@
         }
       }
     },
-    "Audio would go to %@ in short pieces while you record." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zvuk by během nahrávání odcházel po krátkých kouscích do %@."
-          }
-        }
-      }
-    },
     "Auto-detect any language." : {
       "localizations" : {
         "cs" : {
@@ -1144,6 +1133,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Wählen Sie aus, welches Mikrofon Hlas aufzeichnet"
+          }
+        }
+      }
+    },
+    "Choose who translates…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybrat, kdo překládá…"
           }
         }
       }
@@ -2895,6 +2895,17 @@
         }
       }
     },
+    "Google or Groq through Hlas Cloud" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google nebo Groq přes Hlas Cloud"
+          }
+        }
+      }
+    },
     "Got it" : {
       "localizations" : {
         "cs" : {
@@ -3368,6 +3379,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Halten Sie einen Schlüssel, sprechen Sie, lösen Sie.\n\nDeine Worte treffen dort auf, wo sich dein Mauszeiger befindet."
+          }
+        }
+      }
+    },
+    "Hold Shift with %@ and speak any language. Hlas pastes the text in %@. History keeps the original." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podrž Shift a k tomu %@ a mluv jakýmkoli jazykem. Hlas vloží překlad (%@). Originál najdeš v Historii."
           }
         }
       }
@@ -4618,6 +4640,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zápis se uložil z živého přepisu."
+          }
+        }
+      }
+    },
+    "Off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vypnuto"
           }
         }
       }
@@ -6425,6 +6458,17 @@
         }
       }
     },
+    "Shift translates into" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shift překládá do jazyka"
+          }
+        }
+      }
+    },
     "Show" : {
       "localizations" : {
         "cs" : {
@@ -7243,6 +7287,17 @@
         }
       }
     },
+    "Text goes to %@ for translation." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Překládá %@, text se posílá tam."
+          }
+        }
+      }
+    },
     "The audio device stopped delivering usable samples." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7344,6 +7399,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nahrávání neočekávaně skončilo. Zkontroluj uložený soubor."
+          }
+        }
+      }
+    },
+    "The recording is already running. For the live transcript Hlas sends the meeting audio to %@, with the last few sentences. Usage limits and charges may apply." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahrávání už běží. Pro živý přepis posílá Hlas zvuk schůzky ven, i s posledními pár větami. Zpracovává ho %@. Můžou platit limity a poplatky."
           }
         }
       }
@@ -7881,6 +7947,17 @@
         }
       }
     },
+    "Transcription alone cannot translate. Your dictation stays as it is." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samotný přepis překládat neumí. Tvoje diktování zůstává, jak je."
+          }
+        }
+      }
+    },
     "Transcription cancelled. Your audio is still on this Mac." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7905,6 +7982,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Přepis selhal · %@"
+          }
+        }
+      }
+    },
+    "Translating into %@…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Překládám, cíl: %@…"
+          }
+        }
+      }
+    },
+    "Translation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Překlad"
+          }
+        }
+      }
+    },
+    "translation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "překlad"
+          }
+        }
+      }
+    },
+    "Translation is off while Offline only is on." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Překlad nefunguje, když je zapnuté Pouze offline."
+          }
+        }
+      }
+    },
+    "Translation needs a language model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na překlad je potřeba jazykový model"
+          }
+        }
+      }
+    },
+    "Translation needs Hlas Cloud or an OpenAI or Groq key in Settings, and Offline only turned off. Your transcript is safe." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Překlad potřebuje Hlas Cloud nebo klíč OpenAI či Groq v Nastavení a vypnuté Pouze offline. Přepis máš v bezpečí."
           }
         }
       }
@@ -8509,6 +8652,17 @@
         }
       }
     },
+    "While you record, Hlas sends the meeting audio to %@. For the final notes it can send the full recording once more. Usage limits and charges may apply. The recording and notes stay on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Během nahrávání posílá Hlas zvuk schůzky ven, zpracovává ho %@. Kvůli výsledným poznámkám může poslat celou nahrávku ještě jednou. Můžou platit limity a poplatky. Nahrávka i poznámky zůstávají na tomto Macu."
+          }
+        }
+      }
+    },
     "Whisper model" : {
       "localizations" : {
         "cs" : {
@@ -8569,17 +8723,6 @@
         }
       }
     },
-    "Words appear a few seconds after they are spoken. Audio goes to %@ in short pieces while you record." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slova se objeví pár sekund po vyslovení. Zvuk během nahrávání odchází po krátkých kouscích do %@."
-          }
-        }
-      }
-    },
     "Words appear a few seconds after they are spoken. Audio stays on this Mac." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8591,13 +8734,35 @@
         }
       }
     },
-    "Words appear here a few seconds after they are spoken." : {
+    "Words appear a few seconds after they are spoken. While you record, the audio goes to %@." : {
       "extractionState" : "manual",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slova se tu objeví pár sekund po vyslovení."
+            "value" : "Slova se objeví pár vteřin po vyslovení. Zvuk během nahrávání zpracovává %@."
+          }
+        }
+      }
+    },
+    "Words appear as people speak. While you record, the audio goes to %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slova naskakují, jak lidé mluví. Zvuk během nahrávání zpracovává %@."
+          }
+        }
+      }
+    },
+    "Words appear here as people speak." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slova se tu objevují, jak lidé mluví."
           }
         }
       }
@@ -8966,17 +9131,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Text po zrušení napíše aktuální přepisovač. Cloudový přepisovač dostane zvuk."
-          }
-        }
-      }
-    },
-    "While you record, Hlas sends the meeting audio to this provider in short pieces. For the final notes it can send the full recording once more. Usage limits and charges may apply. The recording and notes stay on this Mac." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Během nahrávání Hlas posílá zvuk schůzky této službě po krátkých kouscích. Pro výsledný zápis jí může poslat ještě celou nahrávku. Můžou platit limity a poplatky. Nahrávka i zápisy zůstávají na tomto Macu."
           }
         }
       }
@@ -9582,17 +9736,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zvolený přepis ještě není připravený. Diktování i schůzky se přepnou na to, co vybereš."
-          }
-        }
-      }
-    },
-    "The recording is already running. For the live transcript Hlas sends the meeting audio to this provider in short pieces, with the last few sentences. Usage limits and charges may apply." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nahrávání už běží. Pro živý přepis Hlas posílá zvuk schůzky této službě po krátkých kouscích, včetně posledních pár vět. Můžou platit limity a poplatky."
           }
         }
       }
