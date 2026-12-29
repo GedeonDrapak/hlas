@@ -95,7 +95,7 @@ struct HlasCloudOffer: View {
                     }
             } else {
                 Button("I already have a licence key") { hasKey = true }
-                    .buttonStyle(.link).font(.system(size: 12))
+                    .buttonStyle(.borderless).foregroundStyle(DS.brand).font(.system(size: 12))
             }
         }
         .padding(.vertical, 4)

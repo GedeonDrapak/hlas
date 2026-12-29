@@ -374,7 +374,7 @@ struct SettingsView: View {
             if settings.outputMode == .smart {
                 Text(SmartTextProcessor.configured().map { "Text goes to \($0.provider) for editing. Chat, email and notes use different formatting. Code editors keep the transcript." }
                      ?? "Choose Hlas Cloud or add an OpenAI or Groq key to enable Smart text.")
-                Button("Manage keys and Hlas Cloud") { navigation.go(.engine) }.buttonStyle(.link)
+                Button("Manage keys and Hlas Cloud") { navigation.go(.engine) }.buttonStyle(.borderless).foregroundStyle(DS.brand)
                 Text(settings.hotkey == .rightOption ? "Hold Left Option to skip editing once." : "Hold Option with \(settings.hotkey.shortName) to skip editing once.").font(.caption)
             } else {
                 Text("Keep the words you say, with no AI editing pass.").foregroundStyle(DS.fg2)
