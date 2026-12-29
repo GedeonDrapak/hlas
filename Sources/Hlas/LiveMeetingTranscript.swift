@@ -67,16 +67,28 @@ final class LiveFeed: @unchecked Sendable {
     let feed = LiveFeed()
     let provider: String
     private var worker: Task<Void, Never>?
+    private let transcriber: Transcriber, language: String?, prompt: String?, keepAlive: Double
 
     var text: String { lines.map(\.text).joined(separator: "\n") }
     /// The text so far, next to the recording, so a crash cannot take it.
     let backup: URL?
 
     init(transcriber: Transcriber, provider: String, language: String?, prompt: String?, keepAlive: Double,
-         backup: URL? = nil) {
+         backup: URL? = nil, begin: Bool = true) {
         self.provider = provider
         self.backup = backup
+        self.transcriber = transcriber
+        self.language = language
+        self.prompt = prompt
+        self.keepAlive = keepAlive
+        if begin { self.begin() }
+    }
+
+    /// Until this is called the last few phrases wait in memory and nothing is sent.
+    func begin() {
+        guard worker == nil else { return }
         let chunks = feed.chunks, feed = feed
+        let transcriber = transcriber, language = language, prompt = prompt, keepAlive = keepAlive
         worker = Task { [weak self] in
             for await chunk in chunks {
                 guard !Task.isCancelled else { break }
@@ -92,12 +104,26 @@ final class LiveFeed: @unchecked Sendable {
                 } catch {
                     if Task.isCancelled || error is CancellationError { break }
                     self?.issue = error.localizedDescription
+                    if Self.isFinal(error) { feed.finish(); break }
                 }
                 if feed.takeDropped() { self?.skipped = true }
                 self?.working = false
             }
             self?.working = false
         }
+    }
+
+    /// A refused key or a used-up allowance answers every phrase the same way,
+    /// so the rest of the meeting is not sent for nothing.
+    nonisolated static func isFinal(_ error: Error) -> Bool {
+        guard case let TranscriptionNetworkError.http(status, provider) = error else { return false }
+        return [401, 402, 403].contains(status) || (status == 429 && provider == "Hlas Cloud")
+    }
+
+    /// Stops sending in the middle of a meeting and says why.
+    func stop(because reason: String) {
+        cancel()
+        issue = reason
     }
 
     /// Transcribes what is still queued, then stops. A provider that hangs

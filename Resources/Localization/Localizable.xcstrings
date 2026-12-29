@@ -9563,6 +9563,39 @@
           }
         }
       }
+    },
+    "Buy for €35 a year" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koupit za 35 € ročně"
+          }
+        }
+      }
+    },
+    "Save now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uložit hned"
+          }
+        }
+      }
+    },
+    "Live transcript stopped because you changed the transcription settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Živý přepis se zastavil, protože se změnilo nastavení přepisu."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

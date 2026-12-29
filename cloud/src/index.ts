@@ -721,7 +721,7 @@ async function live(request: Request, env: Env, ctx: ExecutionContext): Promise<
   if (!(await isWav(file))) return apiError(415, "unsupported_audio", "Send 16 kHz mono WAV");
 
   const customer = who.stripe_customer_id, trial = isTrial(customer);
-  const seconds = Math.max(GROQ_MIN_SECONDS, audioSeconds(file));
+  const seconds = audioSeconds(file);
   const cap = Number(trial ? env.TRIAL_LIVE_DAILY_SECONDS || 3600 : env.LIVE_DAILY_SECONDS || 14_400);
   if (!await bookExtra(env, customer, "live_seconds", seconds, cap)) {
     return apiError(429, "fair_use_limit", "Daily live transcript limit reached, resets at midnight UTC");
@@ -743,7 +743,7 @@ async function live(request: Request, env: Env, ctx: ExecutionContext): Promise<
     ctx.waitUntil(count(env, "live-error"));
     return apiError(503, "upstream_error", "Transcription service unavailable");
   }
-  ctx.waitUntil(recordProvider(env, today(), provider, trial, seconds));
+  ctx.waitUntil(recordProvider(env, today(), provider, trial, provider === "groq-live" ? Math.max(GROQ_MIN_SECONDS, seconds) : seconds));
   ctx.waitUntil(count(env, provider));
   return json({ text: filterHallucination(raw.trim()) });
 }
@@ -779,10 +779,13 @@ async function summary(request: Request, env: Env, ctx: ExecutionContext): Promi
     return apiError(429, "fair_use_limit", "Daily summary limit reached, resets at midnight UTC");
   }
   const answer = await writeSummary(env, system, transcript);
-  if (!answer) {
-    await bookExtra(env, customer, "summary_tokens", -reserved);
-    ctx.waitUntil(count(env, "summary-error"));
-    return apiError(503, "upstream_error", "Summary service unavailable");
+  if (answer.text === null) {
+    // Tokens a provider billed for a lost answer count too, or asking for
+    // endless notes would be free.
+    await bookExtra(env, customer, "summary_tokens", answer.tokens - reserved);
+    ctx.waitUntil(count(env, answer.cut ? "summary-cut" : "summary-error"));
+    if (!answer.cut) return apiError(503, "upstream_error", "Summary service unavailable");
+    return json({ choices: [{ message: { role: "assistant", content: "" }, finish_reason: "length" }], usage: { total_tokens: answer.tokens } });
   }
   ctx.waitUntil((async () => {
     await bookExtra(env, customer, "summary_tokens", (answer.tokens || reserved) - reserved);
@@ -792,12 +795,20 @@ async function summary(request: Request, env: Env, ctx: ExecutionContext): Promi
   return json({ choices: [{ message: { role: "assistant", content: answer.text }, finish_reason: "stop" }], usage: { total_tokens: answer.tokens } });
 }
 
-async function writeSummary(env: Env, system: string, text: string): Promise<{ text: string; tokens: number; provider: string } | null> {
+interface SummaryAnswer { text: string | null; tokens: number; provider: string; cut?: boolean }
+
+async function writeSummary(env: Env, system: string, text: string): Promise<SummaryAnswer> {
+  let spent = 0;
   if (env.GEMINI_API_KEY) {
     try {
       const out = await geminiWrite({ apiKey: env.GEMINI_API_KEY, model: env.SUMMARY_MODEL || "gemini-helium", base: env.GEMINI_API_BASE, system, text, maxTokens: SUMMARY_MAX_TOKENS });
       return { ...out, provider: "gemini" };
     } catch (e) {
+      if (e instanceof GeminiError) {
+        spent = e.tokens;
+        // Longer than the limit there means longer here too.
+        if (e.status === 413) return { text: null, tokens: spent, provider: "gemini", cut: true };
+      }
       console.error("gemini summary", e instanceof GeminiError ? `${e.status} ${e.message}` : "network");
     }
   }
@@ -807,11 +818,14 @@ async function writeSummary(env: Env, system: string, text: string): Promise<{ t
     body: JSON.stringify({ model: env.SMART_TEXT_MODEL, temperature: 0, reasoning_effort: "low", max_completion_tokens: SUMMARY_MAX_TOKENS,
       messages: [{ role: "system", content: system }, { role: "user", content: text }] }),
   }).catch(() => null);
-  if (!res?.ok) { console.error("groq summary", res?.status ?? "network"); return null; }
+  if (!res?.ok) { console.error("groq summary", res?.status ?? "network"); return { text: null, tokens: spent, provider: "groq" }; }
   const reply = await res.json<{ choices?: { message?: { content?: string }; finish_reason?: string }[]; usage?: { total_tokens?: number } }>().catch(() => null);
   const choice = reply?.choices?.[0];
-  if (choice?.finish_reason !== "stop" || !choice.message?.content?.trim()) return null;
-  return { text: choice.message.content.trim(), tokens: Number(reply?.usage?.total_tokens) || 0, provider: "groq" };
+  spent += Number(reply?.usage?.total_tokens) || 0;
+  if (choice?.finish_reason !== "stop" || !choice.message?.content?.trim()) {
+    return { text: null, tokens: spent, provider: "groq", cut: choice?.finish_reason === "length" };
+  }
+  return { text: choice.message.content.trim(), tokens: spent, provider: "groq" };
 }
 
 /** About ten minutes of dictation; Smart text never needs more. */
@@ -1128,7 +1142,7 @@ async function dailyReport(env: Env): Promise<void> {
   const smart = await env.DB.prepare("SELECT SUM(tokens) AS t, SUM(requests) AS r FROM smart_usage WHERE day = ?")
     .bind(day).first<{ t: number | null; r: number | null }>();
   const extras = await env.DB.prepare("SELECT SUM(live_seconds) AS s, SUM(summaries) AS n, SUM(summary_tokens) AS t FROM meeting_extras WHERE day = ?")
-    .bind(day).first<{ s: number | null; n: number | null; t: number | null }>();
+    .bind(day).first<{ s: number | null; n: number | null; t: number | null }>().catch(() => null);
   const subs = await env.DB.prepare(
     "SELECT SUM(entitled) AS paid FROM customers WHERE stripe_customer_id NOT LIKE 'trial_%'",
   ).first<{ paid: number | null }>();

@@ -34,6 +34,9 @@ public struct Meeting: Identifiable, Codable, Equatable, Sendable {
     public var summary: String?
     /// The instructions the summary was written with.
     public var summaryPrompt: String?
+    /// Made from the live transcript, which can miss words. The recording still
+    /// counts as not transcribed.
+    public var fromLive: Bool?
 
     public struct Action: Codable, Equatable, Identifiable, Sendable {
         public var id = UUID()
@@ -55,6 +58,12 @@ public struct Meeting: Identifiable, Codable, Equatable, Sendable {
         highlights = notes.0
         decisions = notes.1
         actions = notes.2.map(Action.init)
+    }
+
+    /// True while highlights, decisions and tasks are still what Hlas picked out itself.
+    public var hasOnlyExtractedPoints: Bool {
+        let fresh = Self.extract(transcript)
+        return highlights == fresh.0 && decisions == fresh.1 && actions.map(\.text) == fresh.2 && !actions.contains(where: \.complete)
     }
 
     public static func words(_ text: String) -> Int {

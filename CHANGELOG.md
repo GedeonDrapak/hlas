@@ -16,6 +16,10 @@ Mac:
 
 Thanks to Matěj Krček for all of these.
 
+- Settings > Transcription lists every service with what it can do and whether its key is saved. Several keys can be saved at once.
+- When a feature needs something the current setup does not have, Hlas says what and offers each way: Hlas Cloud, a key of a service that can do it, or Whisper on this Mac.
+- The Hlas Cloud trial and purchase are at the top of Settings > Transcription, without choosing it first.
+
 Hlas Cloud server:
 
 - New routes for the live transcript and for summaries, each with its own daily allowance next to dictation and meeting hours.

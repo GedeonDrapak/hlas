@@ -259,7 +259,10 @@ import HlasCore
                 recovery = (unsent, snap)
                 recoveryReason = error.localizedDescription
                 recoveredPrefix = prefix
-                if snap.saveHistory && Settings.shared.historyEnabled && !snap.isImport {
+                if let pending = retryUnsent, pending.session == snap.id {
+                    // A failed retry still belongs to the same copy in History.
+                    recoveryUnsent = pending.item
+                } else if snap.saveHistory && Settings.shared.historyEnabled && !snap.isImport {
                     recoveryUnsent = UnsentDictations.shared.keep(samples, reason: .failed)
                 }
                 expiry?.cancel()

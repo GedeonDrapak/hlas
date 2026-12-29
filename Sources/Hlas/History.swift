@@ -37,11 +37,14 @@ import Combine
             Task { @MainActor in self?.pruneAndSave() }
         }
     }
-    func add(_ text: String, raw: String? = nil, mode: OutputMode = .transcript,
-             engine: String? = nil, duration: Double? = nil, date: Date = Date()) {
-        guard settings?.historyEnabled != false else { return }
-        entries.insert(Entry(text: text, rawText: raw, mode: mode, engine: engine, duration: duration, date: date), at: 0)
+    /// False when nothing was kept: History is off, or the entry is older than what it holds.
+    @discardableResult func add(_ text: String, raw: String? = nil, mode: OutputMode = .transcript,
+             engine: String? = nil, duration: Double? = nil, date: Date = Date()) -> Bool {
+        guard settings?.historyEnabled != false else { return false }
+        let entry = Entry(text: text, rawText: raw, mode: mode, engine: engine, duration: duration, date: date)
+        entries.insert(entry, at: 0)
         pruneAndSave()
+        return entries.contains { $0.id == entry.id }
     }
     func update(_ id: UUID, text: String) {
         guard let index = entries.firstIndex(where: { $0.id == id }) else { return }

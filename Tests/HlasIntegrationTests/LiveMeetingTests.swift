@@ -11,6 +11,12 @@ private struct FakeTranscriber: Transcriber {
     }
 }
 
+private struct RefusingTranscriber: Transcriber {
+    func transcribe(samples: [Float], language: String?, prompt: String?, keepAlive: Double) async throws -> String {
+        throw TranscriptionNetworkError.http(statusCode: 401, provider: "Test")
+    }
+}
+
 @Suite("Live meeting transcript", .serialized)
 struct LiveMeetingTests {
     private let speech = [Float](repeating: 0.1, count: 80_000)
@@ -82,6 +88,40 @@ struct LiveMeetingTests {
         whisper.unloadAndWait()
     }
 
+    /// Phrases spoken while the question is open wait on the Mac.
+    @MainActor @Test func nothingIsSentBeforeTheUserAgrees() async throws {
+        let live = LiveMeetingTranscript(transcriber: FakeTranscriber(), provider: "Test", language: nil,
+                                         prompt: nil, keepAlive: 0, begin: false)
+        give(live.feed, speech + pause)
+        try await Task.sleep(for: .milliseconds(60))
+        #expect(live.lines.isEmpty)
+        live.begin()
+        await live.finish()
+        #expect(live.lines.count == 1)
+    }
+
+    @MainActor @Test func aRefusedKeyEndsTheLiveTranscript() async {
+        let live = LiveMeetingTranscript(transcriber: RefusingTranscriber(), provider: "Test", language: nil, prompt: nil, keepAlive: 0)
+        give(live.feed, speech + pause)
+        await live.finish()
+        #expect(live.issue != nil)
+        #expect(LiveMeetingTranscript.isFinal(TranscriptionNetworkError.http(statusCode: 429, provider: "Hlas Cloud")))
+        #expect(!LiveMeetingTranscript.isFinal(TranscriptionNetworkError.http(statusCode: 429, provider: "Groq")))
+        #expect(!LiveMeetingTranscript.isFinal(TranscriptionNetworkError.offline))
+    }
+
+    /// A preview can miss words, so its recording is never cleaned up as done.
+    @Test func previewNotesDoNotCountAsTranscribed() {
+        var note = Meeting(transcript: "Dohodli jsme se na pátku.", title: "a", duration: 60)
+        note.recordingName = "a.m4a"
+        #expect(RecordingList.transcribedNames([note]) == ["a.m4a"])
+        #expect(note.hasOnlyExtractedPoints)
+        note.fromLive = true
+        #expect(RecordingList.transcribedNames([note]).isEmpty)
+        note.decisions.append("Navíc")
+        #expect(!note.hasOnlyExtractedPoints)
+    }
+
     @Test func floatingPanelGrowsOnlyForTheLiveTranscript() {
         let screen = CGRect(x: 0, y: 0, width: 1440, height: 900)
         let plain = MeetingCorner.topRight.frame(in: screen, collapsed: false)
@@ -122,6 +162,51 @@ struct UnsentDictationTests {
         store.clear()
         #expect(store.items.isEmpty)
         #expect(try FileManager.default.contentsOfDirectory(atPath: root.path) == ["index.json"])
+    }
+}
+
+@Suite("Transcribing kept audio", .serialized)
+struct UnsentTranscriptionTests {
+    private let speech = (0..<40_000).map { Float(sin(Double($0) / 9)) * 0.3 }
+
+    @MainActor private func store(_ root: URL, delay: Duration = .zero) -> (UnsentDictations, History) {
+        let history = History(url: root.appendingPathComponent("history.json"))
+        let store = UnsentDictations(directory: root.appendingPathComponent("Unsent"), settings: .shared)
+        store.makeTranscriber = { FakeTranscriber(delay: delay) }
+        store.history = { history }
+        return (store, history)
+    }
+
+    @MainActor private func settle(_ store: UnsentDictations) async throws {
+        for _ in 0..<100 where !store.transcribing.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+    }
+
+    @MainActor @Test func theTextIsKeptBeforeTheAudioGoes() async throws {
+        let root = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (store, history) = store(root)
+        store.transcribe(try #require(store.keep(speech, reason: .failed)))
+        try await settle(store)
+        #expect(history.entries.count == 1 && store.items.isEmpty)
+
+        // Older than everything a full History holds: the text goes to a window instead.
+        for i in 0..<History.limit { history.add("t\(i)") }
+        var shown = [String]()
+        store.show = { text, _ in shown.append(text) }
+        store.transcribe(try #require(store.keep(speech, reason: .failed, at: Date(timeIntervalSinceNow: -90_000))))
+        try await settle(store)
+        #expect(shown.count == 1 && store.items.isEmpty)
+    }
+
+    @MainActor @Test func deletedAudioNeverComesBackAsText() async throws {
+        let root = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (store, history) = store(root, delay: .milliseconds(150))
+        store.transcribe(try #require(store.keep(speech, reason: .failed)))
+        try await Task.sleep(for: .milliseconds(40))
+        store.clear()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(history.entries.isEmpty && store.items.isEmpty && store.transcribing.isEmpty)
     }
 }
 

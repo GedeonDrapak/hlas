@@ -486,26 +486,26 @@ test("a live phrase uses Groq, has its own allowance and falls back to Gemini", 
   assert.equal(asked(), gemini);
   assert.match(state.groqCalls.at(-1).body, /whisper-large-v3-turbo/);
   assert.match(state.groqCalls.at(-1).body, /Edenmakers, Mindfall/);
-  assert.equal(extras().s, 10); // Groq bills at least 10 s
+  assert.equal(extras().s, 3);
   assert.equal(daily(), dictated);
 
   state.groqFail = true;
   try {
     assert.equal((await (await livePhrase(key, 12)).json()).text, state.transcript);
     assert.equal(asked(), gemini + 1);
-    assert.equal(extras().s, 22);
+    assert.equal(extras().s, 15);
     state.geminiFail = true;
     assert.equal((await livePhrase(key, 12)).status, 503);
-    assert.equal(extras().s, 22); // a failed phrase is given back
+    assert.equal(extras().s, 15); // a failed phrase is given back
   } finally { state.groqFail = false; state.geminiFail = false; }
 
   assert.equal((await livePhrase(null, 3)).status, 401);
   assert.equal((await livePhrase(key, 70)).status, 413);
   assert.equal((await livePhrase(key, 0, new Blob(["not audio, not audio"]))).status, 415);
   assert.equal((await livePhrase(key, 25)).status, 200);
-  assert.equal((await livePhrase(key, 3)).status, 429); // 47 + 10 > 50
-  assert.equal(extras().s, 47);
-  assert.equal(local("SELECT sum(seconds) s FROM provider_usage WHERE provider LIKE '%-live'")[0].s, 47);
+  assert.equal((await livePhrase(key, 12)).status, 429); // 40 + 12 > 50
+  assert.equal(extras().s, 40);
+  assert.equal(local("SELECT sum(seconds) s FROM provider_usage WHERE provider LIKE '%-live'")[0].s, 47); // Groq bills at least 10 s
 });
 
 const summarise = (auth, body) => fetch(`${W}/v1/meetings/summary`, { method: "POST", body: JSON.stringify(body),
@@ -529,7 +529,7 @@ test("a summary follows the customer's instructions inside our frame", async () 
 });
 
 test("a summary falls back to Groq, a failed one costs nothing, limits hold", async () => {
-  state.summaryStatus = "incomplete"; // cut in the middle
+  state.geminiFail = true;
   try {
     const out = await (await summarise(key, { transcript: "Ahoj.", instructions: "Krátce." })).json();
     assert.equal(out.choices[0].message.content, "ok");
@@ -539,7 +539,15 @@ test("a summary falls back to Groq, a failed one costs nothing, limits hold", as
     state.groqFail = true;
     assert.equal((await summarise(key, { transcript: "Ahoj.", instructions: "Krátce." })).status, 503);
     assert.equal(extras().t, 900 + state.chatTokens);
-  } finally { state.summaryStatus = "completed"; state.groqFail = false; }
+    state.geminiFail = false; state.groqFail = false;
+    // Cut at the output limit: billed, so it counts, and Groq is not asked for the same.
+    state.summaryStatus = "incomplete";
+    const asked = state.groqCalls.length;
+    const cut = await (await summarise(key, { transcript: "Ahoj.", instructions: "Piš donekonečna." })).json();
+    assert.equal(cut.choices[0].finish_reason, "length");
+    assert.equal(state.groqCalls.length, asked);
+    assert.equal(extras().t, 900 + state.chatTokens + 900);
+  } finally { state.summaryStatus = "completed"; state.geminiFail = false; state.groqFail = false; }
   assert.equal((await summarise("hlas_NOPE", { transcript: "a", instructions: "b" })).status, 401);
   assert.equal((await summarise(key, { transcript: " ", instructions: "b" })).status, 400);
   assert.equal((await summarise(key, { transcript: "a" })).status, 400);

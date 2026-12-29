@@ -23,8 +23,14 @@ import HlasCore
     @Published private(set) var transcribing: Set<UUID> = []
     @Published private(set) var issues: [UUID: String] = [:]
     private let directory: URL
+    // Replaced in tests.
+    var makeTranscriber: () -> Transcriber = { TranscriberFactory.make() }
+    var history: () -> History = { .shared }
+    var show: (String, String) -> Void = { ResultWindow.shared.show(text: $0, original: $1, message: "Transcription ready. Copy your text below.") }
     private let settings: Settings?
-    private var observer: AnyCancellable?
+    private var observers: Set<AnyCancellable> = []
+    private var jobs: [UUID: Task<Void, Never>] = [:]
+    private var expiryTimer: Timer?
     private var index: URL { directory.appendingPathComponent("index.json") }
 
     init(directory: URL, settings: Settings? = nil) {
@@ -34,8 +40,16 @@ import HlasCore
             .flatMap { try? JSONDecoder().decode([Item].self, from: $0) } ?? []
         items.removeAll { !FileManager.default.fileExists(atPath: file($0.id).path) }
         prune()
-        observer = settings?.$historyRetentionDays.dropFirst().sink { [weak self] _ in
+        guard let settings else { return }
+        settings.$historyRetentionDays.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.prune() }
+        }.store(in: &observers)
+        // Offline only: nothing that already runs may go on sending.
+        settings.$offlineOnly.dropFirst().filter { $0 }.sink { [weak self] _ in
+            self?.jobs.values.forEach { $0.cancel() }
+        }.store(in: &observers)
+        expiryTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.prune() }
         }
     }
 
@@ -58,7 +72,10 @@ import HlasCore
         items.insert(item, at: 0)
         prune()
         Log.write("unsent audio kept reason=\(reason.rawValue) audio_s=\(item.duration)")
-        if reason == .cancelled, settings?.cancelledDictations == .transcribe { transcribe(item.id) }
+        if reason == .cancelled, settings?.cancelledDictations == .transcribe {
+            // After the current event: Offline only cancels a dictation just before its value changes.
+            Task { transcribe(item.id) }
+        }
         return item.id
     }
 
@@ -66,14 +83,14 @@ import HlasCore
     func transcribe(_ id: UUID) {
         guard !transcribing.contains(id), let item = items.first(where: { $0.id == id }), let settings else { return }
         let url = file(id)
-        let transcriber = TranscriberFactory.make()
+        let transcriber = makeTranscriber(), history = history(), show = show
         let language = settings.languagePreferences.singleHint, prompt = settings.vocabularyPrompt
         let keepAlive = settings.modelKeepAliveSeconds, engine = settings.engine.rawValue
         let cleanup = settings.cleanupOptions, replacements = settings.allReplacements
         transcribing.insert(id)
         issues[id] = nil
-        Task {
-            defer { transcribing.remove(id) }
+        jobs[id] = Task {
+            defer { transcribing.remove(id); jobs[id] = nil }
             do {
                 let samples = try await Task.detached(priority: .userInitiated) { try Self.read(url) }.value
                 guard let audio = AudioPreparation.padded(samples) else { throw Silence() }
@@ -82,16 +99,23 @@ import HlasCore
                 let filtered = Hallucinations.filter(raw)
                 guard !filtered.isEmpty else { throw Silence() }
                 let text = TextReplacement.apply(replacements, to: TextCleanup.apply(filtered, options: cleanup))
-                History.shared.add(text.isEmpty ? filtered : text, raw: raw, mode: .transcript,
-                                   engine: engine, duration: item.duration, date: item.date)
+                try Task.checkCancellation()
+                guard items.contains(where: { $0.id == id }) else { return }
+                let final = text.isEmpty ? filtered : text
+                // The audio goes away only once its words are somewhere.
+                if !history.add(final, raw: raw, mode: .transcript, engine: engine, duration: item.duration, date: item.date) {
+                    show(final, raw)
+                }
                 remove(id)
             } catch {
+                guard !Task.isCancelled, !(error is CancellationError) else { return }
                 issues[id] = error.localizedDescription
             }
         }
     }
 
     func remove(_ id: UUID) {
+        jobs[id]?.cancel()
         try? FileManager.default.removeItem(at: file(id))
         items.removeAll { $0.id == id }
         issues[id] = nil
@@ -99,6 +123,7 @@ import HlasCore
     }
 
     func clear() {
+        jobs.values.forEach { $0.cancel() }
         for item in items { try? FileManager.default.removeItem(at: file(item.id)) }
         items = []
         issues = [:]

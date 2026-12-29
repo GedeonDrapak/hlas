@@ -104,7 +104,7 @@ struct FeatureGate: View {
             }
             HStack { Spacer(); Button("Not now") { dismiss() }.keyboardShortcut(.cancelAction) }
         }
-        .padding(24).frame(width: 470)
+        .padding(24).frame(width: 520)
         .background(DS.bg).preferredColorScheme(.dark).tint(DS.brand).interfaceLocale()
         .onAppear { account.message = nil; account.refresh() }
         // Back from the checkout: a paid key makes the feature work at once.
@@ -119,9 +119,9 @@ struct FeatureGate: View {
                     Button(account.starting ? "Starting…" : "Try free for 5 days") {
                         Task { if await account.startTrial(use: feature.followsEngine) { finish() } }
                     }.buttonStyle(.borderedProminent).tint(DS.brand.opacity(0.9)).disabled(account.starting)
-                    Button("Get Hlas Cloud - €35 a year") { account.buy() }
+                    Button("Buy for €35 a year") { account.buy() }
                 } else if account.isInactive || account.status == .invalidKey {
-                    Button("Get Hlas Cloud - €35 a year") { account.buy() }
+                    Button("Buy for €35 a year") { account.buy() }
                         .buttonStyle(.borderedProminent).tint(DS.brand.opacity(0.9))
                 } else {
                     Button("Use Hlas Cloud") { use(.hlasCloud) }

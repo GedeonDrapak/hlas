@@ -67,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupMainMenu()
         setupStatusItem()
         _ = History.shared
+        _ = UnsentDictations.shared
         if ProcessInfo.processInfo.environment["HLAS_OPEN"] == nil { _ = Updater.shared }
         let env = ProcessInfo.processInfo.environment
         if env["HLAS_OPEN"] == "onboarding" || (env["HLAS_OPEN"] == nil && (OnboardingWindow.shouldShow || env["HLAS_STEP"] != nil)) {
@@ -90,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.coordinator.cancel()
             self?.coordinator.discardRecovery()
             self?.recorder.shutdown()
+            MacMeetings.shared.book.cancelSummaries()
         }
         // Visual QA: HLAS_OPEN=settings opens Settings at launch, HLAS_OPEN=onboarding
         // the welcome tour (with HLAS_STEP), both without the hotkey.

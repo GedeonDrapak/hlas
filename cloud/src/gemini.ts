@@ -19,9 +19,12 @@ export interface GeminiOptions {
 
 export class GeminiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** Tokens Google billed although there is no usable answer. */
+  readonly tokens: number;
+  constructor(status: number, message: string, tokens = 0) {
     super(message);
     this.status = status;
+    this.tokens = tokens;
   }
 }
 
@@ -117,13 +120,14 @@ export async function geminiWrite(o: { apiKey: string; model: string; base?: str
   });
   if (!res.ok) throw new GeminiError(res.status, `interactions ${res.status}`);
   const out = await res.json<{ status?: string; usage?: { total_tokens?: number }; steps?: { type?: string; content?: { type?: string; text?: string }[] }[] }>();
-  if (out.status && out.status !== "completed") throw new GeminiError(502, `interaction ${out.status}`);
+  const tokens = Number(out.usage?.total_tokens) || 0;
+  if (out.status && out.status !== "completed") throw new GeminiError(out.status === "incomplete" ? 413 : 502, `interaction ${out.status}`, tokens);
   const text = (out.steps ?? [])
     .filter((s) => !s.type || s.type === "model_output")
     .flatMap((s) => s.content ?? [])
     .filter((c) => c.type === "text" && typeof c.text === "string")
     .map((c) => c.text!)
     .join("").trim();
-  if (!text) throw new GeminiError(502, "empty answer");
-  return { text, tokens: Number(out.usage?.total_tokens) || 0 };
+  if (!text) throw new GeminiError(502, "empty answer", tokens);
+  return { text, tokens };
 }

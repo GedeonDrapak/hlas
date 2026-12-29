@@ -49,6 +49,7 @@ private func tr(_ cs: String, _ en: String) -> String {
     }
 
     func cancelSummary(_ id: UUID) { summaryJobs[id]?.cancel() }
+    func cancelSummaries() { summaryJobs.values.forEach { $0.cancel() } }
 
     init(directory: URL = URL.applicationSupportDirectory.appendingPathComponent("Hlas/Meetings")) {
         #if DEBUG && targetEnvironment(simulator)
@@ -424,6 +425,13 @@ struct MeetingDetail: View {
                     }
                 }
                 if !book.warning.isEmpty { Text(L(book.warning)).foregroundStyle(.primary) }
+                if item.fromLive == true {
+                    Label(item.recordingName == nil
+                          ? tr("Vzniklo z živého přepisu, něco v něm může chybět.", "Made from the live transcript, so some words may be missing.")
+                          : tr("Vzniklo z živého přepisu, něco v něm může chybět. Celou nahrávku přepíšeš v záložce Nahrávání.",
+                               "Made from the live transcript, so some words may be missing. Transcribe the full recording in the Record tab."),
+                          systemImage: "captions.bubble").font(.callout).foregroundStyle(.secondary)
+                }
                 if showsSummary { summarySection }
                 editableList(tr("Hlavní body", "Highlights"), \.highlights, added: $newHighlight,
                              placeholder: tr("Přidat bod", "Add a point"))
