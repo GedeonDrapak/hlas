@@ -136,6 +136,17 @@ CREATE TABLE IF NOT EXISTS meeting_extras (
   summaries INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (customer, day)
 );
+-- 0.9. Seconds of Gemini live transcription per customer in the current
+-- billing year (a trial has its own row until it ends). Past the allowance the
+-- live transcript goes on over the cheaper route.
+CREATE TABLE IF NOT EXISTS live_hours (
+  customer TEXT PRIMARY KEY,
+  period_end INTEGER NOT NULL,
+  used REAL NOT NULL DEFAULT 0,
+  -- The newest session, so that its unused minutes can be given back.
+  open_id TEXT,
+  open_at INTEGER
+);
 -- One row per paid pack, so a repeated webhook never credits twice.
 CREATE TABLE IF NOT EXISTS meeting_packs (
   session_id TEXT PRIMARY KEY,

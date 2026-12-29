@@ -20,6 +20,9 @@ public struct LiveSegmenter: Sendable {
 
     public init() {}
 
+    /// Audio that no chunk has yet, and where it starts in the recording.
+    public var rest: (start: Double, samples: [Float]) { (Double(emitted) / Double(Self.rate), pending) }
+
     public mutating func add<C: Collection>(_ block: C) -> [Chunk] where C.Element == Float {
         pending.append(contentsOf: block)
         var chunks = [Chunk]()

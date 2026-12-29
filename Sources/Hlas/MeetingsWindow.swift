@@ -421,7 +421,7 @@ import SwiftUI
             let asksForLive = liveOn && liveSupported && !offline && liveRemote != providerID
             if liveAllowed || asksForLive {
                 let settings = Settings.shared
-                transcript = LiveMeetingTranscript(transcriber: TranscriberFactory.live(), provider: provider,
+                transcript = LiveMeetingTranscript(source: TranscriberFactory.liveSource(), transcriber: TranscriberFactory.live(), provider: provider,
                     language: settings.languagePreferences.singleHint, prompt: settings.vocabularyPrompt,
                     keepAlive: max(120, settings.modelKeepAliveSeconds), backup: RecordingList.liveBackup(for: file), begin: !asksForLive)
                 // Before the wait below: the permission prompt can stay open for a while.

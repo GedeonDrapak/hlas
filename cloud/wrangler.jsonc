@@ -46,8 +46,14 @@
     "PACK_HOURS": "25",
     "PACK_CENTS": "1000",
     "SMART_TEXT_MODEL": "openai/gpt-oss-120b",
-    // Live transcript of a running meeting: TRANSCRIBE_MODEL on Groq, Gemini when
-    // it fails. About $0.04 an hour; the allowance is separate from dictation.
+    // Live transcript of a running meeting: Gemini Live, words while people
+    // speak. $0.38 an hour by Google's estimate, about $0.49 in Czech, so a paid
+    // year includes 30 h and a trial 2 h. Empty LIVE_MODEL turns it off.
+    "LIVE_MODEL": "gemini-transcribe-live-1",
+    "LIVE_HOURS": "30",
+    "TRIAL_LIVE_HOURS": "2",
+    // After that, and when it cannot connect: phrases to TRANSCRIBE_MODEL on
+    // Groq, about $0.04 an hour, seconds per day.
     "LIVE_DAILY_SECONDS": "14400",
     "TRIAL_LIVE_DAILY_SECONDS": "3600",
     // Meeting summaries from the customer's instructions: Gemini, with

@@ -134,3 +134,26 @@ export async function geminiWrite(o: { apiKey: string; model: string; base?: str
   if (!text) throw new GeminiError(502, "empty answer", tokens);
   return { text, tokens };
 }
+
+/** What a live transcription session may do. The token is locked to it, so it opens nothing else. */
+export function liveSetup(model: string, languages: string[], vocabulary: string[]) {
+  return {
+    model: `models/${model}`,
+    generationConfig: { responseModalities: ["TEXT"] },
+    inputAudioTranscription: { languageCodes: languages, ...(vocabulary.length ? { customVocabulary: vocabulary } : {}) },
+  };
+}
+
+/** A token for one live session that ends after `seconds`. The app connects to Google with it directly. */
+export async function geminiLiveToken(o: { apiKey: string; base?: string; seconds: number; setup: ReturnType<typeof liveSetup> }): Promise<string> {
+  const at = (s: number) => new Date(Date.now() + s * 1000).toISOString();
+  const res = await fetch(`${o.base || BASE}/v1beta/auth_tokens`, {
+    method: "POST", signal: AbortSignal.timeout(8000),
+    headers: { "x-goog-api-key": o.apiKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ uses: 1, expireTime: at(o.seconds), newSessionExpireTime: at(60), bidiGenerateContentSetup: o.setup }),
+  });
+  if (!res.ok) throw new GeminiError(res.status, `auth_tokens ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const { name } = await res.json<{ name?: string }>();
+  if (!name) throw new GeminiError(502, "no token");
+  return name;
+}

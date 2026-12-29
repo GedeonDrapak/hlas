@@ -12,7 +12,9 @@
 //   POST /v1/audio/transcriptions     OpenAI-compatible, Bearer license key
 //   POST /v1/chat/completions         OpenAI-compatible (Smart text)
 //   POST /v1/meetings                 a whole recording, with speakers
-//   POST /v1/meetings/live            one phrase of a running meeting
+//   POST /v1/meetings/live/token      a short-lived Gemini Live token for a running meeting
+//   POST /v1/meetings/live/done       the app closed that session, unused minutes come back
+//   POST /v1/meetings/live            one phrase of a running meeting, when Gemini Live is not used
 //   POST /v1/meetings/summary         a summary from the customer's own instructions
 //   GET  /v1/account                  license status for the app
 //   POST /v1/portal                   customer portal URL for the app
@@ -25,8 +27,8 @@
 //   cron hourly                       licence e-mails that failed
 
 import { newLicenseKey, normalizeLicenseKey, open, seal, sha256Hex, sixDigitCode, verifyStripeSignature } from "./crypto";
-import { MEETING_SUMMARY_PROMPT, SMART_TEXT_PROMPT, filterHallucination, isWav, vocabularyFromPrompt } from "./text";
-import { GeminiError, geminiTranscribe, geminiWrite } from "./gemini";
+import { MEETING_SUMMARY_PROMPT, SMART_TEXT_PROMPT, TRANSLATION_PROMPT, filterHallucination, isWav, vocabularyFromPrompt } from "./text";
+import { GeminiError, geminiLiveToken, geminiTranscribe, geminiWrite, liveSetup } from "./gemini";
 import { MAX_MEETING_BYTES, meetingOptions, ScribeError, startScribe } from "./meetings";
 import { hoursPage, noticePage, openPage, recoverPage, welcomePage } from "./pages";
 import { customerEmail, customerLang, getCheckoutSession, isEntitled, packSession, periodEnd, portalSession, StripeError, subscribeSession, subscriptions } from "./stripe";
@@ -57,6 +59,10 @@ export interface Env {
   LIVE_LIMITER?: RateLimit;
   /** Live transcript and summaries of meetings, per customer per UTC day. */
   LIVE_DAILY_SECONDS?: string;
+  /** Gemini Live: model, and hours included in a paid year and in a trial. */
+  LIVE_MODEL?: string;
+  LIVE_HOURS?: string;
+  TRIAL_LIVE_HOURS?: string;
   TRIAL_LIVE_DAILY_SECONDS?: string;
   SUMMARY_MODEL?: string;
   SUMMARY_DAILY_TOKENS?: string;
@@ -136,6 +142,8 @@ export default {
         case "POST /stripe/webhook": return await webhook(request, env);
         case "POST /v1/audio/transcriptions": return await transcribe(request, env, ctx);
         case "POST /v1/meetings": return await meeting(request, env, ctx);
+        case "POST /v1/meetings/live/token": return await liveToken(request, env, ctx);
+        case "POST /v1/meetings/live/done": return await liveDone(request, env, ctx);
         case "POST /v1/meetings/live": return await live(request, env, ctx);
         case "POST /v1/meetings/summary": return await summary(request, env, ctx);
         case "POST /v1/chat/completions": return await chat(request, env, ctx);
@@ -703,11 +711,93 @@ async function bookExtra(env: Env, customer: string, column: "live_seconds" | "s
   return !!done.meta.changes;
 }
 
+/** One live session. The app asks for the next token when it ends. */
+const LIVE_SESSION_SECONDS = 600;
+/** The least one session counts, so opening and closing them is never free. */
+const LIVE_MIN_SECONDS = 120;
+
 /**
- * One phrase of a meeting that is still being recorded. The text is a preview:
- * after the stop the whole recording goes to /v1/meetings. So this uses the
- * fast, cheap model first and Gemini when it fails, and has its own daily
- * allowance next to dictation and meeting hours.
+ * A token for ten minutes of Gemini Live, words while people speak. The app
+ * streams to Google with it, the audio does not pass through this Worker.
+ * The hours are booked when the token is made, because the Worker does not
+ * see how much of it is used; /v1/meetings/live/done gives the rest back.
+ * 409 tells the app to use /v1/meetings/live
+ * instead: the hours are used up, or Gemini Live is off.
+ */
+async function liveToken(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const who = await requireActive(request, env);
+  if (who instanceof Response) return who;
+  if (await burstLimited(env.LIVE_LIMITER, who)) return apiError(503, "rate_limited", "Too many requests, slow down for a moment");
+  if (!env.LIVE_MODEL || !env.GEMINI_API_KEY) return apiError(409, "live_unavailable", "Use the phrase route");
+  const body = await request.json<{ languages?: unknown; vocabulary?: unknown }>().catch(() => null);
+  const strings = (value: unknown, max: number, ok: (s: string) => boolean) =>
+    Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && ok(v)).slice(0, max) : [];
+  const languages = strings(body?.languages, 8, (s) => /^[a-z]{2,3}(-[A-Z]{2})?$/.test(s));
+  const vocabulary = strings(body?.vocabulary, 200, (s) => s.trim().length > 0 && s.length <= 60);
+
+  const customer = who.stripe_customer_id, trial = isTrial(customer);
+  const included = Number(trial ? env.TRIAL_LIVE_HOURS || 2 : env.LIVE_HOURS || 30) * 3600;
+  if (!await bookLive(env, customer, who.period_end ?? 0, LIVE_SESSION_SECONDS, included)) {
+    ctx.waitUntil(count(env, "live-hours-used"));
+    return apiError(409, "live_hours_used", "Live transcript hours are used up, use the phrase route");
+  }
+  const setup = liveSetup(env.LIVE_MODEL, languages, vocabulary);
+  try {
+    const token = await geminiLiveToken({ apiKey: env.GEMINI_API_KEY, base: env.GEMINI_API_BASE, seconds: LIVE_SESSION_SECONDS + 30, setup });
+    ctx.waitUntil(recordProvider(env, today(), "gemini-stream", trial, LIVE_SESSION_SECONDS));
+    ctx.waitUntil(count(env, "live-session"));
+    const session = crypto.randomUUID();
+    await env.DB.prepare("UPDATE live_hours SET open_id=?, open_at=? WHERE customer=?").bind(session, now(), customer).run();
+    return json({ token, setup, session, seconds: LIVE_SESSION_SECONDS });
+  } catch (e) {
+    console.error("gemini live token", e instanceof GeminiError ? e.message : "network");
+    await env.DB.prepare("UPDATE live_hours SET used=max(0,used-?) WHERE customer=?").bind(LIVE_SESSION_SECONDS, customer).run();
+    ctx.waitUntil(count(env, "live-token-error"));
+    return apiError(409, "live_unavailable", "Use the phrase route");
+  }
+}
+
+/**
+ * The app closed its session. What counts is the time since the token was
+ * made, by this clock, never a number from the app. Once per session.
+ */
+async function liveDone(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const who = await licensee(request, env);
+  if (!who) return apiError(401, "invalid_license", "Unknown Hlas Cloud license key");
+  const body = await request.json<{ session?: unknown }>().catch(() => null);
+  if (typeof body?.session !== "string") return apiError(400, "bad_request", "session is required");
+  const customer = who.stripe_customer_id;
+  const row = await env.DB.prepare("SELECT open_at FROM live_hours WHERE customer=? AND open_id=?")
+    .bind(customer, body.session).first<{ open_at: number }>();
+  if (row) {
+    const unused = Math.max(0, LIVE_SESSION_SECONDS - Math.max(LIVE_MIN_SECONDS, now() - row.open_at));
+    const done = await env.DB.prepare("UPDATE live_hours SET used=max(0,used-?), open_id=NULL WHERE customer=? AND open_id=?")
+      .bind(unused, customer, body.session).run();
+    if (done.meta.changes && unused) {
+      ctx.waitUntil(env.DB.prepare("UPDATE provider_usage SET seconds=max(0,seconds-?) WHERE day=? AND provider='gemini-stream' AND tier=?")
+        .bind(unused, today(), isTrial(customer) ? "trial" : "paid").run()
+        .catch((e) => console.error("provider usage", e instanceof Error ? e.message : e)));
+    }
+  }
+  return json({ ok: true });
+}
+
+/** Atomic. A new billing year starts a new count. */
+async function bookLive(env: Env, customer: string, period: number, seconds: number, included: number): Promise<boolean> {
+  const [, , booked] = await env.DB.batch([
+    env.DB.prepare("INSERT OR IGNORE INTO live_hours(customer,period_end) VALUES(?,?)").bind(customer, period),
+    env.DB.prepare("UPDATE live_hours SET used=0, period_end=?1 WHERE customer=?2 AND period_end<?1").bind(period, customer),
+    env.DB.prepare("UPDATE live_hours SET used=used+?1 WHERE customer=?2 AND used+?1 <= ?3").bind(seconds, customer, included),
+  ]);
+  return !!booked.meta.changes;
+}
+
+/**
+ * One phrase of a meeting that is still being recorded, for customers past
+ * their Gemini Live hours and for connections where it does not work. The text
+ * is a preview: after the stop the whole recording goes to /v1/meetings. So
+ * this uses the fast, cheap model first and Gemini when it fails, and has its
+ * own daily allowance next to dictation and meeting hours.
  */
 async function live(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const who = await requireActive(request, env);
@@ -846,7 +936,7 @@ async function chat(request: Request, env: Env, ctx: ExecutionContext): Promise<
   if (who instanceof Response) return who;
   const burst = await burstLimited(env.SMART_LIMITER, who);
   if (burst) return burst;
-  const body = await request.json<{ messages?: unknown; style?: unknown }>().catch(() => null);
+  const body = await request.json<{ messages?: unknown; style?: unknown; translate?: unknown }>().catch(() => null);
   const messages = Array.isArray(body?.messages) ? body!.messages as { role?: unknown; content?: unknown }[] : null;
   const text = messages?.filter((m) => m?.role === "user").at(-1)?.content;
   if (typeof text !== "string" || !text.trim()) return apiError(400, "bad_request", "A user message with the dictated text is required");
@@ -863,9 +953,13 @@ async function chat(request: Request, env: Env, ctx: ExecutionContext): Promise<
   const layout = body?.style === "chat" ? "Keep conversational messages compact, without adding formalities."
     : body?.style === "email" ? "Separate the greeting, body and sign-off into paragraphs only when spoken."
     : body?.style === "notes" ? "Use plain Markdown bullets for explicit lists. Keep prose as prose." : "";
+  // A language code, never the client's own words, so the prompt stays ours.
+  const target = body?.translate === undefined ? null : languageName(body.translate);
+  if (target === "") return apiError(400, "bad_request", "translate must be a language code");
+  const base = target ? TRANSLATION_PROMPT.replaceAll("{language}", target) : SMART_TEXT_PROMPT;
   const upstream = {
     model: env.SMART_TEXT_MODEL,
-    messages: [{ role: "system", content: layout ? SMART_TEXT_PROMPT + "\n" + layout : SMART_TEXT_PROMPT }, { role: "user", content: text }],
+    messages: [{ role: "system", content: layout ? base + "\n" + layout : base }, { role: "user", content: text }],
     temperature: 0,
     reasoning_effort: "low",
     // Same bound the apps use: the edit is never much longer than the text.
@@ -888,6 +982,13 @@ async function chat(request: Request, env: Env, ctx: ExecutionContext): Promise<
      ON CONFLICT(stripe_customer_id, day) DO UPDATE SET tokens = tokens + ?3, requests = requests + 1`,
   ).bind(who.stripe_customer_id, today(), tokens).run());
   return json(reply);
+}
+
+/** "cs" to "Czech". Empty when the code is not a known language. */
+function languageName(code: unknown): string {
+  if (typeof code !== "string" || !/^[a-z]{2,3}$/.test(code)) return "";
+  const name = new Intl.DisplayNames(["en"], { type: "language" }).of(code);
+  return name && name !== code ? name : "";
 }
 
 // ---------------------------------------------------------------- app account
@@ -1125,7 +1226,7 @@ async function alert(env: Env, kind: string, text: string): Promise<void> {
 
 // Estimated USD from provider-specific usage, not the configured primary.
 async function cost(env: Env, day: string) {
-  const row = await env.DB.prepare(`SELECT SUM(seconds * CASE provider WHEN 'gemini' THEN 0.245 WHEN 'gemini-live' THEN 0.245 WHEN 'scribe' THEN 0.25 ELSE 0.04 END)/3600 AS usd
+  const row = await env.DB.prepare(`SELECT SUM(seconds * CASE provider WHEN 'gemini' THEN 0.245 WHEN 'gemini-live' THEN 0.245 WHEN 'gemini-stream' THEN 0.49 WHEN 'scribe' THEN 0.25 ELSE 0.04 END)/3600 AS usd
     FROM provider_usage WHERE day=?`).bind(day).first<{ usd:number | null }>().catch(() => null);
   return (row?.usd ?? 0).toFixed(2);
 }

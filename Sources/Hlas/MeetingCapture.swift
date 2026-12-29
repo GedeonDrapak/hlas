@@ -48,10 +48,12 @@ struct MeetingMixer {
             pending[index] = max(-1, min(1, pending[index] + samples[i] * 0.72))
         }
         peakFrame = max(peakFrame, end)
-        if pending.count >= Self.rate * 2 {
-            try write(pending.prefix(Self.rate))
-            pending.removeFirst(Self.rate)
-            base += Self.rate
+        // Quarter seconds, so the live transcript hears them soon.
+        let ready = (pending.count - Self.rate) / 4000 * 4000
+        if ready >= 4000 {
+            for from in stride(from: 0, to: ready, by: 4000) { try write(pending[from..<(from + 4000)]) }
+            pending.removeFirst(ready)
+            base += ready
         }
     }
 

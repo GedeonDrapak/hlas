@@ -34,6 +34,8 @@ public enum UsagePricing {
         "transcribe-1-pro": 0.36,
         // Measured on Czech; Google's own estimate is $0.19.
         "gemini-transcribe-1": 0.245,
+        // Estimated for Czech; Google's own estimate is $0.38.
+        "gemini-transcribe-live-1": 0.49,
         "scribe_v3": 0.20,
         // With the user's vocabulary (keyterms).
         "scribe_v3+keyterms": 0.25,
