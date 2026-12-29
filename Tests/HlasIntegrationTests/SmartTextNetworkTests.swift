@@ -51,6 +51,18 @@ private final class StubProtocol: URLProtocol {
         #expect(StubProtocol.summaryRequest?["instructions"] as? String == MeetingSummaryRules.defaultInstructions(czech: false))
     }
 
+    @Test func aCutSummarySaysToAskForLess() async {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubProtocol.self]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel() }
+        let cloud = SmartTextProcessor(endpoint: URL(string: "https://example.invalid/truncated")!,
+            apiKey: "synthetic-test-key", model: "hlas-cloud", provider: "Hlas Cloud")
+        await #expect(throws: MeetingSummaryRules.Unfinished.self) {
+            _ = try await cloud.summarize("Ahoj.", instructions: "Dlouze.", session: session)
+        }
+    }
+
     @Test func refusesTruncatedResult() async {
         do { _ = try await run("truncated"); Issue.record("Truncated result accepted") }
         catch { #expect(error is SmartTextError) }

@@ -23,8 +23,9 @@ struct SmartTextProcessor: Sendable {
                         apiKey: settings.openaiAPIKey, model: "gpt-4.1-mini", provider: "OpenAI")
         }
         if !settings.groqAPIKey.isEmpty { return groq(settings.groqAPIKey) }
-        // Speech stays with the chosen engine; Hlas Cloud only edits the text.
-        return settings.hlasCloudKey.isEmpty ? nil : Self(endpoint: HlasCloud.chatEndpoint, apiKey: settings.hlasCloudKey,
+        // Speech stays with the chosen engine; Hlas Cloud only edits the text,
+        // and only after the user picked it for that.
+        return !settings.cloudReady || !settings.cloudEditsText ? nil : Self(endpoint: HlasCloud.chatEndpoint, apiKey: settings.hlasCloudKey,
                                                           model: "hlas-cloud", provider: "Hlas Cloud")
     }
     /// A provider that follows the user's instructions: the chosen engine when
@@ -32,7 +33,7 @@ struct SmartTextProcessor: Sendable {
     @MainActor static func summaries() -> Self? {
         let settings = Settings.shared
         guard !settings.offlineOnly else { return nil }
-        let cloud = settings.hlasCloudKey.isEmpty ? nil : Self(endpoint: HlasCloud.summaryEndpoint, apiKey: settings.hlasCloudKey,
+        let cloud = !settings.cloudReady ? nil : Self(endpoint: HlasCloud.summaryEndpoint, apiKey: settings.hlasCloudKey,
                                                                model: "hlas-cloud", provider: "Hlas Cloud")
         if settings.engine == .hlasCloud, let cloud { return cloud }
         if settings.engine == .groq, !settings.groqAPIKey.isEmpty { return groq(settings.groqAPIKey) }
@@ -85,10 +86,11 @@ struct SmartTextProcessor: Sendable {
             : ["model": model, "temperature": 0, "max_completion_tokens": 6000,
             "messages": [["role": "system", "content": MeetingSummaryRules.system(instructions)],
                          ["role": "user", "content": transcript]]]
-        let output = try await complete(body, timeout: 120, session: session)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !output.isEmpty else { throw SmartTextError.incomplete }
-        return output
+        do {
+            let output = try await complete(body, timeout: 120, session: session).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !output.isEmpty else { throw SmartTextError.incomplete }
+            return output
+        } catch SmartTextError.incomplete { throw MeetingSummaryRules.Unfinished() }
     }
 
     private func complete(_ body: [String: Any], timeout: TimeInterval, session: URLSession) async throws -> String {

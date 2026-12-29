@@ -7,6 +7,7 @@ import SwiftUI
     @Published private(set) var status: HlasCloud.Status = .unknown
     @Published private(set) var starting = false
     @Published var message: String?
+    private var checkedKey = ""
 
     var isTrial: Bool { if case .trial = status { true } else { status == .trialEnded } }
     var isInactive: Bool { if case .inactive = status { true } else { status == .trialEnded } }
@@ -18,7 +19,8 @@ import SwiftUI
             status = key.isEmpty ? .unknown : .invalidKey
             return
         }
-        if status == .unknown { status = .checking }
+        if status == .unknown || checkedKey != key { status = .checking }
+        checkedKey = key
         Task {
             let result = await HlasCloud.account(key: key)
             if key == Settings.shared.hlasCloudKey { status = result }

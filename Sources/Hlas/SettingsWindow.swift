@@ -69,7 +69,10 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     private init() { super.init(window: nil) }
     func go(_ pane: SettingsPane) { navigation.go(pane) }
     /// Settings > Transcription with this service's key field open.
-    func addKey(_ kind: EngineKind) { navigation.keyToAdd = kind; navigation.go(.engine) }
+    /// With `use` dictation and meetings switch to it once the key is there.
+    func addKey(_ kind: EngineKind, use: Bool) { navigation.useAddedKey = use; navigation.keyToAdd = kind; navigation.go(.engine) }
+    /// The model download, without switching to Whisper before it is there.
+    func showWhisper() { navigation.showsWhisper = true; navigation.go(.engine) }
     required init?(coder: NSCoder) { nil }
 
     func show(appDelegate: AppDelegate, pane: SettingsPane? = nil) {
@@ -98,6 +101,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
             window = panel
         }
         if navigation.current == .meetings && window?.isVisible != true { MacMeetings.shared.reloadLibrary() }
+        CloudAccount.shared.refresh()
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
@@ -107,6 +111,8 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     @Published private(set) var current = SettingsPane.find(ProcessInfo.processInfo.environment["HLAS_SETTINGS_SECTION"] ?? "") ?? .dictation
     @Published var query = ""
     @Published var keyToAdd: EngineKind?
+    @Published var showsWhisper = false
+    var useAddedKey = false
     private var back: [SettingsPane] = []
     private var next: [SettingsPane] = []
     var canGoBack: Bool { !back.isEmpty }
@@ -337,7 +343,7 @@ struct SettingsView: View {
         }
         Section("Free on this Mac") {
             sourceButton(.local, "Offline Whisper")
-            if settings.engine == .local { localEngineControls }
+            if settings.engine == .local || (navigation.showsWhisper && !LocalWhisper.modelExists) { localEngineControls }
         }
         Section {
             OwnKeys(settings: settings, navigation: navigation)

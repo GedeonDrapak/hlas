@@ -37,6 +37,10 @@ public struct Meeting: Identifiable, Codable, Equatable, Sendable {
     /// Made from the live transcript, which can miss words. The recording still
     /// counts as not transcribed.
     public var fromLive: Bool?
+    /// The user changed the summary by hand, so nothing may rewrite it unasked.
+    public var summaryEdited: Bool?
+    /// The summary was written from a live transcript that full notes replaced.
+    public var summaryFromLive: Bool?
 
     public struct Action: Codable, Equatable, Identifiable, Sendable {
         public var id = UUID()

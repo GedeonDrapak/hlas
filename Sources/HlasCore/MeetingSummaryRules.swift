@@ -11,6 +11,11 @@ public enum MeetingSummaryRules {
         public var errorDescription: String? { "This transcript is too long to summarize in one piece." }
     }
 
+    public struct Unfinished: LocalizedError {
+        public init() {}
+        public var errorDescription: String? { "The summary could not be finished. Ask for a shorter one in the instructions." }
+    }
+
     public static func defaultInstructions(czech: Bool) -> String {
         czech ? """
         Shrň schůzku ve 3 až 5 větách. Potom vypiš rozhodnutí a úkoly, u každého úkolu kdo ho má \

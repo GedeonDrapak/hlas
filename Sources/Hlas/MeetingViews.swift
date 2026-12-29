@@ -40,6 +40,8 @@ private func tr(_ cs: String, _ en: String) -> String {
                 guard var latest = meetings.first(where: { $0.id == id }) else { return }
                 latest.summary = text
                 latest.summaryPrompt = instructions
+                latest.summaryEdited = nil
+                latest.summaryFromLive = nil
                 if save(latest) { arrival = SummaryArrival(id: id, text: text, prompt: instructions) }
             } catch {
                 guard !Task.isCancelled, !(error is CancellationError) else { return }
@@ -105,8 +107,7 @@ private func tr(_ cs: String, _ en: String) -> String {
         } catch { warning = error.localizedDescription; return false }
     }
 
-    func create(_ text: String, duration: Double, folder: String) async -> Meeting {
-        let date = Date()
+    func create(_ text: String, duration: Double, folder: String, date: Date = Date()) async -> Meeting {
         let title = tr("Schůzka ", "Meeting ") + date.formatted(date: .abbreviated, time: .shortened)
         return await Task.detached(priority: .userInitiated) {
             Meeting(transcript: text, title: title, folder: folder, duration: duration, date: date)
@@ -526,6 +527,8 @@ struct MeetingDetail: View {
             guard let arrival = book.arrival, arrival.id == item.id else { return }
             item.summary = arrival.text
             item.summaryPrompt = arrival.prompt
+            item.summaryEdited = nil
+            item.summaryFromLive = nil
             instructions = arrival.prompt
         }
         #if os(iOS)
@@ -577,11 +580,16 @@ struct MeetingDetail: View {
                 }
             }
             if item.summary != nil {
-                TextField(tr("Shrnutí", "Summary"), text: Binding(get: { item.summary ?? "" }, set: { item.summary = $0 }),
+                TextField(tr("Shrnutí", "Summary"), text: Binding(get: { item.summary ?? "" }, set: { item.summary = $0; item.summaryEdited = true }),
                           axis: .vertical)
                     .lineLimit(3...60).textFieldStyle(.plain).padding(12)
                     .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
                     .disabled(running)
+                if item.summaryFromLive == true {
+                    Text(tr("Shrnutí vzniklo z živého přepisu. Podle úplného zápisu ho napíšeš tlačítkem Přepsat.",
+                            "Written from the live transcript. Choose Rewrite to use the full notes."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             } else if running {
                 Text(String(format: tr("Píšu shrnutí přes %@…", "Writing the summary with %@…"), summarizer?.provider ?? "AI")).foregroundStyle(.secondary)
             } else if let summarizer {

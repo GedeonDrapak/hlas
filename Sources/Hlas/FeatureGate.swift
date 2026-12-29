@@ -37,7 +37,7 @@ enum Feature: String, Identifiable, CaseIterable {
     }
     var reason: String {
         switch self {
-        case .live: "The chosen way of transcribing is not ready yet. Pick one of these."
+        case .live: "The chosen way of transcribing is not ready yet. Dictation and meetings will switch to what you pick."
         case .speakers: "Pick one that does. Dictation and meetings will switch to it."
         case .summary: "Transcription alone cannot write one. Your dictation stays as it is."
         case .smartText: "Transcription alone cannot edit text. Your dictation stays as it is."
@@ -48,10 +48,10 @@ enum Feature: String, Identifiable, CaseIterable {
         switch self {
         case .live:
             if settings.offlineOnly || settings.engine == .local { return LocalWhisper.modelExists }
-            return settings.hasKey(settings.engine)
+            return settings.canTranscribe(settings.engine)
         case .speakers:
             if settings.offlineOnly || settings.engine == .local { return true }
-            return settings.hasKey(settings.engine) && (settings.engine == .hlasCloud || providers.contains(settings.engine))
+            return settings.canTranscribe(settings.engine) && (settings.engine == .hlasCloud || providers.contains(settings.engine))
         case .summary: return SmartTextProcessor.summaries() != nil
         case .smartText: return SmartTextProcessor.configured() != nil
         }
@@ -62,6 +62,17 @@ extension Settings {
     func hasKey(_ kind: EngineKind) -> Bool {
         kind.apiKeyPath.map { !self[keyPath: $0].trimmingCharacters(in: .whitespaces).isEmpty } ?? false
     }
+    /// A licence that is not known to have ended. Before the first check it gets the benefit of the doubt.
+    var cloudReady: Bool {
+        let account = CloudAccount.shared
+        return hasKey(.hlasCloud) && !account.isInactive && account.status != .invalidKey
+    }
+    func canTranscribe(_ kind: EngineKind) -> Bool { kind == .hlasCloud ? cloudReady : hasKey(kind) }
+    /// Hlas Cloud may edit dictated text although another engine transcribes it.
+    var cloudEditsText: Bool {
+        get { UserDefaults.standard.bool(forKey: "cloudEditsText") }
+        set { UserDefaults.standard.set(newValue, forKey: "cloudEditsText") }
+    }
 }
 
 struct FeatureGate: View {
@@ -71,6 +82,7 @@ struct FeatureGate: View {
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var account = CloudAccount.shared
     @Environment(\.dismiss) private var dismiss
+    @State private var finished = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -98,7 +110,7 @@ struct FeatureGate: View {
             if feature.worksOffline {
                 option("desktopcomputer", "Offline Whisper", "Free. Audio stays on this Mac.") {
                     Button(LocalWhisper.modelExists ? "Use Whisper" : "Download model…") {
-                        if LocalWhisper.modelExists { use(.local) } else { settings.engine = .local; dismiss(); SettingsWindow.shared.go(.engine) }
+                        if LocalWhisper.modelExists { use(.local) } else { dismiss(); SettingsWindow.shared.showWhisper() }
                     }
                 }
             }
@@ -109,7 +121,10 @@ struct FeatureGate: View {
         .onAppear { account.message = nil; account.refresh() }
         // Back from the checkout: a paid key makes the feature work at once.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in account.refresh() }
-        .onChange(of: settings.hlasCloudKey) { if feature.isReady(settings) { finish() } }
+        .onChange(of: settings.hlasCloudKey) {
+            allowText()
+            if feature.isReady(settings) { finish() }
+        }
     }
 
     @ViewBuilder private var cloud: some View {
@@ -152,14 +167,17 @@ struct FeatureGate: View {
     }
 
     private func use(_ kind: EngineKind) {
-        if feature.followsEngine { settings.engine = kind }
+        if feature.followsEngine { settings.engine = kind } else if kind == .hlasCloud { allowText() }
         finish()
     }
+    private func allowText() { if feature == .smartText { settings.cloudEditsText = true } }
     private func addKey(_ kind: EngineKind) {
         dismiss()
-        SettingsWindow.shared.addKey(kind)
+        SettingsWindow.shared.addKey(kind, use: feature.followsEngine)
     }
     private func finish() {
+        guard !finished else { return }
+        finished = true
         dismiss()
         if feature.isReady(settings) { ready() }
     }
@@ -211,6 +229,8 @@ struct OwnKeys: View {
         }
         .onAppear { reveal(); if open == nil, settings.engine.isOwnKey, !settings.hasKey(settings.engine) { open = settings.engine } }
         .onChange(of: navigation.keyToAdd) { reveal() }
+        // Any other choice made meanwhile is newer than the wait for a key.
+        .onChange(of: settings.engine) { wanted = nil }
     }
 
     static func abilities(_ kind: EngineKind) -> String {
@@ -221,6 +241,7 @@ struct OwnKeys: View {
     private func reveal() {
         guard let kind = navigation.keyToAdd else { return }
         open = kind
+        wanted = navigation.useAddedKey ? kind : nil
         navigation.keyToAdd = nil
     }
     private func pick(_ kind: EngineKind) {

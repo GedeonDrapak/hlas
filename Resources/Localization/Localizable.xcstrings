@@ -9201,17 +9201,6 @@
         }
       }
     },
-    "The chosen way of transcribing is not ready yet. Pick one of these." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zvolený přepis ještě není připravený. Vyber si jednu z možností."
-          }
-        }
-      }
-    },
     "Pick one that does. Dictation and meetings will switch to it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9593,6 +9582,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Živý přepis se zastavil, protože se změnilo nastavení přepisu."
+          }
+        }
+      }
+    },
+    "The chosen way of transcribing is not ready yet. Dictation and meetings will switch to what you pick." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvolený přepis ještě není připravený. Diktování i schůzky se přepnou na to, co vybereš."
+          }
+        }
+      }
+    },
+    "The recording is already running. For the live transcript Hlas sends the meeting audio to this provider in short pieces, with the last few sentences. Usage limits and charges may apply." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahrávání už běží. Pro živý přepis Hlas posílá zvuk schůzky této službě po krátkých kouscích, včetně posledních pár vět. Můžou platit limity a poplatky."
+          }
+        }
+      }
+    },
+    "No, thanks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne, díky"
+          }
+        }
+      }
+    },
+    "The summary could not be finished. Ask for a shorter one in the instructions." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shrnutí se nepodařilo dokončit. Řekni si v instrukcích o kratší."
           }
         }
       }

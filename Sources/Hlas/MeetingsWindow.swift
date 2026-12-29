@@ -42,6 +42,28 @@ import SwiftUI
     private var liveLength = 0.0
     private var livePrivacy: AnyCancellable?
 
+    /// Waits for an answer in the floating panel. Nothing is sent until then,
+    /// and the meeting can be paused and stopped as usual.
+    @Published private(set) var liveQuestion: LiveMeetingTranscript?
+
+    func answerLive(_ yes: Bool) {
+        guard let transcript = liveQuestion else { return }
+        withAnimation(.easeOut(duration: 0.2)) {
+            liveQuestion = nil
+            if yes, liveSupported, !offline, transcript.provider == provider {
+                liveRemote = providerID
+                liveOn = true
+                liveHidden = false
+                liveText = transcript
+                transcript.begin()
+            } else {
+                transcript.cancel()
+                if !yes { liveOn = false }
+            }
+        }
+        dock(corner)
+    }
+
     func enableLive() {
         guard liveSupported else { return }
         if offline || liveRemote == providerID { liveOn = true; return }
@@ -212,7 +234,7 @@ import SwiftUI
     @Published private(set) var collapsed = false
     /// The live transcript keeps running while hidden; only the panel shrinks.
     @Published private(set) var liveHidden = UserDefaults.standard.bool(forKey: "meetingLiveHidden")
-    var showsLive: Bool { liveText != nil && !liveHidden }
+    var showsLive: Bool { liveQuestion != nil || (liveText != nil && !liveHidden) }
 
     func toggleLiveVisible() {
         let motion: Animation? = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil :
@@ -401,6 +423,8 @@ import SwiftUI
                 transcript = LiveMeetingTranscript(transcriber: TranscriberFactory.live(), provider: provider,
                     language: settings.languagePreferences.singleHint, prompt: settings.vocabularyPrompt,
                     keepAlive: max(120, settings.modelKeepAliveSeconds), backup: RecordingList.liveBackup(for: file), begin: !asksForLive)
+                // Before the wait below: the permission prompt can stay open for a while.
+                if let transcript, !offline { watchLivePrivacy(transcript) }
             }
             // AVAudioRecorder gives no samples to transcribe live.
             let source = microphone ?? (transcript == nil ? nil : AVCaptureDevice.default(for: .audio))
@@ -424,17 +448,16 @@ import SwiftUI
                 self.device = device
             }
             recordingSource = useSystem
-            if !asksForLive { liveText = transcript }
-            if transcript != nil && !offline { watchLivePrivacy() }
+            if asksForLive { liveQuestion = transcript } else { liveText = transcript }
             started = Date()
             idleAssertion = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled],
                                                                   reason: "Recording a meeting in Hlas")
             stateChanged?(true)
             restoreAfterStop = window?.isVisible == true
             floatControls()
-            if asksForLive, let transcript { Task { askForLive(transcript, meeting: id) } }
         } catch {
             transcript?.cancel()
+            livePrivacy = nil
             capture = nil
             current = nil
             if let live { try? FileManager.default.removeItem(at: live) }
@@ -460,33 +483,22 @@ import SwiftUI
 
     /// Audio for the live transcript stops at once when the user goes offline
     /// or picks another engine, also while the last phrases are still queued.
-    private func watchLivePrivacy() {
+    private func watchLivePrivacy(_ transcript: LiveMeetingTranscript) {
         let engine = Settings.shared.engine
         livePrivacy = Settings.shared.$offlineOnly.dropFirst().filter { $0 }.map { _ in () }
             .merge(with: Settings.shared.$engine.dropFirst().filter { $0 != engine }.map { _ in () })
-            .sink { [weak self] in self?.liveText?.stop(because: "Live transcript stopped because you changed the transcription settings.") }
-    }
-
-    private func askForLive(_ transcript: LiveMeetingTranscript, meeting: UUID) {
-        let asked = providerID
-        NSApp.activate(ignoringOtherApps: true)
-        enableLive()
-        guard liveRemote == providerID, providerID == asked else {
-            transcript.cancel()
-            if providerID == asked { liveOn = false }
-            return
-        }
-        // Stopped or replaced while the question was open.
-        guard request == meeting, started != nil else { transcript.cancel(); return }
-        liveText = transcript
-        transcript.begin()
-        if compact?.isVisible == true { dock(corner) }
+            .sink { [weak self, weak transcript] in
+                transcript?.stop(because: "Live transcript stopped because you changed the transcription settings.")
+                if self?.liveQuestion != nil { self?.liveQuestion = nil }
+            }
     }
 
     func stop(reason: String? = nil, onQuit: Bool = false) async {
         guard let began = started, let file = current, !configuring else { return }
         configuring = true
         defer { livePrivacy = nil }
+        liveQuestion?.cancel()
+        liveQuestion = nil
         liveLength = (pausedAt ?? Date()).timeIntervalSince(began)
         var issue = reason
         if let capture {
@@ -678,17 +690,19 @@ import SwiftUI
                     else { message = "No speech found. Your recording is saved." }
                     return
                 }
-                var item = await book.create(clean, duration: result.1, folder: folder)
-                item.recordingName = file.lastPathComponent
                 let earlier = book.meetings.first { $0.recordingName == file.lastPathComponent }
-                if let title = earlier?.title ?? names.read(file) { item.title = title }
                 // Full notes take over from the preview, with what the user added to it.
                 let preview = earlier?.fromLive == true ? earlier : nil
+                var item = await book.create(clean, duration: result.1, folder: folder, date: preview?.date ?? Date())
+                item.recordingName = file.lastPathComponent
+                if let title = earlier?.title ?? names.read(file) { item.title = title }
                 if let preview {
                     item.folder = preview.folder
                     item.personalNotes = preview.personalNotes
                     item.summary = preview.summary
                     item.summaryPrompt = preview.summaryPrompt
+                    item.summaryEdited = preview.summaryEdited
+                    item.summaryFromLive = preview.summary == nil ? nil : true
                 }
                 try Task.checkCancellation()
                 guard request == id else { return }
@@ -702,7 +716,7 @@ import SwiftUI
                     message = "Transcript saved in Notes."
                     page = .notes
                     selected = item
-                    summarizeIfWanted(item.id)
+                    if item.summaryEdited != true { summarizeIfWanted(item.id) }
                 } else {
                     ResultWindow.shared.show(text: clean, original: clean, message: book.warning)
                 }
@@ -787,7 +801,10 @@ struct MeetingsView: View {
         }
         .background(Color(hex: 0x141517))
         .tint(DS.brand)
-        .sheet(item: $needed) { feature in FeatureGate(feature: feature) { if feature == .live { model.enableLive() } } }
+        .sheet(item: $needed) { feature in FeatureGate(feature: feature) {
+            if feature == .live { model.enableLive() }
+            if feature == .speakers { skipSpeakerLabels = false }
+        } }
         .alert("Move this recording to Trash?", isPresented: Binding(
             get: { trashFile != nil }, set: { if !$0 { trashFile = nil } }), presenting: trashFile) { file in
             Button("Move to Trash", role: .destructive) { model.trash(file) }
@@ -840,7 +857,8 @@ struct MeetingsView: View {
         VStack(alignment: .leading, spacing: 15) {
             if model.started != nil {
                 MeetingControls(model: model, mini: false)
-                if let live = model.liveText { LiveTranscriptView(transcript: live).frame(height: 320) }
+                if model.liveQuestion != nil { LiveQuestion(model: model).frame(height: 230) }
+                else if let live = model.liveText { LiveTranscriptView(transcript: live).frame(height: 320) }
             } else if let progress = model.progress {
                 Text("Preparing meeting notes").font(.headline)
                 ProgressView(value: progress)
@@ -1339,11 +1357,35 @@ private struct FloatingMeeting: View {
     var body: some View {
         VStack(spacing: 8) {
             MeetingControls(model: model, mini: true).frame(height: model.collapsed ? 32 : 40)
-            if let live = model.liveText, !model.collapsed, !model.liveHidden {
+            if model.liveQuestion != nil, !model.collapsed {
+                LiveQuestion(model: model).transition(.opacity)
+            } else if let live = model.liveText, !model.collapsed, !model.liveHidden {
                 LiveTranscriptView(transcript: live)
                     .transition(.opacity.combined(with: .move(edge: model.corner == .bottomLeft || model.corner == .bottomRight ? .bottom : .top)))
             }
         }
+    }
+}
+
+/// Asked once per provider, next to the running recording.
+private struct LiveQuestion: View {
+    @ObservedObject var model: MacMeetings
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L("Show a live transcript with %@?", model.provider)).font(DS.text(15, weight: .bold)).foregroundStyle(DS.fg)
+            Text("The recording is already running. For the live transcript Hlas sends the meeting audio to this provider in short pieces, with the last few sentences. Usage limits and charges may apply.")
+                .font(DS.text(12)).foregroundStyle(DS.fg2)
+            Spacer(minLength: 0)
+            HStack(spacing: 8) {
+                Button("Show Live Transcript") { model.answerLive(true) }
+                    .buttonStyle(.borderedProminent).tint(DS.brand.opacity(0.9))
+                Button("No, thanks") { model.answerLive(false) }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: false)
+        .padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color(white: 0.145), in: RoundedRectangle(cornerRadius: DS.radius))
+        .accessibilityElement(children: .contain)
     }
 }
 

@@ -712,8 +712,8 @@ async function bookExtra(env: Env, customer: string, column: "live_seconds" | "s
 async function live(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const who = await requireActive(request, env);
   if (who instanceof Response) return who;
-  const burst = await burstLimited(env.LIVE_LIMITER, who);
-  if (burst) return burst;
+  // 503, not 429: the apps end the live transcript for the meeting on a used-up allowance.
+  if (await burstLimited(env.LIVE_LIMITER, who)) return apiError(503, "rate_limited", "Too many requests, slow down for a moment");
   const form = await request.formData();
   const file = form.get("file");
   if (!(file instanceof File)) return apiError(400, "missing_file", "Multipart field 'file' is required");
@@ -778,11 +778,11 @@ async function summary(request: Request, env: Env, ctx: ExecutionContext): Promi
   if (!await bookExtra(env, customer, "summary_tokens", reserved, cap)) {
     return apiError(429, "fair_use_limit", "Daily summary limit reached, resets at midnight UTC");
   }
-  const answer = await writeSummary(env, system, transcript);
+  const answer = await writeSummary(env, system, transcript, reserved);
   if (answer.text === null) {
     // Tokens a provider billed for a lost answer count too, or asking for
     // endless notes would be free.
-    await bookExtra(env, customer, "summary_tokens", answer.tokens - reserved);
+    await bookExtra(env, customer, "summary_tokens", (answer.tokens || (answer.cut ? reserved : 0)) - reserved);
     ctx.waitUntil(count(env, answer.cut ? "summary-cut" : "summary-error"));
     if (!answer.cut) return apiError(503, "upstream_error", "Summary service unavailable");
     return json({ choices: [{ message: { role: "assistant", content: "" }, finish_reason: "length" }], usage: { total_tokens: answer.tokens } });
@@ -797,7 +797,8 @@ async function summary(request: Request, env: Env, ctx: ExecutionContext): Promi
 
 interface SummaryAnswer { text: string | null; tokens: number; provider: string; cut?: boolean }
 
-async function writeSummary(env: Env, system: string, text: string): Promise<SummaryAnswer> {
+/** `estimate` is booked for a request that timed out: the provider may still bill it. */
+async function writeSummary(env: Env, system: string, text: string, estimate: number): Promise<SummaryAnswer> {
   let spent = 0;
   if (env.GEMINI_API_KEY) {
     try {
@@ -808,7 +809,7 @@ async function writeSummary(env: Env, system: string, text: string): Promise<Sum
         spent = e.tokens;
         // Longer than the limit there means longer here too.
         if (e.status === 413) return { text: null, tokens: spent, provider: "gemini", cut: true };
-      }
+      } else if (e instanceof Error && e.name === "TimeoutError") spent = estimate;
       console.error("gemini summary", e instanceof GeminiError ? `${e.status} ${e.message}` : "network");
     }
   }
